@@ -10,11 +10,11 @@ const WHATSAPP = '5542999187331';
 
 /* Peças enviadas pelo cliente em 03/12/2026 (texto exatamente como ele mandou) */
 const PECAS_EXEMPLO = [
-  {codigo:'1465288', nome:'Balancin Unidade Scania S4/S5 1465288 Original Usado',        tipo:'Motor', marca:'Scania', modelo:'Série 4 / Série 5', estado:'Usada', preco:0, disponibilidade:'Disponível', foto:''},
-  {codigo:'1438755', nome:'Balancin Escape Scania S4/S5 1438755 Original Usado',         tipo:'Motor', marca:'Scania', modelo:'Série 4 / Série 5', estado:'Usada', preco:0, disponibilidade:'Disponível', foto:''},
-  {codigo:'1438757', nome:'Balancin Admissao Scania S4/S5 1438757 Original Usado',       tipo:'Motor', marca:'Scania', modelo:'Série 4 / Série 5', estado:'Usada', preco:0, disponibilidade:'Disponível', foto:''},
-  {codigo:'2092020', nome:'Pistão Scania DSC13 S5 Antigo 2092020 Original Usado',        tipo:'Motor', marca:'Scania', modelo:'DSC13 · Série 5',   estado:'Usada', preco:0, disponibilidade:'Disponível', foto:''},
-  {codigo:'2642863', nome:'Pistão Scania DSC13 S5 Moderno 2642863 Original Usado',       tipo:'Motor', marca:'Scania', modelo:'DSC13 · Série 5',   estado:'Usada', preco:0, disponibilidade:'Disponível', foto:''},
+  {codigo:'1465288', nome:'Balancin Unidade Scania S4/S5 1465288 Original Usado',        tipo:'Motor', marca:'Scania', modelo:'Série 4 / Série 5', estado:'Usada', preco:0, disponibilidade:'Disponível', foto:'fotos/balancim.jpg'},
+  {codigo:'1438755', nome:'Balancin Escape Scania S4/S5 1438755 Original Usado',         tipo:'Motor', marca:'Scania', modelo:'Série 4 / Série 5', estado:'Usada', preco:0, disponibilidade:'Disponível', foto:'fotos/balancim.jpg'},
+  {codigo:'1438757', nome:'Balancin Admissao Scania S4/S5 1438757 Original Usado',       tipo:'Motor', marca:'Scania', modelo:'Série 4 / Série 5', estado:'Usada', preco:0, disponibilidade:'Disponível', foto:'fotos/balancim.jpg'},
+  {codigo:'2092020', nome:'Pistão Scania DSC13 S5 Antigo 2092020 Original Usado',        tipo:'Motor', marca:'Scania', modelo:'DSC13 · Série 5',   estado:'Usada', preco:0, disponibilidade:'Disponível', foto:'fotos/pistao.jpg'},
+  {codigo:'2642863', nome:'Pistão Scania DSC13 S5 Moderno 2642863 Original Usado',       tipo:'Motor', marca:'Scania', modelo:'DSC13 · Série 5',   estado:'Usada', preco:0, disponibilidade:'Disponível', foto:'fotos/pistao.jpg'},
   {codigo:'1784534', nome:'Engrenagem Virabrequim Scania DSC13 1784534 Original Usado',  tipo:'Motor', marca:'Scania', modelo:'DSC13',             estado:'Usada', preco:0, disponibilidade:'Disponível', foto:''}
 ];
 
