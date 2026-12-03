@@ -1,4 +1,7 @@
 codigo,nome,tipo,marca,modelo,estado,preco,disponibilidade,foto
-MT-001,Motor Scania DC13,Motor,Scania,R 440 / R 480,Usada,48000,Disponível,
-CB-002,Câmbio Scania GRS905,Câmbio,Scania,Série R / G,Usada,22500,Disponível,
-DF-006,Diferencial Volvo RSS1344,Diferencial,Volvo,FH / FM,Nova,19800,Sob consulta,
+1465288,Balancin Unidade Scania S4/S5 1465288 Original Usado,Motor,Scania,Série 4 / Série 5,Usada,0,Disponível,
+1438755,Balancin Escape Scania S4/S5 1438755 Original Usado,Motor,Scania,Série 4 / Série 5,Usada,0,Disponível,
+1438757,Balancin Admissao Scania S4/S5 1438757 Original Usado,Motor,Scania,Série 4 / Série 5,Usada,0,Disponível,
+2092020,Pistão Scania DSC13 S5 Antigo 2092020 Original Usado,Motor,Scania,DSC13 · Série 5,Usada,0,Disponível,
+2642863,Pistão Scania DSC13 S5 Moderno 2642863 Original Usado,Motor,Scania,DSC13 · Série 5,Usada,0,Disponível,
+1784534,Engrenagem Virabrequim Scania DSC13 1784534 Original Usado,Motor,Scania,DSC13,Usada,0,Disponível,

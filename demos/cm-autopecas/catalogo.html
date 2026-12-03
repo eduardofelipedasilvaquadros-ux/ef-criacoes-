@@ -42,7 +42,7 @@ label.so input{width:18px;height:18px;accent-color:var(--azul)}
 .disp::before{content:"";width:9px;height:9px;border-radius:50%;background:currentColor}
 .disp.ok{color:var(--verde)}.disp.cons{color:var(--amarelo)}.disp.vend{color:var(--vermelho)}
 .corpo{padding:18px 18px 20px;display:flex;flex-direction:column;gap:6px;flex:1}
-.corpo h3{font-size:25px;line-height:1.05}
+.corpo h3{font-size:24px;line-height:1.1;text-transform:none}
 .meta{font-size:14px;color:var(--suave)}
 .cod{font-size:12px;color:#8a96ad}
 .preco{font-family:"Barlow Condensed",sans-serif;font-weight:800;font-style:italic;font-size:32px;color:var(--navy);margin-top:6px}
@@ -81,7 +81,7 @@ label.so input{width:18px;height:18px;accent-color:var(--azul)}
     <label class="busca"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="busca" type="search" placeholder="Buscar peça, modelo ou código"></label>
     <div class="grupo" id="f-tipo">
       <button class="f-btn on" data-v="">Todas</button>
-      <button class="f-btn" data-v="Motor">Motor</button>
+      <button class="f-btn" data-v="Motor">Peças de motor</button>
       <button class="f-btn" data-v="Câmbio">Câmbio</button>
       <button class="f-btn" data-v="Diferencial">Diferencial</button>
     </div>
@@ -118,7 +118,10 @@ const ICONES = {
   'Câmbio': '<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M14 14v36M32 14v36M50 14v36M14 32h36"/><circle cx="14" cy="11" r="4"/><circle cx="32" cy="11" r="4"/><circle cx="50" cy="11" r="4"/><circle cx="14" cy="53" r="4"/><circle cx="32" cy="53" r="4"/><circle cx="50" cy="53" r="4"/></svg>',
   'Diferencial': '<svg viewBox="0 0 64 64" fill="none" stroke="currentColor"><circle cx="32" cy="32" r="22" stroke-width="6" stroke-dasharray="5.76 5.76"/><circle cx="32" cy="32" r="16" stroke-width="2.5"/><circle cx="32" cy="32" r="6" stroke-width="2.5"/></svg>'
 };
-const real = v => v ? v.toLocaleString('pt-BR', {style:'currency', currency:'BRL', maximumFractionDigits:0}) : 'Consulte';
+ICONES.pistao = '<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"><path d="M16 8h32v24l-4 4H20l-4-4z"/><path d="M16 14h32M16 19h32"/><circle cx="32" cy="27" r="4"/><path d="M29 31l-5 25h16l-5-25"/><circle cx="32" cy="52" r="5"/></svg>';
+ICONES.balancim = '<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"><path d="M6 30c8-6 18-8 26-8s18 2 26 8l-2 6c-8-5-16-6-24-6s-16 1-24 6z"/><circle cx="32" cy="27" r="6"/><path d="M10 36v10M54 36v10"/><circle cx="10" cy="49" r="3"/><circle cx="54" cy="49" r="3"/></svg>';
+function iconeDa(p){ const n = sem(p.nome); if (n.includes('pist')) return ICONES.pistao; if (n.includes('balanc')) return ICONES.balancim; if (n.includes('engrenagem')) return ICONES['Diferencial']; return ICONES[p.tipo] || ICONES.Motor; }
+const real = v => v ? v.toLocaleString('pt-BR', {style:'currency', currency:'BRL', maximumFractionDigits:0}) : 'Sob consulta';
 const sem = s => (s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function classeDisp(d){ d = sem(d); return d.startsWith('dispon') ? 'ok' : d.startsWith('vend') ? 'vend' : 'cons'; }
@@ -139,14 +142,14 @@ function desenhar(){
   if (!lista.length) { grade.innerHTML = '<div class="vazio" style="grid-column:1/-1">Nenhuma peça com esses filtros. Chame no WhatsApp que a gente procura para você.</div>'; return; }
   grade.innerHTML = lista.map(p => {
     const cd = classeDisp(p.disponibilidade), nova = sem(p.estado).startsWith('nov');
-    const msg = encodeURIComponent(`Olá! Tenho interesse na peça ${p.nome} (código ${p.codigo}) que vi no site da C&M Autopeças. Ainda está disponível?`);
+    const msg = encodeURIComponent(`Olá! Tenho interesse na peça ${p.nome} que vi no site da C&M Autopeças. Qual o valor e ainda está disponível?`);
     return `<article class="peca ${cd==='vend'?'vendida':''}">
-      <div class="foto">${p.foto ? `<img src="${esc(p.foto)}" alt="${esc(p.nome)}" loading="lazy">` : (ICONES[p.tipo]||ICONES.Motor) + '<span class="ilustr">foto ilustrativa</span>'}
+      <div class="foto">${p.foto ? `<img src="${esc(p.foto)}" alt="${esc(p.nome)}" loading="lazy">` : iconeDa(p) + '<span class="ilustr">foto em breve</span>'}
         <div class="selos"><span class="selo ${nova?'nova':''}">${nova?'Nova':'Usada'}</span><span class="selo">${esc(p.marca)}</span></div></div>
       <div class="corpo">
         <span class="disp ${cd}">${esc(p.disponibilidade)}</span>
         <h3>${esc(p.nome)}</h3>
-        <span class="meta">${esc(p.tipo)} · ${esc(p.modelo)}</span>
+        <span class="meta">${p.tipo==='Motor'?'Peça de motor':esc(p.tipo)} · ${esc(p.modelo)}</span>
         <span class="cod">Código ${esc(p.codigo)}</span>
         <div class="preco">${real(p.preco)} ${p.preco?'<small>à vista</small>':''}</div>
         ${cd==='vend'
