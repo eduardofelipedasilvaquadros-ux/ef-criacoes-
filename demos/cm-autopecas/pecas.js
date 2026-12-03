@@ -8,20 +8,14 @@ const PLANILHA_CSV = '';
 
 const WHATSAPP = '5542999187331';
 
-/* Peças de exemplo (preços fictícios, só para a demonstração) */
+/* Peças enviadas pelo cliente em 03/12/2026 (texto exatamente como ele mandou) */
 const PECAS_EXEMPLO = [
-  {codigo:'MT-001', nome:'Motor Scania DC13',            tipo:'Motor',       marca:'Scania',        modelo:'R 440 / R 480',     estado:'Usada', preco:48000, disponibilidade:'Disponível',   foto:''},
-  {codigo:'CB-002', nome:'Câmbio Scania GRS905',          tipo:'Câmbio',      marca:'Scania',        modelo:'Série R / G',       estado:'Usada', preco:22500, disponibilidade:'Disponível',   foto:''},
-  {codigo:'DF-003', nome:'Diferencial Scania R780',       tipo:'Diferencial', marca:'Scania',        modelo:'R 440 / P 360',     estado:'Usada', preco:14900, disponibilidade:'Sob consulta', foto:''},
-  {codigo:'MT-004', nome:'Motor Volvo D13',               tipo:'Motor',       marca:'Volvo',         modelo:'FH 460 / FH 500',   estado:'Usada', preco:52000, disponibilidade:'Disponível',   foto:''},
-  {codigo:'CB-005', nome:'Câmbio Volvo I-Shift AT2412',   tipo:'Câmbio',      marca:'Volvo',         modelo:'FH / FM',           estado:'Usada', preco:26000, disponibilidade:'Vendida',      foto:''},
-  {codigo:'DF-006', nome:'Diferencial Volvo RSS1344',     tipo:'Diferencial', marca:'Volvo',         modelo:'FH / FM',           estado:'Nova',  preco:19800, disponibilidade:'Disponível',   foto:''},
-  {codigo:'MT-007', nome:'Motor Mercedes OM 457 LA',      tipo:'Motor',       marca:'Mercedes-Benz', modelo:'Axor 2544',         estado:'Usada', preco:38000, disponibilidade:'Disponível',   foto:''},
-  {codigo:'CB-008', nome:'Câmbio Mercedes G240-16',       tipo:'Câmbio',      marca:'Mercedes-Benz', modelo:'Axor / Actros',     estado:'Usada', preco:17500, disponibilidade:'Disponível',   foto:''},
-  {codigo:'DF-009', nome:'Diferencial Mercedes HL7',      tipo:'Diferencial', marca:'Mercedes-Benz', modelo:'Axor / Atego',      estado:'Nova',  preco:12800, disponibilidade:'Sob consulta', foto:''},
-  {codigo:'MT-010', nome:'Motor Scania DC12',             tipo:'Motor',       marca:'Scania',        modelo:'124 400',           estado:'Usada', preco:32000, disponibilidade:'Vendida',      foto:''},
-  {codigo:'CB-011', nome:'Câmbio ZF 16S 1650',            tipo:'Câmbio',      marca:'Mercedes-Benz', modelo:'Actros',            estado:'Nova',  preco:34000, disponibilidade:'Sob consulta', foto:''},
-  {codigo:'DF-012', nome:'Coroa e pinhão Scania R660',    tipo:'Diferencial', marca:'Scania',        modelo:'Série R',           estado:'Nova',  preco:21500, disponibilidade:'Disponível',   foto:''}
+  {codigo:'1465288', nome:'Balancin Unidade Scania S4/S5 1465288 Original Usado',        tipo:'Motor', marca:'Scania', modelo:'Série 4 / Série 5', estado:'Usada', preco:0, disponibilidade:'Disponível', foto:''},
+  {codigo:'1438755', nome:'Balancin Escape Scania S4/S5 1438755 Original Usado',         tipo:'Motor', marca:'Scania', modelo:'Série 4 / Série 5', estado:'Usada', preco:0, disponibilidade:'Disponível', foto:''},
+  {codigo:'1438757', nome:'Balancin Admissao Scania S4/S5 1438757 Original Usado',       tipo:'Motor', marca:'Scania', modelo:'Série 4 / Série 5', estado:'Usada', preco:0, disponibilidade:'Disponível', foto:''},
+  {codigo:'2092020', nome:'Pistão Scania DSC13 S5 Antigo 2092020 Original Usado',        tipo:'Motor', marca:'Scania', modelo:'DSC13 · Série 5',   estado:'Usada', preco:0, disponibilidade:'Disponível', foto:''},
+  {codigo:'2642863', nome:'Pistão Scania DSC13 S5 Moderno 2642863 Original Usado',       tipo:'Motor', marca:'Scania', modelo:'DSC13 · Série 5',   estado:'Usada', preco:0, disponibilidade:'Disponível', foto:''},
+  {codigo:'1784534', nome:'Engrenagem Virabrequim Scania DSC13 1784534 Original Usado',  tipo:'Motor', marca:'Scania', modelo:'DSC13',             estado:'Usada', preco:0, disponibilidade:'Disponível', foto:''}
 ];
 
 /* Lê o CSV publicado da planilha (colunas: codigo, nome, tipo, marca, modelo, estado, preco, disponibilidade, foto) */
@@ -45,7 +39,7 @@ function lerCSV(texto){
 }
 
 async function carregarPecas(){
-  if (!PLANILHA_CSV) return {pecas:PECAS_EXEMPLO, exemplo:true};
+  if (!PLANILHA_CSV) return {pecas:PECAS_EXEMPLO, exemplo:false};
   try{
     const r=await fetch(PLANILHA_CSV,{cache:'no-store'});
     return {pecas:lerCSV(await r.text()), exemplo:false};
