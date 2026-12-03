@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Catálogo de peças · C&amp;M Autopeças</title>
+<meta name="description" content="Motor, câmbio e diferencial para caminhão com preço e disponibilidade. Scania, Volvo e Mercedes-Benz, peças novas e usadas em Ponta Grossa/PR.">
+<link rel="icon" href="favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@1,700;1,800&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="estilo.css">
+<style>
+.topo-cat{background:radial-gradient(120% 120% at 85% 0%,#0d2f7a 0%,var(--navy) 65%);color:#fff;padding:56px 0 64px}
+.topo-cat h1{font-size:clamp(42px,6vw,72px);margin-top:12px}
+.topo-cat p{color:#c4d3f2;max-width:600px;margin-top:12px}
+.filtros{position:sticky;top:72px;z-index:30;background:#fff;border-bottom:1px solid var(--linha);padding:14px 0}
+.filtros .wrap{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.busca{flex:1 1 240px;display:flex;align-items:center;gap:8px;border:1px solid var(--linha);border-radius:10px;padding:0 14px;background:var(--claro)}
+.busca input{border:0;background:transparent;font:inherit;padding:12px 0;width:100%;outline:none;color:var(--texto)}
+.busca svg{width:18px;height:18px;color:var(--suave);flex:none}
+.grupo{display:flex;gap:6px;flex-wrap:wrap}
+.f-btn{border:1px solid var(--linha);background:#fff;border-radius:999px;padding:9px 15px;font:inherit;font-size:14px;font-weight:600;cursor:pointer;color:var(--texto)}
+.f-btn.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+select.f-sel{border:1px solid var(--linha);border-radius:10px;padding:10px 12px;font:inherit;font-size:14px;font-weight:600;background:#fff;color:var(--texto)}
+label.so{display:flex;gap:8px;align-items:center;font-size:14px;font-weight:600;cursor:pointer}
+label.so input{width:18px;height:18px;accent-color:var(--azul)}
+@media (max-width:700px){.filtros{position:static}.grupo{overflow-x:auto;flex-wrap:nowrap;width:100%;padding-bottom:2px}.f-btn{white-space:nowrap}}
+.info{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;color:var(--suave);font-size:14px;margin:28px 0 18px}
+.grade-pecas{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:20px}
+.peca{background:#fff;border:1px solid var(--linha);border-radius:var(--raio);overflow:hidden;display:flex;flex-direction:column;transition:transform .25s,box-shadow .25s}
+.peca:hover{transform:translateY(-4px);box-shadow:0 22px 40px -26px rgba(6,20,48,.5)}
+.peca.vendida{opacity:.62}
+.foto{position:relative;aspect-ratio:4/3;background:linear-gradient(140deg,var(--navy2),var(--navy));display:grid;place-items:center;color:#7fa6ff}
+.foto img{width:100%;height:100%;object-fit:cover}
+.foto svg{width:38%;height:auto}
+.foto .ilustr{position:absolute;bottom:8px;right:10px;font-size:11px;color:#7d90b8}
+.selos{position:absolute;top:10px;left:10px;right:10px;display:flex;justify-content:space-between;gap:6px}
+.selo{font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px;background:#fff;color:var(--navy)}
+.selo.nova{background:var(--ciano);color:#fff}
+.disp{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700}
+.disp::before{content:"";width:9px;height:9px;border-radius:50%;background:currentColor}
+.disp.ok{color:var(--verde)}.disp.cons{color:var(--amarelo)}.disp.vend{color:var(--vermelho)}
+.corpo{padding:18px 18px 20px;display:flex;flex-direction:column;gap:6px;flex:1}
+.corpo h3{font-size:25px;line-height:1.05}
+.meta{font-size:14px;color:var(--suave)}
+.cod{font-size:12px;color:#8a96ad}
+.preco{font-family:"Barlow Condensed",sans-serif;font-weight:800;font-style:italic;font-size:32px;color:var(--navy);margin-top:6px}
+.preco small{font-family:Inter,sans-serif;font-style:normal;font-weight:600;font-size:13px;color:var(--suave)}
+.corpo .btn{margin-top:auto;width:100%;padding:12px}
+.vazio{text-align:center;padding:60px 16px;color:var(--suave)}
+.nota-exemplo{background:#fff6e0;border:1px solid #f2dda4;color:#7a5600;border-radius:10px;padding:10px 14px;font-size:14px}
+</style>
+</head>
+<body>
+
+<header class="cab">
+  <div class="wrap">
+    <a class="marca" data-home href="index.html" aria-label="C&amp;M Autopeças, início"><img src="logo.png" alt="C&amp;M Autopeças" width="640" height="321"></a>
+    <nav>
+      <a data-home href="index.html">Início</a>
+      <a data-home="#pecas" href="index.html#pecas">Peças</a>
+      <a data-home="#marcas" href="index.html#marcas">Marcas</a>
+      <a class="ativo" href="#">Catálogo</a>
+      <a data-home="#contato" href="index.html#contato">Contato</a>
+    </nav>
+    <a class="btn btn-zap" href="https://wa.me/5542999187331?text=Ol%C3%A1!%20Vim%20pelo%20cat%C3%A1logo%20da%20C%26M%20Autope%C3%A7as." target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2z"/></svg><span>(42) 99918-7331</span></a>
+  </div>
+</header>
+
+<section class="topo-cat">
+  <div class="wrap">
+    <span class="kicker" style="color:var(--ciano)">Catálogo de peças</span>
+    <h1>Motor, câmbio e diferencial</h1>
+    <p>Veja o preço, o estado e a disponibilidade de cada peça. Gostou de uma? Clique em "Tenho interesse" e fale direto com a gente no WhatsApp.</p>
+  </div>
+</section>
+
+<div class="filtros">
+  <div class="wrap">
+    <label class="busca"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="busca" type="search" placeholder="Buscar peça, modelo ou código"></label>
+    <div class="grupo" id="f-tipo">
+      <button class="f-btn on" data-v="">Todas</button>
+      <button class="f-btn" data-v="Motor">Motor</button>
+      <button class="f-btn" data-v="Câmbio">Câmbio</button>
+      <button class="f-btn" data-v="Diferencial">Diferencial</button>
+    </div>
+    <select class="f-sel" id="f-marca" aria-label="Marca"><option value="">Todas as marcas</option><option>Scania</option><option>Volvo</option><option>Mercedes-Benz</option></select>
+    <select class="f-sel" id="f-estado" aria-label="Estado"><option value="">Novas e usadas</option><option value="Nova">Só novas</option><option value="Usada">Só usadas</option></select>
+    <label class="so"><input type="checkbox" id="f-disp"> Só disponíveis</label>
+  </div>
+</div>
+
+<main class="wrap" style="padding-bottom:90px">
+  <div class="info"><span id="contagem"></span><span id="nota"></span></div>
+  <div class="grade-pecas" id="grade"></div>
+</main>
+
+<footer class="rodape">
+  <div class="wrap">
+    <img src="logo-branca.png" alt="C&amp;M Autopeças" width="320" height="160">
+    <span>Por enquanto não enviamos para outras cidades. Retirada na loja em Ponta Grossa/PR.</span>
+    <span>Site feito por <a href="https://eduardofelipedasilvaquadros-ux.github.io/ef-criacoes-/" target="_blank" rel="noopener">EF Criações</a></span>
+  </div>
+</footer>
+
+<a class="zap-fixo" href="https://wa.me/5542999187331" target="_blank" rel="noopener" aria-label="Chamar no WhatsApp"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6a2.7 2.7 0 0 0 1.8-1.3 2.2 2.2 0 0 0 .2-1.3c-.1-.1-.3-.2-.5-.3z"/></svg></a>
+
+<script src="pecas.js"></script>
+<script>
+// Volta para a página inicial certa (tradicional ou animada)
+if (new URLSearchParams(location.search).get('de') === 'animado') {
+  document.querySelectorAll('[data-home]').forEach(a => a.href = 'animado/index.html' + (a.dataset.home || ''));
+}
+
+const ICONES = {
+  'Motor': '<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"><path d="M8 28h6v-6h8v-5h18v5h8l6 6h4v14h-4l-6 6H22l-8-6H8z"/><path d="M26 17v-5h12v5M2 32v8M24 30h20M24 37h20"/></svg>',
+  'Câmbio': '<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M14 14v36M32 14v36M50 14v36M14 32h36"/><circle cx="14" cy="11" r="4"/><circle cx="32" cy="11" r="4"/><circle cx="50" cy="11" r="4"/><circle cx="14" cy="53" r="4"/><circle cx="32" cy="53" r="4"/><circle cx="50" cy="53" r="4"/></svg>',
+  'Diferencial': '<svg viewBox="0 0 64 64" fill="none" stroke="currentColor"><circle cx="32" cy="32" r="22" stroke-width="6" stroke-dasharray="5.76 5.76"/><circle cx="32" cy="32" r="16" stroke-width="2.5"/><circle cx="32" cy="32" r="6" stroke-width="2.5"/></svg>'
+};
+const real = v => v ? v.toLocaleString('pt-BR', {style:'currency', currency:'BRL', maximumFractionDigits:0}) : 'Consulte';
+const sem = s => (s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function classeDisp(d){ d = sem(d); return d.startsWith('dispon') ? 'ok' : d.startsWith('vend') ? 'vend' : 'cons'; }
+
+let PECAS = [];
+const f = {tipo:'', marca:'', estado:'', disp:false, busca:''};
+
+function desenhar(){
+  const lista = PECAS.filter(p =>
+    (!f.tipo || p.tipo === f.tipo) &&
+    (!f.marca || p.marca === f.marca) &&
+    (!f.estado || sem(p.estado).startsWith(sem(f.estado).slice(0,3))) &&
+    (!f.disp || classeDisp(p.disponibilidade) === 'ok') &&
+    (!f.busca || sem([p.nome,p.modelo,p.codigo,p.marca].join(' ')).includes(sem(f.busca)))
+  );
+  document.getElementById('contagem').textContent = lista.length + (lista.length === 1 ? ' peça encontrada' : ' peças encontradas');
+  const grade = document.getElementById('grade');
+  if (!lista.length) { grade.innerHTML = '<div class="vazio" style="grid-column:1/-1">Nenhuma peça com esses filtros. Chame no WhatsApp que a gente procura para você.</div>'; return; }
+  grade.innerHTML = lista.map(p => {
+    const cd = classeDisp(p.disponibilidade), nova = sem(p.estado).startsWith('nov');
+    const msg = encodeURIComponent(`Olá! Tenho interesse na peça ${p.nome} (código ${p.codigo}) que vi no site da C&M Autopeças. Ainda está disponível?`);
+    return `<article class="peca ${cd==='vend'?'vendida':''}">
+      <div class="foto">${p.foto ? `<img src="${esc(p.foto)}" alt="${esc(p.nome)}" loading="lazy">` : (ICONES[p.tipo]||ICONES.Motor) + '<span class="ilustr">foto ilustrativa</span>'}
+        <div class="selos"><span class="selo ${nova?'nova':''}">${nova?'Nova':'Usada'}</span><span class="selo">${esc(p.marca)}</span></div></div>
+      <div class="corpo">
+        <span class="disp ${cd}">${esc(p.disponibilidade)}</span>
+        <h3>${esc(p.nome)}</h3>
+        <span class="meta">${esc(p.tipo)} · ${esc(p.modelo)}</span>
+        <span class="cod">Código ${esc(p.codigo)}</span>
+        <div class="preco">${real(p.preco)} ${p.preco?'<small>à vista</small>':''}</div>
+        ${cd==='vend'
+          ? `<a class="btn btn-linha" style="color:var(--suave);border-color:var(--linha)" href="https://wa.me/${WHATSAPP}?text=${encodeURIComponent('Olá! Vi que a peça '+p.nome+' foi vendida. Vocês têm outra parecida?')}" target="_blank" rel="noopener">Procurar parecida</a>`
+          : `<a class="btn btn-zap" href="https://wa.me/${WHATSAPP}?text=${msg}" target="_blank" rel="noopener">Tenho interesse</a>`}
+      </div></article>`;
+  }).join('');
+}
+
+document.querySelectorAll('#f-tipo .f-btn').forEach(b => b.onclick = () => {
+  document.querySelectorAll('#f-tipo .f-btn').forEach(x => x.classList.toggle('on', x === b));
+  f.tipo = b.dataset.v; desenhar();
+});
+document.getElementById('f-marca').onchange = e => { f.marca = e.target.value; desenhar(); };
+document.getElementById('f-estado').onchange = e => { f.estado = e.target.value; desenhar(); };
+document.getElementById('f-disp').onchange = e => { f.disp = e.target.checked; desenhar(); };
+document.getElementById('busca').oninput = e => { f.busca = e.target.value.trim(); desenhar(); };
+
+carregarPecas().then(({pecas, exemplo}) => {
+  PECAS = pecas;
+  if (exemplo) document.getElementById('nota').innerHTML = '<span class="nota-exemplo">Demonstração: peças e preços de exemplo</span>';
+  desenhar();
+});
+</script>
+</body>
+</html>
