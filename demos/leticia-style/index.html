@@ -1,0 +1,712 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="description" content="Letícia Style Moda Feminina: corsets, conjuntos, vestidos, jeans, saias e shorts.">
+<meta property="og:title" content="Letícia Style | Moda Feminina">
+<meta property="og:description" content="Corsets, conjuntos, vestidos e jeans com brilho e atitude.">
+<meta property="og:image" content="https://eduardofelipedasilvaquadros-ux.github.io/ef-criacoes-/demos/leticia-style/img/logo.png">
+<meta name="theme-color" content="#0A0A0C">
+<link rel="icon" href="favicon.png">
+<title>Letícia Style | Moda Feminina</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Dancing+Script:wght@600&family=Jost:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Identidade Letícia Style: preto, pink/magenta vibrante, branco e brilhos */
+:root{
+  --ink:#0E0B0F;
+  --black:#0A0A0C;
+  --muted:#6C5A67;
+  --rosa:#DF32B4;
+  --rosa-dark:#B5198D;
+  --rose:#DF32B4;
+  --blush:#FCEAF6;
+  --blush-2:#F8D2EE;
+  --line:#F0D3E8;
+  --white:#FFFFFF;
+  --display:'Oswald','Arial Narrow',Arial,sans-serif;
+  --script:'Dancing Script','Brush Script MT',cursive;
+  --body:'Jost','Helvetica Neue',Arial,sans-serif;
+  color-scheme:light;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--white);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.55;-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+img,svg{max-width:100%;display:block}
+:focus-visible{outline:2px solid var(--rosa);outline-offset:3px;border-radius:4px}
+.wrap{max-width:1200px;margin:0 auto;padding:0 20px}
+h1,h2,h3{font-family:var(--display);font-weight:600;line-height:1.08;text-transform:uppercase;letter-spacing:.01em;text-wrap:balance}
+.script{font-family:var(--script);text-transform:none;font-weight:600;letter-spacing:0;color:var(--rosa)}
+.eyebrow{font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:var(--rosa);font-weight:600}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:14px 28px;border-radius:999px;font-weight:600;font-size:14px;letter-spacing:.08em;text-transform:uppercase;transition:background .2s,color .2s,border-color .2s,box-shadow .2s}
+.btn-primary{background:var(--rosa);color:#fff}
+.btn-primary:hover{background:var(--rosa-dark);box-shadow:0 6px 20px rgba(223,50,180,.35)}
+.btn-ghost{border:1.5px solid var(--ink);color:var(--ink)}
+.btn-ghost:hover{background:var(--ink);color:#fff}
+.btn-ghost.on-dark{border-color:#fff;color:#fff}
+.btn-ghost.on-dark:hover{background:#fff;color:var(--black)}
+.btn-light{background:#fff;color:var(--black)}
+.btn-light:hover{background:var(--blush)}
+.btn-block{width:100%}
+.ph{width:100%;height:100%;object-fit:cover;display:block}
+
+/* Brilhos (como na logo) */
+.spark{position:absolute;color:#fff;pointer-events:none;line-height:1;text-shadow:0 0 10px rgba(255,255,255,.7)}
+@keyframes twinkle{0%,100%{opacity:.35;transform:scale(.85)}50%{opacity:1;transform:scale(1.1)}}
+.spark{animation:twinkle 2.8s ease-in-out infinite}
+
+/* Barra de topo */
+.promo{background:var(--rosa);color:#fff;text-align:center;font-size:13px;letter-spacing:.06em;padding:8px 16px;font-weight:500}
+header.top{position:sticky;top:0;z-index:30;background:var(--black);color:#fff;border-bottom:2px solid var(--rosa)}
+.bar{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;height:76px;gap:12px}
+.brand{display:flex;align-items:center;gap:10px;justify-self:center}
+.brand img{width:58px;height:58px;border-radius:50%;box-shadow:0 0 0 2px rgba(223,50,180,.5)}
+.brand-name{font-family:var(--display);font-size:24px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--rosa);line-height:1}
+.brand-name small{display:block;font-family:var(--script);font-size:16px;font-weight:600;letter-spacing:0;text-transform:none;color:#fff;margin-top:2px}
+nav.main{display:flex;gap:20px;font-size:13px;letter-spacing:.08em;text-transform:uppercase;font-weight:500}
+nav.main a{padding:6px 0;border-bottom:2px solid transparent;color:#fff}
+nav.main a:hover,nav.main a.on{border-color:var(--rosa);color:var(--rosa)}
+.bar-right{display:flex;justify-content:flex-end;align-items:center;gap:6px}
+.icon-btn{position:relative;display:inline-flex;align-items:center;gap:8px;padding:10px;border-radius:999px;font-size:14px}
+.icon-btn:hover{background:rgba(255,255,255,.1)}
+.drawer .icon-btn:hover{background:var(--blush)}
+.icon-btn svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.count{position:absolute;top:2px;right:0;min-width:18px;height:18px;border-radius:9px;background:var(--rosa);color:#fff;font-size:11px;font-weight:600;display:grid;place-items:center;padding:0 5px}
+.count:empty{display:none}
+.menu-btn{display:none}
+
+/* Hero */
+.hero{background:radial-gradient(circle at 75% 40%,#2a0e22 0,var(--black) 60%);color:#fff;overflow:hidden;position:relative}
+.hero .wrap{display:grid;grid-template-columns:1.05fr 1fr;gap:40px;align-items:center;padding-top:56px;padding-bottom:64px;position:relative}
+.hero h1{font-size:clamp(46px,6.4vw,84px);margin:14px 0 6px}
+.hero h1 .pink{color:var(--rosa)}
+.hero .script{font-size:clamp(30px,3.6vw,44px);display:block;margin-bottom:18px}
+.hero p.lead{font-size:18px;color:#E6D3E0;max-width:460px;margin-bottom:28px}
+.hero .cta{display:flex;gap:12px;flex-wrap:wrap}
+.hero-art{position:relative;aspect-ratio:1/1;max-width:520px;width:100%;margin-left:auto}
+.arch{border-radius:260px 260px 18px 18px;overflow:hidden;box-shadow:0 18px 40px rgba(223,50,180,.22);background:var(--blush)}
+.hero-art .a1{position:absolute;left:0;top:0;width:62%;aspect-ratio:200/270;border:4px solid var(--rosa)}
+.hero-art .a2{position:absolute;right:0;bottom:0;width:50%;aspect-ratio:200/270;border:4px solid #fff}
+.hero-art .stamp{position:absolute;right:4%;top:4%;width:118px;height:118px;border-radius:50%;background:var(--black);display:grid;place-items:center;box-shadow:0 0 0 3px var(--rosa),0 0 30px rgba(223,50,180,.6);transform:rotate(8deg);overflow:hidden}
+.hero-art .stamp img{width:100%;height:100%}
+
+/* Seções */
+section.block{padding:64px 0}
+.sec-head{display:flex;justify-content:space-between;align-items:end;gap:16px;margin-bottom:28px;flex-wrap:wrap}
+.sec-head h2{font-size:clamp(30px,3.8vw,44px)}
+.link-arrow{font-size:13px;letter-spacing:.1em;text-transform:uppercase;font-weight:600;color:var(--rosa);border-bottom:2px solid var(--rosa);padding-bottom:2px}
+
+.cats{display:grid;grid-template-columns:repeat(6,1fr);gap:16px}
+.cat{display:block;text-align:center}
+.cat .arch{aspect-ratio:3/4;transition:transform .25s,box-shadow .25s;border:3px solid var(--black)}
+.cat:hover .arch{transform:translateY(-4px);border-color:var(--rosa)}
+.cat span{display:block;margin-top:12px;font-family:var(--display);font-size:17px;font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:28px 20px}
+.card{display:block}
+.card-img{position:relative;display:block;aspect-ratio:200/270;border-radius:14px;overflow:hidden;background:var(--blush)}
+.card-img img{transition:transform .5s}
+.card:hover .card-img img{transform:scale(1.05)}
+.badge{position:absolute;left:10px;top:10px;background:var(--black);color:#fff;font-size:11px;letter-spacing:.1em;text-transform:uppercase;font-weight:600;padding:4px 10px;border-radius:999px}
+.badge.off{background:var(--rosa);color:#fff}
+.card h3{font-family:var(--body);font-size:16px;font-weight:500;margin-top:12px;line-height:1.3;text-transform:none;letter-spacing:0}
+.card .cat-name{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--rosa);font-weight:600}
+.price{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;margin-top:4px}
+.price b{font-weight:600;font-size:17px}
+.price s{color:var(--muted);font-size:14px}
+.parc{font-size:13px;color:var(--muted)}
+.dots{display:flex;gap:6px;margin-top:8px}
+.dot{width:14px;height:14px;border-radius:50%;border:1px solid rgba(0,0,0,.2)}
+
+.banner{background:var(--black);color:#fff;border-radius:24px;padding:48px;display:grid;grid-template-columns:1.2fr 1fr;gap:32px;align-items:center;overflow:hidden;position:relative;border:2px solid var(--rosa)}
+.banner h2{font-size:clamp(32px,4.2vw,54px)}
+.banner h2 .pink{color:var(--rosa)}
+.banner p{margin:14px 0 24px;max-width:460px;color:#E6D3E0}
+.coupon{display:inline-block;border:1.5px dashed var(--rosa);color:var(--rosa);border-radius:10px;padding:6px 14px;letter-spacing:.2em;font-weight:600;margin-left:10px}
+.banner .pair{display:flex;gap:14px;justify-content:center}
+.banner .pair .arch{width:44%;aspect-ratio:200/270;border:4px solid var(--rosa)}
+.banner .pair .arch:last-child{margin-top:28px;border-color:#fff}
+
+.perks{display:grid;grid-template-columns:repeat(4,1fr);gap:24px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:32px 0}
+.perk{display:flex;gap:14px;align-items:flex-start}
+.perk svg{flex:none;width:30px;height:30px;fill:none;stroke:var(--rosa);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.perk b{display:block;font-weight:600}
+.perk span{font-size:14px;color:var(--muted)}
+
+.looks{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.looks a{display:block;aspect-ratio:200/270;border-radius:16px;overflow:hidden;position:relative}
+.looks a::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,transparent 55%,rgba(10,10,12,.55));opacity:0;transition:opacity .25s}
+.looks a:hover::after{opacity:1}
+
+.news{background:var(--black);color:#fff;border-radius:24px;padding:48px;text-align:center;position:relative;overflow:hidden}
+.news h2{font-size:clamp(28px,3.8vw,42px)}
+.news p{color:#E6D3E0;margin:10px auto 22px;max-width:460px}
+.inline-form{display:flex;gap:10px;max-width:520px;margin:0 auto;flex-wrap:wrap;justify-content:center}
+.field{flex:1 1 220px;padding:14px 20px;border:1.5px solid var(--line);border-radius:999px;font:inherit;background:#fff;color:var(--ink)}
+.field:focus{outline:2px solid var(--rosa);border-color:var(--rosa)}
+.ok{color:var(--rosa);font-weight:500;margin-top:14px}
+
+/* Páginas internas */
+.page-head{background:var(--black);color:#fff;padding:40px 0 32px;border-bottom:2px solid var(--rosa)}
+.crumbs{font-size:13px;color:var(--muted);margin-bottom:8px}
+.page-head .crumbs{color:#BFA9B8}
+.crumbs a:hover{color:var(--rosa)}
+.page-head h1{font-size:clamp(36px,5vw,58px)}
+.page-head p{color:#E6D3E0;max-width:560px;margin-top:8px}
+.tools{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;margin:28px 0}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{padding:9px 18px;border-radius:999px;border:1.5px solid var(--line);font-size:14px;background:#fff}
+.chip:hover{border-color:var(--rosa)}
+.chip.on{background:var(--rosa);border-color:var(--rosa);color:#fff}
+.tools .right{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.tools .field{flex:0 1 220px;padding:10px 16px;border-radius:999px;font-size:14px}
+select.field{flex:0 0 auto;appearance:auto}
+.result{color:var(--muted);font-size:14px;margin-bottom:18px}
+.empty{padding:60px 0;text-align:center;color:var(--muted)}
+
+.pdp{display:grid;grid-template-columns:1.1fr 1fr;gap:48px;padding:36px 0 56px;align-items:start}
+.main-img{aspect-ratio:200/270;border-radius:18px;overflow:hidden;max-width:520px;background:var(--blush)}
+.pdp h1{font-size:clamp(32px,4vw,48px);margin:6px 0 10px}
+.pdp .price b{font-size:28px}
+.pdp .price s{font-size:18px}
+.pdp .desc{margin:18px 0;color:var(--muted)}
+.label{font-size:12px;letter-spacing:.14em;text-transform:uppercase;font-weight:600;margin:22px 0 10px;display:flex;justify-content:space-between;align-items:center}
+.label button{font-size:13px;text-transform:none;letter-spacing:0;font-weight:400;color:var(--rosa);text-decoration:underline}
+.swatches,.sizes{display:flex;gap:10px;flex-wrap:wrap}
+.sw{width:34px;height:34px;border-radius:50%;border:1px solid rgba(0,0,0,.2);position:relative}
+.sw.on{outline:2px solid var(--rosa);outline-offset:3px}
+.size{min-width:48px;height:46px;border:1.5px solid var(--line);border-radius:10px;font-weight:500;padding:0 12px;background:#fff}
+.size:hover{border-color:var(--rosa)}
+.size.on{background:var(--black);color:#fff;border-color:var(--black)}
+.buy{display:flex;gap:12px;margin-top:26px;flex-wrap:wrap}
+.qty{display:inline-flex;align-items:center;border:1.5px solid var(--line);border-radius:999px}
+.qty button{width:42px;height:46px;font-size:20px}
+.qty span{min-width:28px;text-align:center;font-weight:500}
+.buy .btn-primary{flex:1 1 200px}
+.msg{margin-top:12px;font-size:14px;color:var(--rosa-dark);min-height:22px}
+table.sz{width:100%;border-collapse:collapse;font-size:14px;margin-top:6px}
+table.sz th,table.sz td{border-bottom:1px solid var(--line);padding:8px 6px;text-align:left}
+table.sz th{background:var(--blush);font-weight:600}
+.table-scroll{overflow-x:auto}
+details{border-top:1px solid var(--line);padding:14px 0}
+details:last-of-type{border-bottom:1px solid var(--line)}
+summary{cursor:pointer;font-weight:500;list-style:none;display:flex;justify-content:space-between}
+summary::after{content:'+';font-size:20px;line-height:1;color:var(--rosa)}
+details[open] summary::after{content:'–'}
+details p{margin-top:10px;color:var(--muted);font-size:15px}
+.acc{margin-top:28px}
+
+.about{display:grid;grid-template-columns:1fr 1fr;gap:56px;align-items:center;padding:56px 0}
+.about .art-pair{display:flex;gap:14px}
+.about .art-pair .arch{flex:1;aspect-ratio:200/270;border:3px solid var(--black)}
+.about .art-pair .arch:last-child{margin-top:40px;border-color:var(--rosa)}
+.about h2{font-size:clamp(30px,3.8vw,46px);margin-bottom:16px}
+.about p{color:var(--muted);margin-bottom:14px}
+.values{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;padding-bottom:64px}
+.val{background:var(--blush);border-radius:18px;padding:28px;border-top:4px solid var(--rosa)}
+.val h3{font-size:26px;margin-bottom:6px}
+.val p{color:var(--muted);font-size:15px}
+
+.contact{display:grid;grid-template-columns:1.2fr 1fr;gap:48px;padding:48px 0 72px}
+.contact form{display:grid;gap:14px}
+.contact label{font-size:13px;font-weight:500;display:grid;gap:6px}
+.contact .field{border-radius:14px;width:100%}
+textarea.field{min-height:140px;resize:vertical}
+.info{background:var(--black);color:#fff;border-radius:20px;padding:30px;align-self:start}
+.info h3{font-size:26px;margin-bottom:14px}
+.info p{margin-bottom:14px;font-size:15px}
+.info b{display:block;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--rosa)}
+.info a{color:#fff;text-decoration:underline;text-decoration-color:var(--rosa)}
+
+/* Rodapé */
+footer{background:var(--black);color:#EAD7E4;padding:56px 0 24px;border-top:3px solid var(--rosa)}
+footer .cols{display:grid;grid-template-columns:1.5fr 1fr 1fr 1fr;gap:32px}
+footer .brand{justify-self:start}
+footer p,footer li{font-size:14px;color:#D2BCCB}
+footer h4{font-family:var(--body);font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--rosa);margin-bottom:12px}
+footer ul{list-style:none;display:grid;gap:8px}
+footer a:hover{color:#fff;text-decoration:underline}
+footer .fine{border-top:1px solid rgba(255,255,255,.14);margin-top:36px;padding-top:18px;font-size:13px;color:#A98FA0;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+
+/* Sacola */
+.scrim{position:fixed;inset:0;background:rgba(10,10,12,.55);opacity:0;pointer-events:none;transition:opacity .25s;z-index:40}
+.scrim.open{opacity:1;pointer-events:auto}
+.drawer{position:fixed;top:0;right:0;height:100%;width:min(420px,100%);background:#fff;z-index:50;transform:translateX(100%);transition:transform .3s;display:flex;flex-direction:column}
+.drawer.open{transform:none}
+.drawer-head{display:flex;justify-content:space-between;align-items:center;padding:18px 20px;border-bottom:1px solid var(--line)}
+.drawer-head h2{font-size:24px}
+.drawer-body{flex:1;overflow:auto;padding:16px 20px}
+.ship{background:var(--blush);border-radius:12px;padding:12px 14px;font-size:14px;margin-bottom:16px}
+.bar-track{height:6px;border-radius:3px;background:var(--line);margin-top:8px;overflow:hidden}
+.bar-fill{height:100%;background:var(--rosa);border-radius:3px;transition:width .3s}
+.line-item{display:grid;grid-template-columns:72px 1fr;gap:14px;padding:14px 0;border-bottom:1px solid var(--line)}
+.line-item .mini{border-radius:8px;overflow:hidden;aspect-ratio:200/270}
+.line-item h4{font-size:15px;font-weight:500;line-height:1.3}
+.line-item .meta{font-size:13px;color:var(--muted)}
+.line-item .row{display:flex;justify-content:space-between;align-items:center;margin-top:8px}
+.qty.sm button{width:32px;height:32px;font-size:16px}
+.qty.sm span{min-width:22px;font-size:14px}
+.rm{font-size:13px;color:var(--muted);text-decoration:underline}
+.drawer-foot{border-top:1px solid var(--line);padding:18px 20px}
+.sub{display:flex;justify-content:space-between;font-size:18px;font-weight:600;margin-bottom:12px}
+.note{font-size:13px;color:var(--muted);margin-top:10px;text-align:center}
+
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,40px);background:var(--black);color:#fff;padding:12px 20px;border-radius:999px;font-size:14px;opacity:0;transition:all .3s;z-index:60;pointer-events:none;max-width:calc(100% - 32px);text-align:center;border:1px solid var(--rosa)}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+
+@media (max-width:980px){
+  .hero .wrap{grid-template-columns:1fr;padding-top:36px}
+  .hero-art{margin:0 auto}
+  .cats{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:14px;padding-bottom:8px}
+  .cat{flex:0 0 38%;min-width:0;scroll-snap-align:start}
+  .grid{grid-template-columns:repeat(2,1fr)}
+  .banner{grid-template-columns:1fr;padding:32px 24px}
+  .perks{grid-template-columns:repeat(2,1fr)}
+  .looks{grid-template-columns:repeat(2,1fr)}
+  .pdp{grid-template-columns:1fr;gap:28px}
+  .about,.contact{grid-template-columns:1fr;gap:32px}
+  .values{grid-template-columns:1fr}
+  footer .cols{grid-template-columns:1fr 1fr}
+  .menu-btn{display:inline-flex}
+  .bar{grid-template-columns:auto 1fr auto}
+  .brand img{width:46px;height:46px}
+  .brand-name{font-size:20px}
+  .brand-name small{font-size:14px}
+  nav.main{position:absolute;left:0;right:0;top:100%;background:var(--black);border-bottom:2px solid var(--rosa);flex-direction:column;gap:0;padding:8px 20px 16px;display:none}
+  nav.main.open{display:flex}
+  nav.main a{padding:12px 0;border-bottom:1px solid rgba(255,255,255,.12)}
+  .news{padding:32px 20px}
+}
+@media (max-width:520px){
+  .cat{flex-basis:46%}
+  .perks{grid-template-columns:1fr}
+  .hero-art .stamp{width:88px;height:88px}
+  .brand-name small{display:none}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<div class="promo">✦ Frete grátis acima de R$ 299 &nbsp;·&nbsp; 3x sem juros no cartão ✦</div>
+<header class="top">
+  <div class="wrap bar">
+    <div>
+      <button class="icon-btn menu-btn" id="menuBtn" aria-label="Abrir menu" aria-expanded="false">
+        <svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </button>
+      <nav class="main" id="nav" aria-label="Principal">
+        <a href="#colecao" data-r="colecao">Coleção</a>
+        <a href="#colecao-corsets" data-r="colecao-corsets">Corsets</a>
+        <a href="#colecao-conjuntos" data-r="colecao-conjuntos">Conjuntos</a>
+        <a href="#colecao-vestidos" data-r="colecao-vestidos">Vestidos</a>
+        <a href="#colecao-calcas" data-r="colecao-calcas">Jeans</a>
+        <a href="#sobre" data-r="sobre">Sobre</a>
+        <a href="#contato" data-r="contato">Contato</a>
+      </nav>
+    </div>
+    <a class="brand" href="#inicio" aria-label="Letícia Style, página inicial"><img src="img/logo.png" alt=""><span class="brand-name">Letícia Style<small>Moda Feminina</small></span></a>
+    <div class="bar-right">
+      <button class="icon-btn" id="cartBtn" aria-label="Abrir sacola">
+        <svg viewBox="0 0 24 24"><path d="M5 8h14l-1 12H6L5 8z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg>
+        <span class="count" id="cartCount"></span>
+      </button>
+    </div>
+  </div>
+</header>
+
+<main id="app"></main>
+
+<footer>
+  <div class="wrap">
+    <div class="cols">
+      <div>
+        <a class="brand" href="#inicio"><img src="img/logo.png" alt=""><span class="brand-name">Letícia Style<small>Moda Feminina</small></span></a>
+        <p style="margin-top:14px;max-width:320px">Corsets, conjuntos, vestidos e jeans com muito brilho e atitude. Moda feminina para você arrasar.</p>
+      </div>
+      <div><h4>Loja</h4><ul>
+        <li><a href="#colecao">Toda a coleção</a></li>
+        <li><a href="#colecao-corsets">Corsets</a></li>
+        <li><a href="#colecao-conjuntos">Conjuntos</a></li>
+        <li><a href="#colecao-vestidos">Vestidos</a></li>
+        <li><a href="#colecao-calcas">Calças e jeans</a></li></ul></div>
+      <div><h4>Ajuda</h4><ul>
+        <li><a href="#contato">Trocas e devoluções</a></li>
+        <li><a href="#contato">Entrega</a></li>
+        <li><a href="#contato">Guia de medidas</a></li>
+        <li><a href="#sobre">Sobre nós</a></li></ul></div>
+      <div><h4>Contato</h4><ul>
+        <li><a href="https://www.instagram.com/leticiastyle_modafeminina/" target="_blank" rel="noopener">@leticiastyle_modafeminina</a></li>
+        <li>(00) 00000-0000</li>
+        <li>Seg a sáb, 9h às 18h</li></ul></div>
+    </div>
+    <div class="fine"><span>© 2026 Letícia Style Moda Feminina. Site de demonstração.</span><span>Pix, cartão e boleto</span></div>
+  </div>
+</footer>
+
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-label="Sacola de compras" aria-hidden="true">
+  <div class="drawer-head"><h2>Sua sacola</h2><button class="icon-btn" id="closeCart" aria-label="Fechar sacola"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="drawer-body" id="cartBody"></div>
+  <div class="drawer-foot" id="cartFoot"></div>
+</aside>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+const IG = 'https://www.instagram.com/leticiastyle_modafeminina/';
+const COLORS = {
+  preto:{name:'Preto',hex:'#111'}, branco:{name:'Branco',hex:'#fff'}, vermelho:{name:'Vermelho',hex:'#D91E2E'},
+  pink:{name:'Pink',hex:'#E5338F'}, rosa:{name:'Rosa',hex:'#F4A9C8'}, cinza:{name:'Cinza',hex:'#7B7B80'},
+  marrom:{name:'Marrom',hex:'#5A3524'}, azul:{name:'Azul claro',hex:'#A9C8EA'}, jeans:{name:'Jeans',hex:'#5D7FA8'},
+  jeansclaro:{name:'Jeans claro',hex:'#8DA9C8'}, marinho:{name:'Marinho',hex:'#1E2438'}, estampado:{name:'Estampado',hex:'linear-gradient(135deg,#fff 0 30%,#E23A4A 30% 45%,#fff 45% 60%,#9BC0E6 60% 75%,#F3E37A 75%)'}
+};
+const CATS = { corsets:'Corsets', blusas:'Blusas e bodies', conjuntos:'Conjuntos', vestidos:'Vestidos', calcas:'Calças e jeans', saias:'Saias e shorts' };
+const CAT_IMG = { corsets:'a11', blusas:'b42', conjuntos:'a22', vestidos:'c11', calcas:'a32', saias:'c23' };
+const PRODUCTS = [
+ { id:1, name:'Corset Renda Luxo', cat:'corsets', img:'a11', price:139.9, old:null, tag:'Novo', colors:['preto','vermelho','branco'], fabric:'Renda com bojo e barbatanas', desc:'Corset de renda com bojo, barbatanas e alças reguláveis. Valoriza a silhueta e combina com jeans, saia ou alfaiataria.' },
+ { id:2, name:'Corset Branco Rendado', cat:'corsets', img:'c31', price:149.9, old:null, tag:'', colors:['branco'], fabric:'Renda e tule com barbatanas', desc:'Corset tomara que caia em renda branca com recortes em tule. Ideal para produções de festa e ensaios.' },
+ { id:3, name:'Corset Tule Bordado', cat:'corsets', img:'c43', price:129.9, old:159.9, tag:'-18%', colors:['cinza','vermelho','preto'], fabric:'Tule com renda bordada', desc:'Corset em tule transparente com renda bordada e alças finas. Sensual na medida certa.' },
+ { id:4, name:'Body Manga Curta Básico', cat:'blusas', img:'b42', price:79.9, old:null, tag:'', colors:['preto','branco','marrom'], fabric:'Poliamida com elastano', desc:'Body de manga curta com toque macio e ótima elasticidade. Peça coringa para o dia a dia.' },
+ { id:5, name:'Cropped Gola Alta Pink', cat:'blusas', img:'b32', price:69.9, old:null, tag:'Novo', colors:['pink'], fabric:'Suplex', desc:'Cropped de gola alta com recorte vazado no busto. Fica lindo com saia jeans ou calça cargo.' },
+ { id:6, name:'Conjunto Babados Rosa', cat:'conjuntos', img:'a22', price:179.9, old:null, tag:'Novo', colors:['rosa'], fabric:'Malha canelada', desc:'Cropped com amarração e babados em chiffon e saia midi do mesmo tecido. Romântico e moderno.' },
+ { id:7, name:'Conjunto Cropped e Short Moletinho', cat:'conjuntos', img:'a23', price:149.9, old:null, tag:'', colors:['preto'], fabric:'Moletinho', desc:'Cropped de alcinha com detalhe de brilho e short com cós contrastante e cordão. Conforto com estilo.' },
+ { id:8, name:'Conjunto Cargo Tricô', cat:'conjuntos', img:'a41', price:229.9, old:269.9, tag:'-15%', colors:['branco','rosa'], fabric:'Tricô e sarja', desc:'Top de tricô e calça cargo de cintura alta com bolsos. Look completo pronto para sair.' },
+ { id:9, name:'Conjunto Vinil com Bolero Brilho', cat:'conjuntos', img:'c42', price:259.9, old:null, tag:'Novo', colors:['preto'], fabric:'Vinil e tule com strass', desc:'Top e saia em vinil acompanhados de bolero de tule com strass. Para quem quer brilhar na noite.' },
+ { id:10, name:'Conjuntos Off White', cat:'conjuntos', img:'a12', price:189.9, old:null, tag:'', colors:['branco'], fabric:'Tricô, laise e malha', desc:'Coleção off white com conjuntos de cropped e saia em diferentes texturas. Perfeitos para o verão e o Réveillon.' },
+ { id:11, name:'Conjunto Tricô Saia Midi', cat:'conjuntos', img:'b21', price:199.9, old:null, tag:'', colors:['rosa','branco'], fabric:'Tricô', desc:'Top e saia midi em tricô com textura vazada. Elegante, leve e confortável.' },
+ { id:12, name:'Vestido Midi Estampado', cat:'vestidos', img:'a13', price:159.9, old:null, tag:'Novo', colors:['estampado'], fabric:'Viscolinho', desc:'Vestido midi de alcinha com franzido frontal e barra em babado. Estampas de cereja e florais delicados.' },
+ { id:13, name:'Vestido Longo Canelado', cat:'vestidos', img:'c11', price:169.9, old:null, tag:'', colors:['pink','preto','vermelho'], fabric:'Malha canelada', desc:'Vestido longo canelado com alças finas e recorte no busto. Modela o corpo e veste muito bem.' },
+ { id:14, name:'Vestido Longo Nadador', cat:'vestidos', img:'c12', price:169.9, old:199.9, tag:'-15%', colors:['vermelho','preto'], fabric:'Malha canelada', desc:'Longo canelado com costas nadador e caimento justo. Básico sofisticado para qualquer ocasião.' },
+ { id:15, name:'Vestido Um Ombro Só', cat:'vestidos', img:'b22', price:149.9, old:null, tag:'', colors:['vermelho'], fabric:'Malha texturizada', desc:'Vestido curto de um ombro só com recorte na cintura e franzido lateral com cordão.' },
+ { id:16, name:'Vestido Curto Recortes', cat:'vestidos', img:'b43', price:139.9, old:null, tag:'', colors:['vermelho','preto'], fabric:'Malha texturizada e canelada', desc:'Mini vestidos com recortes e modelagem ajustada. Para festas e baladas.' },
+ { id:17, name:'Calça Jeans Wide Leg', cat:'calcas', img:'a32', price:179.9, old:null, tag:'Novo', colors:['jeans'], fabric:'Jeans 100% algodão', desc:'Calça jeans de cintura alta e perna ampla. Alonga a silhueta e combina com tudo.' },
+ { id:18, name:'Calça Jeans Destroyed', cat:'calcas', img:'a33', price:189.9, old:null, tag:'', colors:['jeansclaro'], fabric:'Jeans 100% algodão', desc:'Wide leg em lavagem clara com puídos discretos. Despojada e atual.' },
+ { id:19, name:'Calça Jeans Skinny Cintura Alta', cat:'calcas', img:'b13', price:159.9, old:189.9, tag:'-16%', colors:['jeans'], fabric:'Jeans com elastano', desc:'Skinny de cintura alta com elastano e bordado no bolso. Modela e é confortável.' },
+ { id:20, name:'Calça Cargo Tricô Rosa', cat:'calcas', img:'a31', price:149.9, old:null, tag:'', colors:['rosa'], fabric:'Tricô', desc:'Calça em tricô com bolsos cargo e cós com elástico e cordão. Fofa e confortável.' },
+ { id:21, name:'Saia Short Jeans Cinza', cat:'saias', img:'c13', price:119.9, old:null, tag:'Novo', colors:['cinza'], fabric:'Jeans', desc:'Saia short em jeans cinza com bolsos frontais. Na foto, combinada com baby look marinho.' },
+ { id:22, name:'Short Jeans e Saia Short', cat:'saias', img:'c23', price:119.9, old:null, tag:'', colors:['cinza','jeans'], fabric:'Jeans', desc:'Short jeans de cintura alta e saia short com bolsos. Básicos que não podem faltar.' },
+ { id:23, name:'Saia Drapeada Azul', cat:'saias', img:'a42', price:129.9, old:null, tag:'', colors:['azul'], fabric:'Tule e malha', desc:'Saia curta drapeada com cauda lateral em tule. Combine com corset ou top de tricô.' }
+];
+const SIZES = ['PP','P','M','G','GG'];
+const FREE = 299;
+const $ = s => document.querySelector(s);
+const brl = n => n.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const parc = p => `ou 3x de ${brl(p/3)} sem juros`;
+const byId = id => PRODUCTS.find(p => p.id === +id);
+const photo = (img, alt, lazy = true) => `<img class="ph" src="img/${img}.jpg" alt="${alt || ''}"${lazy ? ' loading="lazy"' : ''}>`;
+const sparks = list => list.map(([x,y,s,d]) => `<span class="spark" aria-hidden="true" style="left:${x}%;top:${y}%;font-size:${s}px;animation-delay:${d}s">✦</span>`).join('');
+const swBg = c => COLORS[c].hex.startsWith('linear') ? `background-image:${COLORS[c].hex}` : `background:${COLORS[c].hex}`;
+
+/* Estado */
+let cart = [];
+try { cart = JSON.parse(localStorage.getItem('ls-cart') || '[]').filter(i => byId(i.id) && COLORS[i.color]); } catch (e) { cart = []; }
+const saveCart = () => { try { localStorage.setItem('ls-cart', JSON.stringify(cart)); } catch (e) {} };
+let view = { sort:'rel', q:'' };
+let pdp = { id:0, color:'', size:'', qty:1 };
+
+/* Componentes */
+function priceHtml(p){
+  return `<div class="price"><b>${brl(p.price)}</b>${p.old ? `<s>${brl(p.old)}</s>` : ''}</div><div class="parc">${parc(p.price)}</div>`;
+}
+function card(p){
+  const badge = p.tag ? `<span class="badge ${p.tag.startsWith('-') ? 'off' : ''}">${p.tag}</span>` : '';
+  const dots = p.colors.map(c => `<span class="dot" title="${COLORS[c].name}" style="${swBg(c)}"></span>`).join('');
+  return `<article class="card"><a href="#produto-${p.id}" aria-label="${p.name}">
+    <span class="card-img">${photo(p.img, p.name)}${badge}</span>
+    <div class="cat-name" style="margin-top:12px">${CATS[p.cat]}</div>
+    <h3 style="margin-top:2px">${p.name}</h3>${priceHtml(p)}<div class="dots">${dots}</div></a></article>`;
+}
+
+function pageHome(){
+  const news = PRODUCTS.filter(p => p.tag === 'Novo').slice(0,4);
+  const best = [byId(2), byId(13), byId(8), byId(17)];
+  const cats = Object.keys(CATS).map(k =>
+    `<a class="cat" href="#colecao-${k}"><div class="arch">${photo(CAT_IMG[k], CATS[k])}</div><span>${CATS[k]}</span></a>`).join('');
+  const looks = [[11,'Conjunto tricô'],[8,'Conjunto cargo'],[14,'Vestido longo'],[12,'Vestido estampado']]
+    .map(([id,a]) => `<a href="#produto-${id}">${photo(byId(id).img, a)}</a>`).join('');
+  return `
+  <section class="hero">
+    ${sparks([[4,12,18,0],[46,8,14,.8],[52,82,20,1.4],[92,60,16,.4],[30,90,12,2]])}
+    <div class="wrap">
+    <div>
+      <span class="eyebrow">Nova coleção</span>
+      <h1>Moda que <span class="pink">brilha</span> com você</h1>
+      <span class="script">Moda Feminina</span>
+      <p class="lead">Corsets, conjuntos, vestidos e jeans escolhidos a dedo para você arrasar em qualquer ocasião.</p>
+      <div class="cta"><a class="btn btn-primary" href="#colecao">Ver coleção</a><a class="btn btn-ghost on-dark" href="#colecao-corsets">Corsets</a></div>
+    </div>
+    <div class="hero-art">
+      <div class="arch a1">${photo('c11','Vestidos longos canelados pink e preto',false)}</div>
+      <div class="arch a2">${photo('a11','Corsets de renda preto, vermelho e branco',false)}</div>
+      <div class="stamp"><img src="img/logo.png" alt=""></div>
+    </div>
+  </div></section>
+
+  <section class="block"><div class="wrap">
+    <div class="sec-head"><h2>Compre por categoria</h2></div>
+    <div class="cats">${cats}</div>
+  </div></section>
+
+  <section class="block" style="padding-top:0"><div class="wrap">
+    <div class="sec-head"><div><span class="eyebrow">Acabou de chegar</span><h2>Novidades</h2></div><a class="link-arrow" href="#colecao">Ver tudo</a></div>
+    <div class="grid">${news.map(card).join('')}</div>
+  </div></section>
+
+  <section class="block" style="padding-top:0"><div class="wrap">
+    <div class="banner">
+      ${sparks([[3,10,16,.3],[48,86,14,1.1],[95,6,18,1.8]])}
+      <div>
+        <span class="eyebrow">Seleção especial</span>
+        <h2>Peças com até <span class="pink">20% off</span></h2>
+        <p>Corsets, conjuntos, vestidos e jeans com preços especiais. Use o cupom no fechamento da compra.</p>
+        <a class="btn btn-primary" href="#colecao">Aproveitar</a><span class="coupon">LETICIA10</span>
+      </div>
+      <div class="pair"><div class="arch">${photo('b22','Vestido vermelho de um ombro só')}</div><div class="arch">${photo('c42','Conjunto de vinil preto com bolero de brilho')}</div></div>
+    </div>
+  </div></section>
+
+  <section class="block" style="padding-top:0"><div class="wrap">
+    <div class="sec-head"><div><span class="eyebrow">Favoritas</span><h2>Mais desejadas</h2></div><a class="link-arrow" href="#colecao">Ver tudo</a></div>
+    <div class="grid">${best.map(card).join('')}</div>
+  </div></section>
+
+  <section class="block" style="padding-top:0"><div class="wrap">
+    <div class="perks">
+      <div class="perk"><svg viewBox="0 0 24 24"><path d="M2 7h12v9H2zM14 10h4l3 3v3h-7"/><circle cx="7" cy="18" r="1.8"/><circle cx="17" cy="18" r="1.8"/></svg><div><b>Frete grátis</b><span>Em compras acima de R$ 299</span></div></div>
+      <div class="perk"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 14-5l2 2M20 4v5h-5M20 12a8 8 0 0 1-14 5l-2-2M4 20v-5h5"/></svg><div><b>Troca fácil</b><span>7 dias para trocar sem burocracia</span></div></div>
+      <div class="perk"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18"/></svg><div><b>3x sem juros</b><span>No cartão de crédito</span></div></div>
+      <div class="perk"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg><div><b>Atendimento próximo</b><span>Tire dúvidas pelo WhatsApp</span></div></div>
+    </div>
+  </div></section>
+
+  <section class="block" style="padding-top:0"><div class="wrap">
+    <div class="sec-head"><div><span class="eyebrow">Direto do Instagram</span><h2>Looks da loja</h2></div><a class="link-arrow" href="${IG}" target="_blank" rel="noopener">@leticiastyle_modafeminina</a></div>
+    <div class="looks">${looks}</div>
+  </div></section>
+
+  <section class="block" style="padding-top:0"><div class="wrap">
+    <div class="news">
+      ${sparks([[6,20,16,0],[90,24,20,.9],[80,80,12,1.6]])}
+      <h2>Receba novidades em primeira mão</h2>
+      <p>Cadastre seu e-mail e ganhe 10% de desconto na primeira compra.</p>
+      <form class="inline-form" id="newsForm" novalidate>
+        <input class="field" id="newsEmail" type="email" placeholder="Seu melhor e-mail" aria-label="E-mail" required>
+        <button class="btn btn-primary" type="submit">Quero receber</button>
+      </form>
+      <div class="ok" id="newsOk" role="status"></div>
+    </div>
+  </div></section>`;
+}
+
+function pageColecao(cat){
+  const title = cat ? CATS[cat] : 'Coleção completa';
+  const chips = [['', 'Todas'], ...Object.entries(CATS)].map(([k,v]) =>
+    `<a class="chip ${k === (cat||'') ? 'on' : ''}" href="#${k ? 'colecao-' + k : 'colecao'}">${v}</a>`).join('');
+  return `
+  <div class="page-head"><div class="wrap">
+    <div class="crumbs"><a href="#inicio">Início</a> / Coleção${cat ? ' / ' + CATS[cat] : ''}</div>
+    <h1>${title}</h1>
+    <p>Peças da Letícia Style. Filtre por categoria ou ordene por preço.</p>
+  </div></div>
+  <div class="wrap">
+    <div class="tools">
+      <div class="chips">${chips}</div>
+      <div class="right">
+        <input class="field" id="q" type="search" placeholder="Buscar peça" aria-label="Buscar peça" value="${view.q}">
+        <select class="field" id="sort" aria-label="Ordenar">
+          <option value="rel" ${view.sort==='rel'?'selected':''}>Relevância</option>
+          <option value="asc" ${view.sort==='asc'?'selected':''}>Menor preço</option>
+          <option value="desc" ${view.sort==='desc'?'selected':''}>Maior preço</option>
+        </select>
+      </div>
+    </div>
+    <div class="result" id="result"></div>
+    <div class="grid" id="list" style="margin-bottom:72px"></div>
+  </div>`;
+}
+function fillList(cat){
+  let items = PRODUCTS.filter(p => (!cat || p.cat === cat) && (p.name + ' ' + CATS[p.cat]).toLowerCase().includes(view.q.toLowerCase().trim()));
+  if (view.sort === 'asc') items.sort((a,b) => a.price - b.price);
+  if (view.sort === 'desc') items.sort((a,b) => b.price - a.price);
+  $('#result').textContent = items.length + (items.length === 1 ? ' peça encontrada' : ' peças encontradas');
+  $('#list').innerHTML = items.length ? items.map(card).join('') : '<div class="empty" style="grid-column:1/-1">Nenhuma peça encontrada. Tente outra busca.</div>';
+}
+
+function pagePdp(p){
+  const c = pdp.color;
+  const sw = p.colors.map(k => `<button class="sw ${k===c?'on':''}" data-color="${k}" title="${COLORS[k].name}" aria-label="Cor ${COLORS[k].name}" style="${swBg(k)}"></button>`).join('');
+  const sz = SIZES.map(s => `<button class="size ${s===pdp.size?'on':''}" data-size="${s}">${s}</button>`).join('');
+  const rel = PRODUCTS.filter(x => x.id !== p.id && x.cat === p.cat).concat(PRODUCTS.filter(x => x.id !== p.id && x.cat !== p.cat)).slice(0,4);
+  return `
+  <div class="wrap">
+    <div class="crumbs" style="padding-top:20px"><a href="#inicio">Início</a> / <a href="#colecao-${p.cat}">${CATS[p.cat]}</a> / ${p.name}</div>
+    <div class="pdp">
+      <div class="main-img">${photo(p.img, p.name, false)}</div>
+      <div>
+        <span class="eyebrow">${CATS[p.cat]}</span>
+        <h1>${p.name}</h1>
+        ${priceHtml(p)}
+        <p class="desc">${p.desc}</p>
+        <div class="label"><span>Cor: ${COLORS[c].name}</span></div>
+        <div class="swatches">${sw}</div>
+        <div class="label"><span>Tamanho</span><button id="sizeGuide">Guia de medidas</button></div>
+        <div class="sizes">${sz}</div>
+        <div id="guide" hidden class="table-scroll" style="margin-top:14px">
+          <table class="sz"><tr><th>Tamanho</th><th>Busto (cm)</th><th>Cintura (cm)</th><th>Quadril (cm)</th></tr>
+          <tr><td>PP</td><td>80–84</td><td>62–66</td><td>88–92</td></tr>
+          <tr><td>P</td><td>85–89</td><td>67–71</td><td>93–97</td></tr>
+          <tr><td>M</td><td>90–94</td><td>72–76</td><td>98–102</td></tr>
+          <tr><td>G</td><td>95–99</td><td>77–81</td><td>103–107</td></tr>
+          <tr><td>GG</td><td>100–104</td><td>82–86</td><td>108–112</td></tr></table>
+        </div>
+        <div class="buy">
+          <div class="qty"><button data-q="-1" aria-label="Diminuir">−</button><span id="qv">${pdp.qty}</span><button data-q="1" aria-label="Aumentar">+</button></div>
+          <button class="btn btn-primary" id="addBtn">Adicionar à sacola</button>
+        </div>
+        <div class="msg" id="pmsg" role="status"></div>
+        <div class="acc">
+          <details open><summary>Detalhes e composição</summary><p>${p.fabric}. Acabamento caprichado e modelagem que valoriza o corpo.</p></details>
+          <details><summary>Cuidados</summary><p>Lavar à mão ou no ciclo delicado com água fria. Não usar alvejante. Passar em temperatura baixa.</p></details>
+          <details><summary>Entrega e trocas</summary><p>Frete grátis acima de R$ 299. Troca em até 7 dias após o recebimento, com a peça sem uso e com etiqueta.</p></details>
+        </div>
+      </div>
+    </div>
+    <div class="sec-head"><h2>Combina com</h2></div>
+    <div class="grid" style="margin-bottom:72px">${rel.map(card).join('')}</div>
+  </div>`;
+}
+
+function pageSobre(){
+  return `
+  <div class="page-head"><div class="wrap"><div class="crumbs"><a href="#inicio">Início</a> / Sobre</div><h1>Sobre a Letícia Style</h1></div></div>
+  <div class="wrap">
+    <div class="about">
+      <div class="art-pair"><div class="arch">${photo('a12','Conjuntos off white na arara da loja')}</div><div class="arch">${photo('b21','Conjunto de tricô rosa e vestido branco na vitrine')}</div></div>
+      <div>
+        <span class="eyebrow">Nossa história</span>
+        <h2>Moda feminina com <span class="script" style="font-size:1.15em">brilho e atitude</span></h2>
+        <p>A Letícia Style nasceu da paixão por moda e pelo cuidado em escolher cada peça. Nossa loja, toda em rosa, é o lugar para encontrar corsets, conjuntos, vestidos e jeans que deixam qualquer mulher confiante.</p>
+        <p>Neste espaço entra a história real da loja: quando começou, quem está por trás e o que a marca acredita. O texto é um exemplo e pode ser trocado.</p>
+        <a class="btn btn-primary" href="#colecao">Conhecer a coleção</a>
+      </div>
+    </div>
+    <div class="values">
+      <div class="val"><h3>Estilo</h3><p>Peças atuais, escolhidas a dedo para você montar looks que chamam atenção.</p></div>
+      <div class="val"><h3>Brilho</h3><p>Detalhes que fazem a diferença: rendas, strass, recortes e muita cor.</p></div>
+      <div class="val"><h3>Cuidado</h3><p>Atendimento próximo antes e depois da compra, com ajuda para escolher o tamanho.</p></div>
+    </div>
+  </div>`;
+}
+
+function pageContato(){
+  return `
+  <div class="page-head"><div class="wrap"><div class="crumbs"><a href="#inicio">Início</a> / Contato</div><h1>Fale com a gente</h1><p>Dúvidas sobre tamanhos, pedidos ou trocas? Escreva e respondemos em até um dia útil.</p></div></div>
+  <div class="wrap"><div class="contact">
+    <form id="contactForm" novalidate>
+      <label for="cn">Nome<input class="field" id="cn" required></label>
+      <label for="ce">E-mail<input class="field" id="ce" type="email" required></label>
+      <label for="cs">Assunto<select class="field" id="cs"><option>Dúvida sobre uma peça</option><option>Meu pedido</option><option>Troca ou devolução</option><option>Outro assunto</option></select></label>
+      <label for="cm">Mensagem<textarea class="field" id="cm" required></textarea></label>
+      <button class="btn btn-primary" type="submit">Enviar mensagem</button>
+      <div class="ok" id="cOk" role="status"></div>
+    </form>
+    <div class="info">
+      <h3>Atendimento</h3>
+      <p><b>Instagram</b><a href="${IG}" target="_blank" rel="noopener">@leticiastyle_modafeminina</a></p>
+      <p><b>WhatsApp</b>(00) 00000-0000</p>
+      <p><b>Horário</b>Segunda a sábado, das 9h às 18h</p>
+      <p><b>Endereço</b>Endereço da loja</p>
+    </div>
+  </div></div>`;
+}
+
+/* Roteador por hash */
+const T = ' | Letícia Style';
+function route(){
+  const h = (location.hash || '#inicio').slice(1) || 'inicio';
+  const app = $('#app');
+  let key = 'inicio';
+  if (h.startsWith('produto-') && byId(h.slice(8))) {
+    const p = byId(h.slice(8));
+    if (pdp.id !== p.id) pdp = { id:p.id, color:p.colors[0], size:'', qty:1 };
+    app.innerHTML = pagePdp(p); key = 'colecao'; document.title = p.name + T;
+  } else if (h === 'colecao' || (h.startsWith('colecao-') && CATS[h.slice(8)])) {
+    const cat = h === 'colecao' ? '' : h.slice(8);
+    app.innerHTML = pageColecao(cat); fillList(cat); key = h; document.title = (cat ? CATS[cat] : 'Coleção') + T;
+    $('#q').oninput = e => { view.q = e.target.value; fillList(cat); };
+    $('#sort').onchange = e => { view.sort = e.target.value; fillList(cat); };
+  } else if (h === 'sobre') { app.innerHTML = pageSobre(); key = 'sobre'; document.title = 'Sobre' + T; }
+  else if (h === 'contato') {
+    app.innerHTML = pageContato(); key = 'contato'; document.title = 'Contato' + T;
+    $('#contactForm').onsubmit = e => { e.preventDefault();
+      if (!$('#cn').value.trim() || !/\S+@\S+\.\S+/.test($('#ce').value) || !$('#cm').value.trim()) { $('#cOk').textContent = 'Preencha nome, e-mail válido e mensagem.'; return; }
+      $('#cOk').textContent = 'Mensagem recebida (demonstração). Em uma loja real, ela seguiria para o seu e-mail.'; e.target.reset(); };
+  } else {
+    app.innerHTML = pageHome(); document.title = 'Letícia Style | Moda Feminina';
+    $('#newsForm').onsubmit = e => { e.preventDefault();
+      $('#newsOk').textContent = /\S+@\S+\.\S+/.test($('#newsEmail').value) ? 'Cadastro feito (demonstração). Obrigada!' : 'Digite um e-mail válido.'; };
+  }
+  document.querySelectorAll('nav.main a').forEach(a => a.classList.toggle('on', a.dataset.r === key));
+  $('#nav').classList.remove('open'); $('#menuBtn').setAttribute('aria-expanded','false');
+  window.scrollTo(0,0);
+}
+window.addEventListener('hashchange', route);
+
+/* Sacola */
+function cartTotal(){ return cart.reduce((s,i) => s + byId(i.id).price * i.qty, 0); }
+function renderCart(){
+  const n = cart.reduce((s,i) => s + i.qty, 0);
+  $('#cartCount').textContent = n || '';
+  const body = $('#cartBody'), foot = $('#cartFoot');
+  if (!cart.length) {
+    body.innerHTML = '<div class="empty">Sua sacola está vazia.<br><br><a class="btn btn-primary" href="#colecao" data-close>Ver coleção</a></div>'; foot.innerHTML = ''; return;
+  }
+  const t = cartTotal(), left = Math.max(0, FREE - t);
+  body.innerHTML = `<div class="ship">${left > 0 ? `Faltam <b>${brl(left)}</b> para o frete grátis` : 'Você ganhou frete grátis!'}<div class="bar-track"><div class="bar-fill" style="width:${Math.min(100, t / FREE * 100)}%"></div></div></div>` +
+    cart.map((i,idx) => { const p = byId(i.id);
+      return `<div class="line-item"><div class="mini">${photo(p.img, p.name)}</div><div>
+        <h4>${p.name}</h4><div class="meta">${COLORS[i.color].name} · Tam. ${i.size}</div>
+        <div class="row"><div class="qty sm"><button data-cq="${idx}" data-d="-1" aria-label="Diminuir">−</button><span>${i.qty}</span><button data-cq="${idx}" data-d="1" aria-label="Aumentar">+</button></div><b>${brl(p.price * i.qty)}</b></div>
+        <button class="rm" data-rm="${idx}">Remover</button></div></div>`; }).join('');
+  foot.innerHTML = `<div class="sub"><span>Subtotal</span><span>${brl(t)}</span></div>
+    <button class="btn btn-primary btn-block" id="checkout">Finalizar compra</button>
+    <div class="note" id="cnote">Pagamento via Pix, cartão ou boleto.</div>`;
+}
+function openCart(){ renderCart(); $('#drawer').classList.add('open'); $('#scrim').classList.add('open'); $('#drawer').setAttribute('aria-hidden','false'); $('#closeCart').focus(); }
+function closeCart(){ $('#drawer').classList.remove('open'); $('#scrim').classList.remove('open'); $('#drawer').setAttribute('aria-hidden','true'); }
+let tt;
+function toast(m){ const t = $('#toast'); t.textContent = m; t.classList.add('show'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('show'), 2400); }
+
+document.addEventListener('click', e => {
+  const t = e.target.closest('button,a'); if (!t) return;
+  if (t.id === 'menuBtn') { const o = $('#nav').classList.toggle('open'); t.setAttribute('aria-expanded', o); return; }
+  if (t.id === 'cartBtn') return openCart();
+  if (t.id === 'closeCart' || t.hasAttribute('data-close')) return closeCart();
+  if (t.id === 'checkout') { $('#cnote').textContent = 'Demonstração: o pagamento será conectado na versão final da loja.'; return; }
+  if (t.dataset.cq !== undefined) { const i = cart[+t.dataset.cq]; i.qty += +t.dataset.d; if (i.qty < 1) cart.splice(+t.dataset.cq,1); saveCart(); return renderCart(); }
+  if (t.dataset.rm !== undefined) { cart.splice(+t.dataset.rm,1); saveCart(); return renderCart(); }
+  if (!pdp.id || !location.hash.startsWith('#produto-')) return;
+  const p = byId(pdp.id), re = () => { $('#app').innerHTML = pagePdp(p); };
+  if (t.dataset.color) { pdp.color = t.dataset.color; return re(); }
+  if (t.dataset.size) { pdp.size = t.dataset.size; return re(); }
+  if (t.id === 'sizeGuide') { const g = $('#guide'); g.hidden = !g.hidden; return; }
+  if (t.dataset.q) { pdp.qty = Math.max(1, Math.min(9, pdp.qty + +t.dataset.q)); $('#qv').textContent = pdp.qty; return; }
+  if (t.id === 'addBtn') {
+    if (!pdp.size) { $('#pmsg').textContent = 'Escolha um tamanho para continuar.'; return; }
+    const f = cart.find(i => i.id === p.id && i.color === pdp.color && i.size === pdp.size);
+    if (f) f.qty += pdp.qty; else cart.push({ id:p.id, color:pdp.color, size:pdp.size, qty:pdp.qty });
+    saveCart(); renderCart(); toast(p.name + ' adicionado à sacola'); $('#pmsg').textContent = '';
+  }
+});
+$('#scrim').onclick = closeCart;
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeCart(); });
+
+renderCart();
+route();
+</script>
+</body>
+</html>
