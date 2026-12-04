@@ -1,10 +1,9 @@
 /* =========================================================
    CATÁLOGO DA C&M AUTOPEÇAS
-   O cliente atualiza as peças numa planilha do Google.
-   Cole abaixo o link CSV da planilha publicada (veja LEIA-ME).
-   Enquanto estiver vazio, o site mostra as peças de exemplo.
+   Com o Supabase configurado em config.js, as peças vêm do
+   banco e o cliente atualiza pelo painel (admin/).
+   Sem configuração, o site usa a lista fixa abaixo.
    ========================================================= */
-const PLANILHA_CSV = '';
 
 const WHATSAPP = '5542999187331';
 
@@ -23,33 +22,21 @@ const PECAS_EXEMPLO = [
   {codigo:'1466704', nome:'Engrenagem Virabrequim Scania DSC12 1466704 Original Usada', tipo:'Motor', marca:'Scania', modelo:'DSC12', estado:'Usada', preco:0, disponibilidade:'Disponível', foto:'fotos/engrenagem-virabrequim-1466704.png'}
 ];
 
-/* Lê o CSV publicado da planilha (colunas: codigo, nome, tipo, marca, modelo, estado, preco, disponibilidade, foto) */
-function lerCSV(texto){
-  const linhas=[]; let campo='', linha=[], aspas=false;
-  for (let i=0;i<texto.length;i++){
-    const c=texto[i];
-    if (aspas){ if(c=='"'&&texto[i+1]=='"'){campo+='"';i++} else if(c=='"') aspas=false; else campo+=c; }
-    else if (c=='"') aspas=true;
-    else if (c==','){ linha.push(campo); campo=''; }
-    else if (c=='\n'||c=='\r'){ if(c=='\r'&&texto[i+1]=='\n') i++; linha.push(campo); linhas.push(linha); linha=[]; campo=''; }
-    else campo+=c;
-  }
-  if (campo||linha.length){ linha.push(campo); linhas.push(linha); }
-  const cab=linhas.shift().map(h=>h.trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,''));
-  return linhas.filter(l=>l.some(v=>v.trim())).map(l=>{
-    const o={}; cab.forEach((h,i)=>o[h]=(l[i]||'').trim());
-    o.preco=Number(String(o.preco).replace(/[^\d,]/g,'').replace(',','.'))||0;
-    return o;
-  });
-}
+/* Só as colunas que o catálogo usa (o banco também só libera essas ao público) */
+const CAMPOS_PUBLICOS = 'codigo,nome,tipo,marca,modelo,estado,preco,disponibilidade,foto,ilustrativa';
 
 async function carregarPecas(){
-  if (!PLANILHA_CSV) return {pecas:PECAS_EXEMPLO, exemplo:false};
+  const c = window.CM_CONFIG || {};
+  if (!c.SUPABASE_URL || !c.SUPABASE_CHAVE_PUBLICA) return {pecas:PECAS_EXEMPLO, exemplo:false};
   try{
-    const r=await fetch(PLANILHA_CSV,{cache:'no-store'});
-    return {pecas:lerCSV(await r.text()), exemplo:false};
+    const url = c.SUPABASE_URL.replace(/\/+$/,'') + '/rest/v1/pecas?select=' + CAMPOS_PUBLICOS + '&order=ordem.asc,codigo.asc';
+    const r = await fetch(url, {headers:{apikey:c.SUPABASE_CHAVE_PUBLICA}, cache:'no-store'});
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const dados = await r.json();
+    if (!Array.isArray(dados)) throw new Error('resposta inesperada');
+    return {pecas:dados.map(p => ({...p, preco:Number(p.preco)||0})), exemplo:false};
   }catch(e){
-    console.warn('Não consegui ler a planilha, mostrando exemplos.',e);
-    return {pecas:PECAS_EXEMPLO, exemplo:true};
+    console.warn('Não consegui ler as peças do banco.', e);
+    return {pecas:[], erro:true};
   }
 }

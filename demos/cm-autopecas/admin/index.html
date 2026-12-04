@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://challenges.cloudflare.com; style-src 'self'; img-src 'self' blob: data: https://*.supabase.co; connect-src https://*.supabase.co wss://*.supabase.co https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; base-uri 'none'; form-action 'self'; object-src 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex, nofollow">
+<title>Painel · C&amp;M Autopeças</title>
+<link rel="icon" href="../favicon.png">
+<link rel="stylesheet" href="admin.css?v=1">
+</head>
+<body>
+
+<header class="topo">
+  <img src="../logo-branca.png" alt="C&amp;M Autopeças" width="320" height="160">
+  <span class="topo-titulo">Painel de peças</span>
+  <div class="topo-acoes" id="topo-acoes" hidden>
+    <span class="quem" id="quem"></span>
+    <button type="button" class="btn-link" id="btn-trocar-senha">Trocar senha</button>
+    <button type="button" class="btn-link" id="btn-sair">Sair</button>
+  </div>
+</header>
+
+<main>
+  <!-- Falta configurar -->
+  <section class="cartao estreito" id="tela-config" hidden>
+    <h1>Painel ainda não ligado</h1>
+    <p id="config-msg">Falta colocar a URL e a chave pública do Supabase no arquivo config.js.</p>
+  </section>
+
+  <!-- Entrar -->
+  <section class="cartao estreito" id="tela-login" hidden>
+    <h1>Entrar</h1>
+    <form id="form-login" novalidate>
+      <label>E-mail<input type="email" id="login-email" autocomplete="username" required maxlength="254"></label>
+      <label>Senha<input type="password" id="login-senha" autocomplete="current-password" required maxlength="72"></label>
+      <div class="captcha" id="captcha"></div>
+      <button class="btn" type="submit" id="btn-entrar">Entrar</button>
+      <p class="msg" id="login-msg" role="alert"></p>
+    </form>
+    <button type="button" class="btn-link" id="btn-esqueci">Esqueci minha senha</button>
+  </section>
+
+  <!-- Criar / trocar senha -->
+  <section class="cartao estreito" id="tela-senha" hidden>
+    <h1 id="senha-titulo">Crie sua senha</h1>
+    <p class="suave">Use pelo menos 10 caracteres, com letras e números. Não use a mesma senha de outros sites.</p>
+    <form id="form-senha" novalidate>
+      <input type="email" id="senha-usuario" autocomplete="username" hidden>
+      <label>Nova senha<input type="password" id="senha-nova" autocomplete="new-password" required minlength="10" maxlength="72"></label>
+      <label>Repita a senha<input type="password" id="senha-repete" autocomplete="new-password" required minlength="10" maxlength="72"></label>
+      <button class="btn" type="submit">Salvar senha</button>
+      <p class="msg" id="senha-msg" role="alert"></p>
+    </form>
+    <button type="button" class="btn-link" id="btn-cancelar-senha" hidden>Voltar ao painel</button>
+  </section>
+
+  <!-- Painel -->
+  <section id="tela-painel" hidden>
+    <div class="barra">
+      <input type="search" id="busca" placeholder="Buscar peça ou código" aria-label="Buscar peça">
+      <button type="button" class="btn" id="btn-nova">+ Nova peça</button>
+    </div>
+    <p class="suave resumo" id="resumo"></p>
+    <ul class="lista" id="lista"></ul>
+    <p class="suave rodape-painel">As mudanças aparecem no <a href="../catalogo.html" target="_blank" rel="noopener">catálogo</a> na hora. Por segurança, o painel sai sozinho depois de 30 minutos parado.</p>
+  </section>
+</main>
+
+<!-- Formulário de peça -->
+<dialog id="dlg-peca">
+  <form id="form-peca" method="dialog" novalidate>
+    <h2 id="peca-titulo">Nova peça</h2>
+    <label>Nome da peça<input id="p-nome" required minlength="3" maxlength="140" placeholder="Ex.: Biela Scania R380/R420 1538038 Original Usada"></label>
+    <div class="dupla">
+      <label>Código<input id="p-codigo" required maxlength="30" pattern="[A-Za-z0-9./\-]{1,30}" inputmode="text"></label>
+      <label>Preço (R$)<input id="p-preco" type="number" min="0" max="9999999" step="0.01" inputmode="decimal" placeholder="0 = Sob consulta"></label>
+    </div>
+    <div class="dupla">
+      <label>Tipo<select id="p-tipo"><option>Motor</option><option>Câmbio</option><option>Diferencial</option></select></label>
+      <label>Marca<select id="p-marca"><option>Scania</option><option>Volvo</option><option>Mercedes-Benz</option></select></label>
+    </div>
+    <div class="dupla">
+      <label>Modelo<input id="p-modelo" maxlength="80" placeholder="Ex.: Série 5"></label>
+      <label>Estado<select id="p-estado"><option>Usada</option><option>Nova</option></select></label>
+    </div>
+    <div class="dupla">
+      <label>Disponibilidade<select id="p-disp"><option>Disponível</option><option>Sob consulta</option><option>Vendida</option></select></label>
+      <label>Ordem no site<input id="p-ordem" type="number" min="0" max="100000" step="1" value="100"></label>
+    </div>
+    <label>Foto (JPG, PNG ou WEBP)<input id="p-foto" type="file" accept="image/jpeg,image/png,image/webp"></label>
+    <img id="p-previa" class="previa" alt="Prévia da foto" hidden>
+    <label class="check"><input type="checkbox" id="p-ilustr"> Foto ilustrativa</label>
+    <label class="check"><input type="checkbox" id="p-ativo" checked> Mostrar no site</label>
+    <p class="msg" id="peca-msg" role="alert"></p>
+    <div class="acoes">
+      <button type="button" class="btn btn-linha" id="btn-cancelar-peca">Cancelar</button>
+      <button type="submit" class="btn" id="btn-salvar-peca">Salvar</button>
+    </div>
+  </form>
+</dialog>
+
+<div class="aviso" id="aviso" role="status" hidden></div>
+
+<script src="../config.js?v=20261204e"></script>
+<script src="vendor/supabase-2.119.2.js" integrity="sha384-A97u3Qnt9GZHURO9YJZRe7VQgGUeFzcv6I1oIGnUTxQrCxnpQMwR0/G8F2zt9abZ"></script>
+<script src="admin.js?v=1"></script>
+</body>
+</html>
