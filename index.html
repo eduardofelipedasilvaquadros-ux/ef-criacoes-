@@ -151,6 +151,8 @@ form.orc input:focus,form.orc select:focus,form.orc textarea:focus{outline:none;
 form.orc .two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
 form.orc .btn{justify-content:center}
 form.orc small{color:var(--muted);font-size:.8rem}
+form.orc label.optin{display:flex;gap:10px;align-items:flex-start;font-weight:400;font-size:.85rem;color:var(--muted)}
+form.orc label.optin input{width:18px;height:18px;flex:none;margin-top:2px;accent-color:var(--gold)}
 .nap{display:grid;gap:14px;margin-top:28px;font-size:.98rem}
 .nap div{display:flex;gap:14px;align-items:baseline;border-top:1px solid var(--line);padding-top:14px}
 .nap dt{font-family:var(--f-mono);font-size:.74rem;color:var(--gold);text-transform:uppercase;letter-spacing:.1em;width:96px;flex:none}
@@ -402,12 +404,12 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:16px}
       <div>
         <p class="eyebrow">Orçamento</p>
         <h2 style="margin-top:14px">Conte rapidinho o que você precisa.</h2>
-        <p class="lead" style="margin-top:18px">Preencha e a mensagem já sai pronta no seu WhatsApp. Respondo no mesmo dia útil.</p>
+        <p class="lead" id="contato-lead" style="margin-top:18px">Preencha e a mensagem já sai pronta no seu WhatsApp. Respondo no mesmo dia útil.</p>
         <dl class="nap">
           <div><dt>Empresa</dt><dd>EF Criações · Criação de sites e apps</dd></div>
           <div><dt>Cidade</dt><dd>Ponta Grossa – PR</dd></div>
           <div><dt>Atende</dt><dd>Ponta Grossa, Castro, Carambeí, Palmeira, Telêmaco Borba e online para todo o Brasil</dd></div>
-          <div><dt>WhatsApp</dt><dd>(42) 99133-9702</dd></div>
+          <div><dt>WhatsApp</dt><dd><a class="tel-link" href="tel:+5542991339702" style="color:inherit"><span class="num-txt">(42) 99133-9702</span></a></dd></div>
           <div><dt>Horário</dt><dd>Segunda a sexta, das 9h às 18h</dd></div>
         </dl>
       </div>
@@ -422,8 +424,9 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:16px}
           </select>
         </label>
         <label for="f-msg">Conte um pouco sobre o projeto<textarea id="f-msg" name="msg" maxlength="600" rows="3" placeholder="Ex.: quero aparecer no Google e receber agendamentos pelo WhatsApp."></textarea></label>
+        <label class="optin" for="f-optin"><input type="checkbox" id="f-optin" name="optin"> Aceito receber novidades e ofertas da EF Criações pelo WhatsApp. Posso sair quando quiser respondendo SAIR.</label>
         <a class="btn btn-gold wa-link" id="f-send" href="https://wa.me/5542991339702" target="_blank" rel="noopener"><svg aria-hidden="true"><use href="#wa"/></svg>Enviar pelo WhatsApp</a>
-        <small>Seus dados vão só para a conversa no WhatsApp. Nada fica salvo neste site.</small>
+        <small>Seus dados vão só para a conversa no WhatsApp. Nada fica salvo neste site. Prefere ligar? <a class="tel-link" href="tel:+5542991339702" style="color:var(--gold)"><span class="num-txt">(42) 99133-9702</span></a></small>
       </form>
     </div>
   </section>
