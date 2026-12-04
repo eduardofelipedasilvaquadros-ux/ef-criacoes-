@@ -20,8 +20,7 @@ const PECAS_EXEMPLO = [
   {codigo:'2642863', nome:'Pistão Scania DSC13 S5 Moderno 2642863 Original Usado', tipo:'Motor', marca:'Scania', modelo:'DSC13 · Série 5', estado:'Usada', preco:0, disponibilidade:'Disponível', foto:'fotos/pistao-ilustrativo-2642863.png', ilustrativa:true},
   {codigo:'1538038', nome:'Biela Scania R380/R420 1538038 Original Usada', tipo:'Motor', marca:'Scania', modelo:'R380 / R420', estado:'Usada', preco:0, disponibilidade:'Disponível', foto:'fotos/biela-1538038.png'},
   {codigo:'1763438', nome:'Engrenagem Comando Scania S5 1763438 Original Usada', tipo:'Motor', marca:'Scania', modelo:'Série 5', estado:'Usada', preco:0, disponibilidade:'Disponível', foto:'fotos/engrenagem-comando-1763438.png'},
-  {codigo:'1466704', nome:'Engrenagem Virabrequim Scania DSC12 1466704 Original Usada', tipo:'Motor', marca:'Scania', modelo:'DSC12', estado:'Usada', preco:0, disponibilidade:'Disponível', foto:'fotos/engrenagem-virabrequim-1466704.png'},
-  {codigo:'1784534', nome:'Engrenagem Virabrequim Scania DSC13 1784534 Original Usado', tipo:'Motor', marca:'Scania', modelo:'DSC13', estado:'Usada', preco:0, disponibilidade:'Disponível', foto:''}
+  {codigo:'1466704', nome:'Engrenagem Virabrequim Scania DSC12 1466704 Original Usada', tipo:'Motor', marca:'Scania', modelo:'DSC12', estado:'Usada', preco:0, disponibilidade:'Disponível', foto:'fotos/engrenagem-virabrequim-1466704.png'}
 ];
 
 /* Lê o CSV publicado da planilha (colunas: codigo, nome, tipo, marca, modelo, estado, preco, disponibilidade, foto) */
