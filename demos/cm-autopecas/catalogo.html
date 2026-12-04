@@ -31,8 +31,8 @@ label.so input{width:18px;height:18px;accent-color:var(--azul)}
 .peca{background:#fff;border:1px solid var(--linha);border-radius:var(--raio);overflow:hidden;display:flex;flex-direction:column;transition:transform .25s,box-shadow .25s}
 .peca:hover{transform:translateY(-4px);box-shadow:0 22px 40px -26px rgba(6,20,48,.5)}
 .peca.vendida{opacity:.62}
-.foto{position:relative;aspect-ratio:4/3;background:linear-gradient(140deg,var(--navy2),var(--navy));display:grid;place-items:center;color:#7fa6ff}
-.foto img{width:100%;height:100%;object-fit:cover}
+.foto{position:relative;aspect-ratio:4/3;background:#000;display:grid;place-items:center;color:#7fa6ff}
+.foto img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
 .foto .tag-ilustr{position:absolute;bottom:8px;right:10px;font-size:11px;color:#fff;background:rgba(6,20,48,.6);padding:2px 8px;border-radius:999px}
 .foto svg{width:38%;height:auto}
 .foto .ilustr{position:absolute;bottom:8px;right:10px;font-size:11px;color:#7d90b8}
@@ -100,7 +100,7 @@ label.so input{width:18px;height:18px;accent-color:var(--azul)}
 <footer class="rodape">
   <div class="wrap">
     <img src="logo-branca.png" alt="C&amp;M Autopeças" width="320" height="160">
-    <span>Por enquanto não enviamos para outras cidades. Retirada na loja em Ponta Grossa/PR.<br><small style="opacity:.7">Fotos ilustrativas: Wikimedia Commons (<a href="https://commons.wikimedia.org/wiki/File:Kolben-Piston.jpg" target="_blank" rel="noopener">pistão</a>, CC BY-SA 3.0; <a href="https://commons.wikimedia.org/wiki/File:Vahadlo.jpg" target="_blank" rel="noopener">balancim</a>, Rios, CC BY-SA 4.0).</small></span>
+    <span>Por enquanto não enviamos para outras cidades. Retirada na loja em Ponta Grossa/PR.<br><small style="opacity:.7">Foto ilustrativa do pistão 2642863: Wikimedia Commons (<a href="https://commons.wikimedia.org/wiki/File:Kolben-Piston.jpg" target="_blank" rel="noopener">CC BY-SA 3.0</a>).</small></span>
     <span>Site feito por <a href="https://eduardofelipedasilvaquadros-ux.github.io/ef-criacoes-/" target="_blank" rel="noopener">EF Criações</a></span>
   </div>
 </footer>
@@ -145,7 +145,7 @@ function desenhar(){
     const cd = classeDisp(p.disponibilidade), nova = sem(p.estado).startsWith('nov');
     const msg = encodeURIComponent(`Olá! Tenho interesse na peça ${p.nome} que vi no site da C&M Autopeças. Qual o valor e ainda está disponível?`);
     return `<article class="peca ${cd==='vend'?'vendida':''}">
-      <div class="foto">${p.foto ? `<img src="${esc(p.foto)}" alt="${esc(p.nome)}" loading="lazy"><span class="tag-ilustr">foto ilustrativa</span>` : iconeDa(p) + '<span class="ilustr">foto em breve</span>'}
+      <div class="foto">${p.foto ? `<img src="${esc(p.foto)}" alt="${esc(p.nome)}" loading="lazy">${p.ilustrativa?'<span class="tag-ilustr">foto ilustrativa</span>':''}` : iconeDa(p) + '<span class="ilustr">foto em breve</span>'}
         <div class="selos"><span class="selo ${nova?'nova':''}">${nova?'Nova':'Usada'}</span><span class="selo">${esc(p.marca)}</span></div></div>
       <div class="corpo">
         <span class="disp ${cd}">${esc(p.disponibilidade)}</span>
