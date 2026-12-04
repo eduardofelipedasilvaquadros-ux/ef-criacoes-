@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@1,700;1,800&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../estilo.css">
+<link rel="stylesheet" href="../estilo.css?v=20261204e">
 <style>
 #carregando{position:fixed;inset:0;background:#06142f;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;z-index:60;transition:opacity .6s}
 #carregando.fim{opacity:0;pointer-events:none}
@@ -234,7 +234,7 @@ if (CONFIG.inverter) numeros.reverse();
 const fotos = []; let carregadas = 0, atual = -1;
 numeros.forEach(n => {
   const img = new Image();
-  img.src = CONFIG.pasta + CONFIG.prefixo + String(n).padStart(CONFIG.digitos, '0') + '.' + CONFIG.extensao;
+  img.src = CONFIG.pasta + CONFIG.prefixo + String(n).padStart(CONFIG.digitos, '0') + '.' + CONFIG.extensao + '?v=20261204e';
   img.onload = img.onerror = () => {
     carregadas++; barra.style.width = (carregadas / numeros.length * 100) + '%';
     if (img === fotos[0] && img.naturalWidth) { canvas.width = img.naturalWidth; canvas.height = img.naturalHeight; atual = -1; atualizar(); }
