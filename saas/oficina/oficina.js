@@ -58,7 +58,7 @@
     return L;
   }
   const logo = () => L ? (BB.urlArq(L.logo_url) || BB.urlArq(L.logo_arte_url)) : "";
-  const logoArte = () => L ? (BB.urlArq(L.logo_arte_url) || BB.urlArq(L.logo_url)) : "";
+  const logoArte = () => L ? (BB.urlArq(BB.arteDoModo(L)) || BB.urlArq(L.logo_url)) : "";
 
   /* ---------- conversões ---------- */
   const num = v => v == null ? 0 : Number(v);
