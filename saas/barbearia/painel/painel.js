@@ -61,7 +61,7 @@ sb.auth.onAuthStateChange((ev,s)=>{
   if(ev==="SIGNED_OUT"){ location.replace(location.pathname); return; }
   setTimeout(()=>roteiro(s),0);
 });
-if(erroLink){ history.replaceState(null,"",location.pathname); $("#loginMsg").textContent="O link expirou ou já foi usado. Peça outro."; }
+{const m=BBErroLink(); if(m){ modoSenha=false; $("#loginMsg").textContent=m; }}
 
 $("#formLogin").onsubmit=async e=>{
   e.preventDefault(); const err=$("#loginErro"); err.hidden=true;
