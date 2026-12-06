@@ -13,7 +13,7 @@ const DEMO = window.EF_DEMO || null;
 if (window.top !== window.self && !(DEMO && DEMO.quadroPermitido())) { document.body.textContent = ""; return; }
 const sb = BB.sb, U = BB.util, esc = U.esc, $ = s => document.querySelector(s);
 const MOD = window.EF_MODELOS;
-const mostrar = t => ["Carregando", "Login", "App"].forEach(x => $("#tela" + x).hidden = x !== t);
+const mostrar = t => ["Carregando", "Login", "Senha", "App"].forEach(x => $("#tela" + x).hidden = x !== t);
 if (BB.configErro) {
   $("#telaCarregando").innerHTML = `<div style="text-align:center;max-width:460px"><h2>Falta ligar o banco</h2><p class="muted">${esc(BB.configErro)}</p>
     <p class="muted">Enquanto isso, dá para treinar o fluxo e gerar demonstrações com a marca do prospect no modo treino.</p><a class="btn prim" href="?demo=ef">Abrir em modo treino</a></div>`;
@@ -32,15 +32,38 @@ async function carregar() {
   if (error || data === null) throw error || new Error("SEM_PERMISSAO");
   clientes = data.map(c => Object.assign({ situacao: c.ativo ? "pagante" : "suspenso", contato: {}, onboarding: {}, mensalidade: 0 }, c));
 }
+const hashUrl = new URLSearchParams(location.hash.slice(1));
+let modoSenha = ["invite", "recovery"].includes(hashUrl.get("type"));
+if (hashUrl.get("error_description")) setTimeout(() => { history.replaceState(null, "", location.pathname + location.search); $("#loginMsg").textContent = "O link expirou ou já foi usado. Toque em “Esqueci minha senha” para receber outro."; }, 0);
 async function roteiro(s) {
   if (!s || !s.user) { mostrar("Login"); return; }
+  if (modoSenha) { $("#senhaTit").textContent = hashUrl.get("type") === "invite" ? "Crie sua senha" : "Nova senha"; mostrar("Senha"); return; }
   try { await carregar(); }
   catch (e) { console.error(e); await sb.auth.signOut(); mostrar("Login"); $("#loginMsg").textContent = "Esta conta não é administradora da EF."; return; }
   conta.email = s.user.email; $("#quem").textContent = s.user.email; mostrar("App"); tudo(); tempoReal();
 }
-sb.auth.onAuthStateChange((ev, s) => setTimeout(() => roteiro(s), 0));
-$("#formLogin").onsubmit = async e => { e.preventDefault(); const { error } = await sb.auth.signInWithPassword({ email: $("#lEmail").value.trim(), password: $("#lSenha").value });
-  if (error) { $("#loginErro").textContent = "E-mail ou senha incorretos."; $("#loginErro").hidden = false; } };
+sb.auth.onAuthStateChange((ev, s) => { if (ev === "PASSWORD_RECOVERY") modoSenha = true; setTimeout(() => roteiro(s), 0); });
+const erroLogin = t => { $("#loginErro").textContent = t; $("#loginErro").hidden = !t; };
+$("#formLogin").onsubmit = async e => { e.preventDefault(); erroLogin("");
+  const { error } = await sb.auth.signInWithPassword({ email: $("#lEmail").value.trim(), password: $("#lSenha").value });
+  if (error) erroLogin(error.status === 429 ? "Muitas tentativas. Aguarde alguns minutos." : /confirm/i.test(error.message || "") ? "Esse e-mail ainda não foi confirmado. Toque em “Esqueci minha senha” para receber o link."
+    : "E-mail ou senha incorretos. Se nunca criou senha (entrou pelo convite), toque em “Esqueci minha senha”."); };
+$("#btnEsqueci").onclick = async () => {
+  const email = $("#lEmail").value.trim(); if (!/.+@.+\..+/.test(email)) { erroLogin("Digite seu e-mail acima e toque de novo."); $("#lEmail").focus(); return; }
+  const bt = $("#btnEsqueci"); bt.disabled = true; erroLogin("");
+  const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname });
+  bt.disabled = false;
+  if (error) { erroLogin(error.status === 429 ? "Já enviamos um link há pouco. Aguarde 1 minuto e tente de novo." : "Não deu para enviar: " + (error.message || "tente de novo.")); return; }
+  $("#loginMsg").textContent = "Pronto: se o e-mail tiver conta, chega um link para criar uma senha nova (olhe também o Spam). Abra o link neste aparelho.";
+};
+$("#formSenha").onsubmit = async e => {
+  e.preventDefault(); const a = $("#nSenha").value, b = $("#nSenha2").value, err = $("#senhaErro"); err.hidden = true;
+  if (a !== b) { err.textContent = "As senhas não conferem."; err.hidden = false; return; }
+  const { error } = await sb.auth.updateUser({ password: a });
+  if (error) { err.textContent = "Não deu certo: " + (error.message || "tente de novo."); err.hidden = false; return; }
+  modoSenha = false; history.replaceState(null, "", location.pathname + location.search); toast("Senha salva.");
+  const { data } = await sb.auth.getSession(); roteiro(data.session);
+};
 $("#btnSair").onclick = () => sb.auth.signOut();
 
 /* ---------------- app na tela inicial (iPhone) ---------------- */
