@@ -7,6 +7,9 @@ Nada de código, nada de painel do Supabase. Tudo acontece em `saas/barbearia/ef
 1. Área da EF › **+ Demo para prospect**.
 2. Nicho, nome do negócio, WhatsApp do dono e a logo (arrastar, clicar ou **colar um print do Instagram com Ctrl+V**).
    Sem logo? Deixe em branco: sai um monograma com as iniciais.
+   O sistema **tira sozinho o que não é logo**: fundo liso ou em degradê (quadrado cinza do print, fundo branco do JPG),
+   a moldura da tela do app e os pedacinhos cortados na borda; se a logo é redonda, recorta em círculo.
+   Sobrou algo? **Ajustar logo**: recortar com zoom, tocar em cima do que sobrou para apagar, ou usar a original.
 3. **Gerar demo e mensagem**. Sai:
    - o link da demonstração com a marca dele (`demo/?demo=slug`): celular do cliente e painel lado a lado,
      com dados de exemplo e tempo real (agendou no celular, aparece no painel na hora);
@@ -28,7 +31,12 @@ Nada de código, nada de painel do Supabase. Tudo acontece em `saas/barbearia/ef
 
 ## 3. Ajuste fino (só se precisar) · 0 a 3 minutos
 **Ficha** do cliente (painel › Configurações, com prévia do celular ao vivo): preços, equipe, horários, textos.
-Se o dono quiser trocar a logo depois: **Logo única: monta tudo sozinho** refaz ícone, capa e cores com um arquivo.
+Se o dono quiser trocar a logo depois: **Logo única: monta tudo sozinho** refaz ícone, capa e cores com um arquivo
+(abre a mesma tela de ajuste, com prévia, antes de salvar).
+
+Link que não vai seguir: **Mais ações › Cancelar link (não vai seguir)**. O link para de abrir e o cadastro sai de “Todos”
+(fica no filtro Cancelado, dá para reativar). Duplicado ou teste: **Mais ações › Excluir de vez** (só lead, demo ou cancelado).
+O assistente avisa quando o nome já existe na lista.
 Pode deixar o próprio dono fazer isso no painel dele.
 
 ## 4. Gestão do dia a dia (área da EF)

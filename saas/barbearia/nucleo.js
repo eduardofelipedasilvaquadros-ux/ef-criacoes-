@@ -280,6 +280,7 @@
       RESERVA_EXPIRADA: "O tempo para confirmar acabou. Toque no horário de novo.",
       LIMITE_AGENDAMENTOS: "Esse WhatsApp já tem 3 horários marcados. Fale com a barbearia.",
       TELEFONE_INVALIDO: "Confira o número do WhatsApp.", NOME_INVALIDO: "Digite seu nome.",
+      CANCELE_ANTES: "Esse cliente está ativo: cancele antes de excluir.",
       LOJA_INDISPONIVEL: "Agenda indisponível no momento.", MUITAS_RESERVAS: "Muita gente agendando agora. Tente em 1 minuto.",
       SERVICO_INVALIDO: "Esse serviço não está mais disponível.", SEM_PERMISSAO: "Sua conta não tem permissão para isso."
     };
