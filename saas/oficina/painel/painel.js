@@ -608,7 +608,7 @@ function config(){
   let h=topo("Configurações");
   h+=`<div class="ficha"><div style="display:grid;gap:16px;min-width:0">
   <div class="card"><h3>Visual (logo, cores e fonte)</h3>
-    <div class="unica"><div><b>Logo única: monta tudo sozinho</b><span class="muted">Envie a logo como veio do cliente (PNG, JPG ou print). O sistema tira o fundo, recorta, gera o ícone, a capa para fundo claro e escuro, escolhe o tema e as cores legíveis.</span></div><label class="btn prim" style="margin:0">Enviar logo<input type="file" id="upUnica" accept="image/png,image/jpeg,image/webp,image/svg+xml" hidden></label></div>
+    <div class="unica"><div><b>Logo única: monta tudo sozinho</b><span class="muted">Envie a logo como veio do cliente (PNG, JPG ou print). O sistema tira o fundo, recorta, gera o ícone, a capa para fundo claro e escuro, escolhe o tema e as cores legíveis.</span></div><div style="display:flex;gap:8px;flex-wrap:wrap"><label class="btn prim" style="margin:0">Enviar logo<input type="file" id="upUnica" accept="image/png,image/jpeg,image/webp,image/svg+xml" hidden></label><button class="btn" id="btnLimparAtual" type="button">Limpar a logo atual</button></div></div>
     <div class="logo-box"><div class="img">${OF.logo()?`<img src="${esc(OF.logo())}" alt="">`:"Logo"}</div><div style="display:grid;gap:6px"><label style="margin:0">Logo (ícone quadrado, 512×512)</label><input type="file" id="upLogo" accept="image/png,image/jpeg,image/webp,image/svg+xml" style="max-width:280px"></div>
       <div class="img">${OF.logoArte()?`<img src="${esc(OF.logoArte())}" alt="">`:"Arte"}</div><div style="display:grid;gap:6px"><label style="margin:0">Logo grande (topo do link, fundo transparente)</label><input type="file" id="upArte" accept="image/png,image/jpeg,image/webp,image/svg+xml" style="max-width:280px"></div></div>
     <label style="margin-top:16px">Tema base</label>
@@ -658,11 +658,14 @@ function config(){
   $("#btnCorLogo").onclick=()=>{const src=OF.logoArte()||OF.logo(); if(!src){toast("Envie a logo primeiro.");return;}
     EFMarca.carregar(src).then(img=>{const a=EFMarca.analisar(img);if(!a.cor1){toast("A logo é de uma cor só (preto/branco): o tema escolhido já combina.");return;}
       const n=Object.assign({},t,EFMarca.temaDaLogo(a,"oficina",t.modo));salvar({tema:n},"Cores da logo aplicadas (versão para fundo claro e escuro).").then(config);}).catch(()=>toast("Não deu para abrir a logo."));};
-  $("#upUnica").onchange=async e=>{const fl=e.target.files[0];e.target.value="";if(!fl)return;
-    let aj;try{aj=await EFMarca.ajustar(await EFMarca.carregar(fl));}catch(err){toast(err.message);return;} if(!aj)return; toast("Montando o visual pela logo…");
+  // logo única: arquivo novo OU a logo que já está salva (tira o fundo de logos enviadas antes da limpeza automática)
+  const unica=async fonte=>{
+    let aj;try{aj=await EFMarca.ajustar(await EFMarca.carregar(fonte));}catch(err){toast(err.message||"Não deu para abrir a logo.");return;} if(!aj)return; toast("Montando o visual pela logo…");
     try{const r=await EFMarca.montarPelaLogo(aj.file,{limpar:false,nicho:"oficina",temaAtual:t,enviar:(f,nome)=>OF.enviarLogo(f,nome)});
       await salvar({tema:r.tema,logo_url:r.logo_url,logo_arte_url:r.logo_arte_url},"Pronto: ícone, capa e cores saíram da logo.");marca();config();}
     catch(err){toast(err.message&&!err.code?err.message:BB.erroAmigavel(err));}};
+  $("#upUnica").onchange=e=>{const fl=e.target.files[0];e.target.value="";if(fl)unica(fl);};
+  $("#btnLimparAtual").onclick=()=>{const src=OF.logoArte()||OF.logo();if(!src){toast("Ainda não tem logo: use Enviar logo.");return;}unica(src);};
   const subir=(inp,campo)=>{ $(inp).onchange=async e=>{const fl=e.target.files[0];if(!fl)return;toast("Enviando…");
     try{const url=await OF.enviarLogo(fl,campo==="logo_url"?"logo":"arte");await salvar({[campo]:url},"Logo atualizada.");marca();config();}catch(err){toast(err.message&&!err.code?err.message:OF.erroAmigavel(err));}};};
   subir("#upLogo","logo_url"); subir("#upArte","logo_arte_url");
