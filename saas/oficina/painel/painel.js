@@ -66,12 +66,14 @@ if(hash.get("error_description")){ history.replaceState(null,"",location.pathnam
 $("#formLogin").onsubmit=async e=>{
   e.preventDefault(); const err=$("#loginErro"); err.hidden=true;
   const {error}=await sb.auth.signInWithPassword({email:$("#lEmail").value.trim(),password:$("#lSenha").value});
-  if(error){ err.textContent=error.status===429?"Muitas tentativas. Aguarde alguns minutos.":"E-mail ou senha incorretos."; err.hidden=false; }
+  if(error){ err.textContent=error.status===429?"Muitas tentativas. Aguarde alguns minutos.":"E-mail ou senha incorretos. Esqueceu ou nunca criou senha? Toque em “Esqueci minha senha”."; err.hidden=false; }
 };
 $("#btnEsqueci").onclick=async()=>{
   const email=$("#lEmail").value.trim(); if(!email){ $("#loginErro").textContent="Digite seu e-mail acima."; $("#loginErro").hidden=false; return; }
-  await sb.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});
-  $("#loginMsg").textContent="Se o e-mail tiver conta, chega um link para criar uma senha nova.";
+  const bt=$("#btnEsqueci");bt.disabled=true;$("#loginErro").hidden=true;
+  const {error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});bt.disabled=false;
+  if(error){$("#loginErro").textContent=error.status===429?"Já enviamos um link há pouco. Aguarde 1 minuto e tente de novo.":"Não deu para enviar: "+(error.message||"tente de novo.");$("#loginErro").hidden=false;return;}
+  $("#loginMsg").textContent="Pronto: se o e-mail tiver conta, chega um link para criar uma senha nova (olhe também o Spam).";
 };
 $("#formSenha").onsubmit=async e=>{
   e.preventDefault(); const a=$("#nSenha").value, b=$("#nSenha2").value, err=$("#senhaErro"); err.hidden=true;
