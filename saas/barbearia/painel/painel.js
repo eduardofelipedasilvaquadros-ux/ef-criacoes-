@@ -350,8 +350,8 @@ function modalMov(tipo,cat){
 /* =========================================================
    FINANCEIRO e VENDAS
    ========================================================= */
-function noPeriodo(d){const h=U.hoje();if(periodo==="hoje")return d===h;if(periodo==="7")return d>U.addDias(h,-7)&&d<=h;if(periodo==="mes")return d.slice(0,7)===h.slice(0,7)&&d<=h;return d>U.addDias(h,-90)&&d<=h;}
-const segPeriodo=()=>`<div class="seg">${[["hoje","Hoje"],["7","7 dias"],["mes","Este mês"],["90","90 dias"]].map(([k,v])=>`<button data-p="${k}" class="${periodo===k?"on":""}">${v}</button>`).join("")}</div>`;
+function noPeriodo(d){const h=U.hoje();if(periodo==="ano")return d.slice(0,4)===h.slice(0,4)&&d<=h;if(periodo==="hoje")return d===h;if(periodo==="7")return d>U.addDias(h,-7)&&d<=h;if(periodo==="mes")return d.slice(0,7)===h.slice(0,7)&&d<=h;return d>U.addDias(h,-90)&&d<=h;}
+const segPeriodo=()=>`<div class="seg">${[["hoje","Hoje"],["7","7 dias"],["mes","Este mês"],["90","90 dias"],["ano","Este ano"]].map(([k,v])=>`<button data-p="${k}" class="${periodo===k?"on":""}">${v}</button>`).join("")}</div>`;
 function financeiro(){
   const ms=BB.movimentos().filter(m=>noPeriodo(m.data)).sort((a,b)=>(b.data+b.hora).localeCompare(a.data+a.hora));
   const ent=ms.filter(m=>m.tipo==="entrada"&&!m.interno).reduce((s,m)=>s+m.valor,0), sai=ms.filter(m=>m.tipo==="saida"&&m.categoria!=="Sangria").reduce((s,m)=>s+m.valor,0);

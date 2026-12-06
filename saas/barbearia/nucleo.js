@@ -402,10 +402,12 @@
     const { data: s } = await sb.auth.getUser(); if (!s.user) return [];
     const ef = await sb.from("ef_admins").select("user_id").eq("user_id", s.user.id).maybeSingle();
     const efAdmin = !!(ef.data);
-    const { data, error } = efAdmin ? await sb.from("barbearias").select("id,slug,nome,ativo").order("nome")
-      : await sb.from("membros").select("papel,barbearias(id,slug,nome,ativo)").eq("user_id", s.user.id);
+    const { data, error } = efAdmin ? await sb.from("barbearias").select("id,slug,nome,ativo,nicho").order("nome")
+      : await sb.from("membros").select("papel,barbearias(id,slug,nome,ativo,nicho)").eq("user_id", s.user.id);
     if (error) throw error;
-    const lojas = efAdmin ? data.map(b => Object.assign({ papel: "ef" }, b)) : data.filter(m => m.barbearias).map(m => Object.assign({ papel: m.papel }, m.barbearias));
+    const nicho = window.EF_NICHO || "barbearia";        // o painel da oficina define EF_NICHO = "oficina"
+    const lojas = (efAdmin ? data.map(b => Object.assign({ papel: "ef" }, b)) : data.filter(m => m.barbearias).map(m => Object.assign({ papel: m.papel }, m.barbearias)))
+      .filter(l => (l.nicho || "barbearia") === nicho);
     return { lojas, efAdmin, email: s.user.email };
   }
   async function iniciarPainel(lojaId) {
@@ -421,7 +423,7 @@
   async function carregarPainelDados() {
     const [ags, mvs] = await Promise.all([
       todos(() => sb.from("agendamentos").select("*").eq("barbearia_id", L.id).gte("data", addDias(hoje(), -45)).order("data").order("hora")),
-      todos(() => sb.from("movimentos").select("*").eq("barbearia_id", L.id).gte("data", addDias(hoje(), -100)).order("data").order("hora"))
+      todos(() => sb.from("movimentos").select("*").eq("barbearia_id", L.id).gte("data", [addDias(hoje(), -100), hoje().slice(0, 4) + "-01-01"].sort()[0]).order("data").order("hora"))
     ]);
     D.agendamentos = ags.map(agDe); D.movimentos = mvs.map(mvDe);
   }

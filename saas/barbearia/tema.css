@@ -29,6 +29,16 @@
   --text:#EEF4EC;--muted:#9FB09B;--accent:#8DBF6A;--accent2:#5F9142;--on-accent:#0A1405;
   --accent-soft:rgba(141,191,106,.13);
 }
+[data-tema="grafite-laranja"]{
+  --bg:#0E0F11;--bg2:#15171A;--card:#1C1F23;--card2:#24282D;--line:#33383F;
+  --text:#F2F3F5;--muted:#A3A9B2;--accent:#F28C28;--accent2:#C96A12;--on-accent:#1A0D02;
+  --accent-soft:rgba(242,140,40,.13);
+}
+[data-tema="vermelho-carbono"]{
+  --bg:#0D0D0E;--bg2:#151516;--card:#1C1C1E;--card2:#252527;--line:#363638;
+  --text:#F4F4F5;--muted:#A9A9B0;--accent:#E5484D;--accent2:#B3282E;--on-accent:#FFFFFF;
+  --accent-soft:rgba(229,72,77,.13);
+}
 
 /* Modo claro: mesmo preset, fundo claro e cor de destaque mais escura para ter contraste */
 [data-modo="claro"]{
@@ -40,6 +50,8 @@
 [data-modo="claro"][data-tema="bordo-cobre"]{--accent:#8E2F3C;--accent2:#6E1F2B;--on-accent:#FFFFFF;--accent-soft:rgba(142,47,60,.09)}
 [data-modo="claro"][data-tema="azul-marinho"]{--accent:#1F5FBF;--accent2:#174A96;--on-accent:#FFFFFF;--accent-soft:rgba(31,95,191,.09)}
 [data-modo="claro"][data-tema="verde-musgo"]{--accent:#3F7A2A;--accent2:#2E5C1E;--on-accent:#FFFFFF;--accent-soft:rgba(63,122,42,.10)}
+[data-modo="claro"][data-tema="grafite-laranja"]{--accent:#B45309;--accent2:#8A3F06;--on-accent:#FFFFFF;--accent-soft:rgba(180,83,9,.10)}
+[data-modo="claro"][data-tema="vermelho-carbono"]{--accent:#B91C1C;--accent2:#8F1414;--on-accent:#FFFFFF;--accent-soft:rgba(185,28,28,.09)}
 
 /* Fontes */
 :root{
