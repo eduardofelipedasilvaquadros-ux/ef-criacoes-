@@ -131,6 +131,9 @@ const MSG = {
   parado: "Olá, {dono}! Aqui é o Eduardo, da EF Criações. Vi que o sistema da {loja} ainda está paradinho. Quer que eu te ajude a começar? Em 10 minutos por chamada eu te mostro tudo.",
   geral: "Olá, {dono}! Aqui é o Eduardo, da EF Criações. "
 };
+// WhatsApp da EF (config.js › EF_WHATSAPP): "Enviar para mim" para checar os links antes do dono ver
+const zapEF = () => String((window.EF_SAAS || {}).EF_WHATSAPP || "").replace(/\D/g, "");
+const zapMim = txt => "https://wa.me/" + (zapEF() ? BB.foneZap(zapEF()) : "") + "?text=" + encodeURIComponent(txt);
 const zapHref = (c, txt) => "https://wa.me/" + (zapDe(c) ? BB.foneZap(zapDe(c)) : "") + "?text=" + encodeURIComponent(txt);
 
 /* ---------------- tela ---------------- */
@@ -243,6 +246,7 @@ function menu(el, c) {
   it.push(["Copiar link do painel", () => copiar(linkPainel(c), "Link do painel copiado.")]);
   if (["lead", "demo", "teste"].includes(c.situacao)) it.push(["Copiar link só do celular do cliente", () => copiar(linkAppDemo(c), "Link do celular do cliente copiado.")],
     ["Mandar o celular do cliente no WhatsApp", () => window.open(zapHref(c, preencher(MOD.demoApp[c.nicho] || MOD.demoApp.barbearia, c, { link_app: linkAppDemo(c) })), "_blank")]);
+  if (["lead", "demo", "teste"].includes(c.situacao)) it.push(["Mandar os 2 links para mim (checar)", () => window.open(zapMim("Checar antes de mandar · " + c.nome + "\nDemonstração (painel + celular):\n" + (DEMO ? DEMO.marcarUrl(linkDemoSlug(c)) : linkDemoSlug(c)) + "\n\nSó o celular do cliente:\n" + linkAppDemo(c)), "_blank")]);
   if (["lead", "demo", "teste"].includes(c.situacao)) it.push(["Abrir a demonstração", () => window.open(DEMO ? DEMO.marcarUrl(linkDemoSlug(c)) : linkDemoSlug(c), "_blank")], ["Mandar a demo no WhatsApp", () => window.open(zapHref(c, preencher(MOD.demo[c.nicho] || MOD.demo.barbearia, c)), "_blank")]);
   if (["teste", "pagante"].includes(c.situacao)) it.push(["Gerar convite do dono", () => convite(c)]);
   it.push(null);
@@ -518,15 +522,16 @@ function assistente(tipo) {
     if (ehDemo()) ln.push(["Demonstração (painel + celular)", linkDemo], ["Só o celular do cliente (para o barbeiro ver como fica)", soCliente(linkDemo), true]);
     else { if (linkCliente(c)) ln.push(["Link do cliente (agendamento)", linkCliente(c)]); ln.push(["Painel do dono", linkPainel(c)]); }
     $("#wFim").hidden = false;
-    $("#wFim").innerHTML = `<div class="links">${ln.map(([r, u], i) => `<div><label>${r}</label><div class="linkbox"><input readonly value="${esc(u)}"><button class="btn" data-cp="${i}">Copiar</button><a class="btn" target="_blank" rel="noopener" href="${esc(u)}">Abrir</a>${ln[i][2] ? `<a class="btn zap" target="_blank" rel="noopener" href="${esc(zapHref(c, preencher(MOD.demoApp[c.nicho] || MOD.demoApp.barbearia, c, { link_app: u })))}">WhatsApp</a>` : ""}</div></div>`).join("")}</div>
+    $("#wFim").innerHTML = `<div class="links">${ln.map(([r, u], i) => `<div><label>${r}</label><div class="linkbox"><input readonly value="${esc(u)}"><button class="btn" data-cp="${i}">Copiar</button><a class="btn" target="_blank" rel="noopener" href="${esc(u)}">Abrir</a></div>${ehDemo() ? `<div class="linkbox" style="margin-top:6px"><a class="btn" target="_blank" rel="noopener" href="${esc(zapMim("Checar antes de mandar · " + c.nome + "\n" + r + ":\n" + u))}">Enviar para mim</a><a class="btn zap" target="_blank" rel="noopener" href="${esc(zapHref(c, ln[i][2] ? preencher(MOD.demoApp[c.nicho] || MOD.demoApp.barbearia, c, { link_app: u }) : preencher(MOD.demo[c.nicho] || MOD.demo.barbearia, c, { link_demo: u, link_app: soCliente(u) })))}">Enviar ao ${ofi(c) ? "dono" : "barbeiro"}</a></div>` : ""}</div>`).join("")}</div>
       <label style="margin-top:12px">Mensagem para ${esc(c.contato.responsavel || "o dono")} (pode editar)</label><textarea id="wMsg">${esc(txt)}</textarea>
       ${!ehDemo() && !email ? `<p class="muted" style="font-size:12.5px;margin:6px 0 0">Sem e-mail do dono: o acesso fica para depois (“Sem dono com acesso” em O que precisa de você).</p>` : ""}
       <div class="fim" style="flex-wrap:wrap"><a class="btn ghost" href="${esc(linkFicha(c))}">Abrir ficha (ajuste fino)</a><button class="btn" id="wCopiar">Copiar mensagem</button>
+        <a class="btn" id="wMim" target="_blank" rel="noopener">Enviar para mim (checar)</a>
         <a class="btn zap" id="wEnviar" target="_blank" rel="noopener">Enviar no WhatsApp ${c.contato.responsavel ? "de " + esc(c.contato.responsavel) : "do dono"}</a></div>
       <div id="wTempo" style="margin-top:12px"></div>`;
     $("#wFim").querySelectorAll("[data-cp]").forEach(b => b.onclick = () => copiar(ln[+b.dataset.cp][1], "Link copiado."));
     $("#wCopiar").onclick = () => { copiar($("#wMsg").value, "Mensagem copiada."); concluir(); };
-    const atualizarZap = () => { $("#wEnviar").href = "https://wa.me/" + BB.foneZap(c.whatsapp) + "?text=" + encodeURIComponent($("#wMsg").value); };
+    const atualizarZap = () => { $("#wEnviar").href = "https://wa.me/" + BB.foneZap(c.whatsapp) + "?text=" + encodeURIComponent($("#wMsg").value); $("#wMim").href = zapMim($("#wMsg").value); };
     $("#wMsg").oninput = atualizarZap; atualizarZap();
     const aoEnviar = e => { if (e.target.closest && e.target.closest("#wEnviar")) setTimeout(concluir, 0); };
     window.addEventListener("click", aoEnviar, true); const pa = $("#modal")._parar; $("#modal")._parar = () => { pa && pa(); window.removeEventListener("click", aoEnviar, true); };
