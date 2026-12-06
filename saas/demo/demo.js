@@ -617,7 +617,7 @@
       const d = document.createElement("div");
       d.style.cssText = "position:sticky;top:0;z-index:45;background:#111827;color:#fff;font:12.5px Inter,system-ui,sans-serif;text-align:center;padding:7px 10px;display:flex;gap:10px;justify-content:center;align-items:center;flex-wrap:wrap";
       d.innerHTML = msgErro ? `<span></span>` : ehEF ? `<span>MODO TREINO (sem banco) · tudo fica só neste navegador</span><button style="all:unset;cursor:pointer;text-decoration:underline">Recomeçar do zero</button>`
-        : `<span>DEMONSTRAÇÃO · dados de exemplo · nada é enviado de verdade</span><button style="all:unset;cursor:pointer;text-decoration:underline">Recomeçar a demo</button>`;
+        : `<span>DEMONSTRAÇÃO · nada é salvo de verdade · o que você faz aqui fica só neste aparelho e não aparece em outro celular</span><button style="all:unset;cursor:pointer;text-decoration:underline">Recomeçar a demo</button>`;
       d.querySelector("span").textContent = msgErro || d.querySelector("span").textContent;
       const b = d.querySelector("button"); if (b) b.onclick = recomecar;
       document.body.prepend(d);
