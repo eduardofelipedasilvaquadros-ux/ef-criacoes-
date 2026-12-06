@@ -303,21 +303,33 @@
     const f = "barbearia_id=eq." + L.id;
     canal = sb.channel("loja-" + L.id + "-" + modo + "-" + uid());
     if (modo === "cliente") {
-      canal.on("postgres_changes", { event: "*", schema: "public", table: "ocupacoes", filter: f }, p => {
-        if (p.eventType === "DELETE") D.ocupacoes = D.ocupacoes.filter(o => o.id !== p.old.id);
-        else upsert(D.ocupacoes, p.new);
+      canal.on("postgres_changes", { event: "INSERT", schema: "public", table: "ocupacoes", filter: f }, p => {
+        upsert(D.ocupacoes, p.new); emitir("ocupacoes", p);
+      }).on("postgres_changes", { event: "UPDATE", schema: "public", table: "ocupacoes", filter: f }, p => {
+        upsert(D.ocupacoes, p.new); emitir("ocupacoes", p);
+      }).on("postgres_changes", { event: "DELETE", schema: "public", table: "ocupacoes" }, p => {
+        // o Supabase não entrega DELETE com filtro: escutamos sem filtro (chega só o id) e ignoramos ids de outras lojas
+        if (!D.ocupacoes.some(o => o.id === p.old.id)) return;
+        D.ocupacoes = D.ocupacoes.filter(o => o.id !== p.old.id);
         emitir("ocupacoes", p);
       });
-      // apagar não respeita filtro: chega só o id, de qualquer loja; tratamos acima pelo id
     } else {
+      // DELETE não respeita filtro no Supabase: vem sem filtro (só o id) e só vale se o id for desta loja
+      canal.on("postgres_changes", { event: "DELETE", schema: "public", table: "agendamentos" }, p => {
+        if (!D.agendamentos.some(a => a.id === p.old.id)) return;
+        D.agendamentos = D.agendamentos.filter(a => a.id !== p.old.id); emitir("agendamento", { tipo: "apagado", id: p.old.id });
+      }).on("postgres_changes", { event: "DELETE", schema: "public", table: "movimentos" }, p => {
+        if (!D.movimentos.some(m => m.id === p.old.id)) return;
+        D.movimentos = D.movimentos.filter(m => m.id !== p.old.id); emitir("movimento", p);
+      });
       canal.on("postgres_changes", { event: "*", schema: "public", table: "agendamentos", filter: f }, p => {
-        if (p.eventType === "DELETE") { D.agendamentos = D.agendamentos.filter(a => a.id !== p.old.id); emitir("agendamento", { tipo: "apagado", id: p.old.id }); return; }
+        if (p.eventType === "DELETE") return;
         const antes = D.agendamentos.find(a => a.id === p.new.id), a = agDe(p.new);
         upsert(D.agendamentos, a);
         emitir("agendamento", { tipo: p.eventType === "INSERT" ? "novo" : "mudou", ag: a, antes });
       }).on("postgres_changes", { event: "*", schema: "public", table: "movimentos", filter: f }, p => {
-        if (p.eventType === "DELETE") D.movimentos = D.movimentos.filter(m => m.id !== p.old.id);
-        else upsert(D.movimentos, mvDe(p.new));
+        if (p.eventType === "DELETE") return;
+        upsert(D.movimentos, mvDe(p.new));
         emitir("movimento", p);
       }).on("postgres_changes", { event: "UPDATE", schema: "public", table: "barbearias", filter: "id=eq." + L.id }, p => {
         setLoja(Object.assign({}, L, p.new));
