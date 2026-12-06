@@ -101,8 +101,12 @@
     if (!sb || !L) return;
     if (canal) sb.removeChannel(canal);
     const f = "barbearia_id=eq." + L.id;
-    const tab = (tabela, lista, conv, ev) => canal.on("postgres_changes", { event: "*", schema: "public", table: tabela, filter: f }, p => {
-      if (p.eventType === "DELETE") { D[lista] = D[lista].filter(x => x.id !== p.old.id); emitir(ev, { tipo: "apagado", id: p.old.id }); return; }
+    const tab = (tabela, lista, conv, ev) => canal.on("postgres_changes", { event: "DELETE", schema: "public", table: tabela }, p => {
+      // o Supabase não entrega DELETE com filtro: vem sem filtro (só o id) e só vale se o id for desta oficina
+      if (!D[lista].some(x => x.id === p.old.id)) return;
+      D[lista] = D[lista].filter(x => x.id !== p.old.id); emitir(ev, { tipo: "apagado", id: p.old.id });
+    }).on("postgres_changes", { event: "*", schema: "public", table: tabela, filter: f }, p => {
+      if (p.eventType === "DELETE") return;
       const antes = D[lista].find(x => x.id === p.new.id), novo = conv(p.new);
       upsert(D[lista], novo);
       emitir(ev, { tipo: p.eventType === "INSERT" ? "novo" : "mudou", item: novo, antes: antes && Object.assign({}, antes) });
