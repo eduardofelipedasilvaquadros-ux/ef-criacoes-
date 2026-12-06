@@ -492,6 +492,7 @@ if(PREVIA){
   }).catch(err=>{
     console.error(err);
     const m=String(err&&err.message||err);
+    if(m.includes("LOJA_EM_DEMO")&&err.slug){ location.replace(new URL("../demo/?demo="+encodeURIComponent(err.slug),location.href).href); return; }
     $("#telaCarregando").hidden=true; $("#telaErro").hidden=false;
     $("#erroTxt").textContent=BB.configErro?BB.configErro:m.includes("LOJA_NAO")?"Confira o link que a barbearia te enviou.":m.includes("APP_DESLIGADO")?"O agendamento online desta barbearia está desligado. Chame no WhatsApp.":"Não foi possível carregar. Confira a internet e tente de novo.";
   });
