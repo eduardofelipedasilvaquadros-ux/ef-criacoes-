@@ -58,3 +58,64 @@
   .impressao .ass div{flex:1;border-top:1px solid #000;text-align:center;padding-top:4px}
 }
 @media (max-width:1100px){.osed{grid-template-columns:1fr}.osed .lado{position:static}}
+
+/* ---------- celular ---------- */
+@media (max-width:760px){
+  /* tudo em uma coluna, largura total (vence o grid escrito em cada tela) */
+  .cards{grid-template-columns:1fr!important}
+  .kpi b{white-space:nowrap;font-size:21px}
+  .topo .busca{max-width:none;flex:1 1 100%}
+  .seg{display:grid;grid-template-columns:repeat(3,1fr);width:100%}
+  .seg button{padding:9px 6px}
+  #detCli{scroll-margin-top:150px}
+  /* Clientes: o recado/detalhe vem primeiro, a lista embaixo */
+  .cards.clientes #detCli{order:-1}
+  .card.lista-cli{padding:8px;background:none;border:0}
+  /* tabelas de lista viram cartões largos */
+  .t.pilha thead{display:none}
+  .t.pilha,.t.pilha tbody{display:block;width:100%}
+  .t.pilha tr{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;padding:12px 14px;margin-bottom:8px;background:var(--card);border:1px solid var(--line);border-radius:12px}
+  .t.pilha td{display:block;border:0;padding:0;min-width:0}
+  .t.pilha td.num{margin-left:auto;text-align:right}
+  .t.pilha td[colspan]{flex:1 1 100%}
+  .scroll-x:has(> .t.pilha),.card:has(.t.pilha){overflow:visible}
+  /* cartão do cliente: nome + total na 1ª linha, WhatsApp e placas na 2ª */
+  .t.pilha.tcli tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px}
+  .tcli td.nm{font-size:16px;grid-column:1;grid-row:1}
+  .tcli td.tg{grid-column:2;grid-row:1;font-weight:700}
+  .tcli td.fn{grid-column:1;grid-row:2;color:var(--muted);white-space:nowrap}
+  .tcli td.qt{grid-column:2;grid-row:2;color:var(--muted);font-size:13px}
+  .tcli td.pl{grid-column:1 / -1;grid-row:3;display:flex;gap:6px;flex-wrap:wrap}
+  .tcli td.pl:empty{display:none}
+  .hist .h{font-size:14px}
+}
+.tcli .rot{display:none}
+@media (max-width:760px){.tcli .rot{display:inline}}
+@media (max-width:760px){
+  .tcat thead{display:none}
+  .tcat,.tcat tbody{display:block}
+  .t.tcat tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;padding:10px 0;border-bottom:1px solid var(--line)}
+  .t.tcat td{display:block;border:0;padding:0}
+  .t.tcat td:first-child{grid-column:1 / -1}
+  .tcat td:first-child input{width:100%}
+}
+@media (max-width:760px){
+  /* itens da OS: descrição larga em cima; tipo, qtd, valor e total embaixo */
+  .t.itens thead{display:none}
+  .t.itens,.t.itens tbody{display:block}
+  .t.itens tr{display:grid;grid-template-columns:96px 62px minmax(0,1fr) auto;gap:8px;padding:10px 0;border-bottom:1px solid var(--line);align-items:center}
+  .t.itens td{display:block;border:0;padding:0;width:auto!important}
+  .t.itens td:nth-child(2){grid-column:1 / 4;grid-row:1}
+  .t.itens td:nth-child(6){grid-column:4;grid-row:1;justify-self:end}
+  .t.itens td:nth-child(1){grid-row:2;grid-column:1}
+  .t.itens td.n{grid-row:2;grid-column:2}
+  .t.itens td.v{grid-row:2;grid-column:3}
+  .t.itens td.t{grid-row:2;grid-column:4;text-align:right}
+  .t.itens td[colspan]{grid-column:1 / -1}
+  .t.itens input,.t.itens select{width:100%}
+}
+@media (max-width:760px){
+  /* balcão: uma coluna larga por vez, arrasta para o lado */
+  .kanban{grid-template-columns:repeat(6,82vw);scroll-snap-type:x mandatory;margin:0 -16px;padding:0 16px 8px;scroll-padding:0 16px}
+  .kcol{scroll-snap-align:start}
+}
