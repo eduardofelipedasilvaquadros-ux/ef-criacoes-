@@ -341,12 +341,15 @@ async function linkDemoEmbutido(x) {
 }
 
 function assistente(tipo) {
-  const t0 = Date.now(), marcas = {};
+  // o cronômetro só começa no primeiro toque ou digitação dentro do cadastro (não ao abrir)
+  let t0 = null; const marcas = {};
+  const comecar = () => { if (t0 == null) t0 = Date.now(); };
+  const decorrido = () => t0 == null ? 0 : (Date.now() - t0) / 1000;
   let nicho = "barbearia", logo = null, analise = null, img = null, tema = null, modoForcado = null, criado = null, timer = null;
   let previaOk = false, concluido = false, original = null, ajuste = null, limpeza = null;
   const ehDemo = () => tipo === "demo";
   modal(`<div class="wiz"><div>
-    <h2><span id="wTit"></span><span class="cron" id="wCron">0:00</span></h2>
+    <h2><span id="wTit"></span><span class="cron" id="wCron">0:00</span><button type="button" class="btn ghost wfechar" id="wFechar" aria-label="Fechar" title="Fechar">✕</button></h2>
     <div id="wForm" class="campos">
       <div class="seg" id="wTipo" style="width:100%"><button data-t="cliente" style="flex:1">Cliente novo (teste grátis)</button><button data-t="demo" style="flex:1">Demo para prospect</button></div>
       <div class="seg" id="wNicho" style="width:100%"><button data-n="barbearia" class="on" style="flex:1">Barbearia</button><button data-n="oficina" style="flex:1">Oficina</button></div>
@@ -371,7 +374,10 @@ function assistente(tipo) {
   <div class="lado"><button type="button" class="btn so-cel fechar-previa" id="wFechaPrevia">Voltar ao cadastro</button><p class="leg" id="wLeg">Prévia do que o cliente vê no celular</p><div class="tel"><iframe id="wIf" title="Prévia"></iframe></div></div></div>`, () => {
     const box = $("#modal .modal"); box.style.width = "min(1080px,100%)"; box.style.padding = "0"; $("#modal").classList.add("tela-cheia");
     $("#modal")._parar = () => clearInterval(timer);
-    timer = setInterval(() => { const s = (Date.now() - t0) / 1000; const c = $("#wCron"); if (!c) return; c.textContent = fmtTempo(s); c.classList.toggle("passou", s > 300); }, 500);
+    // começa a contar no primeiro toque/digitação no formulário (o ✕ não conta)
+    ["pointerdown", "input", "keydown"].forEach(ev => $("#wForm").addEventListener(ev, comecar, { passive: true }));
+    $("#wFechar").onclick = () => { if (!criado && t0 != null && ($("#wNome").value.trim() || logo) && !confirm("Fechar e descartar este cadastro?")) return; fecharModal(); };
+    timer = setInterval(() => { const s = decorrido(); const c = $("#wCron"); if (!c) return; c.textContent = fmtTempo(s); c.title = t0 == null ? "Começa quando você tocar ou digitar" : ""; c.classList.toggle("passou", s > 300); }, 500);
     const setTipo = t => { tipo = t; document.querySelectorAll("#wTipo button").forEach(b => b.classList.toggle("on", b.dataset.t === t));
       $("#wTit").textContent = ehDemo() ? "Demo para prospect" : "Cliente novo"; $("#wOk").textContent = ehDemo() ? "Gerar demo e mensagem" : "Criar e montar a mensagem";
       $("#wSoCliente").hidden = ehDemo(); };
@@ -406,7 +412,7 @@ function assistente(tipo) {
   // a logo chega como veio (print do Instagram, JPG com fundo): limpa sozinho; "Ajustar" abre recorte/apagar com prévia
   async function usarLogo(f) {
     if (f.size > 15 * 1024 * 1024) { toast("Imagem muito grande."); return; }
-    try { original = await EFMarca.carregar(f); ajuste = null; const r = EFMarca.limpar(original); await aplicarLogo(r.cv, r.info); marcas.logo = (Date.now() - t0) / 1000; }
+    try { original = await EFMarca.carregar(f); ajuste = null; const r = EFMarca.limpar(original); await aplicarLogo(r.cv, r.info); comecar(); marcas.logo = decorrido(); }
     catch (e) { toast(e.message); return; }
   }
   async function aplicarLogo(cv, info) {
@@ -507,7 +513,7 @@ function assistente(tipo) {
           txt = preencher(MOD.demo[nicho], criado, { link_demo: linkDemo, link_app: soCliente(linkDemo) });
         } else txt = preencher(MOD.boasVindas[nicho], criado, { acesso });
       });
-      const parcial = (Date.now() - t0) / 1000;
+      const parcial = decorrido();
       await carregar(); tudo();
       mostrarFim(txt, linkDemo, parcial, email);
     } catch (e) {
@@ -539,7 +545,7 @@ function assistente(tipo) {
   }
   async function concluir() {
     if (concluido || !criado) return; concluido = true; clearInterval(timer);
-    const s = Math.round((Date.now() - t0) / 1000);
+    comecar(); const s = Math.round(decorrido());
     const onboarding = { inicio: new Date(t0).toISOString(), fim: new Date().toISOString(), segundos: s, tipo, com_logo: !!logo };
     await sb.rpc("ef_salvar_barbearia", { p: { id: criado.id, onboarding, ultimo_contato: new Date().toISOString() } });
     const ok = s <= 300;
