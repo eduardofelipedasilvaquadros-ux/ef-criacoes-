@@ -56,3 +56,45 @@ main#telaApp{max-width:1240px;margin:0 auto;padding:22px 20px 48px}
 .pronto-tempo.ruim{background:rgba(232,176,75,.14);color:var(--warn)}
 @media(max-width:1000px){.ef-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.wiz{grid-template-columns:1fr}.wiz .lado{display:none}}
 @media(max-width:640px){.ef-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* ---------- celular / iPhone ---------- */
+.cartoes{display:none}
+.so-cel{display:none}
+.instalar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:0 0 16px;font-size:13.5px;border-color:var(--accent)}
+.instalar>span{flex:1;min-width:220px;color:var(--muted)}
+.wmodo{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+@media (pointer:coarse){.so-pc{display:none}.so-cel{display:inline}}
+@media(max-width:700px){
+  main#telaApp{padding:calc(14px + env(safe-area-inset-top)) 14px calc(36px + env(safe-area-inset-bottom))}
+  .topo{gap:8px}.topo h1{font-size:24px}.topo #quem{display:none}
+  .topo #btnNovo,.topo #btnDemo{flex:1 1 45%;padding:13px 10px}
+  .topo #btnSair{padding:8px 12px;font-size:13px}
+  .ef-kpis{gap:8px}.ef-kpis .kpi{padding:11px 12px}.ef-kpis .kpi b{font-size:20px}
+  .pend-g>h3{flex-wrap:wrap}.pend-g>h3 small{margin-left:0;width:100%}
+  .pend-i .acts{width:100%}.pend-i .acts .btn{flex:1 1 auto;padding:10px 8px}
+  .ef-filtros{gap:8px}.ef-filtros .seg{overflow-x:auto;max-width:100%;flex-wrap:nowrap}.ef-filtros .seg button{white-space:nowrap}
+  .ef-filtros input{max-width:none}
+  .tabela{display:none}
+  .cartoes{display:grid;gap:10px}
+  .cc{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;display:grid;gap:10px}
+  .cc-top{display:flex;gap:10px;align-items:center}.cc-nome{flex:1;min-width:0}.cc-nome b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .cc-nome small{color:var(--muted);font-size:12px}
+  .cc-info{display:flex;gap:6px 14px;flex-wrap:wrap;font-size:12.5px;color:var(--muted)}.cc-info .venc small{display:inline;margin-left:4px}
+  .cc-acts{display:flex;gap:8px}.cc-acts .btn{flex:1;padding:10px 6px}
+  input,select,textarea{font-size:16px}                      /* evita o zoom do iPhone ao tocar no campo */
+  .menu-pop{left:8px!important;right:8px;min-width:0}.menu-pop button{padding:13px 12px;font-size:15px}
+  /* assistente em tela cheia */
+  .modal-bg.tela-cheia{padding:0;place-items:stretch}
+  .modal-bg.tela-cheia>.modal{width:100%!important;max-height:none;height:100dvh;border-radius:0;border:0}
+  .wiz{padding:calc(16px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom));gap:0}
+  .wiz .grid2{grid-template-columns:1fr}
+  .wiz h2{font-size:21px}
+  .wiz .fim{position:sticky;bottom:0;background:var(--card);padding:10px 0 calc(6px + env(safe-area-inset-bottom));margin:0}
+  .wiz .fim .btn{flex:1;padding:14px 8px}
+  .wiz #wFim .fim{flex-direction:column}.wiz #wFim .fim .btn{width:100%}.wiz #wFim .fim .zap{order:-1;padding:16px 8px;font-size:16px}
+  .wiz.com-previa>div:first-child{display:none}
+  .wiz.com-previa .lado{display:block}.wiz .lado .tel{height:calc(100dvh - 120px);border-width:6px;border-radius:24px}
+  .fechar-previa{width:100%;margin-bottom:10px}
+  .so-cel.btn{display:inline-flex}
+  .links .linkbox{flex-wrap:wrap}.links .linkbox input{flex:1 1 100%}.links .linkbox .btn{flex:1}
+}

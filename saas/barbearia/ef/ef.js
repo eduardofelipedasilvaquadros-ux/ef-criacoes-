@@ -43,6 +43,15 @@ $("#formLogin").onsubmit = async e => { e.preventDefault(); const { error } = aw
   if (error) { $("#loginErro").textContent = "E-mail ou senha incorretos."; $("#loginErro").hidden = false; } };
 $("#btnSair").onclick = () => sb.auth.signOut();
 
+/* ---------------- app na tela inicial (iPhone) ---------------- */
+(() => {
+  const ios = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const app = matchMedia("(display-mode: standalone)").matches || navigator.standalone;
+  let dispensou = false; try { dispensou = !!localStorage.getItem("ef_instalar_nao"); } catch (e) {}
+  if (ios && !app && !dispensou) $("#instalar").hidden = false;
+  $("#instalarFechar").onclick = () => { $("#instalar").hidden = true; try { localStorage.setItem("ef_instalar_nao", "1"); } catch (e) {} };
+})();
+
 /* ---------------- tempo real ---------------- */
 let canal = null, tRec = null;
 function tempoReal() {
@@ -170,6 +179,14 @@ function lista() {
     <td><div class="acts"><a class="btn mini zap" target="_blank" rel="noopener" data-contato="${c.id}" href="${esc(zapHref(c, preencher(MSG.geral, c)))}" title="Abrir conversa no WhatsApp">WhatsApp</a>
       <a class="btn mini" href="${esc(linkFicha(c))}">Ficha</a><button class="btn mini ghost" data-menu="${c.id}" title="Mais ações">⋯</button></div></td></tr>`).join("")
     || `<tr><td colspan="8" class="livre">Nenhum cliente aqui. Toque em “+ Cliente novo” ou “+ Demo para prospect”.</td></tr>`;
+  // no celular: cartões no lugar da tabela
+  $("#cartoes").innerHTML = l.map(c => `<div class="cc"><div class="cc-top"><img class="logo-mini" src="${esc(BB.urlArq(c.logo_url) || "../exemplo/favicon.png")}" alt="">
+      <div class="cc-nome"><b>${esc(c.nome)}</b><small>${ofi(c) ? "Oficina" : "Barbearia"}${c.cidade ? " · " + esc(c.cidade) : ""}</small></div><span class="sit ${c.situacao}">${SIT[c.situacao] || c.situacao}</span></div>
+    <div class="cc-info"><span>Vence ${venc(c)}</span><span>${c.mensalidade ? brl(c.mensalidade) : "—"}/mês</span>
+      <span>${["lead", "demo"].includes(c.situacao) ? (c.demo_visto_em ? "abriu a demo " + quando(c.demo_visto_em) : "demo não aberta") : uso(c) + (ofi(c) ? " OS" : " agend.") + " em 30 dias"}</span></div>
+    <div class="cc-acts"><a class="btn mini zap" target="_blank" rel="noopener" data-contato="${c.id}" href="${esc(zapHref(c, preencher(MSG.geral, c)))}">WhatsApp</a>
+      <a class="btn mini" href="${esc(linkFicha(c))}">Ficha</a><button class="btn mini ghost" data-menu="${c.id}">Mais ações</button></div></div>`).join("")
+    || `<div class="card livre">Nenhum cliente aqui. Toque em “+ Cliente novo”.</div>`;
 }
 
 /* ---------------- ações rápidas ---------------- */
@@ -235,7 +252,11 @@ function convite(c) {
       const acesso = r.link ? preencher(MOD.boasVindas.acesso_convite, c, { link_convite: r.link }) : r.vinculado ? preencher(MOD.boasVindas.acesso_email, c, { email }) : null;
       if (!acesso) { $("#cvOk").disabled = false; toast("Não deu. Publique a função ef-convite ou convide o e-mail no Supabase (Authentication › Users › Invite)."); return; }
       const txt = preencher(MSG.geral, c) + "Seu acesso ao painel da " + c.nome + ": " + linkPainel(c) + "\n" + acesso;
-      window.open(zapHref(c, txt), "_blank"); fecharModal(); await carregar(); tudo();
+      // botão de verdade (o Safari do iPhone bloqueia abrir o WhatsApp sozinho depois de esperar o servidor)
+      $("#modal .modal").innerHTML = `<h2>Convite pronto</h2><p class="muted" style="font-size:13.5px">Mande para ${esc(c.contato && c.contato.responsavel || "o dono")}:</p>
+        <textarea readonly style="min-height:150px;font-size:13.5px">${esc(txt)}</textarea>
+        <div class="fim"><button class="btn ghost" data-fechar>Fechar</button><a class="btn zap" target="_blank" rel="noopener" href="${esc(zapHref(c, txt))}" data-fechar>Enviar no WhatsApp</a></div>`;
+      carregar().then(tudo);
     };
   });
 }
@@ -281,10 +302,11 @@ function assistente(tipo) {
       <div class="seg" id="wTipo" style="width:100%"><button data-t="cliente" style="flex:1">Cliente novo (teste grátis)</button><button data-t="demo" style="flex:1">Demo para prospect</button></div>
       <div class="seg" id="wNicho" style="width:100%"><button data-n="barbearia" class="on" style="flex:1">Barbearia</button><button data-n="oficina" style="flex:1">Oficina</button></div>
       <div class="grid2"><div><label>Nome do negócio</label><input id="wNome" maxlength="80" placeholder="Barbearia do João" autocomplete="off"></div>
-        <div><label>WhatsApp do dono (com DDD)</label><input id="wZap" inputmode="numeric" placeholder="42 99999-9999" autocomplete="off"></div></div>
-      <div class="drop" id="wDrop" tabindex="0"><div class="prev" id="wPrev">Logo</div><div><b>Logo</b> (arraste, clique ou cole com Ctrl+V)<small>Pode ser print do Instagram. Sem logo? Deixe em branco: sai um monograma com as iniciais.</small>
-        <div class="paleta" id="wPaleta" style="margin-top:8px"></div></div><input type="file" id="wArq" accept="image/*" hidden></div>
-      <div class="seg" id="wModo"><button data-m="">Fundo automático</button><button data-m="escuro">Escuro</button><button data-m="claro">Claro</button></div>
+        <div><label>WhatsApp do dono (com DDD)</label><input id="wZap" type="tel" inputmode="tel" placeholder="42 99999-9999" autocomplete="off"></div></div>
+      <div class="drop" id="wDrop" tabindex="0"><div class="prev" id="wPrev">Logo</div><div><b>Logo</b> <span class="so-pc">(arraste, clique ou cole com Ctrl+V)</span><span class="so-cel">(toque: galeria, câmera ou Arquivos)</span><small>Pode ser print do Instagram. Sem logo? Deixe em branco: sai um monograma com as iniciais.</small>
+        <div class="paleta" id="wPaleta" style="margin-top:8px"></div></div><input type="file" id="wArq" accept="image/png,image/jpeg,image/webp,image/svg+xml" hidden></div>
+      <div class="wmodo"><div class="seg" id="wModo"><button data-m="">Fundo automático</button><button data-m="escuro">Escuro</button><button data-m="claro">Claro</button></div>
+        <button type="button" class="btn ghost so-cel" id="wVerPrevia">Ver prévia</button></div>
       <details id="wMais"><summary>Mais opções (opcional)</summary><div class="campos" style="margin-top:10px">
         <div class="grid2"><div><label>Nome do dono</label><input id="wDono" maxlength="60" placeholder="João"></div><div><label>Cidade</label><input id="wCid" maxlength="80" placeholder="Ponta Grossa-PR"></div></div>
         <div class="grid2"><div><label>Endereço curto (vira o link)</label><input id="wSlug" maxlength="40"></div><div><label>Instagram (sem @)</label><input id="wInsta" maxlength="30"></div></div>
@@ -297,8 +319,8 @@ function assistente(tipo) {
     <div id="wProc" hidden><div class="passos" id="wPassos"></div></div>
     <div id="wFim" hidden></div>
   </div>
-  <div class="lado"><p class="leg" id="wLeg">Prévia do que o cliente vê no celular</p><div class="tel"><iframe id="wIf" title="Prévia"></iframe></div></div></div>`, () => {
-    const box = $("#modal .modal"); box.style.width = "min(1080px,100%)"; box.style.padding = "0";
+  <div class="lado"><button type="button" class="btn so-cel fechar-previa" id="wFechaPrevia">Voltar ao cadastro</button><p class="leg" id="wLeg">Prévia do que o cliente vê no celular</p><div class="tel"><iframe id="wIf" title="Prévia"></iframe></div></div></div>`, () => {
+    const box = $("#modal .modal"); box.style.width = "min(1080px,100%)"; box.style.padding = "0"; $("#modal").classList.add("tela-cheia");
     $("#modal")._parar = () => clearInterval(timer);
     timer = setInterval(() => { const s = (Date.now() - t0) / 1000; const c = $("#wCron"); if (!c) return; c.textContent = fmtTempo(s); c.classList.toggle("passou", s > 300); }, 500);
     const setTipo = t => { tipo = t; document.querySelectorAll("#wTipo button").forEach(b => b.classList.toggle("on", b.dataset.t === t));
@@ -323,6 +345,8 @@ function assistente(tipo) {
     const colar = e => { if (!$("#wForm") || $("#wForm").hidden) return; const f = [...(e.clipboardData || {}).files || []].find(x => /^image\//.test(x.type)); if (f) { e.preventDefault(); usarLogo(f); } };
     document.addEventListener("paste", colar); const pararAntes = $("#modal")._parar; $("#modal")._parar = () => { pararAntes(); document.removeEventListener("paste", colar); };
     $("#wOk").onclick = criar;
+    $("#wVerPrevia").onclick = () => { document.querySelector(".wiz").classList.add("com-previa"); postarPrevia(); };
+    $("#wFechaPrevia").onclick = () => document.querySelector(".wiz").classList.remove("com-previa");
     marcarModo(); setTipo(tipo); setNicho("barbearia"); setTimeout(() => $("#wNome").focus(), 50);
   }, "wiz-modal");
 
