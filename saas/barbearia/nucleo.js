@@ -518,3 +518,20 @@
     util: U
   };
 })();
+
+/* ---------- botão "Mostrar" em todo campo de senha (login, nova senha) ---------- */
+(function () {
+  function olhos(raiz) {
+    (raiz || document).querySelectorAll('input[type="password"]:not([data-olho])').forEach(i => {
+      i.dataset.olho = "1"; i.setAttribute("autocapitalize", "off"); i.setAttribute("autocorrect", "off"); i.spellcheck = false;
+      const w = document.createElement("div"); w.className = "senha-box"; w.style.position = "relative";
+      i.parentNode.insertBefore(w, i); w.appendChild(i); i.style.paddingRight = "86px"; i.style.width = "100%";
+      const b = document.createElement("button"); b.type = "button"; b.className = "senha-olho"; b.textContent = "Mostrar"; b.setAttribute("aria-label", "Mostrar senha");
+      b.style.cssText = "position:absolute;right:6px;top:50%;transform:translateY(-50%);min-height:36px;padding:0 10px;border:0;border-radius:8px;background:transparent;color:inherit;opacity:.85;font:inherit;font-size:13.5px;font-weight:600;cursor:pointer";
+      b.onclick = () => { const ver = i.type === "password"; i.type = ver ? "text" : "password"; b.textContent = ver ? "Ocultar" : "Mostrar"; b.setAttribute("aria-label", ver ? "Ocultar senha" : "Mostrar senha"); i.focus(); };
+      w.appendChild(b);
+    });
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => olhos()); else olhos();
+  window.BBOlhos = olhos;
+})();
