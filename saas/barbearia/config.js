@@ -10,8 +10,8 @@
    a abrir se isso acontecer.
    ========================================================= */
 window.EF_SAAS = {
-  SUPABASE_URL: '',            // ex.: 'https://abcdefghijkl.supabase.co'
-  SUPABASE_CHAVE_PUBLICA: '',  // ex.: 'sb_publishable_...'
+  SUPABASE_URL: 'https://tjvotfcozlxdnaathxfd.supabase.co',          // ex.: 'https://abcdefghijkl.supabase.co'
+  SUPABASE_CHAVE_PUBLICA: 'sb_publishable_qpqJiSmyaCT1bbmpYrDs-A_EvuQovAe',  // ex.: 'sb_publishable_...'
 
   // Subdomínio por cliente: com DOMINIO_BASE = 'efcriacoes.com.br',
   // o endereço staizak.efcriacoes.com.br abre a barbearia "staizak".
