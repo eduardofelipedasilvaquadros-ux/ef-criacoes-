@@ -1,12 +1,12 @@
 /* Painel da oficina: o que muda em relação ao painel da barbearia */
 .kanban{display:grid;grid-template-columns:repeat(6,minmax(175px,1fr));gap:12px;overflow-x:auto;padding-bottom:6px}
-.kcol{background:var(--bg2);border:1px solid var(--line);border-radius:var(--r);min-height:200px;display:flex;flex-direction:column}
+.kcol{min-width:0;background:var(--bg2);border:1px solid var(--line);border-radius:var(--r);min-height:200px;display:flex;flex-direction:column}
 .kcol>h3{margin:0;padding:11px 13px;font-size:13.5px;display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--line)}
 .kcol>h3 .n{margin-left:auto;background:var(--card2);border-radius:99px;padding:1px 8px;font-size:12px;color:var(--muted)}
 .kcol .kb{padding:9px;display:grid;gap:8px;align-content:start}
-.oscard{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:12px;padding:10px 11px;cursor:pointer;display:grid;gap:4px;font-size:13.5px}
+.oscard{min-width:0;overflow:hidden;background:var(--card);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:12px;padding:10px 11px;cursor:pointer;display:grid;gap:4px;font-size:13.5px}
 .oscard:hover{border-color:var(--accent)}
-.oscard .l1{display:flex;align-items:center;gap:8px}
+.oscard .l1{display:flex;align-items:center;gap:4px 8px;flex-wrap:wrap}
 .oscard .pl{font-family:ui-monospace,Menlo,Consolas,monospace;font-weight:700;letter-spacing:.5px;background:var(--card2);border:1px solid var(--line);border-radius:6px;padding:1px 6px;font-size:12.5px}
 .oscard .vl{margin-left:auto;font-weight:700}
 .oscard .mt{color:var(--muted);font-size:12.5px}
