@@ -209,7 +209,7 @@ function balcao(){
     return `<div class="kcol"><h3>${n}<span class="n">${l.length}</span></h3><div class="kb">${l.map(cardOS).join("")||'<div class="muted" style="font-size:12.5px;padding:6px">Nenhuma</div>'}</div></div>`;}).join("")}</div>`;
   const fech=os.filter(o=>["entregue","cancelada"].includes(o.status)).sort((a,b)=>b.atualizado_em.localeCompare(a.atualizado_em));
   h+=`<div class="card" style="margin-top:16px"><div style="display:flex;align-items:center;gap:10px"><h3 style="margin:0">Entregues e canceladas</h3><button class="btn mini ghost" id="btnFech" style="margin-left:auto">${verFechadas?"Esconder":"Mostrar ("+fech.length+")"}</button></div>
-    ${verFechadas?`<div class="scroll-x"><table class="t" style="margin-top:10px"><thead><tr><th>OS</th><th>Placa</th><th>Veículo</th><th>Cliente</th><th>Situação</th><th>Entregue</th><th class="num">Total</th><th class="num">Saldo</th></tr></thead><tbody>
+    ${verFechadas?`<div class="scroll-x"><table class="t pilha" style="margin-top:10px"><thead><tr><th>OS</th><th>Placa</th><th>Veículo</th><th>Cliente</th><th>Situação</th><th>Entregue</th><th class="num">Total</th><th class="num">Saldo</th></tr></thead><tbody>
     ${fech.slice(0,200).map(o=>`<tr class="click" data-abre="${o.id}"><td>#${o.numero}</td><td>${esc(o.placa)}</td><td>${esc(o.veiculo_desc)}</td><td>${esc(o.cliente_nome)}</td><td>${pill(o.status)}</td><td>${o.entregue_em?dataHora(o.entregue_em):""}</td><td class="num">${brl(o.total)}</td><td class="num ${saldo(o)>0.009&&o.status==="entregue"?"neg":""}">${o.status==="entregue"?brl(saldo(o)):""}</td></tr>`).join("")}</tbody></table></div>`:""}</div>`;
   $("#main").innerHTML=h;
   const ib=$("#inBusca"); ib.oninput=()=>{busca=ib.value;const pos=ib.selectionStart;balcao();const n=$("#inBusca");n.focus();n.setSelectionRange(pos,pos);};
@@ -261,8 +261,8 @@ function editorOS(){
   <div class="card scroll-x"><h3>Orçamento: serviços e peças</h3>
     <table class="t itens"><thead><tr><th>Tipo</th><th>Descrição</th><th>Qtd</th><th>Valor un.</th><th class="num">Total</th><th></th></tr></thead><tbody>
     ${o.itens.map((i,k)=>`<tr><td style="width:110px"><select data-it="${k}:tipo"><option value="servico" ${i.tipo!=="peca"?"selected":""}>Serviço</option><option value="peca" ${i.tipo==="peca"?"selected":""}>Peça</option></select></td>
-      <td><input data-it="${k}:descricao" value="${esc(i.descricao)}" maxlength="160"></td><td class="n"><input data-it="${k}:qtd" value="${String(i.qtd).replace(".",",")}" inputmode="decimal"></td>
-      <td class="v"><input data-it="${k}:valor" value="${(+i.valor||0).toFixed(2).replace(".",",")}" inputmode="decimal"></td><td class="t" id="itT${k}">${brl((+i.qtd||0)*(+i.valor||0))}</td>
+      <td><input data-it="${k}:descricao" placeholder="Descrição" value="${esc(i.descricao)}" maxlength="160"></td><td class="n"><input data-it="${k}:qtd" placeholder="Qtd" title="Quantidade" value="${String(i.qtd).replace(".",",")}" inputmode="decimal"></td>
+      <td class="v"><input data-it="${k}:valor" placeholder="Valor" title="Valor unitário" value="${(+i.valor||0).toFixed(2).replace(".",",")}" inputmode="decimal"></td><td class="t" id="itT${k}">${brl((+i.qtd||0)*(+i.valor||0))}</td>
       <td class="num"><button class="btn mini ghost" data-rmit="${k}">✕</button></td></tr>`).join("")||`<tr><td colspan="6" class="muted">Nenhum item ainda.</td></tr>`}</tbody></table>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;align-items:center"><button class="btn mini" data-addit="servico">+ Serviço</button><button class="btn mini" data-addit="peca">+ Peça</button>
       ${cat.length?`<select id="selCat" style="max-width:300px"><option value="">Adicionar do catálogo…</option>${cat.map(([tp,s],k)=>`<option value="${k}">${tp==="peca"?"Peça":"Serviço"}: ${esc(s.nome)} · ${brl(s.preco)}</option>`).join("")}</select>`:""}
@@ -431,13 +431,13 @@ function clientes(){
   const vs=OF.D.veiculos, os=OF.D.os;
   const lista=OF.D.clientes.filter(c=>!q||c.nome.toLowerCase().includes(q)||c.telefone.replace(/\D/g,"").includes(q.replace(/\D/g,"")||"#")||vs.some(v=>v.cliente_id===c.id&&qp&&v.placa.includes(qp)));
   let h=topo("Clientes e veículos",`<input class="busca" id="inBusca" placeholder="Buscar nome, telefone ou placa" value="${esc(busca)}"><button class="btn" id="btnNovoCli">+ Cliente</button>`);
-  h+=`<div class="cards" style="grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);align-items:start"><div class="card scroll-x"><table class="t"><thead><tr><th>Cliente</th><th>WhatsApp</th><th>Veículos</th><th class="num">OS</th><th class="num">Total gasto</th></tr></thead><tbody>
+  h+=`<div class="cards clientes" style="grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);align-items:start"><div class="card scroll-x lista-cli"><table class="t pilha tcli"><thead><tr><th>Cliente</th><th>WhatsApp</th><th>Veículos</th><th class="num">OS</th><th class="num">Total gasto</th></tr></thead><tbody>
     ${lista.slice(0,300).map(c=>{const vc=vs.filter(v=>v.cliente_id===c.id), oc=os.filter(o=>o.cliente_id===c.id&&o.status==="entregue");
-      return `<tr class="click" data-cli="${c.id}" ${clienteSel===c.id?'style="background:var(--accent-soft)"':""}><td><b>${esc(c.nome)}</b></td><td>${esc(c.telefone)}</td><td>${vc.map(v=>`<span class="chip">${esc(v.placa)}</span>`).join(" ")}</td><td class="num">${os.filter(o=>o.cliente_id===c.id).length}</td><td class="num">${brl(oc.reduce((s,o)=>s+o.total,0))}</td></tr>`;}).join("")||`<tr><td colspan="5" class="muted">Nenhum cliente${q?" com essa busca":" ainda: eles entram sozinhos ao criar uma OS"}.</td></tr>`}</tbody></table></div>
+      return `<tr class="click" data-cli="${c.id}" ${clienteSel===c.id?'style="background:var(--accent-soft)"':""}><td class="nm"><b>${esc(c.nome)}</b></td><td class="fn">${esc(c.telefone)}</td><td class="pl">${vc.map(v=>`<span class="chip">${esc(v.placa)}</span>`).join(" ")}</td><td class="num qt">${os.filter(o=>o.cliente_id===c.id).length}<span class="rot"> OS</span></td><td class="num tg">${brl(oc.reduce((s,o)=>s+o.total,0))}</td></tr>`;}).join("")||`<tr><td colspan="5" class="muted">Nenhum cliente${q?" com essa busca":" ainda: eles entram sozinhos ao criar uma OS"}.</td></tr>`}</tbody></table></div>
     <div id="detCli">${detalheCliente()}</div></div>`;
   $("#main").innerHTML=h;
   const ib=$("#inBusca"); ib.oninput=()=>{busca=ib.value;const pos=ib.selectionStart;clientes();const n=$("#inBusca");n.focus();n.setSelectionRange(pos,pos);};
-  $("#main").querySelectorAll("[data-cli]").forEach(tr=>tr.onclick=()=>{clienteSel=tr.dataset.cli;clientes();});
+  $("#main").querySelectorAll("[data-cli]").forEach(tr=>tr.onclick=()=>{clienteSel=tr.dataset.cli;clientes();if(matchMedia("(max-width:760px)").matches)$("#detCli").scrollIntoView({behavior:"smooth",block:"start"});});
   $("#btnNovoCli").onclick=()=>modalCliente(null);
   ligarDetalhe();
 }
@@ -445,7 +445,7 @@ function detalheCliente(){
   const c=clienteSel&&OF.D.clientes.find(x=>x.id===clienteSel);
   if(!c)return `<div class="card"><p class="muted" style="margin:0">Toque num cliente para ver os veículos e todo o histórico de serviços.</p></div>`;
   const vs=OF.D.veiculos.filter(v=>v.cliente_id===c.id), os=OF.D.os.filter(o=>o.cliente_id===c.id).sort((a,b)=>b.criado_em.localeCompare(a.criado_em));
-  return `<div class="card"><div style="display:flex;gap:10px;align-items:center"><h3 style="margin:0">${esc(c.nome)}</h3><button class="btn mini" id="btnEdCli" style="margin-left:auto">Editar</button>
+  return `<div class="card"><div style="display:flex;gap:8px 10px;align-items:center;flex-wrap:wrap"><h3 style="margin:0">${esc(c.nome)}</h3><button class="btn mini" id="btnEdCli" style="margin-left:auto">Editar</button>
     ${c.telefone?`<a class="btn mini zap" target="_blank" rel="noopener" href="${esc(OF.linkZap(c.telefone,"Olá, "+c.nome.split(" ")[0]+"!"))}">WhatsApp</a>`:""}</div>
     <p class="muted" style="font-size:13px">${esc(c.telefone)}${c.documento?" · "+esc(c.documento):""}${c.email?" · "+esc(c.email):""}</p>
     <h3 style="font-size:14px">Veículos</h3><div class="hist">${vs.map(v=>`<div class="h" data-vei="${v.id}"><span class="chip on">${esc(v.placa)}</span>${esc([v.marca,v.modelo,v.ano].filter(Boolean).join(" "))}<span class="muted" style="margin-left:auto">${v.km!=null?v.km.toLocaleString("pt-BR")+" km":""}</span></div>`).join("")||'<span class="muted">Nenhum</span>'}</div>
@@ -497,7 +497,7 @@ function caixa(){
     <div class="kpi"><small>Saldo do dia</small><b>${brl(ent-sai)}</b><span>entradas − saídas</span></div>
     <div class="kpi"><small>Dinheiro na gaveta</small><b>${brl(din)}</b><span>só espécie, de hoje</span></div></div>
   <div class="cards" style="grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);align-items:start">
-  <div class="card scroll-x"><h3>Lançamentos de hoje</h3><table class="t"><thead><tr><th>Hora</th><th>Descrição</th><th>Forma</th><th class="num">Valor</th><th></th></tr></thead><tbody>
+  <div class="card scroll-x"><h3>Lançamentos de hoje</h3><table class="t pilha"><thead><tr><th>Hora</th><th>Descrição</th><th>Forma</th><th class="num">Valor</th><th></th></tr></thead><tbody>
     ${mv.map(m=>`<tr><td>${m.hora}</td><td><b>${esc(m.categoria)}</b><div class="muted" style="font-size:12.5px">${esc(m.descricao)}${m.cliente?" · "+esc(m.cliente):""}</div></td><td>${FORMAS[m.forma]||esc(m.forma)}</td>
       <td class="num ${m.tipo==="entrada"?"pos":"neg"}">${m.tipo==="entrada"?"":"− "}${brl(m.valor)}</td><td class="num">${ehDono()?`<button class="btn mini ghost" data-delmv="${m.id}">✕</button>`:""}</td></tr>`).join("")||'<tr><td colspan="5" class="muted">Nada lançado hoje.</td></tr>'}</tbody></table>
     <h3 style="margin-top:16px">Por forma de pagamento</h3><div class="chips">${Object.keys(FORMAS).map(f=>{const v=mv.filter(m=>m.tipo==="entrada"&&!m.interno&&m.forma===f).reduce((s,m)=>s+m.valor,0);return v?`<span class="chip on">${FORMAS[f]} ${brl(v)}</span>`:"";}).join("")||'<span class="muted">—</span>'}</div></div>
@@ -547,7 +547,7 @@ function financeiro(){
     <p class="muted" style="font-size:12px;margin:8px 0 0"><span style="color:var(--ok)">■</span> entradas &nbsp; <span style="color:var(--bad)">■</span> saídas</p></div>
   <div class="card"><h3>Faturamento das OS entregues</h3><div class="resumo"><div><span>Mão de obra (serviços)</span><b>${brl(serv)}</b></div><div><span>Peças</span><b>${brl(pec)}</b></div><div class="tot"><span>Total</span><span>${brl(serv+pec)}</span></div></div>
     <h3 style="margin-top:16px">Despesas por categoria</h3>${Object.keys(porCat).length?`<div class="resumo">${Object.entries(porCat).sort((a,b)=>b[1]-a[1]).map(([c,v])=>`<div><span>${esc(c)}</span><b>${brl(v)}</b></div>`).join("")}</div>`:'<p class="muted" style="margin:0">Nenhuma despesa no período.</p>'}</div></div>
-  <div class="card scroll-x" style="margin-top:16px"><h3>Movimentos</h3><table class="t"><thead><tr><th>Data</th><th>Categoria</th><th>Descrição</th><th>Forma</th><th class="num">Valor</th></tr></thead><tbody>
+  <div class="card scroll-x" style="margin-top:16px"><h3>Movimentos</h3><table class="t pilha"><thead><tr><th>Data</th><th>Categoria</th><th>Descrição</th><th>Forma</th><th class="num">Valor</th></tr></thead><tbody>
     ${ms.slice(0,400).map(m=>`<tr><td>${U.dataCurta(m.data)} ${m.hora}</td><td>${esc(m.categoria)}</td><td>${esc(m.descricao)}${m.cliente?" · "+esc(m.cliente):""}</td><td>${FORMAS[m.forma]||esc(m.forma)}</td><td class="num ${m.tipo==="entrada"?"pos":"neg"}">${m.tipo==="entrada"?"":"− "}${brl(m.valor)}</td></tr>`).join("")||'<tr><td colspan="5" class="muted">Nada no período.</td></tr>'}</tbody></table></div>`;
   $("#main").innerHTML=h;
   $("#main").querySelectorAll("[data-p]").forEach(b=>b.onclick=()=>{periodo=b.dataset.p;financeiro();});
@@ -573,7 +573,7 @@ function notas(){
     ${u.configurada?"":`<div class="alerta" style="margin-top:10px">A emissão ainda não foi ligada para esta oficina. A EF Criações faz isso junto com o certificado digital.</div>`}</div>
     <div class="card"><h3>Como emitir</h3><p class="muted" style="margin:0;font-size:13.5px">Abra a OS e toque em <b>Emitir nota de serviço</b>. A nota sai com o valor da mão de obra (serviços) e o CPF/CNPJ do cliente, e aparece aqui quando a prefeitura autorizar.
       Peças vendidas pedem NF-e (nota de produto), que depende do regime da oficina: combine com o contador.</p></div></div>
-  <div class="card scroll-x" style="margin-top:16px"><table class="t"><thead><tr><th>Data</th><th>OS</th><th>Cliente</th><th>Situação</th><th>Número</th><th class="num">Valor</th><th></th></tr></thead><tbody>
+  <div class="card scroll-x" style="margin-top:16px"><table class="t pilha"><thead><tr><th>Data</th><th>OS</th><th>Cliente</th><th>Situação</th><th>Número</th><th class="num">Valor</th><th></th></tr></thead><tbody>
     ${ns.map(n=>{const o=OF.D.os.find(x=>x.id===n.os_id);return `<tr><td>${dataHora(n.criado_em)}</td><td>${o?`<a href="#" data-abre="${o.id}">#${o.numero}</a>`:"—"}</td><td>${esc(n.tomador_nome||"Consumidor")}</td>
       <td>${pill(n.status)}${n.ambiente==="homologacao"?' <span class="muted" style="font-size:11.5px">teste</span>':""}${n.erro?`<div class="neg" style="font-size:12px;max-width:320px">${esc(n.erro)}</div>`:""}</td><td>${esc(n.numero||"")}</td><td class="num">${brl(n.valor)}</td>
       <td class="num" style="white-space:nowrap">${n.pdf_url?`<a class="btn mini" target="_blank" rel="noopener" href="${esc(n.pdf_url)}">PDF</a> `:""}${n.xml_url?`<a class="btn mini ghost" target="_blank" rel="noopener" href="${esc(n.xml_url)}">XML</a> `:""}
@@ -599,7 +599,7 @@ function config(){
   const campo=(k,rot,ph,max)=>`<div><label>${rot}</label><input data-loja="${k}" value="${esc(l[k]||"")}" placeholder="${esc(ph||"")}" maxlength="${max||120}"></div>`;
   const fis=(k,rot,ph,extra)=>`<div><label>${rot}</label><input data-fis="${k}" value="${esc(f[k]==null?"":f[k])}" placeholder="${esc(ph||"")}" ${extra||""}></div>`;
   const texto=(k,rot,area)=>`<div><label>${rot}</label>${area?`<textarea data-texto="${k}" rows="3" maxlength="500">${esc(Tx[k]||"")}</textarea>`:`<input data-texto="${k}" value="${esc(Tx[k]||"")}" maxlength="160">`}</div>`;
-  const tabela=(tipo,lista)=>`<table class="t"><thead><tr><th>Nome</th><th>Preço (R$)</th><th></th></tr></thead><tbody>
+  const tabela=(tipo,lista)=>`<table class="t tcat"><thead><tr><th>Nome</th><th>Preço (R$)</th><th></th></tr></thead><tbody>
     ${lista.map((s,i)=>`<tr><td><input value="${esc(s.nome)}" data-ed="${tipo}:${i}:nome" maxlength="80"></td><td><input value="${String(s.preco).replace(".",",")}" inputmode="decimal" data-ed="${tipo}:${i}:preco" style="max-width:110px"></td><td class="num"><button class="btn mini ghost" data-rm="${tipo}:${i}">Remover</button></td></tr>`).join("")}</tbody></table>
     <button class="btn mini" data-novo="${tipo}" style="margin-top:10px">+ Adicionar</button>`;
   const fundo=t.modo==="claro"?"#FFFFFF":"#15171A", c=HEXok(t.cor1)?BB.contraste(t.cor1,fundo):9;
