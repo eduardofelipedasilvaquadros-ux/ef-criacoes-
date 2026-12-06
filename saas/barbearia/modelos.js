@@ -74,11 +74,18 @@ window.EF_MODELOS = {
     acesso_depois: "🔑 Já já te mando o acesso para criar sua senha."
   },
   // mensagem que leva a demonstração para o prospect
+  // só a tela que o cliente do barbeiro/da oficina vê
+  demoApp: {
+    barbearia: "Olá, {dono}! Olha como fica o agendamento da {loja} no celular dos seus clientes (pode testar, os dados são de exemplo):\n\n{link_app}",
+    oficina: "Olá, {dono}! Olha como o seu cliente recebe e aprova o orçamento da {loja} pelo celular (pode testar, os dados são de exemplo):\n\n{link_app}"
+  },
   demo: {
     barbearia: "Olá, {dono}! Aqui é o Eduardo, da EF Criações. Montei uma demonstração do sistema com a marca da {loja} para você ver como fica:\n\n{link_demo}\n\n" +
+      "Só a tela que o seu cliente vê no celular: {link_app}\n\n" +
       "Dá para testar o agendamento pelo celular como se fosse seu cliente e ver chegando na hora no painel. Os dados são de exemplo. " +
       "São 30 dias grátis, sem cartão e sem fidelidade, e eu deixo tudo configurado para você.",
     oficina: "Olá, {dono}! Aqui é o Eduardo, da EF Criações. Montei uma demonstração do sistema com a marca da {loja} para você ver como fica:\n\n{link_demo}\n\n" +
+      "Só a tela que o seu cliente vê no celular: {link_app}\n\n" +
       "Dá para abrir uma OS, mandar o orçamento e aprovar pelo celular como se fosse seu cliente. Os dados são de exemplo. " +
       "São 30 dias grátis, sem cartão e sem fidelidade, e eu deixo tudo configurado para você."
   }
