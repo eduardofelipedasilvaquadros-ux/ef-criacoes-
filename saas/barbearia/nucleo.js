@@ -535,3 +535,15 @@
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => olhos()); else olhos();
   window.BBOlhos = olhos;
 })();
+
+/* ---------- link do e-mail (recuperação/convite) que voltou com erro: explica o motivo ---------- */
+window.BBErroLink = function () {
+  const h = new URLSearchParams(location.hash.slice(1)), q = new URLSearchParams(location.search);
+  const cod = h.get("error_code") || q.get("error_code"), desc = h.get("error_description") || q.get("error_description");
+  if (!cod && !desc) return null;
+  const limpa = new URLSearchParams(location.search); ["error", "error_code", "error_description"].forEach(k => limpa.delete(k));
+  history.replaceState(null, "", location.pathname + (limpa.toString() ? "?" + limpa : ""));
+  if (cod === "otp_expired" || /expired|invalid/i.test(desc || ""))
+    return "Esse link já foi usado ou passou de 1 hora. Cada link vale uma vez só: abra o do e-mail mais recente, ou digite seu e-mail e toque em “Esqueci minha senha” para receber outro.";
+  return "Não deu para abrir o link (" + String(desc || cod).replace(/\+/g, " ") + "). Toque em “Esqueci minha senha” para receber outro.";
+};
