@@ -270,7 +270,13 @@ async function excluir(c) {
 async function convidar(c, email) {
   const redirect = linkPainel(c);
   const { data, error } = await sb.functions.invoke("ef-convite", { body: { loja_id: c.id, email, redirect } });
-  if (!error && data && data.link) return { link: data.link };
+  if (!error && data && data.link) {
+    // em vez do link de uso único do Supabase (que a prévia do WhatsApp pode "abrir" e queimar),
+    // manda o link do painel com o código; ele só é usado quando o dono toca em "Salvar senha"
+    try { const u = new URL(data.link), th = u.searchParams.get("token"), tp = u.searchParams.get("type");
+      if (th) return { link: redirect + "?convite=" + encodeURIComponent(th) + "&tipo=" + encodeURIComponent(tp || "invite") }; } catch (e) {}
+    return { link: data.link };
+  }
   // função ainda não publicada: tenta só vincular (se o e-mail já foi convidado no Supabase)
   const r = await sb.rpc("ef_vincular_dono", { p_barbearia: c.id, p_email: email, p_papel: "dono" });
   if (!r.error) return { vinculado: true };
