@@ -259,7 +259,19 @@
   function gravar() { if (!LS) return; try { LS.setItem(K, JSON.stringify({ dia: hoje(), T, arq: mapaArq })); } catch (e) { console.warn("demo: sem espaço para guardar", e); } }
   const PRONTO = (async () => {
     let snap = null; try { snap = LS && JSON.parse(LS.getItem(K) || "null"); } catch (e) {}
-    if (snap && snap.T && (ehEF || snap.dia === hoje())) { T = snap.T; mapaArq = snap.arq || {}; TABELAS.forEach(t => { T[t] = T[t] || []; }); return; }
+    if (snap && snap.T && (ehEF || snap.dia === hoje())) {
+      T = snap.T; mapaArq = snap.arq || {}; TABELAS.forEach(t => { T[t] = T[t] || []; });
+      // a EF mudou a ficha (produtos, logo, "Vende produtos")? a demo guardada no aparelho pega o que é novo
+      if (!ehEF && !hashD && T.barbearias[0]) {
+        try {
+          const n = await lojaDaDemo(), l = T.barbearias[0];
+          ["nome", "slogan", "cidade", "logo_url", "logo_arte_url", "tema", "textos", "produtos"].forEach(k => { if (n[k] != null) l[k] = n[k]; });
+          l.modulos = Object.assign({}, l.modulos, { vende_produtos: !!(n.modulos || {}).vende_produtos });
+          gravar();
+        } catch (e) { console.warn(e); }
+      }
+      return;
+    }
     if (ehEF) { T = exemplosEF(); gravar(); return; }
     const l = await lojaDaDemo(); T = vazio(); T.barbearias.push(l); semear(T, l); gravar();
   })();
