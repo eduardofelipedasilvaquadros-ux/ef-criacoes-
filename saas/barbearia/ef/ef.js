@@ -34,7 +34,7 @@ async function carregar() {
 }
 const hashUrl = new URLSearchParams(location.hash.slice(1));
 let modoSenha = ["invite", "recovery"].includes(hashUrl.get("type"));
-if (hashUrl.get("error_description")) setTimeout(() => { history.replaceState(null, "", location.pathname + location.search); $("#loginMsg").textContent = "O link expirou ou já foi usado. Toque em “Esqueci minha senha” para receber outro."; }, 0);
+{ const m = BBErroLink(); if (m) { modoSenha = false; $("#loginMsg").textContent = m; } }
 async function roteiro(s) {
   if (!s || !s.user) { mostrar("Login"); return; }
   if (modoSenha) { $("#senhaTit").textContent = hashUrl.get("type") === "invite" ? "Crie sua senha" : "Nova senha"; mostrar("Senha"); return; }
