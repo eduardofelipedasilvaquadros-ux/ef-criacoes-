@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="pt-BR" data-tema="preto-dourado">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>EF Criações · Clientes do SaaS Barbearia</title>
+<link rel="icon" href="../exemplo/favicon.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@600;700;800&display=swap">
+<link rel="stylesheet" href="../tema.css">
+<link rel="stylesheet" href="../painel/painel.css">
+<script src="../config.js"></script>
+<script src="../vendor/supabase-2.119.2.js"></script>
+<script src="../nucleo.js"></script>
+<style>
+main{max-width:1180px;margin:0 auto}
+.passo{display:flex;gap:12px;align-items:flex-start;padding:10px 0}
+.passo b.n{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--accent);color:var(--on-accent);flex:none;font-size:14px}
+.logo-mini{width:36px;height:36px;border-radius:50%;object-fit:cover;border:1px solid var(--line);background:var(--card2)}
+</style>
+</head>
+<body>
+<div class="carregando" id="telaCarregando">Carregando…</div>
+<div class="login" id="telaLogin" hidden><div class="box">
+  <h1>EF Criações</h1><p class="muted" id="loginMsg" style="font-size:14px">Linha de produção do SaaS Barbearia. Entre com a conta de administrador da EF.</p>
+  <form id="formLogin"><div><label>E-mail</label><input id="lEmail" type="email" required autocomplete="username"></div>
+  <div><label>Senha</label><input id="lSenha" type="password" required autocomplete="current-password"></div>
+  <button class="btn prim" style="padding:13px">Entrar</button><p class="neg" id="loginErro" hidden style="font-size:13.5px;margin:0"></p></form></div></div>
+
+<main id="telaApp" hidden style="padding:22px 20px 40px">
+  <div class="topo"><h1>Clientes · Barbearia</h1><span class="relogio" id="quem"></span><button class="btn prim" id="btnNovo">+ Nova barbearia</button><button class="btn ghost" id="btnSair">Sair</button></div>
+  <div class="kpis" id="kpis"></div>
+  <div class="card scroll-x"><table class="t"><thead><tr><th></th><th>Barbearia</th><th>Link</th><th>Situação</th><th>Acesso</th><th class="num">Agend. 30 dias</th><th>Último caixa</th><th></th></tr></thead><tbody id="lista"></tbody></table></div>
+  <div class="card" style="margin-top:16px"><h3>Como entregar um cliente novo (linha de produção)</h3>
+    <div class="passo"><b class="n">1</b><div>Toque em <b>Nova barbearia</b>: nome, endereço curto e o modelo de partida (copia serviços, horários e textos de outro cliente).</div></div>
+    <div class="passo"><b class="n">2</b><div>Na ficha que abre: envie as 2 logos, toque em <b>Pegar da logo</b> para as cores, ajuste textos, serviços, equipe e horários. A prévia do celular muda na hora.</div></div>
+    <div class="passo"><b class="n">3</b><div>No Supabase: <b>Authentication › Users › Invite user</b> com o e-mail do dono. Depois, na ficha, em <b>Somente EF Criações</b>, vincule o e-mail.</div></div>
+    <div class="passo"><b class="n">4</b><div>Mande para o dono o link do painel e o link do cliente (botão <b>Divulgar no WhatsApp</b> na ficha).</div></div></div>
+</main>
+
+<script>
+(function(){
+"use strict";
+if(window.top!==window.self){document.body.textContent="";return;}
+const sb=BB.sb, U=BB.util, esc=U.esc, $=s=>document.querySelector(s);
+const mostrar=t=>["Carregando","Login","App"].forEach(x=>$("#tela"+x).hidden=x!==t);
+if(BB.configErro){document.body.innerHTML=`<div class="carregando">${esc(BB.configErro)}</div>`;return;}
+let clientes=[];
+const toast=t=>{document.querySelectorAll(".toast").forEach(x=>x.remove());const d=document.createElement("div");d.className="toast";d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),4000);};
+
+const MODELO_PADRAO={
+  servicos:[{id:"corte",nome:"Corte",duracao:30,preco:35,desc:"Tesoura e/ou máquina, finalização."},{id:"barba",nome:"Barba",duracao:30,preco:30,desc:"Toalha quente e navalha."},
+    {id:"corte-barba",nome:"Corte + Barba",duracao:60,preco:60,desc:"O combo completo."},{id:"sobrancelha",nome:"Sobrancelha",duracao:10,preco:15,desc:""}],
+  produtos:[{id:"pomada",nome:"Pomada modeladora",preco:35}],
+  barbeiros:[{id:"b1",nome:"Barbeiro 1",especialidade:"",dias:[2,3,4,5,6],inicio:"",fim:"",comissao:50}],
+  tema:{preset:"preto-dourado",modo:"escuro"}, textos:{}, modulos:{}
+};
+
+async function roteiro(s){
+  if(!s||!s.user){mostrar("Login");return;}
+  const {data,error}=await sb.rpc("ef_resumo_clientes");
+  if(error||data===null){await sb.auth.signOut();mostrar("Login");$("#loginMsg").textContent="Esta conta não é administradora da EF.";return;}
+  clientes=data; $("#quem").textContent=s.user.email; mostrar("App"); lista();
+}
+sb.auth.onAuthStateChange((ev,s)=>setTimeout(()=>roteiro(s),0));
+$("#formLogin").onsubmit=async e=>{e.preventDefault();const {error}=await sb.auth.signInWithPassword({email:$("#lEmail").value.trim(),password:$("#lSenha").value});
+  if(error){$("#loginErro").textContent="E-mail ou senha incorretos.";$("#loginErro").hidden=false;}};
+$("#btnSair").onclick=()=>sb.auth.signOut();
+
+function linkCliente(c){const base=(window.EF_SAAS||{}).DOMINIO_BASE;if(c.dominio)return "https://"+c.dominio+"/";if(base)return "https://"+c.slug+"."+base+"/";return new URL("../?b="+c.slug,location.href).href;}
+function lista(){
+  const ativos=clientes.filter(c=>c.ativo).length, usando=clientes.filter(c=>c.agend_30d>0).length;
+  $("#kpis").innerHTML=`<div class="kpi"><small>Clientes ativos</small><b>${ativos}</b><span>${clientes.length-ativos} desativados</span></div>
+   <div class="kpi"><small>Usando a agenda</small><b>${usando}</b><span>com agendamento nos últimos 30 dias</span></div>
+   <div class="kpi"><small>Agendamentos (30 dias)</small><b>${clientes.reduce((s,c)=>s+c.agend_30d,0)}</b><span>todas as barbearias</span></div>
+   <div class="kpi"><small>Sem dono vinculado</small><b>${clientes.filter(c=>!c.donos.length).length}</b><span>falta convidar</span></div>`;
+  $("#lista").innerHTML=clientes.map(c=>`<tr><td>${c.logo_url?`<img class="logo-mini" src="${esc(BB.urlArq(c.logo_url))}" alt="">`:""}</td><td><b>${esc(c.nome)}</b><div class="muted" style="font-size:12px">${esc(c.slug)}</div></td>
+    <td><a href="${esc(linkCliente(c))}" target="_blank" rel="noopener">abrir ↗</a></td><td>${c.ativo?'<span class="st concluido">Ativa</span>':'<span class="st falta">Desativada</span>'}</td>
+    <td style="font-size:13px">${c.donos.length?c.donos.map(esc).join("<br>"):'<span class="neg">ninguém</span>'}</td><td class="num">${c.agend_30d}</td>
+    <td>${c.ultimo_uso?U.dataCurta(c.ultimo_uso.slice(0,10)):"—"}</td><td class="num"><a class="btn mini prim" href="../painel/?loja=${c.id}&v=config">Abrir ficha</a></td></tr>`).join("")||`<tr><td colspan="8" class="livre">Nenhuma barbearia ainda. Toque em “Nova barbearia”.</td></tr>`;
+}
+const slugDe=n=>n.normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"").slice(0,40);
+$("#btnNovo").onclick=()=>{
+  const d=document.createElement("div");d.className="modal-bg";d.id="modal";
+  d.innerHTML=`<div class="modal" style="width:min(520px,100%)"><h2>Nova barbearia</h2><div class="campos">
+    <div><label>Nome</label><input id="nNome" maxlength="80" placeholder="Barbearia do João"></div>
+    <div><label>Endereço curto (vira o link)</label><input id="nSlug" maxlength="40" placeholder="barbearia-do-joao"></div>
+    <div class="grid2"><div><label>WhatsApp (com DDD)</label><input id="nZap" inputmode="numeric" placeholder="5542999999999"></div><div><label>Cidade</label><input id="nCid" placeholder="Ponta Grossa-PR"></div></div>
+    <div><label>Começar a partir de</label><select id="nModelo"><option value="padrao">Modelo padrão EF</option>${clientes.map(c=>`<option value="${c.id}">Cópia de ${esc(c.nome)}</option>`).join("")}<option value="arquivo">Ficha exportada (.json)</option></select></div>
+    <div id="boxArq" hidden><input type="file" id="nArq" accept="application/json"></div>
+    <div><label>E-mail do dono (opcional, se já convidado no Supabase)</label><input id="nEmail" type="email"></div>
+  </div><div class="fim"><button class="btn ghost" data-fechar>Cancelar</button><button class="btn prim" id="nOk">Criar e abrir a ficha</button></div></div>`;
+  d.onclick=e=>{if(e.target===d||e.target.closest("[data-fechar]"))d.remove();}; document.body.appendChild(d);
+  let slugMexido=false;
+  $("#nNome").oninput=()=>{if(!slugMexido)$("#nSlug").value=slugDe($("#nNome").value);};
+  $("#nSlug").oninput=()=>{slugMexido=true;$("#nSlug").value=slugDe($("#nSlug").value);};
+  $("#nModelo").onchange=()=>{$("#boxArq").hidden=$("#nModelo").value!=="arquivo";};
+  $("#nOk").onclick=async()=>{
+    const nome=$("#nNome").value.trim(), slug=$("#nSlug").value.trim();
+    if(nome.length<2||!/^[a-z0-9]([a-z0-9-]{0,38}[a-z0-9])?$/.test(slug)){toast("Confira o nome e o endereço curto.");return;}
+    if(clientes.some(c=>c.slug===slug)){toast("Esse endereço já é de outro cliente.");return;}
+    $("#nOk").disabled=true;
+    try{
+      let base=JSON.parse(JSON.stringify(MODELO_PADRAO)); const mod=$("#nModelo").value;
+      if(mod==="arquivo"){const f=$("#nArq").files[0];if(!f)throw new Error("Escolha o arquivo da ficha.");base=JSON.parse(await f.text());}
+      else if(mod!=="padrao"){const {data,error}=await sb.from("barbearias").select("tema,textos,modulos,servicos,produtos,barbeiros,expediente,intervalo_min,dias_agenda").eq("id",mod).single();if(error)throw error;base=data;}
+      const p=Object.assign({},base,{nome,slug,whatsapp:$("#nZap").value.replace(/\D/g,""),cidade:$("#nCid").value.trim(),logo_url:"",logo_arte_url:""});
+      if(mod!=="arquivo"){delete p.slogan;delete p.endereco;delete p.telefone;delete p.instagram;delete p.mapa;}
+      const {data:id,error}=await sb.rpc("ef_salvar_barbearia",{p}); if(error)throw error;
+      const email=$("#nEmail").value.trim();
+      if(email){const r=await sb.rpc("ef_vincular_dono",{p_barbearia:id,p_email:email,p_papel:"dono"});if(r.error)toast("Criada, mas o e-mail ainda não foi convidado no Supabase. Vincule depois na ficha.");}
+      location.href="../painel/?loja="+id+"&v=config";
+    }catch(e){console.error(e);toast(e.message&&!e.code?e.message:BB.erroAmigavel(e));$("#nOk").disabled=false;}
+  };
+};
+})();
+</script>
+</body>
+</html>

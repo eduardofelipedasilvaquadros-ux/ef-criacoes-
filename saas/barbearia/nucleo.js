@@ -1,0 +1,495 @@
+/* =========================================================
+   EF Criações · SaaS Barbearia · núcleo compartilhado
+   (link do cliente, painel da loja e ficha da EF)
+
+   - Dados no Supabase, um banco para todas as barbearias.
+   - Tempo real: Supabase Realtime. Agendou pelo link -> o painel
+     recebe em ~1 s e o horário some da tela dos outros clientes.
+   - A trava contra horário duplo está no banco (sql/001_estrutura.sql).
+   - As telas leem do cache em memória (BB.agendamentos() etc.),
+     que o tempo real mantém atualizado.
+   ========================================================= */
+(function () {
+  "use strict";
+  const CFG = window.EF_SAAS || {};
+
+  /* ---------- utilitários ---------- */
+  const pad = n => String(n).padStart(2, "0");
+  function iso(d) { return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
+  const hoje = () => iso(new Date());
+  function parse(s) { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d); }
+  function addDias(s, n) { const d = parse(s); d.setDate(d.getDate() + n); return iso(d); }
+  const min = h => { if (!h) return null; const [a, b] = String(h).split(":").map(Number); return a * 60 + b; };
+  const hhmm = m => pad(Math.floor(m / 60)) + ":" + pad(m % 60);
+  const agoraMin = () => { const d = new Date(); return d.getHours() * 60 + d.getMinutes(); };
+  const brl = v => (Number(v) || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+  const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  const DIAS = ["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"];
+  const DIAS_C = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
+  const MESES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
+  function dataLonga(s) { const d = parse(s); return DIAS[d.getDay()] + ", " + d.getDate() + " de " + MESES[d.getMonth()]; }
+  function dataCurta(s) { const d = parse(s); return pad(d.getDate()) + "/" + pad(d.getMonth() + 1); }
+  const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const U = { pad, hoje, iso, parse, addDias, min, hhmm, agoraMin, brl, uid, DIAS, DIAS_C, MESES, dataLonga, dataCurta, esc };
+
+  /* ---------- textos e módulos padrão (a ficha do cliente sobrescreve) ---------- */
+  const TEXTOS_PADRAO = {
+    hero_titulo: "Seu horário em menos de 1 minuto",
+    botao_agendar: "Agendar horário",
+    titulo_servicos: "Serviços",
+    titulo_equipe: "Nossa equipe",
+    rodape: "Sistema desenvolvido por EF Criações",
+    aviso_topo: "",
+    msg_confirmacao: "Olá, {cliente}! Aqui é da {loja}. Seu horário está confirmado: {servico} com {barbeiro}, {data} às {hora}. Qualquer coisa é só chamar aqui.",
+    msg_lembrete: "Olá, {cliente}! Passando para lembrar do seu horário amanhã, {data} às {hora}, na {loja}: {servico} com {barbeiro}. Te esperamos!",
+    msg_cliente_avisa: "Olá! Agendei pelo app: {servico} com {barbeiro}, {data} às {hora}. Nome: {cliente}."
+  };
+  const MODULOS_PADRAO = {
+    app_cliente: true,      // link de agendamento do cliente
+    precos_no_app: true,    // mostra preços no link
+    equipe_no_app: true,    // mostra a equipe no link
+    escolher_barbeiro: true,// cliente pode escolher o barbeiro
+    caixa: true, financeiro: true, vendas: true, produtos: true, comissao: true,
+    lembretes: true         // botões de confirmação/lembrete no WhatsApp
+  };
+  const PRESETS = [
+    ["preto-prata", "Preto e prata", "#D4D7DE", "#0C0C0D"],
+    ["preto-dourado", "Preto e dourado", "#D4AF5F", "#0B0A08"],
+    ["bordo-cobre", "Bordô e cobre", "#D08A5C", "#26131A"],
+    ["azul-marinho", "Azul-marinho", "#5B9CF5", "#0D1420"],
+    ["verde-musgo", "Verde-musgo", "#8DBF6A", "#101510"]
+  ];
+
+  /* ---------- Supabase ---------- */
+  function chavePublica(k) {
+    if (!k || typeof k !== "string") return false;
+    if (/^sb_secret_/.test(k)) return false;
+    const p = k.split(".");
+    if (p.length === 3) { try { return JSON.parse(atob(p[1].replace(/-/g, "+").replace(/_/g, "/"))).role === "anon"; } catch (e) { return false; } }
+    return /^sb_publishable_/.test(k);
+  }
+  const SB_URL = String(CFG.SUPABASE_URL || "").replace(/\/+$/, "");
+  let configErro = "";
+  if (!/^https:\/\/[a-z0-9]+\.supabase\.co$/.test(SB_URL)) configErro = "Falta configurar o endereço do Supabase em config.js.";
+  else if (!chavePublica(CFG.SUPABASE_CHAVE_PUBLICA))
+    configErro = CFG.SUPABASE_CHAVE_PUBLICA ? "A chave em config.js NÃO é a pública. Tire ela do site e gere uma nova chave secreta no Supabase." : "Falta a chave pública do Supabase em config.js.";
+  const sb = !configErro && window.supabase ? window.supabase.createClient(SB_URL, CFG.SUPABASE_CHAVE_PUBLICA, {
+    auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: "implicit", storageKey: "ef-saas-auth" },
+    realtime: { params: { eventsPerSecond: 10 } }
+  }) : null;
+
+  /* ---------- estado ---------- */
+  let L = null;                                  // loja atual (linha do banco já normalizada)
+  const C = {};                                  // atalho no formato antigo (C.nome, C.logo...)
+  const D = { agendamentos: [], movimentos: [], ocupacoes: [] };
+  let modo = "cliente";                          // "cliente" usa ocupações; "painel" usa agendamentos
+  let minhaReserva = null;                       // {reserva_id, barbeiro_id, expira_em}
+  let canal = null, aoVivo = false;
+  const ouvintes = {};
+  const emitir = (ev, x) => (ouvintes[ev] || []).forEach(f => { try { f(x); } catch (e) { console.error(e); } });
+  const on = (ev, f) => { (ouvintes[ev] = ouvintes[ev] || []).push(f); };
+
+  function normLoja(r) {
+    const l = Object.assign({}, r);
+    l.tema = Object.assign({ preset: "preto-prata", modo: "escuro" }, r.tema || {});
+    l.textos = Object.assign({}, TEXTOS_PADRAO, r.textos || {});
+    l.modulos = Object.assign({}, MODULOS_PADRAO, r.modulos || {});
+    ["servicos", "produtos", "barbeiros", "especiais", "folgas"].forEach(k => { l[k] = Array.isArray(r[k]) ? r[k] : []; });
+    l.servicos.forEach(s => { s.duracao = +s.duracao || 30; s.preco = +s.preco || 0; });
+    l.produtos.forEach(s => { s.preco = +s.preco || 0; });
+    l.barbeiros.forEach(b => { b.dias = Array.isArray(b.dias) ? b.dias.map(Number) : []; });
+    l.expediente = Array.isArray(r.expediente) && r.expediente.length === 7 ? r.expediente : [0, 1, 2, 3, 4, 5, 6].map(d => ({ dia: d, aberto: d > 1, abre: "09:00", fecha: "19:00", pausaIni: "", pausaFim: "" }));
+    l.intervalo_min = +r.intervalo_min || 30; l.dias_agenda = +r.dias_agenda || 21;
+    l.antecedencia_min = r.antecedencia_min == null ? 15 : +r.antecedencia_min;
+    return l;
+  }
+  function setLoja(r) {
+    L = normLoja(r);
+    Object.assign(C, {
+      id: L.slug, uuid: L.id, nome: L.nome, slogan: L.slogan || "", cidade: L.cidade || "", endereco: L.endereco || "",
+      mapa: L.mapa || "", telefone: L.telefone || "", whatsapp: L.whatsapp || "", instagram: L.instagram || "",
+      logo: urlArq(L.logo_url) || urlArq(L.logo_arte_url), logoArte: urlArq(L.logo_arte_url) || urlArq(L.logo_url),
+      intervaloMin: L.intervalo_min, diasAgenda: L.dias_agenda, antecedencia: L.antecedencia_min,
+      textos: L.textos, modulos: L.modulos
+    });
+    aplicarTema();
+    emitir("loja", L);
+    return L;
+  }
+  // caminhos relativos ("exemplo/logo.png") valem a partir da raiz do SaaS
+  const RAIZ = (document.currentScript && document.currentScript.src || location.href).replace(/nucleo\.js.*$/, "");
+  function urlArq(u) { if (!u) return ""; if (/^https:\/\//.test(u)) return u; return RAIZ + u.replace(/^\.\.?\//, ""); }
+
+  /* ---------- tema por cliente ---------- */
+  const HEX = /^#[0-9a-fA-F]{6}$/;
+  function rgb(h) { return [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)); }
+  function lum(h) { const c = rgb(h).map(v => { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }); return .2126 * c[0] + .7152 * c[1] + .0722 * c[2]; }
+  function contraste(a, b) { const x = lum(a), y = lum(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); }
+  function misturar(h, alvo, t) { const a = rgb(h), b = rgb(alvo); return "#" + a.map((v, i) => pad(Math.round(v + (b[i] - v) * t).toString(16))).join(""); }
+  function aplicarTema(t) {
+    t = t || (L && L.tema) || {};
+    const r = document.documentElement;
+    r.setAttribute("data-tema", t.preset || "preto-prata");
+    r.setAttribute("data-modo", t.modo === "claro" ? "claro" : "escuro");
+    r.setAttribute("data-fonte", t.fonte || "classica");
+    ["--accent", "--accent2", "--on-accent", "--accent-soft"].forEach(v => r.style.removeProperty(v));
+    if (HEX.test(t.cor1 || "")) {
+      const c2 = HEX.test(t.cor2 || "") ? t.cor2 : misturar(t.cor1, "#000000", .25);
+      r.style.setProperty("--accent", t.cor1);
+      r.style.setProperty("--accent2", c2);
+      r.style.setProperty("--on-accent", lum(t.cor1) > .45 ? "#111111" : "#FFFFFF");
+      const [a, b, c] = rgb(t.cor1); r.style.setProperty("--accent-soft", `rgba(${a},${b},${c},.12)`);
+    }
+    const bg = getComputedStyle(r).getPropertyValue("--bg").trim();
+    let m = document.querySelector('meta[name="theme-color"]');
+    if (!m) { m = document.createElement("meta"); m.name = "theme-color"; document.head.appendChild(m); }
+    if (bg) m.content = bg;
+  }
+  // cor mais marcante de uma imagem (para "usar as cores da logo")
+  function coresDaImagem(img) {
+    const cv = document.createElement("canvas"); cv.width = cv.height = 64;
+    const cx = cv.getContext("2d"); cx.drawImage(img, 0, 0, 64, 64);
+    const px = cx.getImageData(0, 0, 64, 64).data, cont = {};
+    for (let i = 0; i < px.length; i += 4) {
+      if (px[i + 3] < 128) continue;
+      const [r, g, b] = [px[i], px[i + 1], px[i + 2]], mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+      if (mx < 40 || mn > 225) continue;                         // ignora quase preto / quase branco
+      const k = [r, g, b].map(v => Math.round(v / 24) * 24).join(",");
+      const sat = mx ? (mx - mn) / mx : 0;
+      cont[k] = (cont[k] || 0) + 1 + sat * 2;
+    }
+    const top = Object.entries(cont).sort((a, b) => b[1] - a[1]).map(([k]) => "#" + k.split(",").map(v => pad(Math.min(255, +v).toString(16))).join(""));
+    if (!top.length) return null;
+    const c2 = top.find(c => { const a = rgb(c), b = rgb(top[0]); return Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) + Math.abs(a[2] - b[2]) > 90; });
+    return { cor1: top[0], cor2: c2 || misturar(top[0], "#000000", .25) };
+  }
+
+  /* ---------- qual barbearia abrir ---------- */
+  function lojaDoEndereco() {
+    const q = new URLSearchParams(location.search).get("b");
+    if (q) return q.toLowerCase();
+    const host = location.hostname.toLowerCase(), base = String(CFG.DOMINIO_BASE || "").toLowerCase();
+    if (base && host.endsWith("." + base)) { const sub = host.slice(0, -base.length - 1); if (sub && sub !== "www" && !sub.includes(".")) return sub; }
+    const nossoHost = host === base || host === "www." + base || host.endsWith("github.io") || host === "localhost" || /^[\d.]+$/.test(host) || host.endsWith(".vercel.app") || host.endsWith(".pages.dev");
+    if (!nossoHost) return host;                     // domínio próprio do cliente (coluna "dominio")
+    try { const s = localStorage.getItem("ef_loja"); if (s) return s; } catch (e) {}
+    return (CFG.LOJA_PADRAO || "").toLowerCase();
+  }
+
+  /* ---------- regras de horário (iguais às do banco) ---------- */
+  const cfg = {
+    servicos: () => L ? L.servicos.filter(s => s.ativo !== false) : [],
+    todosServicos: () => L ? L.servicos : [],
+    produtos: () => L ? L.produtos : [],
+    barbeiros: () => L ? L.barbeiros.filter(b => b.ativo !== false) : [],
+    expediente: () => L ? L.expediente : [],
+    especiais: () => L ? L.especiais : [],
+    folgas: () => L ? L.folgas : [],
+    tema: () => L ? L.tema : {},
+    textos: () => L ? L.textos : TEXTOS_PADRAO,
+    modulos: () => L ? L.modulos : MODULOS_PADRAO
+  };
+  const servico = id => L && L.servicos.find(s => s.id === id);
+  const barbeiro = id => L && L.barbeiros.find(b => b.id === id);
+
+  function horarioDoDia(data) {
+    const esp = cfg.especiais().find(e => e.data === data);
+    const base = cfg.expediente()[parse(data).getDay()] || {};
+    if (esp) {
+      if (esp.tipo === "fechado") return { aberto: false, motivo: esp.nome || "Fechado" };
+      return { aberto: true, abre: esp.abre, fecha: esp.fecha, pausaIni: base.pausaIni, pausaFim: base.pausaFim, especial: esp.nome };
+    }
+    return base.aberto ? Object.assign({}, base) : { aberto: false, motivo: "Fechado" };
+  }
+  function barbeiroTrabalha(b, data) {
+    if (!b.dias.includes(parse(data).getDay())) return false;
+    return !cfg.folgas().some(f => f.barbeiroId === b.id && f.data === data);
+  }
+  const ATIVOS = ["agendado", "chegou", "atendendo", "concluido"];
+  function ocupados(barbeiroId, data) {
+    if (modo === "cliente") {
+      const agora = Date.now(), minha = minhaReserva && minhaReserva.reserva_id;
+      return D.ocupacoes.filter(o => o.barbeiro_id === barbeiroId && o.data === data && (!o.reserva_id || (o.reserva_id !== minha && (!o.expira_em || Date.parse(o.expira_em) > agora))))
+        .map(o => [o.ini_min, o.fim_min]);
+    }
+    return D.agendamentos.filter(a => a.barbeiroId === barbeiroId && a.data === data && ATIVOS.includes(a.status))
+      .map(a => { const i = min(a.hora); return [i, i + (a.duracao || 30)]; });
+  }
+  function livresDoBarbeiro(b, data, dur) {
+    const h = horarioDoDia(data);
+    if (!h.aberto || !barbeiroTrabalha(b, data)) return [];
+    const ini = Math.max(min(h.abre), min(b.inicio) || 0);
+    const fim = Math.min(min(h.fecha), min(b.fim) || 24 * 60);
+    const pI = min(h.pausaIni), pF = min(h.pausaFim);
+    const occ = ocupados(b.id, data);
+    const limite = data === hoje() ? agoraMin() + C.antecedencia : -1;
+    const out = [];
+    for (let t = ini; t + dur <= fim; t += C.intervaloMin) {
+      if (t <= limite) continue;
+      if (pI != null && pF != null && t < pF && t + dur > pI) continue;
+      if (occ.some(([a, z]) => t < z && t + dur > a)) continue;
+      out.push(t);
+    }
+    return out;
+  }
+  // [{hora:'09:00', barbeiros:[ids]}]
+  function horariosLivres(data, servicoId, barbeiroId) {
+    const s = servico(servicoId); if (!s) return [];
+    const lista = barbeiroId && barbeiroId !== "qualquer" ? cfg.barbeiros().filter(b => b.id === barbeiroId) : cfg.barbeiros();
+    const mapa = {};
+    lista.forEach(b => livresDoBarbeiro(b, data, s.duracao).forEach(t => { (mapa[t] = mapa[t] || []).push(b.id); }));
+    return Object.keys(mapa).map(Number).sort((a, b) => a - b).map(t => ({ hora: hhmm(t), barbeiros: mapa[t] }));
+  }
+
+  /* ---------- conversão banco <-> telas ---------- */
+  const hm = h => String(h || "").slice(0, 5);
+  const agDe = r => ({
+    id: r.id, cliente: r.cliente, telefone: r.telefone || "", servicoId: r.servico_id, servicoNome: r.servico_nome,
+    duracao: r.duracao, preco: Number(r.preco), barbeiroId: r.barbeiro_id, data: r.data, hora: hm(r.hora), status: r.status,
+    origem: r.origem, pago: r.pago, forma: r.forma, confirmadoEm: r.confirmado_em, lembreteEm: r.lembrete_em,
+    canceladoPeloCliente: r.cancelado_pelo_cliente, criadoEm: Date.parse(r.criado_em) || Date.now()
+  });
+  const AG_COL = { cliente: "cliente", telefone: "telefone", servicoId: "servico_id", servicoNome: "servico_nome", duracao: "duracao", preco: "preco",
+    barbeiroId: "barbeiro_id", data: "data", hora: "hora", status: "status", origem: "origem", pago: "pago", forma: "forma",
+    confirmadoEm: "confirmado_em", lembreteEm: "lembrete_em" };
+  const paraBanco = (obj, mapa) => { const o = {}; Object.keys(obj).forEach(k => { if (mapa[k]) o[mapa[k]] = obj[k]; }); return o; };
+  const mvDe = r => ({
+    id: r.id, data: r.data, hora: hm(r.hora), tipo: r.tipo, categoria: r.categoria, descricao: r.descricao, cliente: r.cliente,
+    barbeiroId: r.barbeiro_id, agendamentoId: r.agendamento_id, itens: r.itens, subtotal: r.subtotal == null ? null : Number(r.subtotal),
+    desconto: Number(r.desconto) || 0, valor: Number(r.valor), forma: r.forma, interno: r.interno, manual: r.manual
+  });
+  const MV_COL = { data: "data", hora: "hora", tipo: "tipo", categoria: "categoria", descricao: "descricao", cliente: "cliente", barbeiroId: "barbeiro_id",
+    agendamentoId: "agendamento_id", itens: "itens", subtotal: "subtotal", desconto: "desconto", valor: "valor", forma: "forma", interno: "interno", manual: "manual" };
+
+  function upsert(lista, item) { const i = lista.findIndex(x => x.id === item.id); if (i < 0) lista.push(item); else lista[i] = item; }
+  function erroAmigavel(e) {
+    const m = String((e && (e.message || e.msg)) || e || "");
+    const c = e && e.code;
+    const T = {
+      HORARIO_OCUPADO: "Esse horário acabou de ser ocupado. Escolha outro.",
+      RESERVA_EXPIRADA: "O tempo para confirmar acabou. Toque no horário de novo.",
+      LIMITE_AGENDAMENTOS: "Esse WhatsApp já tem 3 horários marcados. Fale com a barbearia.",
+      TELEFONE_INVALIDO: "Confira o número do WhatsApp.", NOME_INVALIDO: "Digite seu nome.",
+      LOJA_INDISPONIVEL: "Agenda indisponível no momento.", MUITAS_RESERVAS: "Muita gente agendando agora. Tente em 1 minuto.",
+      SERVICO_INVALIDO: "Esse serviço não está mais disponível.", SEM_PERMISSAO: "Sua conta não tem permissão para isso."
+    };
+    for (const k in T) if (m.includes(k)) return T[k];
+    if (c === "23P01" || m.includes("sem_horario_duplo")) return "Esse barbeiro já tem atendimento nesse horário.";
+    if (c === "42501" || m.includes("permission")) return "Sem permissão. Entre de novo no painel.";
+    if (c === "23514" || c === "22P02") return "Algum campo está fora do formato. Confira e tente de novo.";
+    if (c === "23505") return "Já existe um cadastro com esse endereço (slug ou domínio).";
+    return "Não deu certo. Confira a internet e tente de novo.";
+  }
+  async function todos(montar) {                 // passa do limite de 1000 linhas por consulta
+    const out = []; let de = 0;
+    for (;;) { const { data, error } = await montar().range(de, de + 999); if (error) throw error; out.push(...data); if (data.length < 1000) break; de += 1000; }
+    return out;
+  }
+
+  /* ---------- tempo real ---------- */
+  function ligarTempoReal() {
+    if (!sb || !L) return;
+    if (canal) sb.removeChannel(canal);
+    const f = "barbearia_id=eq." + L.id;
+    canal = sb.channel("loja-" + L.id + "-" + modo + "-" + uid());
+    if (modo === "cliente") {
+      canal.on("postgres_changes", { event: "*", schema: "public", table: "ocupacoes", filter: f }, p => {
+        if (p.eventType === "DELETE") D.ocupacoes = D.ocupacoes.filter(o => o.id !== p.old.id);
+        else upsert(D.ocupacoes, p.new);
+        emitir("ocupacoes", p);
+      });
+      // apagar não respeita filtro: chega só o id, de qualquer loja; tratamos acima pelo id
+    } else {
+      canal.on("postgres_changes", { event: "*", schema: "public", table: "agendamentos", filter: f }, p => {
+        if (p.eventType === "DELETE") { D.agendamentos = D.agendamentos.filter(a => a.id !== p.old.id); emitir("agendamento", { tipo: "apagado", id: p.old.id }); return; }
+        const antes = D.agendamentos.find(a => a.id === p.new.id), a = agDe(p.new);
+        upsert(D.agendamentos, a);
+        emitir("agendamento", { tipo: p.eventType === "INSERT" ? "novo" : "mudou", ag: a, antes });
+      }).on("postgres_changes", { event: "*", schema: "public", table: "movimentos", filter: f }, p => {
+        if (p.eventType === "DELETE") D.movimentos = D.movimentos.filter(m => m.id !== p.old.id);
+        else upsert(D.movimentos, mvDe(p.new));
+        emitir("movimento", p);
+      }).on("postgres_changes", { event: "UPDATE", schema: "public", table: "barbearias", filter: "id=eq." + L.id }, p => {
+        setLoja(Object.assign({}, L, p.new));
+      });
+    }
+    canal.subscribe(st => {
+      const antes = aoVivo; aoVivo = st === "SUBSCRIBED";
+      if (aoVivo && antes === false && D._carregadoUmaVez) recarregar();      // voltou a conexão: busca o que perdeu
+      emitir("aovivo", aoVivo);
+    });
+  }
+  async function recarregar() {
+    try { if (modo === "cliente") await carregarOcupacoes(); else await carregarPainelDados(); emitir("recarregou"); }
+    catch (e) { console.error(e); }
+  }
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && L && sb) recarregar(); });
+  setInterval(() => { if (L && sb && !aoVivo && document.visibilityState === "visible") recarregar(); }, 20000); // plano B sem tempo real
+
+  /* ---------- link do cliente ---------- */
+  function token() {
+    try {
+      let t = localStorage.getItem("ef_cli_token");
+      if (!t) { const a = new Uint8Array(24); crypto.getRandomValues(a); t = Array.from(a, x => pad(x.toString(16))).join(""); localStorage.setItem("ef_cli_token", t); }
+      return t;
+    } catch (e) { return (window.__tk = window.__tk || uid() + uid() + uid() + uid()); }
+  }
+  async function iniciarCliente() {
+    modo = "cliente";
+    if (configErro) throw new Error(configErro);
+    const slug = lojaDoEndereco();
+    if (!slug) throw new Error("LOJA_NAO_INFORMADA");
+    const { data, error } = await sb.rpc("barbearia_publica", { p_loja: slug });
+    if (error) throw error;
+    if (!data) throw new Error("LOJA_NAO_ENCONTRADA");
+    setLoja(data);
+    try { localStorage.setItem("ef_loja", L.slug); } catch (e) {}
+    await carregarOcupacoes();
+    D._carregadoUmaVez = true;
+    ligarTempoReal();
+    return L;
+  }
+  async function carregarOcupacoes() {
+    const ate = addDias(hoje(), (C.diasAgenda || 21) + 1);
+    const rows = await todos(() => sb.from("ocupacoes").select("id,barbeiro_id,data,ini_min,fim_min,reserva_id,expira_em")
+      .eq("barbearia_id", L.id).gte("data", hoje()).lte("data", ate).order("data"));
+    D.ocupacoes = rows;
+  }
+  async function recarregarLojaPublica() {
+    const { data } = await sb.rpc("barbearia_publica", { p_loja: L.slug });
+    if (data) setLoja(data);
+  }
+  async function reservar(servicoId, barbeiroId, data, hora) {
+    const { data: r, error } = await sb.rpc("reservar_horario", { p_barbearia: L.id, p_servico: servicoId, p_barbeiro: barbeiroId || "qualquer", p_data: data, p_hora: hora, p_token: token() });
+    if (error) throw error;
+    minhaReserva = r; return r;
+  }
+  async function liberarReserva() {
+    if (!minhaReserva) return; minhaReserva = null;
+    try { await sb.rpc("liberar_reserva", { p_token: token() }); } catch (e) {}
+  }
+  async function confirmar(nome, telefone) {
+    if (!minhaReserva) throw new Error("RESERVA_EXPIRADA");
+    const { data, error } = await sb.rpc("confirmar_agendamento", { p_reserva: minhaReserva.reserva_id, p_token: token(), p_nome: nome, p_telefone: telefone });
+    if (error) throw error;
+    minhaReserva = null; return data;
+  }
+  async function meus() {
+    const { data, error } = await sb.rpc("meus_agendamentos", { p_token: token() });
+    if (error) throw error;
+    return (data || []).filter(a => a.barbearia_id === L.id).map(a => ({ id: a.id, servicoId: a.servico_id, servicoNome: a.servico_nome, barbeiroId: a.barbeiro_id, data: a.data, hora: a.hora, preco: Number(a.preco), status: a.status }));
+  }
+  async function cancelarMeu(id) {
+    const { data, error } = await sb.rpc("cancelar_meu_agendamento", { p_id: id, p_token: token() });
+    if (error) throw error; return data;
+  }
+  function manifestoDinamico() {
+    if (!L) return;
+    const icone = C.logo || "";
+    const m = { name: L.nome, short_name: L.nome.slice(0, 12), start_url: location.origin + location.pathname + "?b=" + L.slug, scope: location.origin + location.pathname,
+      display: "standalone", background_color: getComputedStyle(document.documentElement).getPropertyValue("--bg").trim() || "#0C0C0D",
+      theme_color: getComputedStyle(document.documentElement).getPropertyValue("--bg").trim() || "#0C0C0D",
+      icons: icone ? [{ src: icone, sizes: "512x512", type: "image/png", purpose: "any" }] : [] };
+    let l = document.querySelector('link[rel="manifest"]');
+    if (!l) { l = document.createElement("link"); l.rel = "manifest"; document.head.appendChild(l); }
+    l.href = URL.createObjectURL(new Blob([JSON.stringify(m)], { type: "application/manifest+json" }));
+    document.querySelectorAll('link[rel="icon"],link[rel="apple-touch-icon"]').forEach(x => { if (icone) x.href = icone; });
+  }
+
+  /* ---------- painel da loja ---------- */
+  async function sessao() { if (!sb) return null; const { data } = await sb.auth.getSession(); return data.session; }
+  async function minhasLojas() {
+    const { data: s } = await sb.auth.getUser(); if (!s.user) return [];
+    const ef = await sb.from("ef_admins").select("user_id").eq("user_id", s.user.id).maybeSingle();
+    const efAdmin = !!(ef.data);
+    const { data, error } = efAdmin ? await sb.from("barbearias").select("id,slug,nome,ativo").order("nome")
+      : await sb.from("membros").select("papel,barbearias(id,slug,nome,ativo)").eq("user_id", s.user.id);
+    if (error) throw error;
+    const lojas = efAdmin ? data.map(b => Object.assign({ papel: "ef" }, b)) : data.filter(m => m.barbearias).map(m => Object.assign({ papel: m.papel }, m.barbearias));
+    return { lojas, efAdmin, email: s.user.email };
+  }
+  async function iniciarPainel(lojaId) {
+    modo = "painel";
+    const { data, error } = await sb.from("barbearias").select("*").eq("id", lojaId).single();
+    if (error) throw error;
+    setLoja(data);
+    await carregarPainelDados();
+    D._carregadoUmaVez = true;
+    ligarTempoReal();
+    return L;
+  }
+  async function carregarPainelDados() {
+    const [ags, mvs] = await Promise.all([
+      todos(() => sb.from("agendamentos").select("*").eq("barbearia_id", L.id).gte("data", addDias(hoje(), -45)).order("data").order("hora")),
+      todos(() => sb.from("movimentos").select("*").eq("barbearia_id", L.id).gte("data", addDias(hoje(), -100)).order("data").order("hora"))
+    ]);
+    D.agendamentos = ags.map(agDe); D.movimentos = mvs.map(mvDe);
+  }
+  // salva um campo da loja (servicos, barbeiros, expediente, tema...). Otimista: a tela muda na hora.
+  async function salvarLoja(campos) {
+    const antes = {}; Object.keys(campos).forEach(k => { antes[k] = L[k]; L[k] = campos[k]; });
+    setLoja(L);
+    const { error } = await sb.from("barbearias").update(campos).eq("id", L.id);
+    if (error) { Object.assign(L, antes); setLoja(L); throw error; }
+  }
+  async function criarAgendamentoBalcao(d) {
+    const s = servico(d.servicoId);
+    const row = { barbearia_id: L.id, cliente: d.cliente, telefone: d.telefone || "", servico_id: s.id, servico_nome: s.nome, duracao: s.duracao, preco: s.preco,
+      barbeiro_id: d.barbeiroId, data: d.data, hora: d.hora, status: d.status || "agendado", origem: "balcao", confirmado_em: new Date().toISOString() };
+    const { data, error } = await sb.from("agendamentos").insert(row).select().single();
+    if (error) throw error;
+    const a = agDe(data); upsert(D.agendamentos, a); return a;
+  }
+  async function atualizarAgendamento(id, mud) {
+    const a = D.agendamentos.find(x => x.id === id); if (!a) return;
+    const antes = Object.assign({}, a); Object.assign(a, mud);
+    const { error } = await sb.from("agendamentos").update(paraBanco(mud, AG_COL)).eq("id", id);
+    if (error) { Object.assign(a, antes); throw error; }
+    return a;
+  }
+  async function addMovimento(m) {
+    const row = paraBanco(m, MV_COL); row.barbearia_id = L.id;
+    const { data, error } = await sb.from("movimentos").insert(row).select().single();
+    if (error) throw error;
+    const mv = mvDe(data); upsert(D.movimentos, mv); return mv;
+  }
+  async function delMovimento(id) {
+    const { error } = await sb.from("movimentos").delete().eq("id", id);
+    if (error) throw error;
+    D.movimentos = D.movimentos.filter(m => m.id !== id);
+  }
+  async function enviarLogo(arquivo, nome) {
+    if (!/^image\/(png|jpeg|webp|svg\+xml)$/.test(arquivo.type)) throw new Error("Use uma imagem PNG, JPG, WEBP ou SVG.");
+    if (arquivo.size > 1024 * 1024) throw new Error("A imagem passa de 1 MB. Diminua antes de enviar.");
+    const ext = arquivo.type === "image/svg+xml" ? "svg" : arquivo.type.split("/")[1].replace("jpeg", "jpg");
+    const caminho = L.id + "/" + (nome || "logo") + "-" + Date.now().toString(36) + "." + ext;
+    const { error } = await sb.storage.from("logos").upload(caminho, arquivo, { contentType: arquivo.type, upsert: false, cacheControl: "31536000" });
+    if (error) throw error;
+    return sb.storage.from("logos").getPublicUrl(caminho).data.publicUrl;
+  }
+
+  /* ---------- WhatsApp (botão, sem API paga) ---------- */
+  function foneZap(t) { let d = String(t || "").replace(/\D/g, ""); if (d.length === 10 || d.length === 11) d = "55" + d; return d; }
+  function preencher(modelo, a) {
+    const b = a && barbeiro(a.barbeiroId);
+    const v = { cliente: a ? String(a.cliente || "").split(" ")[0] : "", loja: L ? L.nome : "", servico: a ? a.servicoNome : "", barbeiro: b ? b.nome : "",
+      data: a ? dataLonga(a.data).toLowerCase() : "", hora: a ? a.hora : "", valor: a ? brl(a.preco) : "" };
+    return String(modelo || "").replace(/\{(\w+)\}/g, (m, k) => v[k] != null ? v[k] : m);
+  }
+  function linkZap(numero, texto) { return "https://wa.me/" + foneZap(numero) + "?text=" + encodeURIComponent(texto); }
+
+  window.BB = {
+    sb, configErro, C, cfg, U, D, PRESETS, TEXTOS_PADRAO, MODULOS_PADRAO,
+    get loja() { return L; }, get aoVivo() { return aoVivo; }, get minhaReserva() { return minhaReserva; },
+    on, setLoja, aplicarTema, coresDaImagem, contraste, urlArq, erroAmigavel, lojaDoEndereco,
+    servico, barbeiro, horarioDoDia, barbeiroTrabalha, horariosLivres,
+    agendamentos: () => D.agendamentos, movimentos: () => D.movimentos,
+    // cliente
+    iniciarCliente, recarregarLojaPublica, reservar, liberarReserva, confirmar, meus, cancelarMeu, manifestoDinamico, token,
+    // painel
+    sessao, minhasLojas, iniciarPainel, recarregar, salvarLoja, criarAgendamentoBalcao, atualizarAgendamento, addMovimento, delMovimento, enviarLogo,
+    // whatsapp
+    preencher, linkZap, foneZap,
+    util: U
+  };
+})();
