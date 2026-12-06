@@ -155,7 +155,7 @@ function pendencias() {
 }
 
 function filtros() {
-  const cont = k => k === "todos" ? clientes.length : clientes.filter(c => c.situacao === k).length;
+  const cont = k => clientes.filter(c => k === "todos" ? c.situacao !== "cancelado" : c.situacao === k).length;   // "Todos" esconde os cancelados
   $("#segSit").innerHTML = ORDEM_SIT.filter(k => k === "todos" || cont(k)).map(k => `<button data-s="${k}" class="${filtroSit === k ? "on" : ""}">${k === "todos" ? "Todos" : SIT[k]}<span class="c">${cont(k)}</span></button>`).join("");
 }
 $("#segSit").onclick = e => { const b = e.target.closest("[data-s]"); if (!b) return; filtroSit = b.dataset.s; filtros(); lista(); };
@@ -168,7 +168,7 @@ function venc(c) {
   return `<span class="venc ${cls}">${U.dataCurta(c.vencimento)}<small>${d < 0 ? "vencido há " + -d + " d" : d === 0 ? "hoje" : "em " + d + " d"}</small></span>`;
 }
 function lista() {
-  const l = clientes.filter(c => (filtroSit === "todos" || c.situacao === filtroSit) && (filtroNicho === "todos" || (c.nicho || "barbearia") === filtroNicho)
+  const l = clientes.filter(c => (filtroSit === "todos" ? c.situacao !== "cancelado" : c.situacao === filtroSit) && (filtroNicho === "todos" || (c.nicho || "barbearia") === filtroNicho)
     && (!busca || [c.nome, c.slug, c.cidade, (c.contato || {}).responsavel].join(" ").toLowerCase().includes(busca)));
   $("#lista").innerHTML = l.map(c => `<tr><td><img class="logo-mini" src="${esc(BB.urlArq(c.logo_url) || "../exemplo/favicon.png")}" alt=""></td>
     <td><b>${esc(c.nome)}</b><div class="muted" style="font-size:12px">${ofi(c) ? "Oficina" : "Barbearia"}${c.cidade ? " · " + esc(c.cidade) : ""}${(c.contato || {}).responsavel ? " · " + esc(c.contato.responsavel) : ""}</div></td>
@@ -226,10 +226,20 @@ function menu(el, c) {
   it.push(null);
   if (["suspenso", "cancelado"].includes(c.situacao)) it.push(["Reativar", () => acao(c.id, "reativar")]);
   else if (["teste", "pagante"].includes(c.situacao)) it.push(["Suspender (para link e painel)", () => acao(c.id, "suspender"), "perigo"]);
-  if (c.situacao !== "cancelado") it.push(["Cancelar cliente", () => { if (confirm("Cancelar " + c.nome + "? O link e o painel param. Dá para reativar depois.")) acao(c.id, "cancelar"); }, "perigo"]);
+  const prospect = ["lead", "demo"].includes(c.situacao);
+  if (c.situacao !== "cancelado") it.push([prospect ? "Cancelar link (não vai seguir)" : "Cancelar cliente", () => {
+    if (confirm("Cancelar " + c.nome + "? " + (prospect ? "O link da demo para de abrir e sai da lista (fica em Cancelado)." : "O link e o painel param.") + " Dá para reativar depois.")) acao(c.id, "cancelar"); }, "perigo"]);
+  if (prospect || c.situacao === "cancelado") it.push(["Excluir de vez", () => excluir(c), "perigo"]);
   it.forEach(x => { if (!x) { d.appendChild(document.createElement("hr")); return; } const b = document.createElement("button"); b.textContent = x[0]; if (x[2]) b.className = x[2]; b.onclick = () => { fecharMenu(); x[1](); }; d.appendChild(b); });
   document.body.appendChild(d);
   const r = el.getBoundingClientRect(); d.style.top = Math.min(innerHeight - d.offsetHeight - 8, r.bottom + 6) + "px"; d.style.left = Math.max(8, r.right - d.offsetWidth) + "px";
+}
+
+async function excluir(c) {
+  if (!confirm("Excluir " + c.nome + " de vez? Apaga o cadastro e tudo dele. Não tem volta.")) return;
+  const { error } = await sb.rpc("ef_excluir_cliente", { p_id: c.id });
+  if (error) { toast(/ef_excluir_cliente|function|PGRST202/i.test(error.message || "") ? "Falta rodar o 021_excluir_cliente.sql no Supabase. Por ora, use Cancelar." : BB.erroAmigavel(error)); return; }
+  toast(c.nome + " excluído."); await carregar(); tudo();
 }
 
 /* ---------------- convite do dono (sem abrir o Supabase) ---------------- */
@@ -294,14 +304,14 @@ async function linkDemoEmbutido(x) {
 function assistente(tipo) {
   const t0 = Date.now(), marcas = {};
   let nicho = "barbearia", logo = null, analise = null, img = null, tema = null, modoForcado = null, criado = null, timer = null;
-  let previaOk = false, concluido = false;
+  let previaOk = false, concluido = false, original = null, ajuste = null, limpeza = null;
   const ehDemo = () => tipo === "demo";
   modal(`<div class="wiz"><div>
     <h2><span id="wTit"></span><span class="cron" id="wCron">0:00</span></h2>
     <div id="wForm" class="campos">
       <div class="seg" id="wTipo" style="width:100%"><button data-t="cliente" style="flex:1">Cliente novo (teste grátis)</button><button data-t="demo" style="flex:1">Demo para prospect</button></div>
       <div class="seg" id="wNicho" style="width:100%"><button data-n="barbearia" class="on" style="flex:1">Barbearia</button><button data-n="oficina" style="flex:1">Oficina</button></div>
-      <div class="grid2"><div><label>Nome do negócio</label><input id="wNome" maxlength="80" placeholder="Barbearia do João" autocomplete="off"></div>
+      <div class="grid2"><div><label>Nome do negócio</label><input id="wNome" maxlength="80" placeholder="Barbearia do João" autocomplete="off"><small id="wDup" class="neg" hidden></small></div>
         <div><label>WhatsApp do dono (com DDD)</label><input id="wZap" type="tel" inputmode="tel" placeholder="42 99999-9999" autocomplete="off"></div></div>
       <div class="drop" id="wDrop" tabindex="0"><div class="prev" id="wPrev">Logo</div><div><b>Logo</b> <span class="so-pc">(arraste, clique ou cole com Ctrl+V)</span><span class="so-cel">(toque: galeria, câmera ou Arquivos)</span><small>Pode ser print do Instagram. Sem logo? Deixe em branco: sai um monograma com as iniciais.</small>
         <div class="paleta" id="wPaleta" style="margin-top:8px"></div></div><input type="file" id="wArq" accept="image/png,image/jpeg,image/webp,image/svg+xml" hidden></div>
@@ -334,6 +344,10 @@ function assistente(tipo) {
     $("#wModo").onclick = e => { const b = e.target.closest("[data-m]"); if (!b) return; modoForcado = b.dataset.m || null; marcarModo(); recalcular(); };
     const marcarModo = () => document.querySelectorAll("#wModo button").forEach(b => b.classList.toggle("on", (b.dataset.m || null) === modoForcado));
     let slugMexido = false;
+    const norm = t => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
+    const checarDup = () => { const n = norm($("#wNome").value), d = n.length > 2 && clientes.find(c => norm(c.nome) === n);
+      $("#wDup").hidden = !d; if (d) $("#wDup").textContent = "Já existe “" + d.nome + "” (" + (SIT[d.situacao] || d.situacao) + "). Confira para não duplicar."; };
+    $("#wNome").addEventListener("input", checarDup);
     $("#wNome").oninput = () => { if (!slugMexido) $("#wSlug").value = slugLivre(slugDe($("#wNome").value)); if (!logo) recalcular(); else postarPrevia(); };
     $("#wSlug").oninput = () => { slugMexido = true; $("#wSlug").value = slugDe($("#wSlug").value); };
     // logo: clique, arrastar ou colar
@@ -350,11 +364,19 @@ function assistente(tipo) {
     marcarModo(); setTipo(tipo); setNicho("barbearia"); setTimeout(() => $("#wNome").focus(), 50);
   }, "wiz-modal");
 
+  // a logo chega como veio (print do Instagram, JPG com fundo): limpa sozinho; "Ajustar" abre recorte/apagar com prévia
   async function usarLogo(f) {
     if (f.size > 15 * 1024 * 1024) { toast("Imagem muito grande."); return; }
-    try { img = await EFMarca.carregar(f); analise = EFMarca.analisar(img); logo = f; marcas.logo = (Date.now() - t0) / 1000; }
+    try { original = await EFMarca.carregar(f); ajuste = null; const r = EFMarca.limpar(original); await aplicarLogo(r.cv, r.info); marcas.logo = (Date.now() - t0) / 1000; }
     catch (e) { toast(e.message); return; }
-    recalcular();
+  }
+  async function aplicarLogo(cv, info) {
+    img = cv; analise = EFMarca.analisar(cv); limpeza = info; logo = await EFMarca.arquivoDeTela(cv, "logo"); recalcular();
+  }
+  async function ajustarLogo() {
+    if (!original) return;
+    const r = await EFMarca.ajustar(original, ajuste || undefined); if (!r) return;
+    ajuste = r.op; await aplicarLogo(r.cv, r.info);
   }
   function recalcular() {
     if (!logo) {      // sem logo: monograma na cor do tema padrão do nicho
@@ -372,7 +394,10 @@ function assistente(tipo) {
     $("#wPrev").innerHTML = `<img src="${marcas.icone}" alt="">`;
     const cs = tema.cores ? [tema.cores[tema.modo].cor1, tema.cores[tema.modo].cor2] : [];
     const nomeP = (BB.PRESETS.find(x => x[0] === tema.preset) || [0, tema.preset])[1];
-    $("#wPaleta").innerHTML = (logo ? "" : "<span>monograma · </span>") + cs.map(c => `<i style="background:${c}" title="${c}"></i>`).join("") + `<span>tema ${esc(nomeP)} · fundo ${tema.modo}${!modoForcado && logo ? " (pela logo)" : ""}</span>`;
+    const feito = limpeza && logo ? [limpeza.fundo && "fundo removido", limpeza.redonda && "recorte redondo"].filter(Boolean).join(", ") : "";
+    $("#wPaleta").innerHTML = (logo ? "" : "<span>monograma · </span>") + cs.map(c => `<i style="background:${c}" title="${c}"></i>`).join("") + `<span>tema ${esc(nomeP)} · fundo ${tema.modo}${!modoForcado && logo ? " (pela logo)" : ""}${feito ? " · " + feito : ""}</span>`
+      + (logo ? `<button type="button" class="btn mini ghost" id="wAjustar">Ajustar logo</button>` : "");
+    const aj = $("#wAjustar"); if (aj) aj.onclick = e => { e.stopPropagation(); ajustarLogo(); };
     postarPrevia();
   }
   function lojaPrevia() {
@@ -420,7 +445,7 @@ function assistente(tipo) {
       let tm = tema;
       await passo("visual", async () => {
         const fonte = logo || await EFMarca.arquivoDeTela(img, "monograma");
-        const r = await EFMarca.montarPelaLogo(fonte, { nicho, temaAtual: MOD[nicho].tema, modo: modoForcado || (logo ? undefined : tema.modo), enviar: (f, n) => enviarArq(criado.id, f, n) });
+        const r = await EFMarca.montarPelaLogo(fonte, { limpar: false, nicho, temaAtual: MOD[nicho].tema, modo: modoForcado || (logo ? undefined : tema.modo), enviar: (f, n) => enviarArq(criado.id, f, n) });
         tm = r.tema; if (!logo) { delete tm.cores; delete tm.cor1; delete tm.cor2; }
         const { error } = await sb.rpc("ef_salvar_barbearia", { p: { id: criado.id, tema: tm, logo_url: r.logo_url, logo_arte_url: r.logo_arte_url } }); if (error) throw error;
         criado.logo_url = r.logo_url;

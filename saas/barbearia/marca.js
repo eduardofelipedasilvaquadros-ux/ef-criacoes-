@@ -53,6 +53,258 @@
   function tela(w, h) { const c = document.createElement("canvas"); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); return c; }
   const larg = img => img.naturalWidth || img.width || 512, alt = img => img.naturalHeight || img.height || 512;
 
+  /* ---------- limpar a logo: tira o fundo que não é dela (print do Instagram, quadrado cinza, fundo branco do JPG) ----------
+     op.corte  = [x0,y0,x1,y1] (0..1) recorte manual antes de tudo
+     op.fundo  = true/false: apagar o fundo que encosta nas bordas (aceita degradê)
+     op.redonda= "auto" | true | false: máscara redonda quando a logo é um círculo
+     op.toques = [[x,y],...] (0..1 da área recortada): apagar a região tocada
+     Devolve { cv, info: { fundo, redonda, mapa } } — mapa converte toque na prévia em ponto de op.toques */
+  function limpar(fonte, op) {
+    op = Object.assign({ corte: [0, 0, 1, 1], fundo: true, redonda: "auto", toques: [] }, op || {});
+    const w0 = larg(fonte), h0 = alt(fonte), c = op.corte;
+    const sw = Math.max(1, (c[2] - c[0]) * w0), sh = Math.max(1, (c[3] - c[1]) * h0), k = Math.min(1, (op.max || 1000) / Math.max(sw, sh));
+    const cv = tela(sw * k, sh * k), cx = cv.getContext("2d", { willReadFrequently: true });
+    cx.drawImage(fonte, c[0] * w0, c[1] * h0, sw, sh, 0, 0, cv.width, cv.height);
+    const W = cv.width, H = cv.height, d = cx.getImageData(0, 0, W, H), p = d.data, N = W * H;
+    const fora = new Uint8Array(N);                     // 1 = não faz parte da logo
+    const info = { fundo: false, redonda: false };
+    const dist = (i, j) => Math.abs(p[i] - p[j]) + Math.abs(p[i + 1] - p[j + 1]) + Math.abs(p[i + 2] - p[j + 2]);
+    const fila = new Int32Array(N), orig = new Int32Array(N);
+    function circulo([x0, y0, x1, y1]) {
+      const bw = x1 - x0 + 1, bh = y1 - y0 + 1;
+      if (!(bw / bh > .9 && bw / bh < 1.11 && bw > 40)) return false;
+      const cxm = x0 + bw / 2, cym = y0 + bh / 2, r = (bw + bh) / 4, st = Math.max(1, Math.round(Math.max(bw, bh) / 160));
+      let dentro = 0, dCheio = 0, foraC = 0, fCheio = 0;
+      for (let y = y0; y <= y1; y += st) for (let x = x0; x <= x1; x += st) {
+        const rr = Math.hypot(x + .5 - cxm, y + .5 - cym), cheio = !fora[y * W + x];
+        if (rr < r * .94) { dentro++; dCheio += cheio; } else if (rr > r * 1.04) { foraC++; fCheio += cheio; }
+      }
+      return dentro > 0 && foraC > 0 && dCheio / dentro > .9 && fCheio / foraC < .15;
+    }
+    // pinta a partir das sementes: anda para o vizinho parecido (degradê suave) sem fugir muito da cor de onde começou
+    function encher(sementes, passo, limite) {
+      let a = 0, b = 0, n = 0;
+      for (const s of sementes) if (!fora[s]) { fora[s] = 1; fila[b] = s; orig[b++] = s; n++; }
+      while (a < b) {
+        const q = fila[a], o = orig[a++], x = q % W, y = (q - x) / W;
+        for (let v = 0; v < 4; v++) {
+          const nb = v === 0 ? (x > 0 ? q - 1 : -1) : v === 1 ? (x < W - 1 ? q + 1 : -1) : v === 2 ? (y > 0 ? q - W : -1) : (y < H - 1 ? q + W : -1);
+          if (nb < 0 || fora[nb]) continue;
+          if (p[nb * 4 + 3] < 40 || (p[q * 4 + 3] >= 40 && dist(nb * 4, q * 4) <= passo && dist(nb * 4, o * 4) <= limite)) { fora[nb] = 1; fila[b] = nb; orig[b++] = o; n++; }
+        }
+      }
+      return n;
+    }
+    for (let i = 0; i < N; i++) if (p[i * 4 + 3] < 40) fora[i] = 1;   // o que já é transparente
+    // fundo das bordas; repete na caixa que sobrou (print: moldura escura do app + quadrado cinza da foto)
+    const caixa = () => { let a = W, b = H, c2 = -1, d2 = -1;
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (!fora[y * W + x]) { if (x < a) a = x; if (x > c2) c2 = x; if (y < b) b = y; if (y > d2) d2 = y; }
+      return c2 < 0 ? null : [a, b, c2, d2]; };
+    function rodada(cx0, cy0, cx1, cy1, segunda) {
+      const borda = [];
+      for (let x = cx0; x <= cx1; x++) borda.push(cy0 * W + x, cy1 * W + x);
+      for (let y = cy0 + 1; y < cy1; y++) borda.push(y * W + cx0, y * W + cx1);
+      const opacas = borda.filter(i => !fora[i]);
+      if (opacas.length < 8) return false;
+      // cor típica da borda (mediana); só as bordas parecidas com ela viram semente (a logo pode encostar na borda)
+      const med = [0, 1, 2].map(ch => { const v = opacas.map(i => p[i * 4 + ch]).sort((a, b) => a - b); return v[v.length >> 1]; });
+      const sementes = opacas.filter(i => Math.abs(p[i * 4] - med[0]) + Math.abs(p[i * 4 + 1] - med[1]) + Math.abs(p[i * 4 + 2] - med[2]) <= 60);
+      if (sementes.length / opacas.length < .55) return false;
+      const antes = fora.slice(), n = encher(sementes, 16, 50);
+      let resta = 0; for (let i = 0; i < N; i++) resta += !fora[i];
+      // depois da 1ª volta, só vale se sobrou uma logo redonda (foto de perfil dentro do quadrado do print);
+      // senão era a moldura da própria logo e volta como estava
+      const cx2 = segunda ? caixa() : null;
+      if (resta < N * .02 || (segunda && (!cx2 || !circulo(cx2)))) { fora.set(antes); return false; }
+      return n > N * .005;
+    }
+    if (op.fundo) {
+      let cx0 = 0, cy0 = 0, cx1 = W - 1, cy1 = H - 1;
+      for (let volta = 0; volta < 3; volta++) {
+        if (!rodada(cx0, cy0, cx1, cy1, volta > 0)) break;
+        info.fundo = true;
+        const c2 = caixa(); if (!c2) break;
+        // pedacinhos soltos cortados na borda do print (texto, ícones do app) saem junto
+        limparSoltos();
+        const c3 = caixa(); if (!c3) break; [cx0, cy0, cx1, cy1] = c3;
+      }
+    }
+    // componentes pequenos que encostam na borda da imagem (resto da tela do print)
+    function limparSoltos() {
+      const rot = new Int32Array(N).fill(-1), tam = [], toca = [];
+      let id = 0, total = 0;
+      for (let s0 = 0; s0 < N; s0++) {
+        if (fora[s0] || rot[s0] >= 0) continue;
+        let a = 0, b = 0, n = 0, t = false; fila[b++] = s0; rot[s0] = id;
+        while (a < b) {
+          const q = fila[a++], x = q % W, y = (q - x) / W; n++;
+          if (x === 0 || y === 0 || x === W - 1 || y === H - 1) t = true;
+          if (x > 0 && !fora[q - 1] && rot[q - 1] < 0) { rot[q - 1] = id; fila[b++] = q - 1; }
+          if (x < W - 1 && !fora[q + 1] && rot[q + 1] < 0) { rot[q + 1] = id; fila[b++] = q + 1; }
+          if (y > 0 && !fora[q - W] && rot[q - W] < 0) { rot[q - W] = id; fila[b++] = q - W; }
+          if (y < H - 1 && !fora[q + W] && rot[q + W] < 0) { rot[q + W] = id; fila[b++] = q + W; }
+        }
+        tam.push(n); toca.push(t); total += n; id++;
+      }
+      let maior = 0, im = -1; tam.forEach((v, i) => { if (v > maior) { maior = v; im = i; } });
+      if (im < 0) return;
+      // caixa do pedaço principal: pedacinho pequeno totalmente fora dela também é resto do print
+      let bx0 = W, by0 = H, bx1 = -1, by1 = -1; const cx0 = new Int32Array(id).fill(W), cy0 = new Int32Array(id).fill(H), cx1 = new Int32Array(id).fill(-1), cy1 = new Int32Array(id).fill(-1);
+      for (let i = 0; i < N; i++) { const r = rot[i]; if (r < 0) continue; const x = i % W, y = (i - x) / W;
+        if (x < cx0[r]) cx0[r] = x; if (x > cx1[r]) cx1[r] = x; if (y < cy0[r]) cy0[r] = y; if (y > cy1[r]) cy1[r] = y; }
+      bx0 = cx0[im]; by0 = cy0[im]; bx1 = cx1[im]; by1 = cy1[im];
+      const fora_ = r => cx1[r] < bx0 || cx0[r] > bx1 || cy1[r] < by0 || cy0[r] > by1;
+      for (let i = 0; i < N; i++) { const r = rot[i]; if (r >= 0 && r !== im && tam[r] < maior * .03 && (toca[r] || fora_(r))) fora[i] = 1; }
+    }
+    // toques: apagar a parte que sobrou
+    for (const [tx, ty] of op.toques || []) {
+      const x = Math.max(0, Math.min(W - 1, Math.round(tx * (W - 1)))), y = Math.max(0, Math.min(H - 1, Math.round(ty * (H - 1))));
+      const s = y * W + x; if (fora[s]) continue;
+      fora[s] = 0; encher([s], 26, 80);
+    }
+    // aplica: transparente e borda suave (1 px)
+    let x0 = W, y0 = H, x1 = -1, y1 = -1;
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const i = y * W + x;
+      if (fora[i]) { p[i * 4 + 3] = 0; continue; }
+      if ((x > 0 && fora[i - 1]) || (x < W - 1 && fora[i + 1]) || (y > 0 && fora[i - W]) || (y < H - 1 && fora[i + W])) p[i * 4 + 3] = Math.round(p[i * 4 + 3] * .6);
+      if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+    }
+    if (x1 < 0) { x0 = 0; y0 = 0; x1 = W - 1; y1 = H - 1; }
+    cx.putImageData(d, 0, 0);
+    const bw = x1 - x0 + 1, bh = y1 - y0 + 1;
+    // é um círculo? (caixa quase quadrada, miolo cheio, cantos vazios)
+    const redonda = op.redonda === true || (op.redonda === "auto" && circulo([x0, y0, x1, y1]));
+    info.redonda = !!redonda;
+    let ox, oy, ow, oh;
+    if (redonda) { const lado = Math.max(bw, bh); ox = Math.round(x0 + bw / 2 - lado / 2); oy = Math.round(y0 + bh / 2 - lado / 2); ow = oh = lado; }
+    else { const m = Math.round(Math.max(bw, bh) * .02); ox = x0 - m; oy = y0 - m; ow = bw + 2 * m; oh = bh + 2 * m; }
+    const out = tela(ow, oh), ox2 = out.getContext("2d");
+    if (redonda) { ox2.beginPath(); ox2.arc(ow / 2, oh / 2, ow / 2 - .5, 0, Math.PI * 2); ox2.clip(); }
+    ox2.drawImage(cv, -ox, -oy);
+    // toque na prévia (0..1 da saída) -> ponto de op.toques (0..1 da área recortada)
+    info.mapa = (u, v) => [(ox + u * ow) / (W - 1), (oy + v * oh) / (H - 1)];
+    return { cv: out, info, op };
+  }
+
+  /* ---------- tela de ajuste (prévia antes de salvar; funciona no toque do iPhone) ----------
+     ajustar(fonte, opInicial) -> Promise<{ cv, file, op, info } | null (cancelou)> */
+  let estiloOk = false;
+  function estilo() {
+    if (estiloOk) return; estiloOk = true;
+    const s = document.createElement("style");
+    s.textContent = `.efm-ov{position:fixed;inset:0;z-index:10000;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;padding:12px;font:15px/1.4 system-ui,-apple-system,sans-serif}
+.efm-box{background:#17181b;color:#f1f1f3;border:1px solid #2c2e33;border-radius:16px;width:min(460px,100%);max-height:100%;overflow:auto;padding:16px;display:grid;gap:12px;-webkit-overflow-scrolling:touch}
+.efm-box h3{margin:0;font-size:18px}.efm-box p{margin:0;color:#a5a7ad;font-size:13px}
+.efm-area{position:relative;border-radius:12px;overflow:hidden;height:min(52vh,340px);display:flex;align-items:center;justify-content:center;touch-action:none;
+background:#fff;background-image:conic-gradient(#d9d9de 25%,#fff 0 50%,#d9d9de 0 75%,#fff 0);background-size:20px 20px}
+.efm-area.escuro{background:#0e0f11;background-image:none}
+.efm-area canvas,.efm-area img{max-width:100%;max-height:100%;display:block;user-select:none;-webkit-user-select:none;-webkit-user-drag:none}
+.efm-corte{position:relative;overflow:hidden;max-width:100%;max-height:100%;outline:2px dashed #fff;box-shadow:0 0 0 999px rgba(0,0,0,.35)}
+.efm-corte img{position:absolute;left:0;top:0;max-width:none;max-height:none;transform-origin:0 0}
+.efm-seg{display:flex;gap:4px;background:#0e0f11;border-radius:10px;padding:3px}.efm-seg button{flex:1;min-height:40px;border:0;border-radius:8px;background:none;color:#c9cbd1;font:inherit;font-size:14px}
+.efm-seg button.on{background:#2f3239;color:#fff;font-weight:600}
+.efm-lin{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.efm-lin>*{flex:1}
+.efm-b{min-height:44px;border-radius:10px;border:1px solid #3a3d44;background:#22242a;color:#f1f1f3;font:inherit;font-size:15px;padding:0 12px}
+.efm-b.prim{background:#e9c46a;color:#141414;border-color:#e9c46a;font-weight:700}.efm-b:disabled{opacity:.45}
+.efm-chk{display:flex;align-items:center;gap:10px;min-height:40px}.efm-chk input{width:22px;height:22px}
+.efm-zoom{width:100%;height:32px}`;
+    document.head.appendChild(s);
+  }
+  function ajustar(fonte, inicial) {
+    estilo();
+    return new Promise(fim => {
+      const op = Object.assign({ corte: [0, 0, 1, 1], fundo: true, redonda: "auto", toques: [] }, inicial || {});
+      op.toques = (op.toques || []).slice();
+      const ov = document.createElement("div"); ov.className = "efm-ov";
+      ov.innerHTML = `<div class="efm-box" role="dialog" aria-label="Ajustar logo">
+        <h3>Ajustar logo</h3>
+        <div class="efm-seg" data-k="vista"><button data-v="res" class="on">Resultado</button><button data-v="corte">Recortar</button></div>
+        <div class="efm-area" id="efmArea"></div>
+        <p id="efmDica"></p>
+        <div id="efmRes" style="display:grid;gap:10px">
+          <label class="efm-chk"><input type="checkbox" id="efmFundo"> Remover o fundo (o que encosta nas bordas)</label>
+          <div><p style="margin-bottom:6px">Formato</p><div class="efm-seg" data-k="redonda"><button data-v="auto">Automático</button><button data-v="sim">Redonda</button><button data-v="nao">Como está</button></div></div>
+          <div class="efm-lin"><button class="efm-b" id="efmDesf">Desfazer toque</button><button class="efm-b" id="efmVer">Ver no escuro</button></div>
+        </div>
+        <div id="efmCorte" hidden style="display:grid;gap:8px"><p>Zoom</p><input type="range" class="efm-zoom" id="efmZoom" min="1" max="5" step="0.01" value="1">
+          <button class="efm-b" id="efmCorteLimpo">Sem recorte</button></div>
+        <div class="efm-lin"><button class="efm-b" id="efmOrig">Usar original</button></div>
+        <div class="efm-lin"><button class="efm-b" id="efmCanc">Cancelar</button><button class="efm-b prim" id="efmOk">Usar esta logo</button></div>
+      </div>`;
+      document.body.appendChild(ov);
+      const $ = s => ov.querySelector(s), area = $("#efmArea");
+      let vista = "res", res = null, escuro = false;
+      const fechar = v => { ov.remove(); fim(v); };
+      const marcarSeg = () => {
+        ov.querySelectorAll('[data-k="vista"] button').forEach(b => b.classList.toggle("on", b.dataset.v === vista));
+        const rv = op.redonda === true ? "sim" : op.redonda === false ? "nao" : "auto";
+        ov.querySelectorAll('[data-k="redonda"] button').forEach(b => b.classList.toggle("on", b.dataset.v === rv));
+      };
+      function desenharRes() {
+        res = limpar(fonte, op);
+        area.innerHTML = ""; area.classList.toggle("escuro", escuro); area.appendChild(res.cv);
+        res.cv.style.cursor = "crosshair";
+        $("#efmFundo").checked = !!op.fundo; $("#efmDesf").disabled = !op.toques.length;
+        const partes = [];
+        if (res.info.fundo) partes.push("fundo removido"); if (res.info.redonda) partes.push("recorte redondo");
+        if (op.toques.length) partes.push(op.toques.length + (op.toques.length > 1 ? " partes apagadas" : " parte apagada"));
+        $("#efmDica").textContent = (partes.length ? "Feito: " + partes.join(", ") + ". " : "") + "Sobrou algo que não é da logo? Toque em cima para apagar.";
+        res.cv.onclick = e => {
+          const r = res.cv.getBoundingClientRect();
+          op.toques.push(res.info.mapa((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height)); desenharRes();
+        };
+      }
+      // recorte: a moldura mostra a imagem inteira; zoom e arrastar escolhem a parte
+      let zoom = 1, px = 0, py = 0;
+      function desenharCorte() {
+        area.innerHTML = ""; area.classList.remove("escuro");
+        const w0 = larg(fonte), h0 = alt(fonte), ar = area.getBoundingClientRect();
+        const k = Math.min((ar.width - 16) / w0, (ar.height - 16) / h0), fw = w0 * k, fh = h0 * k;
+        const moldura = document.createElement("div"); moldura.className = "efm-corte"; moldura.style.width = fw + "px"; moldura.style.height = fh + "px";
+        const im = document.createElement("img"); im.src = fonte.toDataURL ? fonte.toDataURL() : fonte.src; im.style.width = fw + "px"; im.style.height = fh + "px"; im.draggable = false;
+        moldura.appendChild(im); area.appendChild(moldura);
+        const c = op.corte; zoom = 1 / Math.max(c[2] - c[0], c[3] - c[1]); px = c[0]; py = c[1];
+        $("#efmZoom").value = zoom;
+        const aplicar = () => {
+          const t = 1 / zoom; px = Math.max(0, Math.min(1 - t, px)); py = Math.max(0, Math.min(1 - t, py));
+          im.style.transform = `scale(${zoom}) translate(${-px * fw}px,${-py * fh}px)`;
+          op.corte = [px, py, px + t, py + t];
+        };
+        $("#efmZoom").oninput = e => { const cxp = px + .5 / zoom, cyp = py + .5 / zoom; zoom = +e.target.value; px = cxp - .5 / zoom; py = cyp - .5 / zoom; aplicar(); };
+        let ini = null;
+        moldura.onpointerdown = e => { ini = { x: e.clientX, y: e.clientY, px, py }; moldura.setPointerCapture(e.pointerId); };
+        moldura.onpointermove = e => { if (!ini) return; px = ini.px - (e.clientX - ini.x) / (fw * zoom); py = ini.py - (e.clientY - ini.y) / (fh * zoom); aplicar(); };
+        moldura.onpointerup = moldura.onpointercancel = () => { ini = null; };
+        aplicar();
+        $("#efmDica").textContent = "Use o zoom e arraste a imagem para deixar só a logo dentro da moldura.";
+      }
+      function mostrar() {
+        marcarSeg(); $("#efmRes").hidden = vista !== "res"; $("#efmCorte").hidden = vista !== "corte";
+        $("#efmRes").style.display = vista === "res" ? "grid" : "none"; $("#efmCorte").style.display = vista === "corte" ? "grid" : "none";
+        if (vista === "res") desenharRes(); else desenharCorte();
+      }
+      ov.querySelector('[data-k="vista"]').onclick = e => { const b = e.target.closest("button"); if (!b) return;
+        if (b.dataset.v === "corte" && vista !== "corte") op.toques = []; vista = b.dataset.v; mostrar(); };
+      ov.querySelector('[data-k="redonda"]').onclick = e => { const b = e.target.closest("button"); if (!b) return;
+        op.redonda = b.dataset.v === "sim" ? true : b.dataset.v === "nao" ? false : "auto"; marcarSeg(); desenharRes(); };
+      $("#efmFundo").onchange = e => { op.fundo = e.target.checked; desenharRes(); };
+      $("#efmDesf").onclick = () => { op.toques.pop(); desenharRes(); };
+      $("#efmVer").onclick = () => { escuro = !escuro; $("#efmVer").textContent = escuro ? "Ver no xadrez" : "Ver no escuro"; desenharRes(); };
+      $("#efmCorteLimpo").onclick = () => { op.corte = [0, 0, 1, 1]; desenharCorte(); };
+      $("#efmCanc").onclick = () => fechar(null);
+      $("#efmOrig").onclick = async () => {
+        const o = { corte: [0, 0, 1, 1], fundo: false, redonda: false, toques: [] }, r = limpar(fonte, o);
+        fechar({ cv: r.cv, file: await arquivoDeTela(r.cv, "logo"), op: o, info: r.info });
+      };
+      $("#efmOk").onclick = async () => {
+        if (vista !== "res") desenharRes();
+        fechar({ cv: res.cv, file: await arquivoDeTela(res.cv, "logo"), op: JSON.parse(JSON.stringify(op)), info: res.info });
+      };
+      mostrar();
+    });
+  }
+
   /* ---------- ler a logo ---------- */
   function analisar(img) {
     const N = 128, w = larg(img), h = alt(img), esc = Math.min(1, N / Math.max(w, h));
@@ -82,7 +334,7 @@
       n++; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
       const c = hex(p), L = lum(c); somaL += L;
       const mx = Math.max(p[0], p[1], p[2]), mn = Math.min(p[0], p[1], p[2]), sat = mx ? (mx - mn) / mx : 0;
-      if (sat < .18 || mx < 35) { cinza++; continue; }
+      if (sat < .18 || mx < 60) { cinza++; continue; }   // quase preto (sombra, preto do JPG) não é cor da marca
       const k = hex(p.slice(0, 3).map(v => Math.min(255, Math.round(v / 20) * 20)));
       cont[k] = (cont[k] || 0) + 1 + sat * 2;
     }
@@ -92,8 +344,17 @@
     const mono = colorido / n < .06;
     const cor1 = mono ? null : cores[0];
     const cor2 = mono ? null : (cores.find(c => { const a = rgb(c), b = rgb(cor1); return Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) + Math.abs(a[2] - b[2]) > 110; }) || null);
+    // logo redonda já recortada (fundo transparente): o ícone usa o círculo inteiro
+    let redonda = false;
+    const bw = x1 - x0 + 1, bh = y1 - y0 + 1;
+    if (transp && bw / bh > .9 && bw / bh < 1.11 && bw > 20) {
+      const cxm = x0 + bw / 2, cym = y0 + bh / 2, r = (bw + bh) / 4; let dt = 0, dc = 0, ft = 0, fc = 0;
+      for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const rr = Math.hypot(x + .5 - cxm, y + .5 - cym), ch = at(x, y)[3] >= 40;
+        if (rr < r * .9) { dt++; dc += ch; } else if (rr > r * 1.06) { ft++; fc += ch; } }
+      redonda = dt > 0 && ft > 0 && dc / dt > .9 && fc / ft < .15;
+    }
     return {
-      transparente: transp, fundo, monocromatica: mono, cores: cores.slice(0, 6), cor1, cor2, tinta: somaL / n,
+      transparente: transp, fundo, monocromatica: mono, redonda, cores: cores.slice(0, 6), cor1, cor2, tinta: somaL / n,
       caixa: [x0 / W, y0 / H, (x1 + 1) / W, (y1 + 1) / H]
     };
   }
@@ -157,7 +418,7 @@
     const fundo = a && a.fundo ? a.fundo : tema.modo === "claro" ? "#FFFFFF" : (FUNDO.escuro[tema.preset] || "#0E0F11");
     cx.fillStyle = fundo; cx.fillRect(0, 0, tam, tam);
     const arte = arteParaModo(img, a, lum(fundo) > .5 ? "claro" : "escuro", tam);
-    const caixa = tam * (a && a.fundo ? .86 : .7), k = Math.min(caixa / arte.width, caixa / arte.height);
+    const caixa = tam * (a && a.redonda ? .94 : a && a.fundo ? .86 : .7), k = Math.min(caixa / arte.width, caixa / arte.height);
     const w = arte.width * k, h = arte.height * k;
     cx.drawImage(arte, (tam - w) / 2, (tam - h) / 2, w, h);
     return cv;
@@ -188,7 +449,9 @@
   // enviar(file, nome) -> url pública (Storage do Supabase, ou data: na demonstração)
   async function montarPelaLogo(fonte, op) {
     op = op || {};
-    const img = await carregar(fonte), a = analisar(img);
+    let img = await carregar(fonte);
+    if (op.limpar !== false) img = limpar(img, op.ajuste).cv;   // tira fundo de print, quadrado cinza etc.
+    const a = analisar(img);
     if (a.vazia) throw new Error("A imagem parece vazia. Tente outra versão da logo.");
     const tema = Object.assign({}, op.temaAtual || {}, temaDaLogo(a, op.nicho, op.modo));
     if (!tema.cores) { delete tema.cor1; delete tema.cor2; delete tema.cores; }
@@ -211,5 +474,5 @@
   }
   function arquivoDeTela(cv, nome) { return new Promise(ok => cv.toBlob(b => ok(new File([b], (nome || "logo") + ".png", { type: "image/png" })), "image/png")); }
 
-  window.EFMarca = { monograma, arquivoDeTela, montarPelaLogo, carregar, analisar, temaDaLogo, presetDaCor, legivel, arteParaModo, icone, arquivos, dataUrl, contraste, lum, misturar, FUNDO };
+  window.EFMarca = { limpar, ajustar, monograma, arquivoDeTela, montarPelaLogo, carregar, analisar, temaDaLogo, presetDaCor, legivel, arteParaModo, icone, arquivos, dataUrl, contraste, lum, misturar, FUNDO };
 })();
