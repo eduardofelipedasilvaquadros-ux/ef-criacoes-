@@ -1,0 +1,625 @@
+/* =========================================================
+   EF Criações · Modo demonstração (para vender)
+   Ligado só quando o endereço tem ?demo=...  Sem isso, não faz nada.
+
+   Troca o Supabase por um banco de mentira no navegador, já com
+   a marca do prospect e com dados de exemplo (agenda cheia, caixa,
+   OS em andamento). Nada sai do aparelho.
+   - ?demo=SLUG         marca vem do banco (prospect salvo na área da EF)
+   - ?demo=1#d=...      marca vem no próprio link (funciona sem banco)
+   - ?demo=ef           área da EF em modo treino (sem banco)
+   Abas e quadros do mesmo navegador conversam entre si: agendou no
+   "celular" e aparece na hora no "painel", como no sistema real.
+   Carregar DEPOIS do vendor do Supabase e ANTES do nucleo.js.
+   ========================================================= */
+(function () {
+  "use strict";
+  const qs = new URLSearchParams(location.search);
+  const chave = (qs.get("demo") || "").toLowerCase();
+  if (!chave || !/^[a-z0-9-]{1,40}$/.test(chave)) return;
+  const hashD = new URLSearchParams(location.hash.slice(1)).get("d") || "";
+  const ehEF = chave === "ef";
+  const REAL = window.EF_SAAS || {}, supabaseReal = window.supabase;
+  const MOD = window.EF_MODELOS || {};
+  const DIA = 864e5;
+
+  /* ---------- utilitários ---------- */
+  const pad = n => String(n).padStart(2, "0");
+  const isoD = d => d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+  const hoje = () => isoD(new Date());
+  const addDias = (iso, n) => { const d = new Date(iso + "T12:00:00"); d.setDate(d.getDate() + n); return isoD(d); };
+  const cp = x => x == null ? x : JSON.parse(JSON.stringify(x));
+  const r2 = v => Math.round(v * 100) / 100;
+  const agora = () => new Date().toISOString();
+  const hex64 = () => { const a = new Uint8Array(32); crypto.getRandomValues(a); return Array.from(a, x => pad(x.toString(16))).join(""); };
+  const uuid = () => crypto.randomUUID ? crypto.randomUUID() : hex64().slice(0, 8) + "-" + hex64().slice(0, 4) + "-4" + hex64().slice(0, 3) + "-a" + hex64().slice(0, 3) + "-" + hex64().slice(0, 12);
+  function h32(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); }
+  function rnd(seed) { let a = typeof seed === "number" ? seed : parseInt(h32(String(seed)), 36); return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+  const minDe = h => { const [a, b] = String(h).split(":").map(Number); return a * 60 + b; };
+  const hhmm = m => pad(Math.floor(m / 60)) + ":" + pad(m % 60);
+
+  const ESPACO = ehEF ? "ef" : hashD ? "h" + h32(hashD) : "s-" + chave;
+  const K = "ef-demo:" + ESPACO;
+  const LS = (() => { try { localStorage.setItem("_ef", "1"); localStorage.removeItem("_ef"); return localStorage; } catch (e) { return null; } })();
+  const sufixo = { demo: chave, d: hashD };
+
+  // o resto do sistema vê um Supabase "configurado"
+  window.EF_SAAS = Object.assign({}, REAL, { SUPABASE_URL: "https://demo.supabase.co", SUPABASE_CHAVE_PUBLICA: "sb_publishable_demo" });
+
+  /* ---------- marca do prospect ---------- */
+  async function decodificar(d) {
+    const b64 = d.slice(1).replace(/-/g, "+").replace(/_/g, "/");
+    const bin = Uint8Array.from(atob(b64 + "===".slice((b64.length + 3) % 4)), c => c.charCodeAt(0));
+    if (d[0] === "z" && window.DecompressionStream) {
+      const s = new Blob([bin]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
+      return JSON.parse(await new Response(s).text());
+    }
+    return JSON.parse(new TextDecoder().decode(bin));
+  }
+  function lojaBase(nicho, x) {
+    const m = cp(MOD[nicho] || MOD.barbearia || {});
+    return Object.assign({
+      id: uuid(), slug: x.slug || "demo", dominio: null, ativo: true, plano: nicho, nicho, criado_em: agora(),
+      nome: "Sua empresa", slogan: "", cidade: "", endereco: "", mapa: "", telefone: "", whatsapp: "", instagram: "",
+      logo_url: "", logo_arte_url: "", tema: {}, textos: {}, modulos: {}, fuso: "America/Sao_Paulo",
+      intervalo_min: 30, dias_agenda: 21, antecedencia_min: 15, servicos: [], produtos: [], barbeiros: [],
+      expediente: (MOD.barbearia || {}).expediente || [], especiais: [], folgas: [], fiscal: {},
+      situacao: "demo", vencimento: null, mensalidade: 0, contato: {}, onboarding: {}
+    }, m, x);
+  }
+  async function lojaDaDemo() {
+    if (hashD) {
+      const b = await decodificar(hashD);
+      const nicho = b.h === "oficina" ? "oficina" : "barbearia";
+      return lojaBase(nicho, { slug: (b.s || "demo").slice(0, 40), nome: b.n || "Sua empresa", whatsapp: "", cidade: b.c || "",
+        logo_url: b.l || "", logo_arte_url: b.a || b.l || "", tema: Object.assign({}, (MOD[nicho] || {}).tema, b.t || {}) });
+    }
+    if (!supabaseReal || !REAL.SUPABASE_URL || !REAL.SUPABASE_CHAVE_PUBLICA) throw new Error("DEMO_SEM_BANCO");
+    const c = supabaseReal.createClient(String(REAL.SUPABASE_URL).replace(/\/+$/, ""), REAL.SUPABASE_CHAVE_PUBLICA, { auth: { persistSession: false } });
+    const { data, error } = await c.rpc("demo_publica", { p_slug: chave });
+    if (error || !data) throw new Error("DEMO_NAO_ENCONTRADA");
+    const nicho = data.nicho === "oficina" ? "oficina" : "barbearia";
+    const l = lojaBase(nicho, data);
+    if (!l.servicos.length) l.servicos = cp((MOD[nicho] || {}).servicos || []);
+    l.whatsapp = "";                         // na demo, os botões de WhatsApp não vão para o número real
+    return l;
+  }
+
+  /* ---------- dados de exemplo ---------- */
+  const NOMES = ["Carlos Souza", "João Pedro", "Marcos Lima", "Rafael Alves", "Bruno Costa", "Diego Martins", "Felipe Rocha", "Gustavo Ribeiro", "André Gomes",
+    "Lucas Ferreira", "Mateus Oliveira", "Thiago Barbosa", "Vinícius Cardoso", "Henrique Dias", "Leonardo Teixeira", "Eduardo Pereira", "Rodrigo Mendes",
+    "Paulo Henrique", "Caio Moreira", "Igor Santos", "Daniel Araújo", "Fábio Nunes", "Renato Castro", "Samuel Pinto", "Otávio Freitas", "Murilo Campos",
+    "Juliana Prado", "Patrícia Melo", "Fernanda Lopes", "Marcelo Viana"];
+  const foneFake = r => "(42) 90000-" + String(1000 + Math.floor(r() * 8999));
+  const pick = (r, l) => l[Math.floor(r() * l.length)];
+  const FORMAS = ["pix", "pix", "pix", "debito", "credito", "dinheiro"];
+
+  function semearBarbearia(T, l, r) {
+    if (!l.barbeiros.length || l.barbeiros.every(b => /^Barbeiro \d/.test(b.nome))) {
+      l.barbeiros = [["b1", "Lucas", "Degradê e navalhado"], ["b2", "Rafael", "Barba e visagismo"], ["b3", "Thiago", "Corte social"]]
+        .map(([id, nome, especialidade], i) => ({ id, nome, especialidade, dias: i === 2 ? [3, 4, 5, 6] : [2, 3, 4, 5, 6], inicio: "", fim: "", comissao: 50 }));
+    }
+    const servs = l.servicos.filter(s => s.ativo !== false), pesos = servs.map((s, i) => i === 0 ? 5 : i === 2 ? 3 : 2);
+    const somaP = pesos.reduce((a, b) => a + b, 0);
+    const servAleat = () => { let x = r() * somaP; for (let i = 0; i < servs.length; i++) { x -= pesos[i]; if (x <= 0) return servs[i]; } return servs[0]; };
+    const hj = hoje(), agoraM = new Date().getHours() * 60 + new Date().getMinutes();
+    for (let d = -30; d <= 7; d++) {
+      const data = addDias(hj, d), dow = new Date(data + "T12:00:00").getDay(), ex = l.expediente[dow];
+      if (!ex || !ex.aberto) continue;
+      const ocup = d < 0 ? .62 : d === 0 ? .7 : Math.max(.12, .55 - d * .07);
+      l.barbeiros.forEach(b => {
+        if (!b.dias.includes(dow)) return;
+        let t = minDe(ex.abre); const fim = minDe(ex.fecha), pI = ex.pausaIni ? minDe(ex.pausaIni) : null, pF = ex.pausaFim ? minDe(ex.pausaFim) : null;
+        while (t < fim) {
+          const s = servAleat(), dur = s.duracao || 30;
+          if (t + dur > fim) break;
+          if (pI != null && t < pF && t + dur > pI) { t = pF; continue; }
+          if (r() < ocup) {
+            const nome = pick(r, NOMES), app = r() < .55, passou = d < 0 || (d === 0 && t + dur <= agoraM);
+            let status = "agendado";
+            if (passou) { const x = r(); status = x < .88 ? "concluido" : x < .94 ? "falta" : "cancelado"; }
+            else if (d === 0 && t <= agoraM) status = "atendendo";
+            const forma = status === "concluido" ? pick(r, FORMAS) : null;
+            const criado = new Date(new Date(data + "T12:00:00").getTime() - (1 + Math.floor(r() * 4)) * DIA).toISOString();
+            const a = { id: uuid(), barbearia_id: l.id, cliente: nome, telefone: foneFake(r), servico_id: s.id, servico_nome: s.nome, duracao: dur, preco: s.preco,
+              barbeiro_id: b.id, data, hora: hhmm(t) + ":00", status, origem: app ? "app" : "balcao", pago: status === "concluido", forma,
+              token_hash: null, cancelado_pelo_cliente: status === "cancelado" && app,
+              confirmado_em: !app || d < 0 || d > 3 || r() < .75 ? criado : null, lembrete_em: d < 1 || r() < .4 ? criado : null, criado_em: criado };
+            T.agendamentos.push(a);
+            if (a.pago) {
+              const itens = [{ tipo: "servico", id: s.id, nome: s.nome, preco: s.preco, qtd: 1 }];
+              if (r() < .18 && l.produtos.length) { const p = pick(r, l.produtos); itens.push({ tipo: "produto", id: p.id, nome: p.nome, preco: p.preco, qtd: 1 }); }
+              const sub = itens.reduce((x, i) => x + i.preco * i.qtd, 0);
+              T.movimentos.push({ id: uuid(), barbearia_id: l.id, data, hora: hhmm(t + dur) + ":00", tipo: "entrada", categoria: "Atendimento",
+                descricao: itens.map(i => i.nome).join(", ") + " - " + nome, cliente: nome, barbeiro_id: b.id, agendamento_id: a.id, itens, subtotal: sub, desconto: 0,
+                valor: sub, forma, interno: false, manual: false, criado_em: criado });
+            }
+          }
+          t += Math.max(l.intervalo_min || 30, Math.ceil(dur / (l.intervalo_min || 30)) * (l.intervalo_min || 30));
+        }
+      });
+    }
+    despesas(T, l, r, [["Aluguel", 1400, "Aluguel do ponto"], ["Contas", 260, "Energia elétrica"], ["Compras", 380, "Produtos (pomadas, lâminas)"], ["Contas", 120, "Internet"]]);
+  }
+  function despesas(T, l, r, lista) {
+    const hj = hoje();
+    lista.forEach(([cat, v, desc], i) => {
+      [-28, -2].forEach(off => {
+        const data = addDias(hj, off - i * 2);
+        T.movimentos.push({ id: uuid(), barbearia_id: l.id, data, hora: "10:00:00", tipo: "saida", categoria: cat, descricao: desc, cliente: "", barbeiro_id: null,
+          agendamento_id: null, itens: null, subtotal: null, desconto: 0, valor: r2(v * (.9 + r() * .2)), forma: "pix", interno: false, manual: true, criado_em: data + "T13:00:00.000Z" });
+      });
+    });
+  }
+  const CARROS = [["VW", "Gol 1.6", "2016"], ["Fiat", "Strada 1.4", "2019"], ["Chevrolet", "Onix 1.0", "2020"], ["Ford", "Ka 1.5", "2018"], ["Toyota", "Corolla 2.0", "2017"],
+    ["Hyundai", "HB20 1.0", "2021"], ["Renault", "Sandero 1.6", "2015"], ["Honda", "Civic 2.0", "2014"], ["Fiat", "Toro 2.0 diesel", "2022"], ["VW", "Saveiro 1.6", "2013"],
+    ["Jeep", "Renegade 1.8", "2018"], ["Fiat", "Palio 1.0", "2012"]];
+  const DEFEITOS = [["Barulho ao frear", "Pastilhas no limite e discos gastos.", ["s-freio"], ["p-pastilha", "p-disco"]],
+    ["Revisão dos 60 mil", "Revisão completa, troca de óleo e filtros.", ["s-revisao", "s-oleo"], ["p-oleo", "p-filtro", "p-filtro-ar"]],
+    ["Luz da injeção acesa", "Leitura no scanner: sensor com falha. Limpeza do corpo de borboleta.", ["s-diag"], []],
+    ["Carro puxando para o lado", "Desalinhado, pneus com desgaste irregular.", ["s-alinh"], []],
+    ["Barulho na suspensão em buraco", "Amortecedores dianteiros vazando.", ["s-susp"], ["p-amort"]],
+    ["Troca de óleo", "Óleo vencido. Troca de óleo e filtro.", ["s-oleo"], ["p-oleo", "p-filtro"]],
+    ["Embreagem patinando", "Kit de embreagem no fim.", ["s-embr"], []]];
+  function itensOS(l, r, def) {
+    const it = [];
+    def[2].forEach(id => { const s = l.servicos.find(x => x.id === id) || pick(r, l.servicos); if (s) it.push({ id: uuid().slice(0, 12), tipo: "servico", descricao: s.nome, qtd: 1, valor: s.preco }); });
+    def[3].forEach(id => { const p = l.produtos.find(x => x.id === id); if (p) it.push({ id: uuid().slice(0, 12), tipo: "peca", descricao: p.nome, qtd: id === "p-oleo" ? 4 : id === "p-disco" || id === "p-amort" ? 2 : 1, valor: p.preco }); });
+    if (!it.length && l.servicos.length) { const s = pick(r, l.servicos); it.push({ id: uuid().slice(0, 12), tipo: "servico", descricao: s.nome, qtd: 1, valor: s.preco }); }
+    return it;
+  }
+  function semearOficina(T, l, r) {
+    const hj = hoje(), n = 14;
+    const clientes = [], veiculos = [];
+    for (let i = 0; i < n; i++) {
+      const c = { id: uuid(), barbearia_id: l.id, nome: NOMES[i], telefone: foneFake(r), documento: "", email: "", endereco: {}, obs: "", criado_em: new Date(Date.now() - (40 + i) * DIA).toISOString() };
+      const [ma, mo, an] = CARROS[i % CARROS.length];
+      const placa = String.fromCharCode(65 + Math.floor(r() * 26), 65 + Math.floor(r() * 26), 65 + Math.floor(r() * 26)) + Math.floor(r() * 10) + String.fromCharCode(65 + Math.floor(r() * 10)) + Math.floor(10 + r() * 89);
+      const v = { id: uuid(), barbearia_id: l.id, cliente_id: c.id, placa, marca: ma, modelo: mo, ano: an, cor: "", km: 20000 + Math.floor(r() * 120000), obs: "", criado_em: c.criado_em };
+      clientes.push(c); veiculos.push(v);
+    }
+    T.ofi_clientes.push(...clientes); T.ofi_veiculos.push(...veiculos);
+    const plano = ["orcamento", "aguardando", "aguardando", "aprovada", "em_servico", "em_servico", "aguardando_peca", "pronto"];
+    for (let i = 0; i < 14; i++) plano.push("entregue");
+    plano.push("recusada");
+    let num = 0;
+    plano.forEach((st, i) => {
+      const c = clientes[i % n], v = veiculos[i % n], def = DEFEITOS[i % DEFEITOS.length];
+      const dias = st === "entregue" ? -(2 + Math.floor(i * 2.2)) : st === "recusada" ? -6 : -Math.floor(r() * 3);
+      const criado = new Date(new Date(addDias(hj, dias) + "T08:30:00").getTime() + Math.floor(r() * 5) * 3600e3).toISOString();
+      const o = { id: uuid(), barbearia_id: l.id, numero: ++num, cliente_id: c.id, veiculo_id: v.id, cliente_nome: c.nome, cliente_telefone: c.telefone, placa: v.placa,
+        veiculo_desc: [v.marca, v.modelo, v.ano].join(" "), km: v.km, defeito: def[0], diagnostico: st === "orcamento" ? "" : def[1], obs_interna: "", itens: itensOS(l, r, def),
+        desconto: 0, total_servicos: 0, total_pecas: 0, total: 0, status: st, mecanico: pick(r, ["Zé", "Marcão", "Júnior"]), previsao: addDias(hj, st === "entregue" ? dias + 1 : 1),
+        garantia_dias: 90, link_token: hex64(), enviado_em: null, respondido_em: null, respondido_por: "", motivo_recusa: st === "recusada" ? "Vou fazer mais pra frente" : "",
+        pronto_em: null, avisado_pronto_em: null, entregue_em: null, pago_valor: 0, criado_por: null, criado_em: criado, atualizado_em: criado };
+      calcOS(o, null);
+      if (!["orcamento"].includes(o.status)) o.enviado_em = criado;
+      if (["aprovada", "em_servico", "aguardando_peca", "pronto", "entregue", "recusada"].includes(st)) { o.respondido_em = criado; o.respondido_por = c.nome.split(" ")[0]; }
+      if (st === "pronto" || st === "entregue") o.pronto_em = criado;
+      if (st === "entregue") o.entregue_em = new Date(Date.parse(criado) + DIA).toISOString();
+      T.ofi_os.push(o);
+      if (st === "entregue") {
+        const data = o.entregue_em.slice(0, 10);
+        T.movimentos.push({ id: uuid(), barbearia_id: l.id, data, hora: "17:30:00", tipo: "entrada", categoria: "Ordem de serviço", descricao: "OS #" + o.numero + " · " + o.placa,
+          cliente: o.cliente_nome, barbeiro_id: null, agendamento_id: null, itens: null, subtotal: null, desconto: 0, valor: o.total, forma: pick(r, FORMAS), interno: false, manual: false,
+          os_id: o.id, criado_em: o.entregue_em });
+        o.pago_valor = o.total;
+        if (i % 3 === 0 && o.total_servicos > 0) T.ofi_notas.push({ id: uuid(), barbearia_id: l.id, os_id: o.id, tipo: "nfse", status: "autorizada", provedor: "simulado", ambiente: "simulado",
+          externo_id: "demo-" + o.numero, numero: String(1000 + o.numero), chave: null, pdf_url: null, xml_url: null, valor: o.total_servicos, tomador_nome: o.cliente_nome, erro: null,
+          mes: data.slice(0, 8) + "01", criado_por: null, criado_em: o.entregue_em, atualizado_em: o.entregue_em });
+      }
+    });
+    despesas(T, l, r, [["Peças (fornecedor)", 2400, "Compra de peças"], ["Aluguel", 2200, "Aluguel do barracão"], ["Energia", 480, "Energia elétrica"], ["Ferramentas", 350, "Ferramentas e insumos"]]);
+  }
+  function calcOS(n, velho) {
+    let s = 0, p = 0;
+    (n.itens || []).forEach(i => { const t = (+i.qtd || 0) * (+i.valor || 0); if (i.tipo === "peca") p += t; else s += t; });
+    n.total_servicos = r2(s); n.total_pecas = r2(p); n.desconto = Math.min(+n.desconto || 0, s + p); n.total = r2(s + p - n.desconto);
+    n.placa = String(n.placa || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+    if (velho && velho.status !== n.status) {
+      if (n.status === "aguardando" && !n.enviado_em) n.enviado_em = agora();
+      if (n.status === "pronto" && !n.pronto_em) n.pronto_em = agora();
+      if (n.status === "entregue") { n.entregue_em = n.entregue_em || agora(); n.pronto_em = n.pronto_em || agora(); }
+    }
+    n.atualizado_em = agora();
+    return n;
+  }
+  const TABELAS = ["barbearias", "membros", "agendamentos", "reservas", "movimentos", "ofi_clientes", "ofi_veiculos", "ofi_os", "ofi_notas"];
+  function vazio() { const T = {}; TABELAS.forEach(t => { T[t] = []; }); return T; }
+  function semear(T, l) {
+    const r = rnd(l.slug + hoje());
+    if (l.nicho === "oficina") semearOficina(T, l, r); else semearBarbearia(T, l, r);
+  }
+  function exemplosEF() {
+    const T = vazio(), hj = hoje();
+    const ex = [
+      ["barbearia", "Barbearia Navalha de Ouro", "navalha-de-ouro", "pagante", 18, 49.9, { preset: "preto-dourado", modo: "escuro", fonte: "classica" }, 240],
+      ["barbearia", "Studio Corte Fino", "corte-fino", "teste", 3, 49.9, { preset: "azul-marinho", modo: "escuro", fonte: "moderna" }, 300],
+      ["oficina", "Auto Center Rota 376", "rota-376", "pagante", -2, 79.9, { preset: "grafite-laranja", modo: "escuro", fonte: "forte" }, 200],
+      ["barbearia", "Barbearia do Zé", "barbearia-do-ze", "demo", null, 49.9, { preset: "vermelho-carbono", modo: "escuro", fonte: "forte" }, 0],
+      ["oficina", "Mecânica Boa Viagem", "boa-viagem", "lead", null, 79.9, { preset: "azul-marinho", modo: "claro", fonte: "forte" }, 0]
+    ];
+    ex.forEach(([nicho, nome, slug, sit, venc, mens, tema, seg], i) => {
+      const l = lojaBase(nicho, { nome, slug, situacao: sit, ativo: ["teste", "pagante"].includes(sit), mensalidade: mens, tema, whatsapp: "", cidade: "Ponta Grossa-PR",
+        vencimento: venc == null ? null : addDias(hj, venc), criado_em: new Date(Date.now() - (60 - i * 9) * DIA).toISOString(),
+        contato: { responsavel: nome.split(" ").slice(-1)[0], whatsapp: "", origem: i % 2 ? "Instagram" : "Indicação" },
+        onboarding: seg ? { segundos: seg, fim: new Date(Date.now() - (50 - i * 9) * DIA).toISOString() } : {} });
+      l._donos = sit === "pagante" || sit === "teste" ? ["dono@" + slug + ".demo"] : []; l._exemplo = true;
+      T.barbearias.push(l);
+      if (sit !== "lead") semear(T, l);
+    });
+    return T;
+  }
+
+  /* ---------- o "banco": guardado neste navegador, conversa entre abas ---------- */
+  let T = null, mapaArq = {};
+  function gravar() { if (!LS) return; try { LS.setItem(K, JSON.stringify({ dia: hoje(), T, arq: mapaArq })); } catch (e) { console.warn("demo: sem espaço para guardar", e); } }
+  const PRONTO = (async () => {
+    let snap = null; try { snap = LS && JSON.parse(LS.getItem(K) || "null"); } catch (e) {}
+    if (snap && snap.T && (ehEF || snap.dia === hoje())) { T = snap.T; mapaArq = snap.arq || {}; TABELAS.forEach(t => { T[t] = T[t] || []; }); return; }
+    if (ehEF) { T = exemplosEF(); gravar(); return; }
+    const l = await lojaDaDemo(); T = vazio(); T.barbearias.push(l); semear(T, l); gravar();
+  })();
+  PRONTO.catch(e => { console.error(e); faixa(e.message === "DEMO_SEM_BANCO" ? "Este link de demonstração precisa do banco configurado. Gere um link novo na área da EF." : "Demonstração não encontrada. Peça um link novo."); });
+  const lojaPrincipal = () => T.barbearias[0];
+
+  const bc = "BroadcastChannel" in window ? new BroadcastChannel(K) : null;
+  const ouvintes = [];
+  const ATIVOS = ["agendado", "chegou", "atendendo", "concluido"];
+  function ocupacaoDe(t, x) {
+    if (!x) return null;
+    if (t === "agendamentos") { if (!ATIVOS.includes(x.status)) return null; const i = minDe(x.hora); return { id: x.id, barbearia_id: x.barbearia_id, barbeiro_id: x.barbeiro_id, data: x.data, ini_min: i, fim_min: i + x.duracao, reserva_id: null, expira_em: null }; }
+    if (t === "reservas") { const i = minDe(x.hora); return { id: x.id, barbearia_id: x.barbearia_id, barbeiro_id: x.barbeiro_id, data: x.data, ini_min: i, fim_min: i + x.duracao, reserva_id: x.id, expira_em: x.expira_em }; }
+    return null;
+  }
+  function disparar(t, tipo, novo, velho) {
+    const um = (tab, tp, n, v) => ouvintes.forEach(o => {
+      if (o.tabela !== tab || (o.evento !== "*" && o.evento !== tp)) return;
+      if (o.filtro) { const [col, val] = o.filtro; const row = n || v || {}; if (row[col] != null && String(row[col]) !== val) return; }
+      try { o.cb({ eventType: tp, new: n || {}, old: v || {} }); } catch (e) { console.error(e); }
+    });
+    um(t, tipo, novo, velho);
+    if (t === "agendamentos" || t === "reservas") {
+      const on = ocupacaoDe(t, novo), ov = ocupacaoDe(t, velho);
+      if (on) um("ocupacoes", ov ? "UPDATE" : "INSERT", on, null); else if (ov || tipo === "DELETE") um("ocupacoes", "DELETE", null, { id: (velho || novo || {}).id });
+    }
+  }
+  function mudou(t, tipo, novo, velho) {
+    gravar();
+    const msg = { t, tipo, novo: cp(novo), velho: cp(velho) };
+    if (bc) bc.postMessage(msg);
+  }
+  if (bc) bc.onmessage = async e => {
+    await PRONTO;
+    const { t, tipo, novo, velho } = e.data || {}; if (!T[t]) return;
+    if (tipo === "DELETE") T[t] = T[t].filter(x => x.id !== (velho || {}).id);
+    else { const i = T[t].findIndex(x => x.id === novo.id); if (i < 0) T[t].push(novo); else T[t][i] = novo; }
+    disparar(t, tipo, novo, velho);
+  };
+  // outra aba recomeçou a demo
+  window.addEventListener("storage", e => { if (e.key === K && e.newValue == null) location.reload(); });
+
+  function pagoOS(osId) {
+    const o = T.ofi_os.find(x => x.id === osId); if (!o) return;
+    const velho = cp(o);
+    o.pago_valor = r2(T.movimentos.filter(m => m.os_id === osId && m.tipo === "entrada").reduce((a, m) => a + Number(m.valor), 0));
+    mudou("ofi_os", "UPDATE", o, velho);
+  }
+  function conflito(row, ignorar) {
+    if (!ATIVOS.includes(row.status || "agendado")) return false;
+    const i = minDe(row.hora), f = i + (+row.duracao || 30), agoraIso = agora();
+    return T.agendamentos.some(a => a.id !== ignorar && a.barbearia_id === row.barbearia_id && a.barbeiro_id === row.barbeiro_id && a.data === row.data && ATIVOS.includes(a.status) && i < minDe(a.hora) + a.duracao && f > minDe(a.hora))
+      || T.reservas.some(x => x.barbearia_id === row.barbearia_id && x.barbeiro_id === row.barbeiro_id && x.data === row.data && x.expira_em > agoraIso && x.token !== row._token && i < minDe(x.hora) + x.duracao && f > minDe(x.hora));
+  }
+  const erro = (message, code) => ({ message, code: code || "P0001" });
+
+  function inserir(t, row) {
+    const n = Object.assign({ id: uuid(), criado_em: agora() }, cp(row));
+    if (t === "agendamentos") {
+      Object.assign(n, Object.assign({ telefone: "", status: "agendado", origem: "app", pago: false, forma: null, token_hash: null, cancelado_pelo_cliente: false, confirmado_em: null, lembrete_em: null }, n));
+      if (String(n.hora).length === 5) n.hora += ":00";
+      if (conflito(n)) throw erro("conflicting key value violates exclusion constraint \"sem_horario_duplo\"", "23P01");
+    }
+    if (t === "ofi_os") {
+      const ult = Math.max(0, ...T.ofi_os.filter(o => o.barbearia_id === n.barbearia_id).map(o => o.numero));
+      Object.assign(n, { numero: ult + 1, link_token: hex64(), pago_valor: 0, respondido_por: "", motivo_recusa: "", obs_interna: n.obs_interna || "", itens: n.itens || [],
+        desconto: n.desconto || 0, garantia_dias: n.garantia_dias ?? 90, status: n.status || "orcamento", criado_por: "demo", enviado_em: null, respondido_em: null, pronto_em: null, entregue_em: null });
+      calcOS(n, null);
+    }
+    if (t === "ofi_clientes") Object.assign(n, { documento: n.documento || "", email: n.email || "", obs: n.obs || "", telefone: n.telefone || "", endereco: n.endereco || {} });
+    if (t === "ofi_veiculos") Object.assign(n, { marca: n.marca || "", modelo: n.modelo || "", ano: n.ano || "", cor: n.cor || "", obs: n.obs || "" });
+    if (t === "movimentos") { Object.assign(n, { descricao: n.descricao || "", cliente: n.cliente || "", desconto: n.desconto || 0, interno: !!n.interno, manual: !!n.manual }); if (String(n.hora).length === 5) n.hora += ":00"; }
+    T[t].push(n);
+    mudou(t, "INSERT", n, null);
+    if (t === "movimentos" && n.os_id) pagoOS(n.os_id);
+    return n;
+  }
+  function atualizar(t, r, mud) {
+    const velho = cp(r);
+    Object.assign(r, cp(mud));
+    if (t === "agendamentos") { if (String(r.hora).length === 5) r.hora += ":00"; if (conflito(r, r.id)) { Object.assign(r, velho); throw erro("sem_horario_duplo", "23P01"); } }
+    if (t === "ofi_os") { calcOS(r, velho); r.pago_valor = velho.pago_valor; }
+    mudou(t, "UPDATE", r, velho);
+    return r;
+  }
+  function apagar(t, ids) {
+    const fora = T[t].filter(r => ids.includes(r.id));
+    T[t] = T[t].filter(r => !ids.includes(r.id));
+    fora.forEach(r => { mudou(t, "DELETE", null, r); if (t === "movimentos" && r.os_id) pagoOS(r.os_id); });
+  }
+  function filtra(t, f) {
+    return T[t].filter(r => f.every(([op, c, v]) => {
+      const x = r[c];
+      if (op === "eq") return String(x) === String(v);
+      if (op === "neq") return String(x) !== String(v);
+      if (op === "in") return v.map(String).includes(String(x));
+      if (op === "gte") return String(x) >= String(v);
+      if (op === "lte") return String(x) <= String(v);
+      return true;
+    }));
+  }
+  function ocupacoes() {
+    const agoraIso = agora();
+    return [...T.agendamentos.map(a => ocupacaoDe("agendamentos", a)), ...T.reservas.filter(x => x.expira_em > agoraIso).map(x => ocupacaoDe("reservas", x))].filter(Boolean);
+  }
+  class Q {
+    constructor(t) { this.t = t; this.op = "select"; this.f = []; this.o = []; this.rg = null; this.um = 0; }
+    select() { return this; } eq(c, v) { this.f.push(["eq", c, v]); return this; } neq(c, v) { this.f.push(["neq", c, v]); return this; }
+    gte(c, v) { this.f.push(["gte", c, v]); return this; } lte(c, v) { this.f.push(["lte", c, v]); return this; } in(c, v) { this.f.push(["in", c, v]); return this; }
+    order(c, op) { this.o.push([c, op && op.ascending === false ? -1 : 1]); return this; } range(a, b) { this.rg = [a, b]; return this; } limit(n) { this.rg = [0, n - 1]; return this; }
+    single() { this.um = 1; return this; } maybeSingle() { this.um = 2; return this; }
+    insert(r) { this.op = "insert"; this.row = r; return this; } update(r) { this.op = "update"; this.row = r; return this; } delete() { this.op = "delete"; return this; }
+    upsert(r) { this.op = "insert"; this.row = r; return this; }
+    exec() {
+      const t = this.t;
+      if (t === "ef_admins") return ehEF ? [{ user_id: "demo" }] : [];
+      if (t === "membros") { const l = lojaPrincipal(); return ehEF || !l ? [] : [{ papel: "dono", barbearias: { id: l.id, slug: l.slug, nome: l.nome, ativo: true, nicho: l.nicho } }]; }
+      if (t === "ocupacoes") return filtra2(ocupacoes(), this.f, this.o, this.rg);
+      if (!T[t]) return [];
+      if (this.op === "insert") return (Array.isArray(this.row) ? this.row : [this.row]).map(x => inserir(t, x));
+      if (this.op === "delete") { apagar(t, filtra(t, this.f).map(r => r.id)); return []; }
+      if (this.op === "update") return filtra(t, this.f).map(r => atualizar(t, r, this.row));
+      return filtra2(filtra(t, this.f), [], this.o, this.rg);
+    }
+    then(ok, ko) {
+      return PRONTO.then(() => {
+        let d;
+        try { d = cp(this.exec()); } catch (e) { return { data: null, error: e }; }
+        if (this.um) { if (!d.length && this.um === 1) return { data: null, error: { message: "nenhuma linha", code: "PGRST116" } }; d = d[0] || null; }
+        return { data: d, error: null };
+      }).then(ok, ko);
+    }
+  }
+  function filtra2(l, f, o, rg) {
+    if (f.length) l = l.filter(r => f.every(([op, c, v]) => op === "eq" ? String(r[c]) === String(v) : op === "gte" ? String(r[c]) >= String(v) : op === "lte" ? String(r[c]) <= String(v) : true));
+    if (o.length) l = l.slice().sort((a, b) => { for (const [k, s] of o) { if (a[k] < b[k]) return -s; if (a[k] > b[k]) return s; } return 0; });
+    if (rg) l = l.slice(rg[0], rg[1] + 1);
+    return l;
+  }
+
+  /* ---------- funções do banco (as mesmas regras do SQL, em versão simples) ---------- */
+  function publica(l) { return l && Object.assign(cp(l), { servicos: l.servicos.filter(s => s.ativo !== false), barbeiros: l.barbeiros.filter(b => b.ativo !== false) }); }
+  function osPublica(o) {
+    const l = T.barbearias.find(b => b.id === o.barbearia_id);
+    return { loja: cp(l), os: { numero: o.numero, status: o.status, cliente: o.cliente_nome.split(" ")[0], placa: o.placa, veiculo: o.veiculo_desc, km: o.km, defeito: o.defeito,
+      diagnostico: o.diagnostico, itens: o.itens.map(i => ({ tipo: i.tipo, descricao: i.descricao, qtd: +i.qtd, valor: +i.valor })), desconto: o.desconto,
+      total_servicos: o.total_servicos, total_pecas: o.total_pecas, total: o.total, previsao: o.previsao, garantia_dias: o.garantia_dias, criado_em: o.criado_em,
+      enviado_em: o.enviado_em, respondido_em: o.respondido_em, pronto_em: o.pronto_em, entregue_em: o.entregue_em, atualizado_em: o.atualizado_em, pago: o.pago_valor >= o.total && o.total > 0 } };
+  }
+  const tkHash = t => "h" + h32(String(t || ""));
+  function resumo(b) {
+    const d30 = new Date(Date.now() - 30 * DIA).toISOString(), mes = hoje().slice(0, 8) + "01";
+    const mv = T.movimentos.filter(m => m.barbearia_id === b.id);
+    const ultMov = mv.reduce((x, m) => m.criado_em > x ? m.criado_em : x, "");
+    return {
+      id: b.id, slug: b.slug, nome: b.nome, ativo: b.ativo, dominio: b.dominio, criado_em: b.criado_em, logo_url: b.logo_url, tema: b.tema, nicho: b.nicho,
+      situacao: b.situacao, vencimento: b.vencimento, mensalidade: b.mensalidade, contato: b.contato || {}, onboarding: b.onboarding || {}, whatsapp: b.whatsapp,
+      ultimo_contato: b.ultimo_contato || null, demo_visto_em: b.demo_visto_em || null, demo_visitas: b.demo_visitas || 0,
+      donos: (b._donos || []).slice(), ultimo_login: (b._donos || []).length && b._exemplo ? new Date(Date.now() - DIA * (b.situacao === "teste" ? 3 : .2)).toISOString() : null,
+      agend_30d: T.agendamentos.filter(a => a.barbearia_id === b.id && a.criado_em > d30).length,
+      os_30d: T.ofi_os.filter(o => o.barbearia_id === b.id && o.criado_em > d30).length,
+      notas_mes: T.ofi_notas.filter(n => n.barbearia_id === b.id && n.mes === mes && n.status !== "erro").length,
+      notas_incluidas: (b.modulos || {}).notas_incluidas || 100, nota_configurada: !!b._chave_nota, ultimo_uso: ultMov || null
+    };
+  }
+  const RPC = {
+    barbearia_publica: ({ p_loja }) => publica(T.barbearias.find(b => b.nicho !== "oficina" && (b.slug === p_loja || b.dominio === p_loja))) || null,
+    reservar_horario({ p_barbearia, p_servico, p_barbeiro, p_data, p_hora, p_token }) {
+      const l = T.barbearias.find(b => b.id === p_barbearia); if (!l) throw erro("LOJA_INDISPONIVEL");
+      const s = l.servicos.find(x => x.id === p_servico); if (!s) throw erro("SERVICO_INVALIDO");
+      const th = tkHash(p_token);
+      T.reservas.filter(x => x.token === th).forEach(x => apagar("reservas", [x.id]));
+      const cands = l.barbeiros.filter(b => b.ativo !== false && (!p_barbeiro || p_barbeiro === "qualquer" || b.id === p_barbeiro)).sort(() => Math.random() - .5);
+      for (const b of cands) {
+        const row = { barbearia_id: l.id, barbeiro_id: b.id, servico_id: s.id, data: p_data, hora: p_hora + ":00", duracao: s.duracao, _token: th };
+        if (conflito(row)) continue;
+        const r = inserir("reservas", { barbearia_id: l.id, barbeiro_id: b.id, servico_id: s.id, data: p_data, hora: p_hora + ":00", duracao: s.duracao, token: th, expira_em: new Date(Date.now() + 5 * 60e3).toISOString() });
+        return { reserva_id: r.id, barbeiro_id: b.id, expira_em: r.expira_em };
+      }
+      throw erro("HORARIO_OCUPADO");
+    },
+    liberar_reserva({ p_token }) { const th = tkHash(p_token); apagar("reservas", T.reservas.filter(x => x.token === th).map(x => x.id)); return null; },
+    confirmar_agendamento({ p_reserva, p_token, p_nome, p_telefone }) {
+      if (String(p_nome || "").trim().length < 2) throw erro("NOME_INVALIDO");
+      const fone = String(p_telefone || "").replace(/\D/g, ""); if (fone.length < 10 || fone.length > 13) throw erro("TELEFONE_INVALIDO");
+      const r = T.reservas.find(x => x.id === p_reserva && x.token === tkHash(p_token));
+      if (!r || r.expira_em < agora()) throw erro("RESERVA_EXPIRADA");
+      const l = T.barbearias.find(b => b.id === r.barbearia_id), s = l.servicos.find(x => x.id === r.servico_id);
+      apagar("reservas", [r.id]);
+      const a = inserir("agendamentos", { barbearia_id: l.id, cliente: String(p_nome).trim().slice(0, 80), telefone: String(p_telefone).trim().slice(0, 25), servico_id: s.id, servico_nome: s.nome,
+        duracao: r.duracao, preco: s.preco, barbeiro_id: r.barbeiro_id, data: r.data, hora: r.hora, origem: "app", token_hash: r.token });
+      return { id: a.id, servico_nome: a.servico_nome, barbeiro_id: a.barbeiro_id, data: a.data, hora: a.hora.slice(0, 5), preco: a.preco, status: a.status };
+    },
+    meus_agendamentos: ({ p_token }) => T.agendamentos.filter(a => a.token_hash === tkHash(p_token)).sort((a, b) => (b.data + b.hora).localeCompare(a.data + a.hora))
+      .map(a => ({ id: a.id, servico_id: a.servico_id, servico_nome: a.servico_nome, barbeiro_id: a.barbeiro_id, data: a.data, hora: a.hora.slice(0, 5), preco: a.preco, status: a.status, barbearia_id: a.barbearia_id })),
+    cancelar_meu_agendamento({ p_id, p_token }) {
+      const a = T.agendamentos.find(x => x.id === p_id && x.token_hash === tkHash(p_token) && x.status === "agendado");
+      if (!a) return false; atualizar("agendamentos", a, { status: "cancelado", cancelado_pelo_cliente: true }); return true;
+    },
+    os_publica: ({ p_token }) => { const o = T.ofi_os.find(x => x.link_token === p_token); return o ? osPublica(o) : null; },
+    os_responder({ p_token, p_aprovar, p_nome, p_motivo }) {
+      if (String(p_nome || "").trim().length < 2) throw erro("NOME_INVALIDO");
+      const o = T.ofi_os.find(x => x.link_token === p_token); if (!o) throw erro("OS_NAO_ENCONTRADA");
+      if (!["orcamento", "aguardando"].includes(o.status)) throw erro("OS_JA_RESPONDIDA");
+      atualizar("ofi_os", o, { status: p_aprovar ? "aprovada" : "recusada", respondido_em: agora(), respondido_por: String(p_nome).trim().slice(0, 100), motivo_recusa: p_aprovar ? "" : String(p_motivo || "").slice(0, 500) });
+      return osPublica(o);
+    },
+    ofi_uso_notas({ p_loja }) {
+      const m = hoje().slice(0, 8) + "01", us = T.ofi_notas.filter(n => n.barbearia_id === p_loja && n.mes === m && n.status !== "erro").length;
+      return { mes: m, usadas: us, incluidas: 100, excedente: Math.max(0, us - 100), valor_excedente: r2(Math.max(0, us - 100) * .25), preco_extra: .25, configurada: true };
+    },
+    ef_resumo_clientes: () => T.barbearias.slice().sort((a, b) => b.criado_em.localeCompare(a.criado_em)).map(resumo),
+    ef_salvar_barbearia({ p }) {
+      let l = p.id && T.barbearias.find(b => b.id === p.id);
+      if (!l) {
+        if (T.barbearias.some(b => b.slug === p.slug)) throw erro("duplicate key value violates unique constraint", "23505");
+        l = lojaBase(p.nicho || "barbearia", { slug: p.slug, nome: p.nome, situacao: "teste" });
+        l.servicos = []; l.produtos = []; l.barbeiros = []; l.tema = {}; l.textos = {}; l.modulos = {};
+        T.barbearias.push(l); mudou("barbearias", "INSERT", l, null);
+      }
+      const velho = cp(l), k = ["slug", "ativo", "plano", "nome", "slogan", "cidade", "endereco", "mapa", "telefone", "whatsapp", "instagram", "logo_url", "logo_arte_url", "tema", "textos", "modulos",
+        "intervalo_min", "dias_agenda", "servicos", "produtos", "barbeiros", "expediente", "situacao", "vencimento", "mensalidade", "contato", "onboarding", "ultimo_contato"];
+      k.forEach(c => { if (p[c] !== undefined) l[c] = cp(p[c]); });
+      if (p.dominio !== undefined) l.dominio = p.dominio || null;
+      if (p.situacao !== undefined && p.ativo === undefined) l.ativo = ["teste", "pagante"].includes(p.situacao);
+      else if (p.ativo !== undefined && p.situacao === undefined) l.situacao = p.ativo ? (["suspenso", "cancelado"].includes(l.situacao) ? "pagante" : ["lead", "demo"].includes(l.situacao) ? "teste" : l.situacao) : "suspenso";
+      if (!velho.servicos.length && ["lead", "demo"].includes(l.situacao) && !T.agendamentos.some(a => a.barbearia_id === l.id) && !T.ofi_os.some(o => o.barbearia_id === l.id)) { semear(T, l); }
+      mudou("barbearias", "UPDATE", l, velho);
+      return l.id;
+    },
+    ef_vincular_dono({ p_barbearia, p_email }) { const l = T.barbearias.find(b => b.id === p_barbearia); if (!l) throw erro("SEM_PERMISSAO"); l._donos = Array.from(new Set([...(l._donos || []), String(p_email).toLowerCase()])); mudou("barbearias", "UPDATE", l, l); return true; },
+    ef_acao_cliente({ p_id, p_acao, p_dias }) {
+      const l = T.barbearias.find(b => b.id === p_id); if (!l) throw erro("SEM_PERMISSAO");
+      const velho = cp(l), hj = hoje(), base = l.vencimento && l.vencimento > hj ? l.vencimento : hj;
+      if (p_acao === "renovar") { l.vencimento = addDias(base, p_dias || 30); l.situacao = "pagante"; l.ativo = true; }
+      else if (p_acao === "estender_teste") { l.vencimento = addDias(base, p_dias || 7); if (!["pagante"].includes(l.situacao)) l.situacao = "teste"; l.ativo = true; }
+      else if (p_acao === "suspender") { l.situacao = "suspenso"; l.ativo = false; }
+      else if (p_acao === "reativar") { l.situacao = l.vencimento && l.vencimento >= hj ? "pagante" : "teste"; if (!l.vencimento || l.vencimento < hj) l.vencimento = addDias(hj, 7); l.ativo = true; }
+      else if (p_acao === "cancelar") { l.situacao = "cancelado"; l.ativo = false; }
+      else if (p_acao === "virar_teste") { l.situacao = "teste"; l.ativo = true; l.vencimento = addDias(hj, p_dias || 30); }
+      else if (p_acao === "contato") { l.ultimo_contato = agora(); }
+      else throw erro("ACAO_INVALIDA");
+      mudou("barbearias", "UPDATE", l, velho);
+      return resumo(l);
+    },
+    ef_definir_chave_nota({ p_loja }) { const l = T.barbearias.find(b => b.id === p_loja); if (l) l._chave_nota = true; gravar(); return true; },
+    demo_publica: ({ p_slug }) => publica(T.barbearias.find(b => b.slug === p_slug)) || null
+  };
+  const FUNCOES = {
+    "nota-fiscal": body => {
+      let nota;
+      if (body.acao === "emitir") {
+        const o = T.ofi_os.find(x => x.id === body.os_id);
+        const v = r2(o.total_servicos - (o.total_servicos + o.total_pecas ? o.desconto * o.total_servicos / (o.total_servicos + o.total_pecas) : 0));
+        nota = inserir("ofi_notas", { barbearia_id: o.barbearia_id, os_id: o.id, tipo: "nfse", status: "autorizada", provedor: "simulado", ambiente: "simulado", externo_id: "demo-" + uuid(),
+          numero: String(1000 + T.ofi_notas.length + 1), valor: v, tomador_nome: o.cliente_nome, mes: hoje().slice(0, 8) + "01", atualizado_em: agora(), chave: null, pdf_url: null, xml_url: null, erro: null });
+      } else { nota = T.ofi_notas.find(n => n.id === body.nota_id); if (body.acao === "cancelar") atualizar("ofi_notas", nota, { status: "cancelada" }); }
+      return { ok: true, nota: cp(nota) };
+    },
+    "ef-convite": body => {
+      const l = T.barbearias.find(b => b.id === body.loja_id); if (!l) throw erro("SEM_PERMISSAO");
+      RPC.ef_vincular_dono({ p_barbearia: l.id, p_email: body.email });
+      return { ok: true, link: new URL((l.nicho === "oficina" ? "../../oficina/painel/" : "../painel/") + "?demo=ef#type=invite", location.href).href, novo: true };
+    }
+  };
+
+  // logo enviada na demonstração: fica no navegador, reduzida
+  function reduzir(arq) {
+    return new Promise(ok => {
+      const img = new Image();
+      img.onload = () => { const k = Math.min(1, 256 / Math.max(img.width, img.height)), c = document.createElement("canvas"); c.width = Math.round(img.width * k) || 1; c.height = Math.round(img.height * k) || 1;
+        c.getContext("2d").drawImage(img, 0, 0, c.width, c.height); let u = c.toDataURL("image/webp", .82); if (!/^data:image\/webp/.test(u)) u = c.toDataURL("image/png"); ok(u); };
+      img.onerror = () => ok(""); img.src = URL.createObjectURL(arq);
+    });
+  }
+
+  const sessao = () => ({ user: { id: "demo", email: ehEF ? "eduardo@efcriacoes.demo" : "dono@" + ((T && lojaPrincipal()) ? lojaPrincipal().slug : "demo") + ".demo" }, access_token: "demo" });
+  window.supabase = { createClient() { return {
+    from: t => new Q(t),
+    rpc: async (fn, a) => {
+      await PRONTO;
+      if (!RPC[fn]) return { data: null, error: erro("SEM_PERMISSAO") };
+      try { return { data: cp(RPC[fn](a || {})), error: null }; } catch (e) { return { data: null, error: e }; }
+    },
+    auth: {
+      getSession: async () => { await PRONTO; return { data: { session: sessao() } }; },
+      getUser: async () => { await PRONTO; return { data: { user: sessao().user } }; },
+      onAuthStateChange(f) { PRONTO.then(() => setTimeout(() => f(/type=invite/.test(location.hash) ? "SIGNED_IN" : "INITIAL_SESSION", sessao()), 0)); return { data: { subscription: { unsubscribe() {} } } }; },
+      signInWithPassword: async () => ({ error: null }), signOut: async () => { aviso("Isto é uma demonstração: não tem como sair."); return {}; },
+      resetPasswordForEmail: async () => ({}), updateUser: async () => ({ error: null })
+    },
+    channel() {
+      const c = { on(tipo, cfg, cb) { const m = /^(\w+)=eq\.(.+)$/.exec((cfg && cfg.filter) || ""); ouvintes.push({ tabela: cfg.table, evento: cfg.event || "*", filtro: m ? [m[1], m[2]] : null, cb, c }); return c; },
+        subscribe(cb) { PRONTO.then(() => setTimeout(() => cb && cb("SUBSCRIBED"), 60)); return c; } };
+      return c;
+    },
+    removeChannel(c) { for (let i = ouvintes.length - 1; i >= 0; i--) if (ouvintes[i].c === c) ouvintes.splice(i, 1); },
+    functions: { invoke: async (n, op) => { await PRONTO; try { return { data: cp(FUNCOES[n](op && op.body || {})), error: null }; } catch (e) { return { data: null, error: e }; } } },
+    storage: { from: () => ({
+      upload: async (caminho, arq) => { const u = await reduzir(arq); if (!u) return { error: { message: "Não deu para ler a imagem." } }; mapaArq[caminho] = u; gravar(); return { error: null }; },
+      getPublicUrl: caminho => ({ data: { publicUrl: mapaArq[caminho] || "" } })
+    }) }
+  }; } };
+
+  /* ---------- na demonstração, ninguém recebe WhatsApp de verdade ---------- */
+  function marcarUrl(url) {
+    try {
+      const u = new URL(url, location.href);
+      if (u.origin !== location.origin || !/\/saas\//.test(u.pathname) || u.searchParams.has("demo")) return url;
+      u.searchParams.set("demo", chave);
+      if (hashD && !u.hash) u.hash = "d=" + hashD;
+      return u.href;
+    } catch (e) { return url; }
+  }
+  const reOrigem = () => new RegExp(location.origin.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "/[^\\s\"'<>]*", "g");
+  const marcarTexto = t => String(t || "").replace(reOrigem(), m => marcarUrl(m));
+  function abrirZap(href) {
+    const u = new URL(href), fone = (u.pathname.replace(/\D/g, "") || u.searchParams.get("phone") || "").replace(/\D/g, ""), txt = marcarTexto(u.searchParams.get("text") || "");
+    if (!fone) { window.open("https://wa.me/?text=" + encodeURIComponent(txt), "_blank", "noopener"); return; }
+    const d = document.createElement("div"); d.className = "modal-bg"; d.style.zIndex = 9999;
+    d.innerHTML = `<div class="modal" style="width:min(460px,100%)"><h2>Mensagem pronta no WhatsApp</h2>
+      <p class="muted" style="font-size:13.5px">No sistema de verdade, este botão abre o WhatsApp de quem usa o painel com esta mensagem já escrita. É só apertar enviar.</p>
+      <div style="white-space:pre-wrap;background:#DCF8C6;color:#111;border-radius:10px;padding:12px 14px;font-size:14px;line-height:1.45;max-height:46vh;overflow:auto"></div>
+      <div class="fim" style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn ghost" data-x>Fechar</button><a class="btn zap" target="_blank" rel="noopener">Testar no meu WhatsApp</a></div></div>`;
+    d.querySelector("div[style*='DCF8C6']").textContent = txt;
+    d.querySelector("a").href = "https://wa.me/?text=" + encodeURIComponent(txt);
+    d.onclick = e => { if (e.target === d || e.target.closest("[data-x]") || e.target.closest("a")) d.remove(); };
+    document.body.appendChild(d);
+  }
+  const ehZap = h => /^https:\/\/(wa\.me|api\.whatsapp\.com|web\.whatsapp\.com)\//.test(h || "");
+  // na área da EF (modo treino) os números são de verdade, digitados pelo Eduardo: abre o WhatsApp normal
+  const zapLivre = ehEF && /\/ef\//.test(location.pathname);
+  document.addEventListener("click", e => {
+    const a = e.target.closest && e.target.closest("a[href]"); if (!a) return;
+    if (ehZap(a.href) && !zapLivre) { e.preventDefault(); e.stopPropagation(); abrirZap(a.href); return; }
+    const n = marcarUrl(a.getAttribute("href")); if (n !== a.getAttribute("href")) a.setAttribute("href", n);
+  }, true);
+  const abrirOrig = window.open;
+  window.open = (u, ...r) => { if (ehZap(String(u)) && !zapLivre) { abrirZap(String(u)); return null; } return abrirOrig.call(window, marcarUrl(String(u || "")), ...r); };
+  if (navigator.clipboard && navigator.clipboard.writeText) { const w = navigator.clipboard.writeText.bind(navigator.clipboard); navigator.clipboard.writeText = t => w(marcarTexto(t)); }
+  // dispensa confirmações do navegador (num quadro dentro da página elas são bloqueadas)
+  if (window.top !== window.self) { window.confirm = () => true; window.prompt = (m, d) => d || ""; }
+
+  /* ---------- faixa de aviso ---------- */
+  function aviso(t) { const d = document.createElement("div"); d.className = "toast"; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 3500); }
+  function faixa(msgErro) {
+    const pronto = () => {
+      if (window.top !== window.self && !msgErro) return;              // dentro da página da demo: ela já tem a faixa
+      if (/\/demo\/(index\.html)?$/.test(location.pathname) && !msgErro) return;   // a própria página da demo tem a faixa
+      const d = document.createElement("div");
+      d.style.cssText = "position:sticky;top:0;z-index:60;background:#111827;color:#fff;font:12.5px Inter,system-ui,sans-serif;text-align:center;padding:7px 10px;display:flex;gap:10px;justify-content:center;align-items:center;flex-wrap:wrap";
+      d.innerHTML = msgErro ? `<span></span>` : ehEF ? `<span>MODO TREINO (sem banco) · tudo fica só neste navegador</span><button style="all:unset;cursor:pointer;text-decoration:underline">Recomeçar do zero</button>`
+        : `<span>DEMONSTRAÇÃO · dados de exemplo · nada é enviado de verdade</span><button style="all:unset;cursor:pointer;text-decoration:underline">Recomeçar a demo</button>`;
+      d.querySelector("span").textContent = msgErro || d.querySelector("span").textContent;
+      const b = d.querySelector("button"); if (b) b.onclick = recomecar;
+      document.body.prepend(d);
+    };
+    if (document.body) pronto(); else document.addEventListener("DOMContentLoaded", pronto);
+  }
+  function recomecar() { try { LS && LS.removeItem(K); } catch (e) {} location.reload(); }
+  faixa();
+
+  window.EF_DEMO = { chave, ehEF, espaco: ESPACO, pronto: PRONTO, recomecar, marcarUrl, marcarTexto, loja: () => T && lojaPrincipal(), dados: () => T, sufixo,
+    // a página da demo (demo/index.html) pode pôr painel e celular lado a lado
+    quadroPermitido: () => { try { return window.top.location.origin === location.origin; } catch (e) { return false; } } };
+})();

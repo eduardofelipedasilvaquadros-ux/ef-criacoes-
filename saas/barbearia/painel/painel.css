@@ -161,3 +161,7 @@ table.t tr.click{cursor:pointer}table.t tr.click:hover td{background:var(--card2
 .linkbox{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .linkbox input{flex:1;min-width:220px;font-family:ui-monospace,monospace;font-size:13px}
 @media (max-width:1200px){.ficha{grid-template-columns:1fr}.previa{position:static}.previa .tel{height:640px;max-width:380px;margin:0 auto}}
+
+/* ficha: logo única que monta o visual */
+.unica{display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:12px 14px;margin:0 0 14px;border:1px dashed var(--accent);border-radius:12px;background:var(--accent-soft)}
+.unica>div{display:grid;gap:3px;max-width:560px;font-size:13.5px}

@@ -5,7 +5,7 @@
    ========================================================= */
 (function(){
 "use strict";
-if (window.top !== window.self) { document.body.textContent = ""; return; }
+if (window.top !== window.self && !(window.EF_DEMO && EF_DEMO.quadroPermitido())) { document.body.textContent = ""; return; }
 
 const U=OF.U, sb=OF.sb, esc=U.esc;
 const $=s=>document.querySelector(s);
@@ -606,6 +606,7 @@ function config(){
   let h=topo("Configurações");
   h+=`<div class="ficha"><div style="display:grid;gap:16px;min-width:0">
   <div class="card"><h3>Visual (logo, cores e fonte)</h3>
+    <div class="unica"><div><b>Logo única: monta tudo sozinho</b><span class="muted">Envie a logo como veio do cliente (PNG, JPG ou print). O sistema recorta, gera o ícone, a capa para fundo claro e escuro, escolhe o tema e as cores legíveis.</span></div><label class="btn prim" style="margin:0">Enviar logo<input type="file" id="upUnica" accept="image/png,image/jpeg,image/webp,image/svg+xml" hidden></label></div>
     <div class="logo-box"><div class="img">${OF.logo()?`<img src="${esc(OF.logo())}" alt="">`:"Logo"}</div><div style="display:grid;gap:6px"><label style="margin:0">Logo (ícone quadrado, 512×512)</label><input type="file" id="upLogo" accept="image/png,image/jpeg,image/webp,image/svg+xml" style="max-width:280px"></div>
       <div class="img">${OF.logoArte()?`<img src="${esc(OF.logoArte())}" alt="">`:"Arte"}</div><div style="display:grid;gap:6px"><label style="margin:0">Logo grande (topo do link, fundo transparente)</label><input type="file" id="upArte" accept="image/png,image/jpeg,image/webp,image/svg+xml" style="max-width:280px"></div></div>
     <label style="margin-top:16px">Tema base</label>
@@ -650,13 +651,15 @@ function config(){
   m.querySelectorAll("[data-preset]").forEach(b=>b.onclick=()=>salvar({tema:Object.assign({},t,{preset:b.dataset.preset})}).then(config));
   m.querySelectorAll("[data-modo]").forEach(b=>b.onclick=()=>salvar({tema:Object.assign({},t,{modo:b.dataset.modo})}).then(config));
   $("#selFonte").onchange=e=>salvar({tema:Object.assign({},t,{fonte:e.target.value})}).then(config);
-  $("#btnCorAplicar").onclick=()=>salvar({tema:Object.assign({},t,{cor1:$("#cor1").value,cor2:$("#cor2").value})},"Cores aplicadas.").then(config);
-  const bl=$("#btnCorLimpar"); if(bl)bl.onclick=()=>{const n=Object.assign({},t);delete n.cor1;delete n.cor2;salvar({tema:n}).then(config);};
+  $("#btnCorAplicar").onclick=()=>{const n=Object.assign({},t,{cor1:$("#cor1").value,cor2:$("#cor2").value});delete n.cores;salvar({tema:n},"Cores aplicadas.").then(config);};
+  const bl=$("#btnCorLimpar"); if(bl)bl.onclick=()=>{const n=Object.assign({},t);delete n.cor1;delete n.cor2;delete n.cores;salvar({tema:n}).then(config);};
   $("#btnCorLogo").onclick=()=>{const src=OF.logoArte()||OF.logo(); if(!src){toast("Envie a logo primeiro.");return;}
-    const img=new Image(); img.crossOrigin="anonymous";
-    img.onload=()=>{let c=null;try{c=BB.coresDaImagem(img);}catch(e){} if(!c){toast("Não deu para ler as cores dessa imagem. Escolha manualmente.");return;}
-      $("#cor1").value=c.cor1;$("#cor2").value=c.cor2;toast("Cores sugeridas. Confira e toque em “Usar estas cores”.");};
-    img.onerror=()=>toast("Não deu para abrir a logo."); img.src=src;};
+    EFMarca.carregar(src).then(img=>{const a=EFMarca.analisar(img);if(!a.cor1){toast("A logo é de uma cor só (preto/branco): o tema escolhido já combina.");return;}
+      const n=Object.assign({},t,EFMarca.temaDaLogo(a,"oficina",t.modo));salvar({tema:n},"Cores da logo aplicadas (versão para fundo claro e escuro).").then(config);}).catch(()=>toast("Não deu para abrir a logo."));};
+  $("#upUnica").onchange=async e=>{const fl=e.target.files[0];if(!fl)return;toast("Montando o visual pela logo…");
+    try{const r=await EFMarca.montarPelaLogo(fl,{nicho:"oficina",temaAtual:t,enviar:(f,nome)=>OF.enviarLogo(f,nome)});
+      await salvar({tema:r.tema,logo_url:r.logo_url,logo_arte_url:r.logo_arte_url},"Pronto: ícone, capa e cores saíram da logo.");marca();config();}
+    catch(err){toast(err.message&&!err.code?err.message:BB.erroAmigavel(err));}};
   const subir=(inp,campo)=>{ $(inp).onchange=async e=>{const fl=e.target.files[0];if(!fl)return;toast("Enviando…");
     try{const url=await OF.enviarLogo(fl,campo==="logo_url"?"logo":"arte");await salvar({[campo]:url},"Logo atualizada.");marca();config();}catch(err){toast(err.message&&!err.code?err.message:OF.erroAmigavel(err));}};};
   subir("#upLogo","logo_url"); subir("#upArte","logo_arte_url");

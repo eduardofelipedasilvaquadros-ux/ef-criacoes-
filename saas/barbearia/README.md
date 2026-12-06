@@ -55,23 +55,19 @@ para a hospedagem (Vercel ou Cloudflare Pages servem curinga; GitHub Pages não)
 `DOMINIO_BASE` em `config.js`. Domínio próprio do cliente: preencha o campo "Domínio próprio" na ficha.
 Enquanto isso, o link `?b=slug` funciona em qualquer lugar.
 
-## Linha de produção: cliente novo em minutos
+## Linha de produção: cliente novo em menos de 5 minutos
 
-1. `ef/` › **Nova barbearia**: nome, endereço curto (slug) e de onde copiar a base
-   (modelo padrão, outro cliente ou uma ficha `.json` exportada).
-2. Abre a ficha (painel › Configurações) com **prévia do celular ao vivo**: envie as 2 logos,
-   **Pegar da logo** sugere as cores, escolha tema/claro-escuro/fonte, ajuste textos, serviços, equipe e horários.
-   O sistema avisa se a cor escolhida ficar ilegível no fundo.
-3. Supabase › Authentication › Users › **Invite user** com o e-mail do dono; na ficha,
-   em **Somente EF Criações**, vincule o e-mail. Ali também ficam slug, domínio, ativo/desativado e os módulos
-   (caixa, financeiro, vendas, produtos, comissão, lembretes, preços/equipe no link).
-4. Mande ao dono o link do painel e o link do cliente (botão **Divulgar no WhatsApp**).
-
-Nada disso mexe em código. Desativar um cliente (inadimplência) para o link e o painel na hora.
+Passo a passo completo em `../FLUXO-NOVO-CLIENTE.md`. Resumo: área da EF (`ef/`) › **+ Cliente novo**
+(nicho, nome, WhatsApp, logo) cria com a base do nicho (`modelos.js`), monta o visual pela logo (`marca.js`),
+convida o dono (função `ef-convite`) e escreve a mensagem de boas-vindas. **+ Demo para prospect** gera a
+demonstração com a marca dele (`../demo/`). A mesma tela faz a gestão: funil, vencimentos, cobranças e pendências.
 
 ## Arquivos
 
 - `config.js`: ligação com o Supabase (única para todos)
+- `modelos.js`: base de cada nicho (serviços, horários, tema, preço) e mensagens da EF
+- `marca.js`: logo -> cores, tema, ícone e capa clara/escura
+- `ef/`: área da EF (gestão + assistente de cliente novo) · `../demo/`: demonstração para vendas
 - `nucleo.js`: dados, regras de horário, tempo real, tema e WhatsApp (compartilhado)
 - `tema.css`: 5 temas × claro/escuro × 3 fontes; cores da marca por cima
 - `index.html`: link do cliente · `painel/`: painel da loja · `ef/`: área da EF

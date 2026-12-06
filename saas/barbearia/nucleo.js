@@ -57,7 +57,9 @@
     ["preto-dourado", "Preto e dourado", "#D4AF5F", "#0B0A08"],
     ["bordo-cobre", "Bordô e cobre", "#D08A5C", "#26131A"],
     ["azul-marinho", "Azul-marinho", "#5B9CF5", "#0D1420"],
-    ["verde-musgo", "Verde-musgo", "#8DBF6A", "#101510"]
+    ["verde-musgo", "Verde-musgo", "#8DBF6A", "#101510"],
+    ["grafite-laranja", "Grafite e laranja", "#F28C28", "#0E0F11"],
+    ["vermelho-carbono", "Vermelho carbono", "#E5484D", "#0D0D0E"]
   ];
 
   /* ---------- Supabase ---------- */
@@ -108,7 +110,7 @@
     Object.assign(C, {
       id: L.slug, uuid: L.id, nome: L.nome, slogan: L.slogan || "", cidade: L.cidade || "", endereco: L.endereco || "",
       mapa: L.mapa || "", telefone: L.telefone || "", whatsapp: L.whatsapp || "", instagram: L.instagram || "",
-      logo: urlArq(L.logo_url) || urlArq(L.logo_arte_url), logoArte: urlArq(L.logo_arte_url) || urlArq(L.logo_url),
+      logo: urlArq(L.logo_url) || urlArq(L.logo_arte_url), logoArte: urlArq(arteDoModo(L)) || urlArq(L.logo_url),
       intervaloMin: L.intervalo_min, diasAgenda: L.dias_agenda, antecedencia: L.antecedencia_min,
       textos: L.textos, modulos: L.modulos
     });
@@ -118,7 +120,9 @@
   }
   // caminhos relativos ("exemplo/logo.png") valem a partir da raiz do SaaS
   const RAIZ = (document.currentScript && document.currentScript.src || location.href).replace(/nucleo\.js.*$/, "");
-  function urlArq(u) { if (!u) return ""; if (/^https:\/\//.test(u)) return u; return RAIZ + u.replace(/^\.\.?\//, ""); }
+  function urlArq(u) { if (!u) return ""; if (/^https:\/\//.test(u) || /^data:image\//.test(u)) return u; return RAIZ + u.replace(/^\.\.?\//, ""); }
+  // a logo da capa tem versão para fundo escuro e para fundo claro (gerada pela área da EF a partir de uma logo só)
+  function arteDoModo(l) { const t = l.tema || {}, a = t.artes || {}; return a[t.modo === "claro" ? "claro" : "escuro"] || l.logo_arte_url; }
 
   /* ---------- tema por cliente ---------- */
   const HEX = /^#[0-9a-fA-F]{6}$/;
@@ -133,12 +137,18 @@
     r.setAttribute("data-modo", t.modo === "claro" ? "claro" : "escuro");
     r.setAttribute("data-fonte", t.fonte || "classica");
     ["--accent", "--accent2", "--on-accent", "--accent-soft"].forEach(v => r.style.removeProperty(v));
-    if (HEX.test(t.cor1 || "")) {
-      const c2 = HEX.test(t.cor2 || "") ? t.cor2 : misturar(t.cor1, "#000000", .25);
-      r.style.setProperty("--accent", t.cor1);
+    // cores da marca: a versão do modo (claro/escuro) se existir; senão a única, clareada/escurecida até ler bem no fundo
+    const doModo = t.cores && t.cores[t.modo === "claro" ? "claro" : "escuro"];
+    let c1 = doModo && HEX.test(doModo.cor1 || "") ? doModo.cor1 : t.cor1;
+    let c2x = doModo && HEX.test(doModo.cor2 || "") ? doModo.cor2 : t.cor2;
+    if (HEX.test(c1 || "")) {
+      const fundo = getComputedStyle(r).getPropertyValue("--bg").trim(), alvo = t.modo === "claro" ? "#000000" : "#FFFFFF";
+      if (HEX.test(fundo)) for (let i = 0; i < 20 && contraste(c1, fundo) < 3; i++) c1 = misturar(c1, alvo, .08);
+      const c2 = HEX.test(c2x || "") ? c2x : misturar(c1, "#000000", .25);
+      r.style.setProperty("--accent", c1);
       r.style.setProperty("--accent2", c2);
-      r.style.setProperty("--on-accent", lum(t.cor1) > .45 ? "#111111" : "#FFFFFF");
-      const [a, b, c] = rgb(t.cor1); r.style.setProperty("--accent-soft", `rgba(${a},${b},${c},.12)`);
+      r.style.setProperty("--on-accent", lum(c1) > .45 ? "#111111" : "#FFFFFF");
+      const [a, b, c] = rgb(c1); r.style.setProperty("--accent-soft", `rgba(${a},${b},${c},.12)`);
     }
     const bg = getComputedStyle(r).getPropertyValue("--bg").trim();
     let m = document.querySelector('meta[name="theme-color"]');
@@ -481,7 +491,7 @@
   function linkZap(numero, texto) { return "https://wa.me/" + foneZap(numero) + "?text=" + encodeURIComponent(texto); }
 
   window.BB = {
-    sb, configErro, C, cfg, U, D, PRESETS, TEXTOS_PADRAO, MODULOS_PADRAO,
+    sb, configErro, C, cfg, U, D, PRESETS, demo: window.EF_DEMO || null, arteDoModo, TEXTOS_PADRAO, MODULOS_PADRAO,
     get loja() { return L; }, get aoVivo() { return aoVivo; }, get minhaReserva() { return minhaReserva; },
     on, setLoja, aplicarTema, coresDaImagem, contraste, urlArq, erroAmigavel, lojaDoEndereco,
     servico, barbeiro, horarioDoDia, barbeiroTrabalha, horariosLivres,

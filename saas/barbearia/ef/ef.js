@@ -1,0 +1,462 @@
+/* =========================================================
+   Área da EF Criações: gestão dos clientes do SaaS
+   - funil (lead > demo > teste > pagante, suspenso/cancelado)
+   - vencimento, mensalidade, uso e último acesso de cada cliente
+   - "O que precisa de você": cobranças, testes acabando, demos abertas...
+     cada uma com a mensagem de WhatsApp pronta (botão wa.me, sem API paga)
+   - assistente de cliente novo e de demo, com cronômetro (meta: 5 min)
+   Tempo real: mudou no banco (cadastro, agendamento, OS), a tela atualiza.
+   ========================================================= */
+(function () {
+"use strict";
+const DEMO = window.EF_DEMO || null;
+if (window.top !== window.self && !(DEMO && DEMO.quadroPermitido())) { document.body.textContent = ""; return; }
+const sb = BB.sb, U = BB.util, esc = U.esc, $ = s => document.querySelector(s);
+const MOD = window.EF_MODELOS;
+const mostrar = t => ["Carregando", "Login", "App"].forEach(x => $("#tela" + x).hidden = x !== t);
+if (BB.configErro) {
+  $("#telaCarregando").innerHTML = `<div style="text-align:center;max-width:460px"><h2>Falta ligar o banco</h2><p class="muted">${esc(BB.configErro)}</p>
+    <p class="muted">Enquanto isso, dá para treinar o fluxo e gerar demonstrações com a marca do prospect no modo treino.</p><a class="btn prim" href="?demo=ef">Abrir em modo treino</a></div>`;
+  return;
+}
+const irPara = u => { location.href = DEMO ? DEMO.marcarUrl(u) : u; };
+const brl = v => U.brl(+v || 0);
+const toast = t => { document.querySelectorAll(".toast").forEach(x => x.remove()); const d = document.createElement("div"); d.className = "toast"; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 4000); };
+const SIT = { lead: "Lead", demo: "Demo", teste: "Teste grátis", pagante: "Pagante", suspenso: "Suspenso", cancelado: "Cancelado" };
+const ORDEM_SIT = ["todos", "lead", "demo", "teste", "pagante", "suspenso", "cancelado"];
+let clientes = [], conta = { email: "" }, filtroSit = "todos", filtroNicho = "todos", busca = "";
+
+/* ---------------- entrada ---------------- */
+async function carregar() {
+  const { data, error } = await sb.rpc("ef_resumo_clientes");
+  if (error || data === null) throw error || new Error("SEM_PERMISSAO");
+  clientes = data.map(c => Object.assign({ situacao: c.ativo ? "pagante" : "suspenso", contato: {}, onboarding: {}, mensalidade: 0 }, c));
+}
+async function roteiro(s) {
+  if (!s || !s.user) { mostrar("Login"); return; }
+  try { await carregar(); }
+  catch (e) { console.error(e); await sb.auth.signOut(); mostrar("Login"); $("#loginMsg").textContent = "Esta conta não é administradora da EF."; return; }
+  conta.email = s.user.email; $("#quem").textContent = s.user.email; mostrar("App"); tudo(); tempoReal();
+}
+sb.auth.onAuthStateChange((ev, s) => setTimeout(() => roteiro(s), 0));
+$("#formLogin").onsubmit = async e => { e.preventDefault(); const { error } = await sb.auth.signInWithPassword({ email: $("#lEmail").value.trim(), password: $("#lSenha").value });
+  if (error) { $("#loginErro").textContent = "E-mail ou senha incorretos."; $("#loginErro").hidden = false; } };
+$("#btnSair").onclick = () => sb.auth.signOut();
+
+/* ---------------- tempo real ---------------- */
+let canal = null, tRec = null;
+function tempoReal() {
+  if (canal) return;
+  const rec = () => { clearTimeout(tRec); tRec = setTimeout(async () => { try { await carregar(); tudo(); } catch (e) { console.error(e); } }, 1200); };
+  canal = sb.channel("ef-gestao-" + U.uid())
+    .on("postgres_changes", { event: "*", schema: "public", table: "barbearias" }, rec)
+    .on("postgres_changes", { event: "INSERT", schema: "public", table: "agendamentos" }, rec)
+    .on("postgres_changes", { event: "INSERT", schema: "public", table: "ofi_os" }, rec)
+    .on("postgres_changes", { event: "INSERT", schema: "public", table: "movimentos" }, rec);
+  canal.subscribe(st => { const on = st === "SUBSCRIBED"; $("#vivo").classList.toggle("on", on); $("#vivo span").textContent = on ? "ao vivo" : "reconectando…"; });
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") rec(); });
+  setInterval(() => { if (!$("#vivo").classList.contains("on") && document.visibilityState === "visible") rec(); }, 30000);
+}
+
+/* ---------------- contas ---------------- */
+const hoje = () => U.hoje();
+const diasAte = d => d ? Math.round((U.parse(d) - U.parse(hoje())) / 864e5) : null;
+const ofi = c => c.nicho === "oficina";
+const uso = c => ofi(c) ? (c.os_30d || 0) : (c.agend_30d || 0);
+const zapDe = c => String((c.contato && c.contato.whatsapp) || c.whatsapp || "").replace(/\D/g, "");
+const donoDe = c => ((c.contato && c.contato.responsavel) || "").split(" ")[0] || "tudo bem";
+function quando(iso) {
+  if (!iso) return "—";
+  const m = Math.round((Date.now() - Date.parse(iso)) / 60000);
+  if (m < 2) return "agora"; if (m < 60) return "há " + m + " min"; const h = Math.round(m / 60); if (h < 24) return "há " + h + " h";
+  const d = Math.round(h / 24); return d === 1 ? "ontem" : "há " + d + " dias";
+}
+function linkCliente(c) {
+  if (ofi(c)) return null;
+  const base = (window.EF_SAAS || {}).DOMINIO_BASE;
+  if (c.dominio) return "https://" + c.dominio + "/"; if (base && !DEMO) return "https://" + c.slug + "." + base + "/";
+  return new URL("../?b=" + c.slug, location.href).href;
+}
+const linkPainel = c => new URL(ofi(c) ? "../../oficina/painel/" : "../painel/", location.href).href;
+const linkFicha = c => (ofi(c) ? "../../oficina/painel/" : "../painel/") + "?loja=" + c.id + "&v=config";
+const linkDemoSlug = c => new URL("../../demo/?demo=" + c.slug, location.href).href;
+const fmtTempo = s => Math.floor(s / 60) + ":" + String(Math.round(s % 60)).padStart(2, "0");
+
+/* ---------------- mensagens prontas ---------------- */
+function preencher(t, c, extra) {
+  const v = Object.assign({ dono: donoDe(c), loja: c.nome, vencimento: c.vencimento ? U.dataCurta(c.vencimento) : "", valor: brl(c.mensalidade),
+    link_cliente: linkCliente(c) || "", link_painel: linkPainel(c), link_demo: linkDemoSlug(c) }, extra || {});
+  return String(t).replace(/\{(\w+)\}/g, (m, k) => v[k] != null ? v[k] : m);
+}
+const MSG = {
+  cobrar: "Olá, {dono}! Aqui é o Eduardo, da EF Criações. A mensalidade do sistema da {loja} ({valor}) venceu em {vencimento}. Consegue acertar hoje? Se já pagou, me manda o comprovante que eu dou baixa. Obrigado!",
+  teste_fim: "Olá, {dono}! Aqui é o Eduardo, da EF Criações. Seu teste grátis do sistema da {loja} vai até {vencimento}. Tá gostando? Para continuar é só {valor} por mês, sem fidelidade. Posso deixar ativo?",
+  demo_aberta: "Olá, {dono}! Vi que você abriu a demonstração da {loja}. O que achou? Quer que eu deixe o seu pronto para usar? São 30 dias grátis, sem cartão.",
+  demo_lembrar: "Olá, {dono}! Conseguiu ver a demonstração do sistema com a marca da {loja}? Segue o link de novo: {link_demo}",
+  parado: "Olá, {dono}! Aqui é o Eduardo, da EF Criações. Vi que o sistema da {loja} ainda está paradinho. Quer que eu te ajude a começar? Em 10 minutos por chamada eu te mostro tudo.",
+  geral: "Olá, {dono}! Aqui é o Eduardo, da EF Criações. "
+};
+const zapHref = (c, txt) => "https://wa.me/" + (zapDe(c) ? BB.foneZap(zapDe(c)) : "") + "?text=" + encodeURIComponent(txt);
+
+/* ---------------- tela ---------------- */
+function tudo() { kpis(); pendencias(); filtros(); lista(); }
+function kpis() {
+  const pag = clientes.filter(c => c.situacao === "pagante"), teste = clientes.filter(c => c.situacao === "teste");
+  const mrr = pag.reduce((s, c) => s + (+c.mensalidade || 0), 0);
+  const vencendo = teste.filter(c => c.vencimento && diasAte(c.vencimento) <= 3).length;
+  const funil = clientes.filter(c => ["lead", "demo"].includes(c.situacao));
+  const atras = pag.filter(c => c.vencimento && diasAte(c.vencimento) < 0);
+  const tempos = clientes.filter(c => c.onboarding && c.onboarding.segundos > 0).sort((a, b) => String(b.onboarding.fim).localeCompare(String(a.onboarding.fim))).slice(0, 10).map(c => c.onboarding.segundos);
+  const media = tempos.length ? tempos.reduce((a, b) => a + b, 0) / tempos.length : 0;
+  const ofis = clientes.filter(ofi), exced = ofis.reduce((s, c) => s + Math.max(0, (c.notas_mes || 0) - (c.notas_incluidas || 100)), 0);
+  $("#kpis").innerHTML = `
+   <div class="kpi"><small>Receita mensal</small><b>${brl(mrr)}</b><span>${pag.length} pagante${pag.length === 1 ? "" : "s"}${exced ? " · +" + brl(exced * .25) + " notas extras" : ""}</span></div>
+   <div class="kpi"><small>Em teste grátis</small><b>${teste.length}</b><span>${vencendo ? vencendo + " acabam em até 3 dias" : "nenhum acabando"}</span></div>
+   <div class="kpi"><small>No funil</small><b>${funil.length}</b><span>${funil.filter(c => c.situacao === "demo").length} com demo · ${funil.filter(c => c.demo_visto_em).length} abriram</span></div>
+   <div class="kpi"><small>Pagamento atrasado</small><b class="${atras.length ? "neg" : ""}">${atras.length}</b><span>${atras.length ? brl(atras.reduce((s, c) => s + (+c.mensalidade || 0), 0)) + " a receber" : "tudo em dia"}</span></div>
+   <div class="kpi ${media ? (media <= 300 ? "meta-ok" : "meta-ruim") : ""}"><small>Tempo por cadastro</small><b>${media ? fmtTempo(media) : "—"}</b><span>média dos últimos ${tempos.length || 0} · meta 5:00</span></div>
+   <div class="kpi"><small>Usando o sistema</small><b>${clientes.filter(c => ["teste", "pagante"].includes(c.situacao) && uso(c) > 0).length}/${pag.length + teste.length}</b><span>com agendamento ou OS em 30 dias</span></div>`;
+}
+
+function pendencias() {
+  const G = [], btn = (cls, txt, attrs) => `<button class="btn mini ${cls}" ${attrs}>${txt}</button>`;
+  const zap = (c, k, txt) => `<a class="btn mini zap" target="_blank" rel="noopener" data-contato="${c.id}" href="${esc(zapHref(c, preencher(MSG[k], c)))}">${txt}</a>`;
+  const linha = (c, det, acts) => `<div class="pend-i"><img class="logo-mini" src="${esc(BB.urlArq(c.logo_url) || "../exemplo/favicon.png")}" alt=""><div class="txt"><b>${esc(c.nome)}</b><div>${det}</div></div><div class="acts">${acts}</div></div>`;
+  const hj = hoje(), contatoRecente = c => c.ultimo_contato && Date.now() - Date.parse(c.ultimo_contato) < 2 * 864e5;
+  const add = (tit, dica, itens) => { if (itens.length) G.push(`<div class="pend-g"><h3>${tit} <span class="n">${itens.length}</span><small>${dica}</small></h3>${itens.join("")}</div>`); };
+
+  add("Pagamento vencido", "cobre e dê baixa quando pagar", clientes.filter(c => c.situacao === "pagante" && c.vencimento && c.vencimento < hj).map(c =>
+    linha(c, `venceu ${U.dataCurta(c.vencimento)} (${-diasAte(c.vencimento)} dias) · ${brl(c.mensalidade)}${contatoRecente(c) ? " · cobrado " + quando(c.ultimo_contato) : ""}`,
+      zap(c, "cobrar", "Cobrar") + btn("ok", "Pagou (+30 dias)", `data-acao="renovar" data-id="${c.id}"`) + btn("bad", "Suspender", `data-acao="suspender" data-id="${c.id}"`))));
+  add("Teste grátis acabando", "hora de fechar", clientes.filter(c => c.situacao === "teste" && c.vencimento && diasAte(c.vencimento) <= 3).map(c =>
+    linha(c, `${diasAte(c.vencimento) < 0 ? "acabou há " + -diasAte(c.vencimento) + " dias" : diasAte(c.vencimento) === 0 ? "acaba hoje" : "acaba em " + diasAte(c.vencimento) + " dias"} · uso: ${uso(c)} ${ofi(c) ? "OS" : "agendamentos"}`,
+      zap(c, "teste_fim", "Chamar para fechar") + btn("ok", "Virou pagante", `data-acao="renovar" data-id="${c.id}"`) + btn("ghost", "+7 dias", `data-acao="estender_teste" data-id="${c.id}"`))));
+  add("Abriu a demonstração", "chame enquanto está quente", clientes.filter(c => ["lead", "demo"].includes(c.situacao) && c.demo_visto_em && Date.now() - Date.parse(c.demo_visto_em) < 3 * 864e5
+    && !(c.ultimo_contato && c.ultimo_contato > c.demo_visto_em)).map(c =>
+    linha(c, `abriu ${quando(c.demo_visto_em)} · ${c.demo_visitas || 1} visita${(c.demo_visitas || 1) > 1 ? "s" : ""}`,
+      zap(c, "demo_aberta", "Chamar agora") + btn("prim", "Fechou: teste grátis", `data-acao="virar_teste" data-id="${c.id}"`) + btn("ghost", "Já falei", `data-acao="contato" data-id="${c.id}"`))));
+  add("Demo sem retorno", "mais de 2 dias sem conversa", clientes.filter(c => c.situacao === "demo" && !c.demo_visto_em && Date.now() - Date.parse(c.criado_em) > 2 * 864e5 && !contatoRecente(c)).map(c =>
+    linha(c, `demo criada ${quando(c.criado_em)} · ainda não abriu`, zap(c, "demo_lembrar", "Lembrar") + btn("ghost", "Já falei", `data-acao="contato" data-id="${c.id}"`))));
+  add("Sem dono com acesso", "mande o convite", clientes.filter(c => ["teste", "pagante"].includes(c.situacao) && !(c.donos || []).length).map(c =>
+    linha(c, "ninguém entra no painel ainda", btn("prim", "Gerar convite", `data-convite="${c.id}"`))));
+  add("Parado", "teste ou pagante sem uso em 7 dias", clientes.filter(c => ["teste", "pagante"].includes(c.situacao) && Date.now() - Date.parse(c.criado_em) > 7 * 864e5 && uso(c) === 0
+    && (!c.ultimo_uso || Date.now() - Date.parse(c.ultimo_uso) > 7 * 864e5) && !contatoRecente(c)).map(c =>
+    linha(c, `último uso: ${quando(c.ultimo_uso)} · último acesso: ${quando(c.ultimo_login)}`, zap(c, "parado", "Oferecer ajuda") + btn("ghost", "Já falei", `data-acao="contato" data-id="${c.id}"`))));
+  $("#pends").innerHTML = G.join("") || `<div class="card tudo-ok">Nada pendente. Bom momento para prospectar: “+ Demo para prospect”.</div>`;
+}
+
+function filtros() {
+  const cont = k => k === "todos" ? clientes.length : clientes.filter(c => c.situacao === k).length;
+  $("#segSit").innerHTML = ORDEM_SIT.filter(k => k === "todos" || cont(k)).map(k => `<button data-s="${k}" class="${filtroSit === k ? "on" : ""}">${k === "todos" ? "Todos" : SIT[k]}<span class="c">${cont(k)}</span></button>`).join("");
+}
+$("#segSit").onclick = e => { const b = e.target.closest("[data-s]"); if (!b) return; filtroSit = b.dataset.s; filtros(); lista(); };
+$("#segNicho").onclick = e => { const b = e.target.closest("[data-n]"); if (!b) return; filtroNicho = b.dataset.n; document.querySelectorAll("#segNicho button").forEach(x => x.classList.toggle("on", x === b)); lista(); };
+$("#busca").oninput = e => { busca = e.target.value.trim().toLowerCase(); lista(); };
+
+function venc(c) {
+  if (!c.vencimento || !["teste", "pagante"].includes(c.situacao)) return "—";
+  const d = diasAte(c.vencimento), cls = d < 0 ? "atraso" : d <= 3 ? "logo" : "";
+  return `<span class="venc ${cls}">${U.dataCurta(c.vencimento)}<small>${d < 0 ? "vencido há " + -d + " d" : d === 0 ? "hoje" : "em " + d + " d"}</small></span>`;
+}
+function lista() {
+  const l = clientes.filter(c => (filtroSit === "todos" || c.situacao === filtroSit) && (filtroNicho === "todos" || (c.nicho || "barbearia") === filtroNicho)
+    && (!busca || [c.nome, c.slug, c.cidade, (c.contato || {}).responsavel].join(" ").toLowerCase().includes(busca)));
+  $("#lista").innerHTML = l.map(c => `<tr><td><img class="logo-mini" src="${esc(BB.urlArq(c.logo_url) || "../exemplo/favicon.png")}" alt=""></td>
+    <td><b>${esc(c.nome)}</b><div class="muted" style="font-size:12px">${ofi(c) ? "Oficina" : "Barbearia"}${c.cidade ? " · " + esc(c.cidade) : ""}${(c.contato || {}).responsavel ? " · " + esc(c.contato.responsavel) : ""}</div></td>
+    <td><span class="sit ${c.situacao}">${SIT[c.situacao] || c.situacao}</span></td><td>${venc(c)}</td>
+    <td class="num">${c.mensalidade ? brl(c.mensalidade) : "—"}</td>
+    <td class="num">${["lead", "demo"].includes(c.situacao) ? (c.demo_visitas ? c.demo_visitas + " visita(s) na demo" : "—") : uso(c) + (ofi(c) ? " OS" : " agend.")}${ofi(c) && c.notas_mes ? `<div class="muted" style="font-size:11.5px">${c.notas_mes}/${c.notas_incluidas || 100} notas</div>` : ""}</td>
+    <td style="font-size:13px">${["lead", "demo"].includes(c.situacao) ? (c.demo_visto_em ? "demo " + quando(c.demo_visto_em) : "—") : (c.donos || []).length ? quando(c.ultimo_login) : '<span class="neg">sem dono</span>'}</td>
+    <td><div class="acts"><a class="btn mini zap" target="_blank" rel="noopener" data-contato="${c.id}" href="${esc(zapHref(c, preencher(MSG.geral, c)))}" title="Abrir conversa no WhatsApp">WhatsApp</a>
+      <a class="btn mini" href="${esc(linkFicha(c))}">Ficha</a><button class="btn mini ghost" data-menu="${c.id}" title="Mais ações">⋯</button></div></td></tr>`).join("")
+    || `<tr><td colspan="8" class="livre">Nenhum cliente aqui. Toque em “+ Cliente novo” ou “+ Demo para prospect”.</td></tr>`;
+}
+
+/* ---------------- ações rápidas ---------------- */
+async function acao(id, a, dias) {
+  const { error } = await sb.rpc("ef_acao_cliente", { p_id: id, p_acao: a, p_dias: dias || null });
+  if (error) { toast(BB.erroAmigavel(error)); return false; }
+  const nomes = { renovar: "Pagamento registrado: +30 dias.", estender_teste: "Teste estendido.", virar_teste: "Virou cliente: teste grátis de 30 dias.", suspender: "Suspenso: link e painel pararam.",
+    reativar: "Reativado.", cancelar: "Cancelado.", contato: "Contato registrado." };
+  toast(nomes[a] || "Feito."); await carregar(); tudo(); return true;
+}
+// escuta antes de tudo (fase de captura na janela), para valer também no modo treino
+window.addEventListener("click", async e => {
+  if (!e.target.closest) return;
+  const z = e.target.closest("[data-contato]"); if (z) { sb.rpc("ef_acao_cliente", { p_id: z.dataset.contato, p_acao: "contato" }).then(() => carregar().then(tudo)); return; }
+  const a = e.target.closest("[data-acao]"); if (a) { a.disabled = true; await acao(a.dataset.id, a.dataset.acao); return; }
+  const cv = e.target.closest("[data-convite]"); if (cv) { convite(clientes.find(c => c.id === cv.dataset.convite)); return; }
+  const m = e.target.closest("[data-menu]"); if (m) { menu(m, clientes.find(c => c.id === m.dataset.menu)); return; }
+  if (!e.target.closest(".menu-pop")) fecharMenu();
+}, true);
+function fecharMenu() { document.querySelectorAll(".menu-pop").forEach(x => x.remove()); }
+function copiar(t, msg) { navigator.clipboard.writeText(t).then(() => toast(msg || "Copiado."), () => prompt("Copie:", t)); }
+function menu(el, c) {
+  fecharMenu();
+  const d = document.createElement("div"); d.className = "menu-pop";
+  const it = [];
+  if (linkCliente(c)) it.push(["Copiar link do cliente", () => copiar(linkCliente(c), "Link do cliente copiado.")]);
+  it.push(["Copiar link do painel", () => copiar(linkPainel(c), "Link do painel copiado.")]);
+  if (["lead", "demo", "teste"].includes(c.situacao)) it.push(["Abrir a demonstração", () => window.open(DEMO ? DEMO.marcarUrl(linkDemoSlug(c)) : linkDemoSlug(c), "_blank")], ["Mandar a demo no WhatsApp", () => window.open(zapHref(c, preencher(MOD.demo[c.nicho] || MOD.demo.barbearia, c)), "_blank")]);
+  if (["teste", "pagante"].includes(c.situacao)) it.push(["Gerar convite do dono", () => convite(c)]);
+  it.push(null);
+  if (["lead", "demo"].includes(c.situacao)) it.push(["Virou cliente (teste grátis 30 dias)", () => acao(c.id, "virar_teste", 30)]);
+  if (["teste", "pagante", "suspenso"].includes(c.situacao)) it.push(["Pagou: +30 dias", () => acao(c.id, "renovar", 30)], ["Pagou o ano: +365 dias", () => acao(c.id, "renovar", 365)]);
+  if (c.situacao === "teste") it.push(["Estender teste: +7 dias", () => acao(c.id, "estender_teste", 7)]);
+  if (c.situacao === "demo" || c.situacao === "lead") it.push(["Marcar contato feito", () => acao(c.id, "contato")]);
+  it.push(["Mudar mensalidade", async () => { const v = prompt("Mensalidade (R$):", String(c.mensalidade || "").replace(".", ",")); if (v == null) return;
+    const n = parseFloat(v.replace(",", ".")); if (!(n >= 0)) { toast("Valor inválido."); return; } const { error } = await sb.rpc("ef_salvar_barbearia", { p: { id: c.id, mensalidade: n } }); if (error) toast(BB.erroAmigavel(error)); else { await carregar(); tudo(); } }]);
+  it.push(null);
+  if (["suspenso", "cancelado"].includes(c.situacao)) it.push(["Reativar", () => acao(c.id, "reativar")]);
+  else if (["teste", "pagante"].includes(c.situacao)) it.push(["Suspender (para link e painel)", () => acao(c.id, "suspender"), "perigo"]);
+  if (c.situacao !== "cancelado") it.push(["Cancelar cliente", () => { if (confirm("Cancelar " + c.nome + "? O link e o painel param. Dá para reativar depois.")) acao(c.id, "cancelar"); }, "perigo"]);
+  it.forEach(x => { if (!x) { d.appendChild(document.createElement("hr")); return; } const b = document.createElement("button"); b.textContent = x[0]; if (x[2]) b.className = x[2]; b.onclick = () => { fecharMenu(); x[1](); }; d.appendChild(b); });
+  document.body.appendChild(d);
+  const r = el.getBoundingClientRect(); d.style.top = Math.min(innerHeight - d.offsetHeight - 8, r.bottom + 6) + "px"; d.style.left = Math.max(8, r.right - d.offsetWidth) + "px";
+}
+
+/* ---------------- convite do dono (sem abrir o Supabase) ---------------- */
+async function convidar(c, email) {
+  const redirect = linkPainel(c);
+  const { data, error } = await sb.functions.invoke("ef-convite", { body: { loja_id: c.id, email, redirect } });
+  if (!error && data && data.link) return { link: data.link };
+  // função ainda não publicada: tenta só vincular (se o e-mail já foi convidado no Supabase)
+  const r = await sb.rpc("ef_vincular_dono", { p_barbearia: c.id, p_email: email, p_papel: "dono" });
+  if (!r.error) return { vinculado: true };
+  return { falhou: true };
+}
+function convite(c) {
+  modal(`<h2>Acesso do dono</h2><div class="campos"><div><label>E-mail do dono</label><input id="cvEmail" type="email" placeholder="dono@email.com" value="${esc((c.contato || {}).email || "")}"></div>
+    <p class="muted" style="font-size:13px;margin:0">Gera o link para ele criar a senha e já vincula ao painel de ${esc(c.nome)}. O link vai pronto no WhatsApp.</p></div>
+    <div class="fim"><button class="btn ghost" data-fechar>Fechar</button><button class="btn prim" id="cvOk">Gerar convite</button></div>`, () => {
+    $("#cvOk").onclick = async () => {
+      const email = $("#cvEmail").value.trim().toLowerCase(); if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { toast("Confira o e-mail."); return; }
+      $("#cvOk").disabled = true; const r = await convidar(c, email);
+      const acesso = r.link ? preencher(MOD.boasVindas.acesso_convite, c, { link_convite: r.link }) : r.vinculado ? preencher(MOD.boasVindas.acesso_email, c, { email }) : null;
+      if (!acesso) { $("#cvOk").disabled = false; toast("Não deu. Publique a função ef-convite ou convide o e-mail no Supabase (Authentication › Users › Invite)."); return; }
+      const txt = preencher(MSG.geral, c) + "Seu acesso ao painel da " + c.nome + ": " + linkPainel(c) + "\n" + acesso;
+      window.open(zapHref(c, txt), "_blank"); fecharModal(); await carregar(); tudo();
+    };
+  });
+}
+
+/* ---------------- modal ---------------- */
+function modal(html, depois, classe) {
+  fecharModal(); const d = document.createElement("div"); d.className = "modal-bg"; d.id = "modal"; d.innerHTML = `<div class="modal ${classe || ""}">${html}</div>`;
+  d.addEventListener("click", e => { if (e.target.closest("[data-fechar]")) fecharModal(); }); document.body.appendChild(d); depois && depois();
+}
+function fecharModal() { const m = $("#modal"); if (m) { if (m._parar) m._parar(); m.remove(); } }
+
+/* =========================================================
+   ASSISTENTE: cliente novo / demo para prospect, com cronômetro
+   ========================================================= */
+$("#btnNovo").onclick = () => assistente("cliente");
+$("#btnDemo").onclick = () => assistente("demo");
+const slugDe = n => n.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40);
+function slugLivre(base) { let s = base || "cliente", i = 2; while (clientes.some(c => c.slug === s)) s = (base.slice(0, 36) + "-" + i++); return s; }
+async function enviarArq(lojaId, arq, nome) {
+  const ext = arq.type === "image/webp" ? "webp" : "png", caminho = lojaId + "/" + nome + "-" + Date.now().toString(36) + "." + ext;
+  const { error } = await sb.storage.from("logos").upload(caminho, arq, { contentType: arq.type, upsert: false, cacheControl: "31536000" });
+  if (error) throw error;
+  return sb.storage.from("logos").getPublicUrl(caminho).data.publicUrl;
+}
+// link de demo que funciona sem banco: a marca vai dentro do link
+async function linkDemoEmbutido(x) {
+  const json = JSON.stringify(x), bytes = new TextEncoder().encode(json);
+  let tipo = "j", dados = bytes;
+  if (window.CompressionStream) { tipo = "z"; dados = new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new CompressionStream("deflate-raw"))).arrayBuffer()); }
+  let bin = ""; dados.forEach(b => { bin += String.fromCharCode(b); });
+  const d = tipo + btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  return new URL("../../demo/?demo=1#d=" + d, location.href).href;
+}
+
+function assistente(tipo) {
+  const t0 = Date.now(), marcas = {};
+  let nicho = "barbearia", logo = null, analise = null, img = null, tema = null, modoForcado = null, criado = null, timer = null;
+  let previaOk = false, concluido = false;
+  const ehDemo = () => tipo === "demo";
+  modal(`<div class="wiz"><div>
+    <h2><span id="wTit"></span><span class="cron" id="wCron">0:00</span></h2>
+    <div id="wForm" class="campos">
+      <div class="seg" id="wTipo" style="width:100%"><button data-t="cliente" style="flex:1">Cliente novo (teste grátis)</button><button data-t="demo" style="flex:1">Demo para prospect</button></div>
+      <div class="seg" id="wNicho" style="width:100%"><button data-n="barbearia" class="on" style="flex:1">Barbearia</button><button data-n="oficina" style="flex:1">Oficina</button></div>
+      <div class="grid2"><div><label>Nome do negócio</label><input id="wNome" maxlength="80" placeholder="Barbearia do João" autocomplete="off"></div>
+        <div><label>WhatsApp do dono (com DDD)</label><input id="wZap" inputmode="numeric" placeholder="42 99999-9999" autocomplete="off"></div></div>
+      <div class="drop" id="wDrop" tabindex="0"><div class="prev" id="wPrev">Logo</div><div><b>Logo</b> (arraste, clique ou cole com Ctrl+V)<small>Pode ser print do Instagram. Sem logo? Deixe em branco: sai um monograma com as iniciais.</small>
+        <div class="paleta" id="wPaleta" style="margin-top:8px"></div></div><input type="file" id="wArq" accept="image/*" hidden></div>
+      <div class="seg" id="wModo"><button data-m="">Fundo automático</button><button data-m="escuro">Escuro</button><button data-m="claro">Claro</button></div>
+      <details id="wMais"><summary>Mais opções (opcional)</summary><div class="campos" style="margin-top:10px">
+        <div class="grid2"><div><label>Nome do dono</label><input id="wDono" maxlength="60" placeholder="João"></div><div><label>Cidade</label><input id="wCid" maxlength="80" placeholder="Ponta Grossa-PR"></div></div>
+        <div class="grid2"><div><label>Endereço curto (vira o link)</label><input id="wSlug" maxlength="40"></div><div><label>Instagram (sem @)</label><input id="wInsta" maxlength="30"></div></div>
+        <div class="grid2" id="wSoCliente"><div><label>E-mail do dono (para o acesso)</label><input id="wEmail" type="email" placeholder="dono@email.com"></div>
+          <div class="grid2"><div><label>Mensalidade</label><input id="wMens" inputmode="decimal"></div><div><label>Dias de teste</label><input id="wDias" inputmode="numeric"></div></div></div>
+        <div><label>Origem</label><select id="wOrig"><option>Indicação</option><option>Instagram</option><option>Visita</option><option>Escola/parceiro</option><option>Google</option><option>Outro</option></select></div>
+      </div></details>
+      <div class="fim" style="margin-top:4px"><button class="btn ghost" data-fechar>Cancelar</button><button class="btn prim" id="wOk"></button></div>
+    </div>
+    <div id="wProc" hidden><div class="passos" id="wPassos"></div></div>
+    <div id="wFim" hidden></div>
+  </div>
+  <div class="lado"><p class="leg" id="wLeg">Prévia do que o cliente vê no celular</p><div class="tel"><iframe id="wIf" title="Prévia"></iframe></div></div></div>`, () => {
+    const box = $("#modal .modal"); box.style.width = "min(1080px,100%)"; box.style.padding = "0";
+    $("#modal")._parar = () => clearInterval(timer);
+    timer = setInterval(() => { const s = (Date.now() - t0) / 1000; const c = $("#wCron"); if (!c) return; c.textContent = fmtTempo(s); c.classList.toggle("passou", s > 300); }, 500);
+    const setTipo = t => { tipo = t; document.querySelectorAll("#wTipo button").forEach(b => b.classList.toggle("on", b.dataset.t === t));
+      $("#wTit").textContent = ehDemo() ? "Demo para prospect" : "Cliente novo"; $("#wOk").textContent = ehDemo() ? "Gerar demo e mensagem" : "Criar e montar a mensagem";
+      $("#wSoCliente").hidden = ehDemo(); };
+    const setNicho = n => { nicho = n; document.querySelectorAll("#wNicho button").forEach(b => b.classList.toggle("on", b.dataset.n === n));
+      const cm = MOD.comercial[n]; $("#wMens").value = cm.mensalidade.toFixed(2).replace(".", ","); $("#wDias").value = cm.dias_teste;
+      $("#wNome").placeholder = n === "oficina" ? "Auto Center do João" : "Barbearia do João"; recalcular(); carregarPrevia(); };
+    $("#wTipo").onclick = e => { const b = e.target.closest("[data-t]"); if (b) setTipo(b.dataset.t); };
+    $("#wNicho").onclick = e => { const b = e.target.closest("[data-n]"); if (b) setNicho(b.dataset.n); };
+    $("#wModo").onclick = e => { const b = e.target.closest("[data-m]"); if (!b) return; modoForcado = b.dataset.m || null; marcarModo(); recalcular(); };
+    const marcarModo = () => document.querySelectorAll("#wModo button").forEach(b => b.classList.toggle("on", (b.dataset.m || null) === modoForcado));
+    let slugMexido = false;
+    $("#wNome").oninput = () => { if (!slugMexido) $("#wSlug").value = slugLivre(slugDe($("#wNome").value)); if (!logo) recalcular(); else postarPrevia(); };
+    $("#wSlug").oninput = () => { slugMexido = true; $("#wSlug").value = slugDe($("#wSlug").value); };
+    // logo: clique, arrastar ou colar
+    const drop = $("#wDrop");
+    drop.onclick = () => $("#wArq").click();
+    $("#wArq").onchange = e => { const f = e.target.files[0]; if (f) usarLogo(f); };
+    drop.ondragover = e => { e.preventDefault(); drop.classList.add("on"); }; drop.ondragleave = () => drop.classList.remove("on");
+    drop.ondrop = e => { e.preventDefault(); drop.classList.remove("on"); const f = [...e.dataTransfer.files].find(x => /^image\//.test(x.type)); if (f) usarLogo(f); };
+    const colar = e => { if (!$("#wForm") || $("#wForm").hidden) return; const f = [...(e.clipboardData || {}).files || []].find(x => /^image\//.test(x.type)); if (f) { e.preventDefault(); usarLogo(f); } };
+    document.addEventListener("paste", colar); const pararAntes = $("#modal")._parar; $("#modal")._parar = () => { pararAntes(); document.removeEventListener("paste", colar); };
+    $("#wOk").onclick = criar;
+    marcarModo(); setTipo(tipo); setNicho("barbearia"); setTimeout(() => $("#wNome").focus(), 50);
+  }, "wiz-modal");
+
+  async function usarLogo(f) {
+    if (f.size > 15 * 1024 * 1024) { toast("Imagem muito grande."); return; }
+    try { img = await EFMarca.carregar(f); analise = EFMarca.analisar(img); logo = f; marcas.logo = (Date.now() - t0) / 1000; }
+    catch (e) { toast(e.message); return; }
+    recalcular();
+  }
+  function recalcular() {
+    if (!logo) {      // sem logo: monograma na cor do tema padrão do nicho
+      const base = Object.assign({}, MOD[nicho].tema); if (modoForcado) base.modo = modoForcado;
+      const p = BB.PRESETS.find(x => x[0] === base.preset) || BB.PRESETS[0];
+      const cv = EFMarca.monograma($("#wNome").value || "?", p[2], base.modo === "claro" ? "#FFFFFF" : p[3]);
+      img = cv; analise = EFMarca.analisar(cv);
+    }
+    tema = Object.assign({}, MOD[nicho].tema, EFMarca.temaDaLogo(analise, nicho, modoForcado || undefined));
+    if (!logo && !modoForcado) tema.modo = MOD[nicho].tema.modo;
+    if (!logo) { delete tema.cores; delete tema.cor1; delete tema.cor2; }
+    if (tema.cores) { tema.cor1 = tema.cores[tema.modo].cor1; tema.cor2 = tema.cores[tema.modo].cor2; }
+    const ic = EFMarca.icone(img, analise, tema, 256), arte = EFMarca.arteParaModo(img, analise, tema.modo, 600);
+    marcas.icone = ic.toDataURL("image/png"); marcas.arte = arte.toDataURL("image/png");
+    $("#wPrev").innerHTML = `<img src="${marcas.icone}" alt="">`;
+    const cs = tema.cores ? [tema.cores[tema.modo].cor1, tema.cores[tema.modo].cor2] : [];
+    const nomeP = (BB.PRESETS.find(x => x[0] === tema.preset) || [0, tema.preset])[1];
+    $("#wPaleta").innerHTML = (logo ? "" : "<span>monograma · </span>") + cs.map(c => `<i style="background:${c}" title="${c}"></i>`).join("") + `<span>tema ${esc(nomeP)} · fundo ${tema.modo}${!modoForcado && logo ? " (pela logo)" : ""}</span>`;
+    postarPrevia();
+  }
+  function lojaPrevia() {
+    const m = JSON.parse(JSON.stringify(MOD[nicho]));
+    return Object.assign({ id: "previa", slug: "previa", nome: $("#wNome").value.trim() || ($("#wNome").placeholder), slogan: "", cidade: $("#wCid").value.trim(), endereco: "", mapa: "", telefone: "",
+      whatsapp: "", instagram: "", logo_url: marcas.icone || "", logo_arte_url: marcas.arte || "", textos: {}, modulos: {}, intervalo_min: 30, dias_agenda: 21, antecedencia_min: 15,
+      barbeiros: [{ id: "b1", nome: "Barbeiro 1", dias: [1, 2, 3, 4, 5, 6], especialidade: "" }], especiais: [], folgas: [] }, m, { tema: tema || m.tema, logo_url: marcas.icone || "", logo_arte_url: marcas.arte || "" });
+  }
+  function carregarPrevia() {
+    previaOk = false; const f = $("#wIf"); if (!f) return;
+    $("#wLeg").textContent = nicho === "oficina" ? "Prévia do link da OS que o cliente recebe" : "Prévia do link de agendamento do cliente";
+    f.src = nicho === "oficina" ? "../../oficina/os/?previa=1" : "../?previa=1";
+  }
+  function postarPrevia() { const f = $("#wIf"); if (f && previaOk && f.contentWindow) f.contentWindow.postMessage({ tipo: "ef-previa", loja: lojaPrevia() }, location.origin); }
+  const ouvir = e => { if (e.origin === location.origin && e.data && e.data.tipo === "ef-previa-pronta") { previaOk = true; postarPrevia(); } };
+  window.addEventListener("message", ouvir);
+
+  async function criar() {
+    const nome = $("#wNome").value.trim(), zap = BB.foneZap($("#wZap").value), slug = $("#wSlug").value.trim() || slugLivre(slugDe(nome));
+    if (nome.length < 2) { toast("Digite o nome do negócio."); $("#wNome").focus(); return; }
+    if (zap.length < 12) { toast("Confira o WhatsApp do dono (com DDD)."); $("#wZap").focus(); return; }
+    if (!/^[a-z0-9]([a-z0-9-]{0,38}[a-z0-9])?$/.test(slug) || clientes.some(c => c.slug === slug)) { toast("Esse endereço curto já existe ou está inválido. Ajuste em “Mais opções”."); $("#wMais").open = true; return; }
+    const email = ehDemo() ? "" : $("#wEmail").value.trim().toLowerCase();
+    if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { toast("Confira o e-mail do dono."); return; }
+    $("#wForm").hidden = true; $("#wProc").hidden = false;
+    const P = [["base", "Cadastro com a base do nicho (serviços, horários, textos)"], ["visual", "Visual pela logo: ícone, capa clara e escura, cores legíveis"]];
+    if (!ehDemo()) P.push(["acesso", "Acesso do dono ao painel"]);
+    P.push(["msg", ehDemo() ? "Link da demonstração e mensagem pronta" : "Mensagem de boas-vindas com os links"]);
+    const est = {}, seg = {};
+    const pintar = () => { $("#wPassos").innerHTML = P.map(([k, t]) => `<div class="${est[k] || ""}"><i>${est[k] === "ok" ? "✓" : est[k] === "av" ? "!" : ""}</i><span>${t}</span><small>${seg[k] != null ? seg[k].toFixed(1) + " s" : ""}</small></div>`).join(""); };
+    const passo = async (k, f) => { est[k] = "rod"; pintar(); const a = performance.now(); try { const r = await f(); est[k] = r === "aviso" ? "av" : "ok"; return r; } finally { seg[k] = (performance.now() - a) / 1000; pintar(); } };
+    pintar();
+    try {
+      const m = JSON.parse(JSON.stringify(MOD[nicho])), cm = MOD.comercial[nicho];
+      const dias = Math.max(0, parseInt($("#wDias").value, 10) || cm.dias_teste), mens = parseFloat(String($("#wMens").value).replace(",", ".")) || cm.mensalidade;
+      const contato = { responsavel: $("#wDono").value.trim(), whatsapp: zap, email, origem: $("#wOrig").value };
+      // 1. cadastro
+      await passo("base", async () => {
+        const p = Object.assign({}, m, { nicho, nome, slug, whatsapp: zap, cidade: $("#wCid").value.trim(), instagram: $("#wInsta").value.trim().replace(/^@/, ""),
+          situacao: ehDemo() ? "demo" : "teste", vencimento: ehDemo() ? null : U.addDias(hoje(), dias), mensalidade: mens, contato, logo_url: "", logo_arte_url: "" });
+        const { data: id, error } = await sb.rpc("ef_salvar_barbearia", { p }); if (error) throw error;
+        criado = { id, nicho, nome, slug, whatsapp: zap, contato, situacao: p.situacao, vencimento: p.vencimento, mensalidade: mens, dominio: null };
+      });
+      // 2. visual
+      let tm = tema;
+      await passo("visual", async () => {
+        const fonte = logo || await EFMarca.arquivoDeTela(img, "monograma");
+        const r = await EFMarca.montarPelaLogo(fonte, { nicho, temaAtual: MOD[nicho].tema, modo: modoForcado || (logo ? undefined : tema.modo), enviar: (f, n) => enviarArq(criado.id, f, n) });
+        tm = r.tema; if (!logo) { delete tm.cores; delete tm.cor1; delete tm.cor2; }
+        const { error } = await sb.rpc("ef_salvar_barbearia", { p: { id: criado.id, tema: tm, logo_url: r.logo_url, logo_arte_url: r.logo_arte_url } }); if (error) throw error;
+        criado.logo_url = r.logo_url;
+      });
+      // 3. acesso do dono
+      let acesso = MOD.boasVindas.acesso_depois;
+      if (!ehDemo()) await passo("acesso", async () => {
+        if (!email) return "aviso";
+        const r = await convidar(criado, email);
+        if (r.link) { acesso = preencher(MOD.boasVindas.acesso_convite, criado, { link_convite: r.link }); return; }
+        if (r.vinculado) { acesso = preencher(MOD.boasVindas.acesso_email, criado, { email }); return; }
+        return "aviso";
+      });
+      // 4. mensagem
+      let txt = "", linkDemo = "";
+      await passo("msg", async () => {
+        if (ehDemo()) {
+          linkDemo = DEMO ? await linkDemoEmbutido({ n: nome, h: nicho, s: slug, c: $("#wCid").value.trim(), t: Object.assign({}, tm, { artes: undefined }),
+            l: EFMarca.dataUrl(EFMarca.icone(img, analise, tm, 160), 160, .8), a: EFMarca.dataUrl(EFMarca.arteParaModo(img, analise, tm.modo, 360), 360, .8) }) : linkDemoSlug(criado);
+          txt = preencher(MOD.demo[nicho], criado, { link_demo: linkDemo });
+        } else txt = preencher(MOD.boasVindas[nicho], criado, { acesso });
+      });
+      const parcial = (Date.now() - t0) / 1000;
+      await carregar(); tudo();
+      mostrarFim(txt, linkDemo, parcial, email);
+    } catch (e) {
+      console.error(e); toast(e.message && !e.code ? e.message : BB.erroAmigavel(e));
+      $("#wProc").hidden = true; $("#wForm").hidden = false;
+      if (criado) { $("#wOk").textContent = "Tentar de novo"; toast("O cadastro foi criado, mas algo falhou depois. Abra a ficha para terminar."); }
+    }
+  }
+
+  function mostrarFim(txt, linkDemo, parcial, email) {
+    const c = criado, ln = [];
+    if (ehDemo()) ln.push(["Demonstração (painel + celular)", linkDemo]);
+    else { if (linkCliente(c)) ln.push(["Link do cliente (agendamento)", linkCliente(c)]); ln.push(["Painel do dono", linkPainel(c)]); }
+    $("#wFim").hidden = false;
+    $("#wFim").innerHTML = `<div class="links">${ln.map(([r, u], i) => `<div><label>${r}</label><div class="linkbox"><input readonly value="${esc(u)}"><button class="btn" data-cp="${i}">Copiar</button><a class="btn" target="_blank" rel="noopener" href="${esc(u)}">Abrir</a></div></div>`).join("")}</div>
+      <label style="margin-top:12px">Mensagem para ${esc(c.contato.responsavel || "o dono")} (pode editar)</label><textarea id="wMsg">${esc(txt)}</textarea>
+      ${!ehDemo() && !email ? `<p class="muted" style="font-size:12.5px;margin:6px 0 0">Sem e-mail do dono: o acesso fica para depois (“Sem dono com acesso” em O que precisa de você).</p>` : ""}
+      <div class="fim" style="flex-wrap:wrap"><a class="btn ghost" href="${esc(linkFicha(c))}">Abrir ficha (ajuste fino)</a><button class="btn" id="wCopiar">Copiar mensagem</button>
+        <a class="btn zap" id="wEnviar" target="_blank" rel="noopener">Enviar no WhatsApp ${c.contato.responsavel ? "de " + esc(c.contato.responsavel) : "do dono"}</a></div>
+      <div id="wTempo" style="margin-top:12px"></div>`;
+    $("#wFim").querySelectorAll("[data-cp]").forEach(b => b.onclick = () => copiar(ln[+b.dataset.cp][1], "Link copiado."));
+    $("#wCopiar").onclick = () => { copiar($("#wMsg").value, "Mensagem copiada."); concluir(); };
+    const atualizarZap = () => { $("#wEnviar").href = "https://wa.me/" + BB.foneZap(c.whatsapp) + "?text=" + encodeURIComponent($("#wMsg").value); };
+    $("#wMsg").oninput = atualizarZap; atualizarZap();
+    const aoEnviar = e => { if (e.target.closest && e.target.closest("#wEnviar")) setTimeout(concluir, 0); };
+    window.addEventListener("click", aoEnviar, true); const pa = $("#modal")._parar; $("#modal")._parar = () => { pa && pa(); window.removeEventListener("click", aoEnviar, true); };
+    $("#wTempo").innerHTML = `<div class="muted" style="font-size:13px">Pronto para enviar em ${fmtTempo(parcial)}. O cronômetro para quando você enviar ou copiar a mensagem.</div>`;
+  }
+  async function concluir() {
+    if (concluido || !criado) return; concluido = true; clearInterval(timer);
+    const s = Math.round((Date.now() - t0) / 1000);
+    const onboarding = { inicio: new Date(t0).toISOString(), fim: new Date().toISOString(), segundos: s, tipo, com_logo: !!logo };
+    await sb.rpc("ef_salvar_barbearia", { p: { id: criado.id, onboarding, ultimo_contato: new Date().toISOString() } });
+    const ok = s <= 300;
+    $("#wTempo").innerHTML = `<div class="pronto-tempo ${ok ? "" : "ruim"}">${ok ? "✓" : "!"} ${ehDemo() ? "Demo pronta" : "Cliente no ar"} em ${fmtTempo(s)} ${ok ? "(dentro da meta de 5 min)" : "(passou da meta de 5 min)"}</div>`;
+    const c = $("#wCron"); if (c) { c.textContent = fmtTempo(s); c.classList.toggle("passou", !ok); }
+    await carregar(); tudo();
+  }
+}
+})();

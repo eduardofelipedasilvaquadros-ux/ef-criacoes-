@@ -5,12 +5,18 @@ Ordem para sair do zero até o primeiro cliente usando. O que é conta ou chave 
 ## 1. Banco e login: Supabase (grátis no início)
 1. **(Eduardo)** Criar conta em supabase.com e um projeto (região São Paulo). Guardar a senha do banco.
 2. SQL Editor, nesta ordem: `barbearia/sql/001_estrutura.sql`, `barbearia/sql/002_logos.sql`,
-   `oficina/sql/010_oficina.sql` (e `barbearia/sql/003_cliente_exemplo.sql` só se quiser a Staizak de teste).
+   `oficina/sql/010_oficina.sql`, `barbearia/sql/020_gestao_ef.sql` (funil e gestão dos clientes)
+   (e `barbearia/sql/003_cliente_exemplo.sql` só se quiser a Staizak de teste).
 3. Authentication: desligar "Allow new users to sign up"; em URL Configuration colocar o endereço
    do painel da barbearia e do painel da oficina.
 4. **(Eduardo)** Convidar o próprio e-mail (Users › Invite), criar a senha pelo link e rodar
    `insert into ef_admins (user_id) select id from auth.users where email = 'SEU_EMAIL';`
 5. Copiar a URL do projeto e a chave **pública** (`sb_publishable_...`) para `barbearia/config.js`.
+   Ali também vai `EF_WHATSAPP` (seu número, para o botão “Quero no meu negócio” das demonstrações).
+6. Publicar a função de convite do dono (sem ela, o convite volta a ser pelo painel do Supabase):
+   `supabase functions deploy ef-convite` a partir da pasta `barbearia/` (código em `barbearia/supabase/functions/ef-convite`).
+
+Fluxo de cadastro de cliente novo (menos de 5 min): `FLUXO-NOVO-CLIENTE.md`.
 
 ## 2. Hospedagem das telas
 - **Agora (R$ 0):** GitHub Pages, que já publica este repositório. Endereços:

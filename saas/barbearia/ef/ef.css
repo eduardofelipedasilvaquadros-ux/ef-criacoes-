@@ -1,0 +1,58 @@
+/* Área da EF: gestão dos clientes + assistente de cliente novo */
+main#telaApp{max-width:1240px;margin:0 auto;padding:22px 20px 48px}
+.ef-kpis{grid-template-columns:repeat(6,minmax(0,1fr))}
+.ef-kpis .kpi.meta-ok b{color:var(--ok)}.ef-kpis .kpi.meta-ruim b{color:var(--warn)}
+.ef-tit{font-family:var(--font-display);font-size:20px;margin:22px 0 12px}
+.ef-filtros{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:22px 0 12px}
+.ef-filtros input{max-width:280px;margin:0}
+.ef-filtros .seg button .c{opacity:.7;font-weight:500;margin-left:4px}
+.logo-mini{width:36px;height:36px;border-radius:50%;object-fit:cover;border:1px solid var(--line);background:var(--card2);display:block}
+.sit{font-size:11.5px;font-weight:700;padding:3px 9px;border-radius:99px;white-space:nowrap}
+.sit.lead{background:rgba(160,160,170,.15);color:var(--muted)}
+.sit.demo{background:rgba(111,168,245,.15);color:var(--info)}
+.sit.teste{background:rgba(232,176,75,.15);color:var(--warn)}
+.sit.pagante{background:rgba(76,195,138,.15);color:var(--ok)}
+.sit.suspenso,.sit.cancelado{background:rgba(229,103,95,.15);color:var(--bad)}
+.venc small{display:block;font-size:11.5px;color:var(--muted)}
+.venc.atraso small{color:var(--bad);font-weight:600}.venc.logo small{color:var(--warn);font-weight:600}
+.ef-lista td .acts{display:flex;gap:6px;justify-content:flex-end;flex-wrap:nowrap}
+.menu-pop{position:fixed;z-index:70;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 40px rgba(0,0,0,.45);padding:6px;min-width:230px;display:grid}
+.menu-pop button{all:unset;cursor:pointer;padding:9px 12px;border-radius:8px;font-size:13.5px}
+.menu-pop button:hover{background:var(--card2)}
+.menu-pop hr{border:0;border-top:1px solid var(--line);margin:4px 0}
+.menu-pop .perigo{color:var(--bad)}
+.tudo-ok{padding:16px;color:var(--muted);font-size:14px}
+.ef-como ol{margin:12px 0 0;padding-left:20px;display:grid;gap:8px;font-size:14px;line-height:1.5}
+.ef-como summary{cursor:pointer}
+.ef-como{margin-top:16px}
+
+/* assistente */
+.wiz{width:min(1080px,100%);display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:22px;padding:22px}
+.wiz h2{display:flex;align-items:center;gap:12px}
+.cron{margin-left:auto;font:600 14px Inter,system-ui,sans-serif;padding:5px 12px;border-radius:99px;background:var(--accent-soft);color:var(--accent);font-variant-numeric:tabular-nums}
+.cron.passou{background:rgba(229,103,95,.15);color:var(--bad)}
+.drop{border:2px dashed var(--line);border-radius:14px;padding:16px;display:flex;gap:14px;align-items:center;cursor:pointer;background:var(--bg2);transition:border-color .15s}
+.drop.on,.drop:hover{border-color:var(--accent)}
+.drop .prev{width:72px;height:72px;border-radius:50%;background:var(--card2);display:grid;place-items:center;overflow:hidden;flex:none;border:1px solid var(--line)}
+.drop .prev img{width:100%;height:100%;object-fit:cover}
+.drop small{color:var(--muted);display:block;margin-top:3px;font-size:12.5px}
+.paleta{display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:12.5px;color:var(--muted)}
+.paleta i{width:22px;height:22px;border-radius:6px;border:1px solid var(--line);display:inline-block}
+.wiz details summary{cursor:pointer;font-size:13.5px;color:var(--muted);margin:4px 0}
+.wiz .lado .tel{border:9px solid #111;border-radius:30px;overflow:hidden;height:600px;background:#000}
+.wiz .lado iframe{width:100%;height:100%;border:0;display:block}
+.wiz .lado .leg{font-size:12.5px;color:var(--muted);text-align:center;margin:0 0 8px}
+.passos{display:grid;gap:8px;margin:6px 0}
+.passos div{display:flex;gap:10px;align-items:center;font-size:14px}
+.passos i{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:12px;background:var(--card2);border:1px solid var(--line);flex:none}
+.passos .ok i{background:var(--ok);color:#06150D;border-color:transparent}
+.passos .av i{background:var(--warn);color:#1a1205;border-color:transparent}
+.passos .rod i{border-color:var(--accent);animation:pulso 1.4s infinite}
+.passos small{color:var(--muted);margin-left:auto;font-variant-numeric:tabular-nums}
+.links{display:grid;gap:8px}
+.links .linkbox input{font-size:13px}
+.wiz textarea{min-height:190px;font-size:13.5px;line-height:1.45}
+.pronto-tempo{font-size:15px;padding:10px 14px;border-radius:12px;background:rgba(76,195,138,.12);color:var(--ok);font-weight:600}
+.pronto-tempo.ruim{background:rgba(232,176,75,.14);color:var(--warn)}
+@media(max-width:1000px){.ef-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.wiz{grid-template-columns:1fr}.wiz .lado{display:none}}
+@media(max-width:640px){.ef-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}

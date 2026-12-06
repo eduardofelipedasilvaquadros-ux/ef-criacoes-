@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="pt-BR" data-tema="preto-dourado" data-modo="escuro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Demonstração</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@600;700;800&family=Oswald:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="../barbearia/tema.css">
+<script src="../barbearia/config.js"></script>
+<script src="../barbearia/vendor/supabase-2.119.2.js"></script>
+<script src="../barbearia/modelos.js"></script>
+<script src="demo.js"></script>
+<script src="../barbearia/nucleo.js"></script>
+<style>
+body{min-height:100vh}
+.topo{display:flex;align-items:center;gap:14px;padding:14px 22px;border-bottom:1px solid var(--line);background:var(--bg2);flex-wrap:wrap}
+.topo img{width:44px;height:44px;border-radius:50%;object-fit:cover;border:1px solid var(--line)}
+.topo h1{font-family:var(--font-display);font-size:21px;margin:0}
+.topo small{display:block;color:var(--muted);font-size:12.5px}
+.topo .dir{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+.faixa{background:#111827;color:#fff;font-size:12.5px;text-align:center;padding:7px 10px}
+.palco{display:grid;grid-template-columns:400px minmax(0,1fr);gap:26px;padding:22px;max-width:1500px;margin:0 auto;align-items:start}
+.col h2{font-size:15px;margin:0 0 4px}.col p{color:var(--muted);font-size:13px;margin:0 0 12px}
+.tel{width:380px;height:760px;border:10px solid #111;border-radius:40px;overflow:hidden;background:#000;box-shadow:0 20px 60px rgba(0,0,0,.45);margin:0 auto}
+.tel iframe,.mon iframe{width:100%;height:100%;border:0;display:block;background:var(--bg)}
+.mon{height:760px;border:1px solid var(--line);border-radius:14px;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+.passos{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 14px}
+.passos span{background:var(--accent-soft);color:var(--accent);border-radius:99px;padding:5px 12px;font-size:12.5px;font-weight:600}
+.celular{display:none;padding:22px;max-width:520px;margin:0 auto;gap:14px}
+.celular .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;display:grid;gap:10px}
+.celular .card h2{margin:0;font-size:17px}.celular .card p{margin:0;color:var(--muted);font-size:14px;line-height:1.45}
+@media(max-width:1000px){.palco{display:none}.celular{display:grid}}
+.erro{padding:60px 20px;text-align:center;color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="carregando" id="carregando">Montando a demonstração…</div>
+<div id="app" hidden>
+  <div class="faixa">DEMONSTRAÇÃO · dados de exemplo · nada é enviado de verdade · <a href="#" id="recomecar" style="color:#fff">recomeçar</a></div>
+  <div class="topo"><img id="logo" alt=""><div><h1 id="nome"></h1><small id="sub"></small></div>
+    <div class="dir"><a class="btn zap" id="cta" target="_blank" rel="noopener" hidden>Quero no meu negócio</a></div></div>
+  <div class="palco">
+    <div class="col"><h2 id="tCel"></h2><p id="dCel"></p><div class="tel"><iframe id="fCel" title="Celular do cliente"></iframe></div></div>
+    <div class="col"><h2 id="tPai"></h2><p id="dPai"></p><div class="passos" id="passos"></div><div class="mon"><iframe id="fPai" title="Painel"></iframe></div></div>
+  </div>
+  <div class="celular">
+    <div class="card"><h2 id="mCelT"></h2><p id="mCelD"></p><a class="btn prim" id="mCel" target="_blank">Abrir</a></div>
+    <div class="card"><h2 id="mPaiT"></h2><p id="mPaiD"></p><a class="btn" id="mPai" target="_blank">Abrir o painel</a></div>
+    <p class="muted" style="font-size:13px;text-align:center">Dica: abra os dois em abas e veja o que você faz em um aparecer no outro na hora.</p>
+  </div>
+</div>
+<div class="erro" id="erro" hidden></div>
+<script>
+(function(){
+"use strict";
+const $=s=>document.querySelector(s), D=window.EF_DEMO;
+if(!D){ $("#carregando").hidden=true; $("#erro").hidden=false; $("#erro").textContent="Link de demonstração incompleto."; return; }
+D.pronto.then(async()=>{
+  const l=D.loja(), ofi=l.nicho==="oficina";
+  BB.setLoja(l);
+  document.title="Demonstração · "+l.nome;
+  $("#logo").src=BB.C.logo||""; $("#nome").textContent=l.nome; $("#sub").textContent=(ofi?"Sistema para oficina":"Sistema para barbearia")+" · EF Criações";
+  let cel;
+  if(ofi){
+    const {data}=await supabase.createClient().from("ofi_os").select("*").eq("barbearia_id",l.id).eq("status","aguardando").order("numero");
+    const os=(data||[])[0]||{};
+    cel=D.marcarUrl(new URL("../oficina/os/?t="+os.link_token,location.href).href);
+    $("#tCel").textContent="Celular do seu cliente"; $("#dCel").textContent="O orçamento chega pelo WhatsApp com este link. Ele aprova ou recusa aqui, com o nome.";
+    $("#tPai").textContent="Seu painel"; $("#dPai").textContent="Balcão de OS, caixa, financeiro e notas fiscais.";
+    $("#passos").innerHTML="<span>1. Aprove o orçamento no celular</span><span>2. Veja a OS mudar no painel na hora</span><span>3. Receba e emita a nota</span>";
+    $("#mCelT").textContent="O que seu cliente recebe"; $("#mCelD").textContent="O link do orçamento para aprovar pelo celular."; $("#mCel").textContent="Abrir o orçamento";
+  }else{
+    cel=D.marcarUrl(new URL("../barbearia/?b="+encodeURIComponent(l.slug),location.href).href);
+    $("#tCel").textContent="Celular do seu cliente"; $("#dCel").textContent="O link de agendamento da sua barbearia: na bio do Instagram e no WhatsApp. Não precisa baixar nada.";
+    $("#tPai").textContent="Seu painel"; $("#dPai").textContent="Agenda, caixa, financeiro, vendas e equipe.";
+    $("#passos").innerHTML="<span>1. Agende um horário no celular</span><span>2. Veja chegar no painel na hora</span><span>3. Confirme no WhatsApp com 1 toque</span>";
+    $("#mCelT").textContent="O que seu cliente vê"; $("#mCelD").textContent="O link para agendar o horário pelo celular."; $("#mCel").textContent="Abrir o link de agendamento";
+  }
+  const pai=D.marcarUrl(new URL((ofi?"../oficina/painel/":"../barbearia/painel/"),location.href).href);
+  $("#fCel").src=cel; $("#fPai").src=pai; $("#mCel").href=cel; $("#mPai").href=pai;
+  $("#mPaiT").textContent="O seu painel"; $("#mPaiD").textContent=ofi?"Ordens de serviço, caixa, financeiro e notas.":"Agenda, caixa, financeiro e equipe.";
+  const ef=String((window.EF_SAAS||{}).EF_WHATSAPP||"").replace(/\D/g,"");
+  if(ef){ $("#cta").hidden=false; $("#cta").href="https://wa.me/"+BB.foneZap(ef)+"?text="+encodeURIComponent("Olá! Vi a demonstração da "+l.nome+" e quero usar o sistema."); }
+  $("#recomecar").onclick=e=>{e.preventDefault();D.recomecar();};
+  $("#carregando").hidden=true; $("#app").hidden=false;
+}).catch(()=>{ $("#carregando").hidden=true; $("#erro").hidden=false; $("#erro").textContent="Não deu para abrir esta demonstração. Peça um link novo."; });
+})();
+</script>
+</body>
+</html>
