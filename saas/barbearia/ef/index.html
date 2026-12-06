@@ -30,8 +30,16 @@
   <h1>EF Criações</h1><p class="muted" id="loginMsg" style="font-size:14px">Gestão dos clientes do SaaS (barbearias e oficinas). Entre com a conta de administrador da EF.</p>
   <form id="formLogin"><div><label>E-mail</label><input id="lEmail" type="email" required autocomplete="username"></div>
   <div><label>Senha</label><input id="lSenha" type="password" required autocomplete="current-password"></div>
-  <button class="btn prim" style="padding:13px">Entrar</button><p class="neg" id="loginErro" hidden style="font-size:13.5px;margin:0"></p></form>
+  <button class="btn prim" style="padding:13px">Entrar</button><p class="neg" id="loginErro" hidden style="font-size:13.5px;margin:0"></p>
+  <button type="button" class="btn ghost" id="btnEsqueci">Esqueci minha senha</button></form>
   <a class="btn ghost" href="?demo=ef" style="margin-top:10px">Abrir em modo treino (sem banco)</a></div></div>
+
+<!-- criar / trocar senha (link do e-mail de recuperação ou de convite) -->
+<div class="login" id="telaSenha" hidden><div class="box">
+  <h1 id="senhaTit">Nova senha</h1><p class="muted" style="font-size:14px">Mínimo de 8 caracteres.</p>
+  <form id="formSenha"><div><label for="nSenha">Nova senha</label><input id="nSenha" type="password" autocomplete="new-password" required minlength="8"></div>
+  <div><label for="nSenha2">Repita a senha</label><input id="nSenha2" type="password" autocomplete="new-password" required minlength="8"></div>
+  <button class="btn prim" style="padding:13px">Salvar senha e entrar</button><p class="neg" id="senhaErro" hidden style="font-size:13.5px;margin:0"></p></form></div></div>
 
 <main id="telaApp" hidden>
   <div class="topo"><h1>Clientes</h1><span class="aovivo" id="vivo"><i></i><span>conectando…</span></span><span class="relogio" id="quem"></span>
