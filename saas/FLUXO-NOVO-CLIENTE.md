@@ -57,3 +57,5 @@ mensagens (boas-vindas e demo). Mudou ali, vale para os próximos clientes.
 `saas/barbearia/ef/?demo=ef` abre a área da EF com clientes de exemplo, tudo guardado só no navegador.
 Serve para treinar o fluxo e para gerar demonstrações antes de o Supabase estar no ar
 (nesse caso o link da demo é longo porque leva a logo dentro dele).
+
+Link só do celular do cliente (o barbeiro vê o app de agendamento como o cliente dele vê, em tela cheia): aparece logo depois de gerar a demo, com Copiar e WhatsApp, e em **Mais ações › Mandar o celular do cliente no WhatsApp**. É o link da demo com `&tela=cliente`.

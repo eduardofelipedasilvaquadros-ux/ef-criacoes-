@@ -77,6 +77,8 @@ D.pronto.then(async()=>{
     $("#passos").innerHTML="<span>1. Agende um horário no celular</span><span>2. Veja chegar no painel na hora</span><span>3. Confirme no WhatsApp com 1 toque</span>";
     $("#mCelT").textContent="O que seu cliente vê"; $("#mCelD").textContent="O link para agendar o horário pelo celular."; $("#mCel").textContent="Abrir o link de agendamento";
   }
+  // ?tela=cliente: link só do celular do cliente (para o barbeiro ver como fica), em tela cheia
+  if(new URLSearchParams(location.search).get("tela")==="cliente"){ location.replace(cel); return; }
   const pai=D.marcarUrl(new URL((ofi?"../oficina/painel/":"../barbearia/painel/"),location.href).href);
   $("#fCel").src=cel; $("#fPai").src=pai; $("#mCel").href=cel; $("#mPai").href=pai;
   $("#mPaiT").textContent="O seu painel"; $("#mPaiD").textContent=ofi?"Ordens de serviço, caixa, financeiro e notas.":"Agenda, caixa, financeiro e equipe.";

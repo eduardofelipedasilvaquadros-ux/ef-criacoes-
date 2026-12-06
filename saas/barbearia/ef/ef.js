@@ -112,12 +112,15 @@ function linkCliente(c) {
 const linkPainel = c => new URL(ofi(c) ? "../../oficina/painel/" : "../painel/", location.href).href;
 const linkFicha = c => (ofi(c) ? "../../oficina/painel/" : "../painel/") + "?loja=" + c.id + "&v=config";
 const linkDemoSlug = c => new URL("../../demo/?demo=" + c.slug, location.href).href;
+// só a tela do celular do cliente (app de agendamento ou orçamento), com a marca e dados de exemplo
+const soCliente = url => { try { const u = new URL(url); u.searchParams.set("tela", "cliente"); return u.href; } catch (e) { return url; } };
+const linkAppDemo = c => soCliente(DEMO ? DEMO.marcarUrl(linkDemoSlug(c)) : linkDemoSlug(c));
 const fmtTempo = s => Math.floor(s / 60) + ":" + String(Math.round(s % 60)).padStart(2, "0");
 
 /* ---------------- mensagens prontas ---------------- */
 function preencher(t, c, extra) {
   const v = Object.assign({ dono: donoDe(c), loja: c.nome, vencimento: c.vencimento ? U.dataCurta(c.vencimento) : "", valor: brl(c.mensalidade),
-    link_cliente: linkCliente(c) || "", link_painel: linkPainel(c), link_demo: linkDemoSlug(c) }, extra || {});
+    link_cliente: linkCliente(c) || "", link_painel: linkPainel(c), link_demo: linkDemoSlug(c), link_app: soCliente(linkDemoSlug(c)) }, extra || {});
   return String(t).replace(/\{(\w+)\}/g, (m, k) => v[k] != null ? v[k] : m);
 }
 const MSG = {
@@ -238,6 +241,8 @@ function menu(el, c) {
   if (["lead", "demo"].includes(c.situacao)) it.push(["Copiar link da demo", () => copiar(DEMO ? DEMO.marcarUrl(linkDemoSlug(c)) : linkDemoSlug(c), "Link da demonstração copiado.")]);
   else if (linkCliente(c)) it.push(["Copiar link do cliente", () => copiar(linkCliente(c), "Link do cliente copiado.")]);
   it.push(["Copiar link do painel", () => copiar(linkPainel(c), "Link do painel copiado.")]);
+  if (["lead", "demo", "teste"].includes(c.situacao)) it.push(["Copiar link só do celular do cliente", () => copiar(linkAppDemo(c), "Link do celular do cliente copiado.")],
+    ["Mandar o celular do cliente no WhatsApp", () => window.open(zapHref(c, preencher(MOD.demoApp[c.nicho] || MOD.demoApp.barbearia, c, { link_app: linkAppDemo(c) })), "_blank")]);
   if (["lead", "demo", "teste"].includes(c.situacao)) it.push(["Abrir a demonstração", () => window.open(DEMO ? DEMO.marcarUrl(linkDemoSlug(c)) : linkDemoSlug(c), "_blank")], ["Mandar a demo no WhatsApp", () => window.open(zapHref(c, preencher(MOD.demo[c.nicho] || MOD.demo.barbearia, c)), "_blank")]);
   if (["teste", "pagante"].includes(c.situacao)) it.push(["Gerar convite do dono", () => convite(c)]);
   it.push(null);
@@ -495,7 +500,7 @@ function assistente(tipo) {
         if (ehDemo()) {
           linkDemo = DEMO ? await linkDemoEmbutido({ n: nome, h: nicho, s: slug, c: $("#wCid").value.trim(), t: Object.assign({}, tm, { artes: undefined }),
             l: EFMarca.dataUrl(EFMarca.icone(img, analise, tm, 160), 160, .8), a: EFMarca.dataUrl(EFMarca.arteParaModo(img, analise, tm.modo, 360), 360, .8) }) : linkDemoSlug(criado);
-          txt = preencher(MOD.demo[nicho], criado, { link_demo: linkDemo });
+          txt = preencher(MOD.demo[nicho], criado, { link_demo: linkDemo, link_app: soCliente(linkDemo) });
         } else txt = preencher(MOD.boasVindas[nicho], criado, { acesso });
       });
       const parcial = (Date.now() - t0) / 1000;
@@ -510,10 +515,10 @@ function assistente(tipo) {
 
   function mostrarFim(txt, linkDemo, parcial, email) {
     const c = criado, ln = [];
-    if (ehDemo()) ln.push(["Demonstração (painel + celular)", linkDemo]);
+    if (ehDemo()) ln.push(["Demonstração (painel + celular)", linkDemo], ["Só o celular do cliente (para o barbeiro ver como fica)", soCliente(linkDemo), true]);
     else { if (linkCliente(c)) ln.push(["Link do cliente (agendamento)", linkCliente(c)]); ln.push(["Painel do dono", linkPainel(c)]); }
     $("#wFim").hidden = false;
-    $("#wFim").innerHTML = `<div class="links">${ln.map(([r, u], i) => `<div><label>${r}</label><div class="linkbox"><input readonly value="${esc(u)}"><button class="btn" data-cp="${i}">Copiar</button><a class="btn" target="_blank" rel="noopener" href="${esc(u)}">Abrir</a></div></div>`).join("")}</div>
+    $("#wFim").innerHTML = `<div class="links">${ln.map(([r, u], i) => `<div><label>${r}</label><div class="linkbox"><input readonly value="${esc(u)}"><button class="btn" data-cp="${i}">Copiar</button><a class="btn" target="_blank" rel="noopener" href="${esc(u)}">Abrir</a>${ln[i][2] ? `<a class="btn zap" target="_blank" rel="noopener" href="${esc(zapHref(c, preencher(MOD.demoApp[c.nicho] || MOD.demoApp.barbearia, c, { link_app: u })))}">WhatsApp</a>` : ""}</div></div>`).join("")}</div>
       <label style="margin-top:12px">Mensagem para ${esc(c.contato.responsavel || "o dono")} (pode editar)</label><textarea id="wMsg">${esc(txt)}</textarea>
       ${!ehDemo() && !email ? `<p class="muted" style="font-size:12.5px;margin:6px 0 0">Sem e-mail do dono: o acesso fica para depois (“Sem dono com acesso” em O que precisa de você).</p>` : ""}
       <div class="fim" style="flex-wrap:wrap"><a class="btn ghost" href="${esc(linkFicha(c))}">Abrir ficha (ajuste fino)</a><button class="btn" id="wCopiar">Copiar mensagem</button>
