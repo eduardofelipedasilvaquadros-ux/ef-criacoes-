@@ -18,5 +18,5 @@ window.EF_SAAS = {
   // Sem domínio próprio, use o link com ?b=staizak
   DOMINIO_BASE: '',
   LOJA_PADRAO: '',             // opcional: loja aberta quando o link não diz qual
-  EF_WHATSAPP: ''              // WhatsApp da EF (com DDD): botão "Quero no meu negócio" da demonstração
+  EF_WHATSAPP: '5542991339702'            // WhatsApp da EF (com DDD): botão "Quero no meu negócio" da demonstração
 };
