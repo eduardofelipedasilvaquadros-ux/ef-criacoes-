@@ -522,25 +522,28 @@ function modalMov(tipo){
       if(r){fecharModal();render();}};
   });
 }
-function noPeriodo(d){const h=U.hoje();if(periodo==="hoje")return d===h;if(periodo==="7")return d>U.addDias(h,-7)&&d<=h;if(periodo==="mes")return d.slice(0,7)===h.slice(0,7)&&d<=h;if(periodo==="mesant"){const a=U.addDias(h.slice(0,8)+"01",-1);return d.slice(0,7)===a.slice(0,7);}return d>U.addDias(h,-90)&&d<=h;}
+function noPeriodo(d){const h=U.hoje();if(periodo==="ano")return d.slice(0,4)===h.slice(0,4)&&d<=h;if(periodo==="hoje")return d===h;if(periodo==="7")return d>U.addDias(h,-7)&&d<=h;if(periodo==="mes")return d.slice(0,7)===h.slice(0,7)&&d<=h;if(periodo==="mesant"){const a=U.addDias(h.slice(0,8)+"01",-1);return d.slice(0,7)===a.slice(0,7);}return d>U.addDias(h,-90)&&d<=h;}
 function financeiro(){
   const ms=OF.D.movimentos.filter(m=>noPeriodo(m.data)).sort((a,b)=>(b.data+b.hora).localeCompare(a.data+a.hora));
   const ent=ms.filter(m=>m.tipo==="entrada"&&!m.interno).reduce((s,m)=>s+m.valor,0), sai=ms.filter(m=>m.tipo==="saida"&&m.categoria!=="Sangria").reduce((s,m)=>s+m.valor,0);
   const ents=OF.D.os.filter(o=>o.status==="entregue"&&o.entregue_em&&noPeriodo(U.iso(new Date(o.entregue_em))));
   const serv=ents.reduce((s,o)=>s+o.total_servicos,0), pec=ents.reduce((s,o)=>s+o.total_pecas,0);
-  const dias=[];for(let i=13;i>=0;i--){const d=U.addDias(U.hoje(),-i);dias.push([d,OF.D.movimentos.filter(m=>m.data===d&&m.tipo==="entrada"&&!m.interno).reduce((s,m)=>s+m.valor,0),OF.D.movimentos.filter(m=>m.data===d&&m.tipo==="saida"&&m.categoria!=="Sangria").reduce((s,m)=>s+m.valor,0)]);}
+  const anual=periodo==="ano", somaE=f=>OF.D.movimentos.filter(m=>f(m.data)&&m.tipo==="entrada"&&!m.interno).reduce((s,m)=>s+m.valor,0), somaS=f=>OF.D.movimentos.filter(m=>f(m.data)&&m.tipo==="saida"&&m.categoria!=="Sangria").reduce((s,m)=>s+m.valor,0);
+  const dias=[];   // [rótulo, entradas, saídas, dica]
+  if(anual){const a=U.hoje().slice(0,4);for(let i=1;i<=12;i++){const k=a+"-"+U.pad(i);const f=d=>d.slice(0,7)===k;dias.push([U.MESES[i-1],somaE(f),somaS(f),U.MESES[i-1]+"/"+a]);}}
+  else for(let i=13;i>=0;i--){const d=U.addDias(U.hoje(),-i);const f=x=>x===d;dias.push([U.dataCurta(d).slice(0,2),somaE(f),somaS(f),U.dataCurta(d)]);}
   const mx=Math.max(1,...dias.map(x=>Math.max(x[1],x[2])));
   const porCat={};ms.filter(m=>m.tipo==="saida"&&m.categoria!=="Sangria").forEach(m=>{porCat[m.categoria]=(porCat[m.categoria]||0)+m.valor;});
-  const seg=`<div class="seg">${[["hoje","Hoje"],["7","7 dias"],["mes","Este mês"],["mesant","Mês passado"],["90","90 dias"]].map(([k,v])=>`<button data-p="${k}" class="${periodo===k?"on":""}">${v}</button>`).join("")}</div>`;
+  const seg=`<div class="seg">${[["hoje","Hoje"],["7","7 dias"],["mes","Este mês"],["mesant","Mês passado"],["90","90 dias"],["ano","Este ano"]].map(([k,v])=>`<button data-p="${k}" class="${periodo===k?"on":""}">${v}</button>`).join("")}</div>`;
   let h=topo("Financeiro",seg+`<button class="btn" id="btnCSV">Exportar planilha</button>`);
   h+=`<div class="kpis"><div class="kpi"><small>Entradas</small><b class="pos">${brl(ent)}</b><span>recebido no período</span></div>
     <div class="kpi"><small>Saídas</small><b class="neg">${brl(sai)}</b><span>despesas (sem sangria)</span></div>
     <div class="kpi"><small>Resultado</small><b class="${ent-sai>=0?"pos":"neg"}">${brl(ent-sai)}</b><span>entradas − saídas</span></div>
     <div class="kpi"><small>Carros entregues</small><b>${ents.length}</b><span>ticket médio ${brl(ents.length?(serv+pec)/ents.length:0)}</span></div></div>
-  <div class="cards" style="grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);align-items:start"><div class="card"><h3>Últimos 14 dias</h3>
-    <div style="display:flex;gap:6px;align-items:flex-end;height:170px">${dias.map(([d,e,s])=>`<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;height:100%;justify-content:flex-end" title="${U.dataCurta(d)}: entradas ${brl(e)}, saídas ${brl(s)}">
+  <div class="cards" style="grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);align-items:start"><div class="card"><h3>${anual?"Mês a mês, "+U.hoje().slice(0,4):"Últimos 14 dias"}</h3>
+    <div style="display:flex;gap:6px;align-items:flex-end;height:170px">${dias.map(([rot,e,s,dica])=>`<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;height:100%;justify-content:flex-end" title="${dica}: entradas ${brl(e)}, saídas ${brl(s)}">
       <div style="display:flex;gap:2px;align-items:flex-end;height:100%;width:100%;justify-content:center"><i style="display:block;width:45%;background:var(--ok);border-radius:4px 4px 0 0;height:${Math.max(e?3:0,e/mx*100)}%"></i><i style="display:block;width:45%;background:var(--bad);opacity:.75;border-radius:4px 4px 0 0;height:${Math.max(s?3:0,s/mx*100)}%"></i></div>
-      <small class="muted" style="font-size:10.5px">${U.dataCurta(d).slice(0,2)}</small></div>`).join("")}</div>
+      <small class="muted" style="font-size:10.5px">${rot}</small></div>`).join("")}</div>
     <p class="muted" style="font-size:12px;margin:8px 0 0"><span style="color:var(--ok)">■</span> entradas &nbsp; <span style="color:var(--bad)">■</span> saídas</p></div>
   <div class="card"><h3>Faturamento das OS entregues</h3><div class="resumo"><div><span>Mão de obra (serviços)</span><b>${brl(serv)}</b></div><div><span>Peças</span><b>${brl(pec)}</b></div><div class="tot"><span>Total</span><span>${brl(serv+pec)}</span></div></div>
     <h3 style="margin-top:16px">Despesas por categoria</h3>${Object.keys(porCat).length?`<div class="resumo">${Object.entries(porCat).sort((a,b)=>b[1]-a[1]).map(([c,v])=>`<div><span>${esc(c)}</span><b>${brl(v)}</b></div>`).join("")}</div>`:'<p class="muted" style="margin:0">Nenhuma despesa no período.</p>'}</div></div>

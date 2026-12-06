@@ -423,7 +423,7 @@
   async function carregarPainelDados() {
     const [ags, mvs] = await Promise.all([
       todos(() => sb.from("agendamentos").select("*").eq("barbearia_id", L.id).gte("data", addDias(hoje(), -45)).order("data").order("hora")),
-      todos(() => sb.from("movimentos").select("*").eq("barbearia_id", L.id).gte("data", addDias(hoje(), -100)).order("data").order("hora"))
+      todos(() => sb.from("movimentos").select("*").eq("barbearia_id", L.id).gte("data", [addDias(hoje(), -100), hoje().slice(0, 4) + "-01-01"].sort()[0]).order("data").order("hora"))
     ]);
     D.agendamentos = ags.map(agDe); D.movimentos = mvs.map(mvDe);
   }
