@@ -166,3 +166,39 @@ table.t tr.click{cursor:pointer}table.t tr.click:hover td{background:var(--card2
 .unica{display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:12px 14px;margin:0 0 14px;border:1px dashed var(--accent);border-radius:12px;background:var(--accent-soft)}
 .unica>div{display:grid;gap:3px;max-width:560px;font-size:13.5px}
 @media (max-width:700px){.logo-box input[type=file]{max-width:100%!important;min-width:0;font-size:13px}.logo-box>div{min-width:0}.unica .btn{width:100%}}
+
+/* ---------- Produtos (catálogo do app do cliente + caixa) ---------- */
+.prod-topo{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:0 0 14px}
+.prod-topo .btn.prim{padding:12px 18px}
+.prod-info{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border-radius:12px;font-size:13.5px;margin:0 0 14px;border:1px solid var(--line);background:var(--card)}
+.prod-info.on{border-color:var(--accent);background:var(--accent-soft)}
+.prod-info b{display:block;margin-bottom:2px}
+.prod-info .btn{margin-left:auto;flex:none}
+.prod-lista{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:10px}
+.prod-i{display:flex;gap:12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:10px;cursor:pointer;text-align:left;color:inherit;font:inherit;width:100%}
+.prod-i:hover{border-color:var(--accent2)}
+.prod-i .ft{width:64px;height:64px;border-radius:10px;flex:none;overflow:hidden;background:linear-gradient(160deg,var(--card2),var(--bg2));display:grid;place-items:center;color:var(--accent);font-family:var(--font-display);font-size:24px;font-weight:700}
+.prod-i .ft img{width:100%;height:100%;object-fit:cover}
+.prod-i .tx{flex:1;min-width:0;display:grid;gap:2px}
+.prod-i .tx b{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.prod-i .tx small{color:var(--muted);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.prod-i .pr{font-weight:700;font-size:15.5px;white-space:nowrap}
+.prod-i.esgotado .ft{filter:grayscale(1);opacity:.6}
+.chip{display:inline-block;font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:99px;margin-right:4px}
+.chip.venda{background:rgba(76,195,138,.14);color:var(--ok)}
+.chip.esg{background:rgba(229,103,95,.14);color:var(--bad)}
+.chip.cx{background:var(--card2);color:var(--muted)}
+.prod-ed .foto-ed{display:flex;gap:14px;align-items:center}
+.prod-ed .foto-ed .ft{width:96px;height:96px;border-radius:14px;overflow:hidden;flex:none;background:linear-gradient(160deg,var(--card2),var(--bg2));display:grid;place-items:center;color:var(--muted);font-size:12.5px;text-align:center;border:1px dashed var(--line)}
+.prod-ed .foto-ed .ft img{width:100%;height:100%;object-fit:cover}
+.prod-ed .foto-ed .bts{display:grid;gap:8px}
+.prod-ed .seg{display:flex;width:100%}.prod-ed .seg button{flex:1;padding:10px 6px}
+.prod-ed .rodape-ed{display:flex;gap:8px;margin-top:16px;align-items:center}
+.prod-ed .rodape-ed .btn.prim{margin-left:auto}
+@media (max-width:700px){
+  .prod-lista{grid-template-columns:1fr}
+  .prod-topo .btn.prim{width:100%}.prod-topo span{width:100%;text-align:center}
+  .prod-info{flex-wrap:wrap}.prod-info .btn{margin-left:0;width:100%}
+  #modal .modal.prod-ed{width:100%;max-height:94vh}
+}
+.at .sv.prods-ag{color:var(--accent);font-weight:600}
