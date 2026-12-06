@@ -496,7 +496,7 @@ function config(){
     <p class="muted" style="font-size:12.5px;margin:8px 0 0">Funciona no navegador, sem baixar nada. Quem quiser pode adicionar à tela inicial.</p></div>
 
   <div class="card"><h3>Visual (logo, cores e fonte)</h3>
-    <div class="unica"><div><b>Logo única: monta tudo sozinho</b><span class="muted">Envie a logo como veio do cliente (PNG, JPG ou print). O sistema recorta, gera o ícone, a capa para fundo claro e escuro, escolhe o tema e as cores legíveis.</span></div><label class="btn prim" style="margin:0">Enviar logo<input type="file" id="upUnica" accept="image/png,image/jpeg,image/webp,image/svg+xml" hidden></label></div>
+    <div class="unica"><div><b>Logo única: monta tudo sozinho</b><span class="muted">Envie a logo como veio do cliente (PNG, JPG ou print). O sistema tira o fundo, recorta, gera o ícone, a capa para fundo claro e escuro, escolhe o tema e as cores legíveis.</span></div><label class="btn prim" style="margin:0">Enviar logo<input type="file" id="upUnica" accept="image/png,image/jpeg,image/webp,image/svg+xml" hidden></label></div>
     <div class="logo-box"><div class="img">${C.logo?`<img src="${esc(C.logo)}" alt="">`:"Logo"}</div><div style="display:grid;gap:6px">
       <label style="margin:0">Logo redonda (ícone, 512×512)</label><input type="file" id="upLogo" accept="image/png,image/jpeg,image/webp,image/svg+xml" style="max-width:280px"></div>
       <div class="img">${C.logoArte?`<img src="${esc(C.logoArte)}" alt="">`:"Arte"}</div><div style="display:grid;gap:6px">
@@ -546,8 +546,9 @@ function config(){
   $("#btnCorLogo").onclick=()=>{const src=C.logoArte||C.logo; if(!src){toast("Envie a logo primeiro.");return;}
     EFMarca.carregar(src).then(img=>{const a=EFMarca.analisar(img);if(!a.cor1){toast("A logo é de uma cor só (preto/branco): o tema escolhido já combina.");return;}
       const n=Object.assign({},t,EFMarca.temaDaLogo(a,"barbearia",t.modo));salvar({tema:n},"Cores da logo aplicadas (versão para fundo claro e escuro).").then(config);}).catch(()=>toast("Não deu para abrir a logo."));};
-  $("#upUnica").onchange=async e=>{const fl=e.target.files[0];if(!fl)return;toast("Montando o visual pela logo…");
-    try{const r=await EFMarca.montarPelaLogo(fl,{nicho:"barbearia",temaAtual:t,enviar:(f,nome)=>BB.enviarLogo(f,nome)});
+  $("#upUnica").onchange=async e=>{const fl=e.target.files[0];e.target.value="";if(!fl)return;
+    let aj;try{aj=await EFMarca.ajustar(await EFMarca.carregar(fl));}catch(err){toast(err.message);return;} if(!aj)return; toast("Montando o visual pela logo…");
+    try{const r=await EFMarca.montarPelaLogo(aj.file,{limpar:false,nicho:"barbearia",temaAtual:t,enviar:(f,nome)=>BB.enviarLogo(f,nome)});
       await salvar({tema:r.tema,logo_url:r.logo_url,logo_arte_url:r.logo_arte_url},"Pronto: ícone, capa e cores saíram da logo.");marca();config();}
     catch(err){toast(err.message&&!err.code?err.message:BB.erroAmigavel(err));}};
   const subir=(inp,campo)=>{ $(inp).onchange=async e=>{const f=e.target.files[0];if(!f)return;toast("Enviando…");
