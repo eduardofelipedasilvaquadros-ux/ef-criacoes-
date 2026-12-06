@@ -165,3 +165,4 @@ table.t tr.click{cursor:pointer}table.t tr.click:hover td{background:var(--card2
 /* ficha: logo única que monta o visual */
 .unica{display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:12px 14px;margin:0 0 14px;border:1px dashed var(--accent);border-radius:12px;background:var(--accent-soft)}
 .unica>div{display:grid;gap:3px;max-width:560px;font-size:13.5px}
+@media (max-width:700px){.logo-box input[type=file]{max-width:100%!important;min-width:0;font-size:13px}.logo-box>div{min-width:0}.unica .btn{width:100%}}
