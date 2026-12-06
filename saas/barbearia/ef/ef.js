@@ -235,7 +235,8 @@ function menu(el, c) {
   fecharMenu();
   const d = document.createElement("div"); d.className = "menu-pop";
   const it = [];
-  if (linkCliente(c)) it.push(["Copiar link do cliente", () => copiar(linkCliente(c), "Link do cliente copiado.")]);
+  if (["lead", "demo"].includes(c.situacao)) it.push(["Copiar link da demo", () => copiar(DEMO ? DEMO.marcarUrl(linkDemoSlug(c)) : linkDemoSlug(c), "Link da demonstração copiado.")]);
+  else if (linkCliente(c)) it.push(["Copiar link do cliente", () => copiar(linkCliente(c), "Link do cliente copiado.")]);
   it.push(["Copiar link do painel", () => copiar(linkPainel(c), "Link do painel copiado.")]);
   if (["lead", "demo", "teste"].includes(c.situacao)) it.push(["Abrir a demonstração", () => window.open(DEMO ? DEMO.marcarUrl(linkDemoSlug(c)) : linkDemoSlug(c), "_blank")], ["Mandar a demo no WhatsApp", () => window.open(zapHref(c, preencher(MOD.demo[c.nicho] || MOD.demo.barbearia, c)), "_blank")]);
   if (["teste", "pagante"].includes(c.situacao)) it.push(["Gerar convite do dono", () => convite(c)]);

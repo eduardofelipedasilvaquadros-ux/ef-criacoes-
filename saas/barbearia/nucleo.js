@@ -364,7 +364,12 @@
     if (!slug) throw new Error("LOJA_NAO_INFORMADA");
     const { data, error } = await sb.rpc("barbearia_publica", { p_loja: slug });
     if (error) throw error;
-    if (!data) throw new Error("LOJA_NAO_ENCONTRADA");
+    if (!data) {
+      // ainda é demonstração (lead/demo/teste sem link ativo): manda para a página da demo em vez de "não encontrada"
+      let dm = null; try { dm = await sb.rpc("demo_publica", { p_slug: slug }); } catch (e) {}
+      if (dm && dm.data) { const e = new Error("LOJA_EM_DEMO"); e.slug = slug; throw e; }
+      throw new Error("LOJA_NAO_ENCONTRADA");
+    }
     setLoja(data);
     try { localStorage.setItem("ef_loja", L.slug); } catch (e) {}
     await carregarOcupacoes();
