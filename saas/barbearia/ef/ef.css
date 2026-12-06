@@ -98,3 +98,5 @@ main#telaApp{max-width:1240px;margin:0 auto;padding:22px 20px 48px}
   .so-cel.btn{display:inline-flex}
   .links .linkbox{flex-wrap:wrap}.links .linkbox input{flex:1 1 100%}.links .linkbox .btn{flex:1}
 }
+.wiz h2 .wfechar{min-width:40px;min-height:40px;padding:0 10px;font-size:18px;line-height:1;border-radius:10px}
+.wiz h2 .cron{margin-left:auto}
