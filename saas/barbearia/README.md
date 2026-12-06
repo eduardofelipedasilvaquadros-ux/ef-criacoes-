@@ -8,7 +8,9 @@ Nasceu do demo `demos/staizak-barber`, agora multi-cliente e em tempo real.
 |---|---|---|
 | `saas/barbearia/?b=SLUG` | cliente final | link de agendamento (navegador, sem baixar nada; pode adicionar à tela inicial) |
 | `saas/barbearia/painel/` | dono da barbearia | Início com pendências, agenda, caixa, financeiro, vendas, equipe, horários, configurações |
-| `saas/barbearia/ef/` | EF Criações | lista de clientes, uso de cada um e "Nova barbearia" (linha de produção) |
+| `saas/barbearia/ef/` | EF Criações | lista de clientes (barbearias e oficinas), uso de cada um, "Nova barbearia" e "Nova oficina" |
+
+O módulo de oficina (`saas/oficina`) usa este mesmo banco e este mesmo núcleo: veja `saas/oficina/README.md`. Passo a passo para pôr tudo no ar: `saas/COLOCAR-NO-AR.md`.
 
 ## Como funciona o tempo real
 
@@ -35,7 +37,8 @@ Os modelos das mensagens são editáveis na ficha, com `{cliente}`, `{servico}`,
 ## Instalação (uma vez só, para todos os clientes)
 
 1. Crie um projeto no [Supabase](https://supabase.com) (região São Paulo).
-2. **SQL Editor**: rode, nesta ordem, `sql/001_estrutura.sql`, `sql/002_logos.sql` e,
+2. **SQL Editor**: rode, nesta ordem, `sql/001_estrutura.sql`, `sql/002_logos.sql`,
+   `../oficina/sql/010_oficina.sql` (módulo de oficina, mesmo banco) e,
    se quiser um cliente de teste, `sql/003_cliente_exemplo.sql`.
 3. **Authentication › Sign In / Providers**: desligue "Allow new users to sign up"
    (contas só por convite da EF).

@@ -18,6 +18,7 @@ create table if not exists public.barbearias (
   dominio         text unique,                      -- opcional: agenda.barbeariax.com.br
   ativo           boolean not null default true,    -- false = link e painel param (inadimplência)
   plano           text not null default 'barbearia',
+  nicho           text not null default 'barbearia' check (nicho in ('barbearia', 'oficina')), -- liga as telas de cada nicho
   criado_em       timestamptz not null default now(),
 
   -- identidade (a "ficha" do cliente)
@@ -311,7 +312,7 @@ language sql stable security definer set search_path = public as $$
         from jsonb_array_elements(b.folgas) f where (f->>'data') >= (now() at time zone b.fuso)::date::text), '[]')
   )
   from barbearias b
-  where b.ativo and (b.slug = lower(p_loja) or b.dominio = lower(p_loja))
+  where b.ativo and b.nicho = 'barbearia' and (b.slug = lower(p_loja) or b.dominio = lower(p_loja))
   limit 1;
 $$;
 
@@ -427,7 +428,7 @@ declare v_id uuid := nullif(p->>'id', '')::uuid;
 begin
   if not e_admin_ef() then raise exception 'SEM_PERMISSAO'; end if;
   if v_id is null then
-    insert into barbearias (slug, nome) values (lower(p->>'slug'), p->>'nome') returning id into v_id;
+    insert into barbearias (slug, nome, nicho) values (lower(p->>'slug'), p->>'nome', coalesce(p->>'nicho', 'barbearia')) returning id into v_id;
   end if;
   update barbearias set
     slug = coalesce(lower(p->>'slug'), slug),

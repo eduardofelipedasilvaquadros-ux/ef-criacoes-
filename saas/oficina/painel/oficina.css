@@ -1,0 +1,60 @@
+/* Painel da oficina: o que muda em relação ao painel da barbearia */
+.kanban{display:grid;grid-template-columns:repeat(6,minmax(175px,1fr));gap:12px;overflow-x:auto;padding-bottom:6px}
+.kcol{min-width:0;background:var(--bg2);border:1px solid var(--line);border-radius:var(--r);min-height:200px;display:flex;flex-direction:column}
+.kcol>h3{margin:0;padding:11px 13px;font-size:13.5px;display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--line)}
+.kcol>h3 .n{margin-left:auto;background:var(--card2);border-radius:99px;padding:1px 8px;font-size:12px;color:var(--muted)}
+.kcol .kb{padding:9px;display:grid;gap:8px;align-content:start}
+.oscard{min-width:0;overflow:hidden;background:var(--card);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:12px;padding:10px 11px;cursor:pointer;display:grid;gap:4px;font-size:13.5px}
+.oscard:hover{border-color:var(--accent)}
+.oscard .l1{display:flex;align-items:center;gap:4px 8px;flex-wrap:wrap}
+.oscard .pl{font-family:ui-monospace,Menlo,Consolas,monospace;font-weight:700;letter-spacing:.5px;background:var(--card2);border:1px solid var(--line);border-radius:6px;padding:1px 6px;font-size:12.5px}
+.oscard .vl{margin-left:auto;font-weight:700}
+.oscard .mt{color:var(--muted);font-size:12.5px}
+.oscard.novo{animation:pisca 1.2s ease-in-out 4;border-color:var(--ok)}
+.oscard.st-aprovada{border-left-color:var(--ok)}.oscard.st-recusada,.oscard.st-cancelada{border-left-color:var(--bad)}
+.oscard.st-aguardando,.oscard.st-aguardando_peca{border-left-color:var(--warn)}.oscard.st-em_servico{border-left-color:var(--info)}
+.oscard.st-pronto{border-left-color:var(--ok)}
+.st.orcamento{background:var(--accent-soft);color:var(--accent)}
+.st.aguardando,.st.aguardando_peca{background:rgba(232,176,75,.14);color:var(--warn)}
+.st.aprovada,.st.pronto,.st.entregue{background:rgba(76,195,138,.14);color:var(--ok)}
+.st.em_servico{background:rgba(111,168,245,.14);color:var(--info)}
+.st.recusada,.st.cancelada{background:rgba(229,103,95,.14);color:var(--bad)}
+.st.processando{background:rgba(232,176,75,.14);color:var(--warn)}.st.autorizada{background:rgba(76,195,138,.14);color:var(--ok)}
+.st.erro{background:rgba(229,103,95,.14);color:var(--bad)}
+
+.osed{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:16px;align-items:start}
+.osed .lado{display:grid;gap:12px;position:sticky;top:16px}
+.itens td input,.itens td select{padding:7px 9px}
+.itens td.n{width:80px}.itens td.v{width:120px}.itens td.t{width:110px;text-align:right;font-weight:600}
+.resumo{display:grid;gap:6px;font-size:14px}
+.resumo div{display:flex;justify-content:space-between}
+.resumo .tot{font-size:20px;font-weight:700;border-top:1px solid var(--line);padding-top:8px;margin-top:4px}
+.acoes-os{display:grid;gap:8px}
+.acoes-os .btn{width:100%}
+.etapas{display:flex;gap:6px;flex-wrap:wrap}
+.etapas button{border:1px solid var(--line);background:var(--bg2);border-radius:99px;padding:6px 11px;font-size:12.5px;font-weight:600;color:var(--muted)}
+.etapas button.on{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.busca{max-width:320px}
+.uso{height:10px;border-radius:99px;background:var(--card2);overflow:hidden;margin:8px 0}
+.uso i{display:block;height:100%;background:var(--accent)}
+.uso.passou i{background:var(--warn)}
+.sug{position:relative}
+.sug .lista{position:absolute;left:0;right:0;top:100%;z-index:20;background:var(--card);border:1px solid var(--line);border-radius:10px;max-height:240px;overflow:auto;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.sug .lista button{display:block;width:100%;text-align:left;border:0;background:none;padding:9px 12px;font-size:13.5px}
+.sug .lista button:hover{background:var(--card2)}
+.hist{display:grid;gap:8px}
+.hist .h{display:flex;gap:10px;align-items:center;padding:9px 12px;background:var(--bg2);border:1px solid var(--line);border-radius:10px;font-size:13.5px;cursor:pointer;flex-wrap:wrap}
+
+/* impressão da OS (botão Imprimir) */
+.impressao{display:none}
+@media print{
+  body.imprimindo .layout,body.imprimindo .toast,body.imprimindo .modal-bg{display:none!important}
+  body.imprimindo .impressao{display:block;color:#000;background:#fff;font-size:12px;padding:0}
+  .impressao table{width:100%;border-collapse:collapse;margin:8px 0}
+  .impressao th,.impressao td{border:1px solid #999;padding:4px 6px;text-align:left}
+  .impressao .cab{display:flex;gap:14px;align-items:center;border-bottom:2px solid #000;padding-bottom:8px;margin-bottom:8px}
+  .impressao .cab img{width:70px;height:70px;object-fit:contain}
+  .impressao .ass{display:flex;gap:40px;margin-top:40px}
+  .impressao .ass div{flex:1;border-top:1px solid #000;text-align:center;padding-top:4px}
+}
+@media (max-width:1100px){.osed{grid-template-columns:1fr}.osed .lado{position:static}}
