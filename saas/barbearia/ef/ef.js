@@ -347,6 +347,9 @@ function assistente(tipo) {
   const decorrido = () => t0 == null ? 0 : (Date.now() - t0) / 1000;
   let nicho = "barbearia", logo = null, analise = null, img = null, tema = null, modoForcado = null, criado = null, timer = null;
   let previaOk = false, concluido = false, original = null, ajuste = null, limpeza = null;
+  // produtos do app (só barbearia): começa com os da base do nicho que não são "só no caixa"
+  let prods = (MOD.barbearia.produtos || []).filter(p => p.situacao !== "caixa").map(p => ({ id: p.id, nome: p.nome, preco: p.preco, desc: p.desc || "", arq: null, url: "" }));
+  let vendeMexido = false;
   const ehDemo = () => tipo === "demo";
   modal(`<div class="wiz"><div>
     <h2><span id="wTit"></span><span class="cron" id="wCron">0:00</span><button type="button" class="btn ghost wfechar" id="wFechar" aria-label="Fechar" title="Fechar">✕</button></h2>
@@ -359,6 +362,8 @@ function assistente(tipo) {
         <div class="paleta" id="wPaleta" style="margin-top:8px"></div></div><input type="file" id="wArq" accept="image/png,image/jpeg,image/webp,image/svg+xml" hidden></div>
       <div class="wmodo"><div class="seg" id="wModo"><button data-m="">Fundo automático</button><button data-m="escuro">Escuro</button><button data-m="claro">Claro</button></div>
         <button type="button" class="btn ghost so-cel" id="wVerPrevia">Ver prévia</button></div>
+      <div class="wprod" id="wProdBox"><label class="chk"><input type="checkbox" id="wVende"> <span><b>Vende produtos</b> (pomada, óleo…): mostra o botão “Produtos” no app do cliente</span></label>
+        <div id="wProds" hidden><div id="wProdLista"></div><button type="button" class="btn mini" id="wProdMais">+ produto</button><small class="muted">Foto é opcional (dá para pôr depois). O dono também edita tudo no painel, na tela Produtos.</small></div></div>
       <details id="wMais"><summary>Mais opções (opcional)</summary><div class="campos" style="margin-top:10px">
         <div class="grid2"><div><label>Nome do dono</label><input id="wDono" maxlength="60" placeholder="João"></div><div><label>Cidade</label><input id="wCid" maxlength="80" placeholder="Ponta Grossa-PR"></div></div>
         <div class="grid2"><div><label>Endereço curto (vira o link)</label><input id="wSlug" maxlength="40"></div><div><label>Instagram (sem @)</label><input id="wInsta" maxlength="30"></div></div>
@@ -380,10 +385,11 @@ function assistente(tipo) {
     timer = setInterval(() => { const s = decorrido(); const c = $("#wCron"); if (!c) return; c.textContent = fmtTempo(s); c.title = t0 == null ? "Começa quando você tocar ou digitar" : ""; c.classList.toggle("passou", s > 300); }, 500);
     const setTipo = t => { tipo = t; document.querySelectorAll("#wTipo button").forEach(b => b.classList.toggle("on", b.dataset.t === t));
       $("#wTit").textContent = ehDemo() ? "Demo para prospect" : "Cliente novo"; $("#wOk").textContent = ehDemo() ? "Gerar demo e mensagem" : "Criar e montar a mensagem";
-      $("#wSoCliente").hidden = ehDemo(); };
+      $("#wSoCliente").hidden = ehDemo();
+      if (!vendeMexido) { $("#wVende").checked = ehDemo(); pintarProds(); } };
     const setNicho = n => { nicho = n; document.querySelectorAll("#wNicho button").forEach(b => b.classList.toggle("on", b.dataset.n === n));
       const cm = MOD.comercial[n]; $("#wMens").value = cm.mensalidade.toFixed(2).replace(".", ","); $("#wDias").value = cm.dias_teste;
-      $("#wNome").placeholder = n === "oficina" ? "Auto Center do João" : "Barbearia do João"; recalcular(); carregarPrevia(); };
+      $("#wNome").placeholder = n === "oficina" ? "Auto Center do João" : "Barbearia do João"; $("#wProdBox").hidden = n !== "barbearia"; recalcular(); carregarPrevia(); };
     $("#wTipo").onclick = e => { const b = e.target.closest("[data-t]"); if (b) setTipo(b.dataset.t); };
     $("#wNicho").onclick = e => { const b = e.target.closest("[data-n]"); if (b) setNicho(b.dataset.n); };
     $("#wModo").onclick = e => { const b = e.target.closest("[data-m]"); if (!b) return; modoForcado = b.dataset.m || null; marcarModo(); recalcular(); };
@@ -404,6 +410,13 @@ function assistente(tipo) {
     const colar = e => { if (!$("#wForm") || $("#wForm").hidden) return; const f = [...(e.clipboardData || {}).files || []].find(x => /^image\//.test(x.type)); if (f) { e.preventDefault(); usarLogo(f); } };
     document.addEventListener("paste", colar); const pararAntes = $("#modal")._parar; $("#modal")._parar = () => { pararAntes(); document.removeEventListener("paste", colar); };
     $("#wOk").onclick = criar;
+    $("#wVende").onchange = () => { vendeMexido = true; pintarProds(); postarPrevia(); };
+    $("#wProdMais").onclick = () => { prods.push({ id: "p" + U.uid(), nome: "", preco: 0, desc: "", arq: null, url: "" }); pintarProds(); const i = document.querySelectorAll("#wProdLista [data-pn]"); i[i.length - 1].focus(); };
+    $("#wProdLista").oninput = e => { const t = e.target, k = +(t.dataset.pn || t.dataset.pp); if (isNaN(k) || !prods[k]) return;
+      if (t.dataset.pn != null) prods[k].nome = t.value; else prods[k].preco = Math.max(0, parseFloat(t.value.replace(/[^\d,.]/g, "").replace(",", ".")) || 0); postarPrevia(); };
+    $("#wProdLista").onclick = e => { const r = e.target.closest("[data-prm]"); if (r) { prods.splice(+r.dataset.prm, 1); pintarProds(); postarPrevia(); } };
+    $("#wProdLista").onchange = e => { const t = e.target; if (t.dataset.pf == null) return; const f = t.files[0]; t.value = ""; if (!f) return;
+      const k = +t.dataset.pf; prods[k].arq = f; if (prods[k].url) URL.revokeObjectURL(prods[k].url); prods[k].url = URL.createObjectURL(f); pintarProds(); postarPrevia(); };
     $("#wVerPrevia").onclick = () => { document.querySelector(".wiz").classList.add("com-previa"); postarPrevia(); };
     $("#wFechaPrevia").onclick = () => document.querySelector(".wiz").classList.remove("com-previa");
     marcarModo(); setTipo(tipo); setNicho("barbearia"); setTimeout(() => $("#wNome").focus(), 50);
@@ -445,11 +458,24 @@ function assistente(tipo) {
     const aj = $("#wAjustar"); if (aj) aj.onclick = e => { e.stopPropagation(); ajustarLogo(); };
     postarPrevia();
   }
+  function pintarProds() {
+    const on = $("#wVende").checked; $("#wProds").hidden = !on;
+    $("#wProdLista").innerHTML = prods.map((p, i) => `<div class="wprod-l"><label class="wprod-ft" title="Foto">${p.url ? `<img src="${esc(p.url)}" alt="">` : "+ foto"}<input type="file" accept="image/*" data-pf="${i}" hidden></label>
+      <input data-pn="${i}" value="${esc(p.nome)}" placeholder="Nome do produto" maxlength="60"><input data-pp="${i}" value="${p.preco ? String(p.preco).replace(".", ",") : ""}" placeholder="R$" inputmode="decimal" class="wprod-pr">
+      <button type="button" class="btn mini ghost" data-prm="${i}" aria-label="Tirar">✕</button></div>`).join("");
+  }
+  // o que vai para o cadastro: os do app + os "só no caixa" da base (bebidas)
+  function produtosDoCadastro() {
+    const app = prods.filter(p => p.nome.trim()).map(p => ({ id: p.id, nome: p.nome.trim(), preco: +p.preco || 0, desc: p.desc || "", foto: "", situacao: "" }));
+    return app.concat((MOD.barbearia.produtos || []).filter(p => p.situacao === "caixa").map(p => Object.assign({}, p)));
+  }
   function lojaPrevia() {
     const m = JSON.parse(JSON.stringify(MOD[nicho]));
     return Object.assign({ id: "previa", slug: "previa", nome: $("#wNome").value.trim() || ($("#wNome").placeholder), slogan: "", cidade: $("#wCid").value.trim(), endereco: "", mapa: "", telefone: "",
       whatsapp: "", instagram: "", logo_url: marcas.icone || "", logo_arte_url: marcas.arte || "", textos: {}, modulos: {}, intervalo_min: 30, dias_agenda: 21, antecedencia_min: 15,
-      barbeiros: [{ id: "b1", nome: "Barbeiro 1", dias: [1, 2, 3, 4, 5, 6], especialidade: "" }], especiais: [], folgas: [] }, m, { tema: tema || m.tema, logo_url: marcas.icone || "", logo_arte_url: marcas.arte || "" });
+      barbeiros: [{ id: "b1", nome: "Barbeiro 1", dias: [1, 2, 3, 4, 5, 6], especialidade: "" }], especiais: [], folgas: [] }, m, { tema: tema || m.tema, logo_url: marcas.icone || "", logo_arte_url: marcas.arte || "" },
+      nicho === "barbearia" ? { modulos: Object.assign({}, m.modulos, { vende_produtos: $("#wVende").checked }), whatsapp: $("#wVende").checked ? "5500000000000" : "",
+        produtos: produtosDoCadastro().map(p => { const o = prods.find(x => x.id === p.id); return Object.assign(p, { foto: o && o.url || "" }); }) } : {});
   }
   function carregarPrevia() {
     previaOk = false; const f = $("#wIf"); if (!f) return;
@@ -482,7 +508,8 @@ function assistente(tipo) {
       // 1. cadastro
       await passo("base", async () => {
         const p = Object.assign({}, m, { nicho, nome, slug, whatsapp: zap, cidade: $("#wCid").value.trim(), instagram: $("#wInsta").value.trim().replace(/^@/, ""),
-          situacao: ehDemo() ? "demo" : "teste", vencimento: ehDemo() ? null : U.addDias(hoje(), dias), mensalidade: mens, contato, logo_url: "", logo_arte_url: "" });
+          situacao: ehDemo() ? "demo" : "teste", vencimento: ehDemo() ? null : U.addDias(hoje(), dias), mensalidade: mens, contato, logo_url: "", logo_arte_url: "" },
+          nicho === "barbearia" ? { modulos: Object.assign({}, m.modulos, { vende_produtos: $("#wVende").checked }), produtos: $("#wVende").checked ? produtosDoCadastro() : m.produtos } : {});
         const { data: id, error } = await sb.rpc("ef_salvar_barbearia", { p }); if (error) throw error;
         criado = { id, nicho, nome, slug, whatsapp: zap, contato, situacao: p.situacao, vencimento: p.vencimento, mensalidade: mens, dominio: null };
       });
@@ -492,7 +519,15 @@ function assistente(tipo) {
         const fonte = logo || await EFMarca.arquivoDeTela(img, "monograma");
         const r = await EFMarca.montarPelaLogo(fonte, { limpar: false, nicho, temaAtual: MOD[nicho].tema, modo: modoForcado || (logo ? undefined : tema.modo), enviar: (f, n) => enviarArq(criado.id, f, n) });
         tm = r.tema; if (!logo) { delete tm.cores; delete tm.cor1; delete tm.cor2; }
-        const { error } = await sb.rpc("ef_salvar_barbearia", { p: { id: criado.id, tema: tm, logo_url: r.logo_url, logo_arte_url: r.logo_arte_url } }); if (error) throw error;
+        const extra = {};
+        // fotos dos produtos marcados no cadastro (reduzidas para JPG antes de subir)
+        if (nicho === "barbearia" && $("#wVende").checked && prods.some(p => p.arq && p.nome.trim())) {
+          const lista = produtosDoCadastro();
+          for (const p of prods) { if (!p.arq || !p.nome.trim()) continue; const it = lista.find(x => x.id === p.id);
+            try { it.foto = await enviarArq(criado.id, await BB.reduzirFoto(p.arq), "produto-" + p.id); } catch (e) { console.warn(e); } }
+          extra.produtos = lista;
+        }
+        const { error } = await sb.rpc("ef_salvar_barbearia", { p: Object.assign({ id: criado.id, tema: tm, logo_url: r.logo_url, logo_arte_url: r.logo_arte_url }, extra) }); if (error) throw error;
         criado.logo_url = r.logo_url;
       });
       // 3. acesso do dono
@@ -509,7 +544,8 @@ function assistente(tipo) {
       await passo("msg", async () => {
         if (ehDemo()) {
           linkDemo = DEMO ? await linkDemoEmbutido({ n: nome, h: nicho, s: slug, c: $("#wCid").value.trim(), t: Object.assign({}, tm, { artes: undefined }),
-            l: EFMarca.dataUrl(EFMarca.icone(img, analise, tm, 160), 160, .8), a: EFMarca.dataUrl(EFMarca.arteParaModo(img, analise, tm.modo, 360), 360, .8) }) : linkDemoSlug(criado);
+            l: EFMarca.dataUrl(EFMarca.icone(img, analise, tm, 160), 160, .8), a: EFMarca.dataUrl(EFMarca.arteParaModo(img, analise, tm.modo, 360), 360, .8),
+            v: nicho === "barbearia" && $("#wVende").checked ? 1 : 0, p: nicho === "barbearia" && $("#wVende").checked ? produtosDoCadastro().map(x => [x.nome, x.preco, x.desc, x.situacao]) : undefined }) : linkDemoSlug(criado);
           txt = preencher(MOD.demo[nicho], criado, { link_demo: linkDemo, link_app: soCliente(linkDemo) });
         } else txt = preencher(MOD.boasVindas[nicho], criado, { acesso });
       });

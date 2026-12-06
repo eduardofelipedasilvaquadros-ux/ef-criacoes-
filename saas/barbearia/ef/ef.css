@@ -100,3 +100,16 @@ main#telaApp{max-width:1240px;margin:0 auto;padding:22px 20px 48px}
 }
 .wiz h2 .wfechar{min-width:40px;min-height:40px;padding:0 10px;font-size:18px;line-height:1;border-radius:10px}
 .wiz h2 .cron{margin-left:auto}
+
+/* assistente: "Vende produtos" + lista rápida */
+.wprod{border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:grid;gap:10px}
+.wprod .chk{align-items:flex-start;font-size:14px;line-height:1.35}
+.wprod .chk input{margin-top:3px;width:18px;height:18px;flex:none}
+#wProds{display:grid;gap:8px}
+#wProds>small{font-size:12px}
+#wProdLista{display:grid;gap:8px}
+.wprod-l{display:grid;grid-template-columns:44px 1fr 86px auto;gap:8px;align-items:center}
+.wprod-l input{min-width:0}
+.wprod-ft{width:44px;height:44px;border-radius:10px;border:1px dashed var(--line);display:grid;place-items:center;font-size:10.5px;color:var(--muted);overflow:hidden;cursor:pointer;margin:0;text-align:center;line-height:1.1}
+.wprod-ft img{width:100%;height:100%;object-fit:cover}
+#wProdMais{justify-self:start}

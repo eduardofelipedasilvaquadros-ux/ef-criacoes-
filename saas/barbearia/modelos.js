@@ -18,11 +18,14 @@ window.EF_MODELOS = {
       { id: "degrade", nome: "Degradê", duracao: 40, preco: 40, desc: "Navalhado, acabamento na régua." },
       { id: "sobrancelha", nome: "Sobrancelha", duracao: 10, preco: 15, desc: "" }
     ],
+    // situacao: "" = à venda no app e no caixa · "esgotado" · "caixa" = só no caixa (bebidas)
     produtos: [
-      { id: "pomada", nome: "Pomada modeladora", preco: 35 },
-      { id: "oleo-barba", nome: "Óleo para barba", preco: 30 },
-      { id: "refri", nome: "Refrigerante lata", preco: 6 },
-      { id: "cerveja", nome: "Cerveja long neck", preco: 10 }
+      { id: "pomada", nome: "Pomada modeladora", preco: 35, desc: "Fixação média, efeito seco.", foto: "", situacao: "" },
+      { id: "oleo-barba", nome: "Óleo para barba", preco: 30, desc: "Hidrata e deixa a barba macia.", foto: "", situacao: "" },
+      { id: "balm", nome: "Balm pós-barba", preco: 32, desc: "Acalma a pele depois da navalha.", foto: "", situacao: "" },
+      { id: "shampoo", nome: "Shampoo para barba", preco: 28, desc: "Limpeza suave, uso diário.", foto: "", situacao: "" },
+      { id: "refri", nome: "Refrigerante lata", preco: 6, desc: "", foto: "", situacao: "caixa" },
+      { id: "cerveja", nome: "Cerveja long neck", preco: 10, desc: "", foto: "", situacao: "caixa" }
     ],
     barbeiros: [{ id: "b1", nome: "Barbeiro 1", especialidade: "", dias: [2, 3, 4, 5, 6], inicio: "", fim: "", comissao: 50 }],
     expediente: [

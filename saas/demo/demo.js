@@ -72,7 +72,10 @@
       const b = await decodificar(hashD);
       const nicho = b.h === "oficina" ? "oficina" : "barbearia";
       return lojaBase(nicho, { slug: (b.s || "demo").slice(0, 40), nome: b.n || "Sua empresa", whatsapp: "", cidade: b.c || "",
-        logo_url: b.l || "", logo_arte_url: b.a || b.l || "", tema: Object.assign({}, (MOD[nicho] || {}).tema, b.t || {}) });
+        logo_url: b.l || "", logo_arte_url: b.a || b.l || "", tema: Object.assign({}, (MOD[nicho] || {}).tema, b.t || {}),
+        // "Vende produtos" marcado no cadastro: liga o botão Produtos (p = [nome, preço, descrição] sem foto, para o link ficar curto)
+        modulos: b.v ? { vende_produtos: true } : {},
+        produtos: Array.isArray(b.p) && b.p.length ? b.p.map((x, i) => ({ id: "p" + i, nome: String(x[0] || ""), preco: +x[1] || 0, desc: String(x[2] || ""), foto: "", situacao: x[3] || "" })) : cp((MOD[nicho] || {}).produtos || []) });
     }
     if (!supabaseReal || !REAL.SUPABASE_URL || !REAL.SUPABASE_CHAVE_PUBLICA) throw new Error("DEMO_SEM_BANCO");
     const c = supabaseReal.createClient(String(REAL.SUPABASE_URL).replace(/\/+$/, ""), REAL.SUPABASE_CHAVE_PUBLICA, { auth: { persistSession: false } });
@@ -398,7 +401,12 @@
   }
 
   /* ---------- funções do banco (as mesmas regras do SQL, em versão simples) ---------- */
-  function publica(l) { return l && Object.assign(cp(l), { servicos: l.servicos.filter(s => s.ativo !== false), barbeiros: l.barbeiros.filter(b => b.ativo !== false) }); }
+  function publica(l) {
+    if (!l) return l;
+    const vende = !!(l.modulos || {}).vende_produtos;   // igual ao SQL 022: só o que vai para o app, sem "Só no caixa"
+    const produtos = vende ? (l.produtos || []).filter(p => p.situacao !== "caixa").map(p => ({ id: p.id, nome: p.nome, preco: +p.preco || 0, desc: p.desc || "", foto: p.foto || "", esgotado: p.situacao === "esgotado" })) : [];
+    return Object.assign(cp(l), { servicos: l.servicos.filter(s => s.ativo !== false), barbeiros: l.barbeiros.filter(b => b.ativo !== false), produtos });
+  }
   function osPublica(o) {
     const l = T.barbearias.find(b => b.id === o.barbearia_id);
     return { loja: cp(l), os: { numero: o.numero, status: o.status, cliente: o.cliente_nome.split(" ")[0], placa: o.placa, veiculo: o.veiculo_desc, km: o.km, defeito: o.defeito,
@@ -439,19 +447,23 @@
       throw erro("HORARIO_OCUPADO");
     },
     liberar_reserva({ p_token }) { const th = tkHash(p_token); apagar("reservas", T.reservas.filter(x => x.token === th).map(x => x.id)); return null; },
-    confirmar_agendamento({ p_reserva, p_token, p_nome, p_telefone }) {
+    confirmar_agendamento({ p_reserva, p_token, p_nome, p_telefone, p_produtos }) {
       if (String(p_nome || "").trim().length < 2) throw erro("NOME_INVALIDO");
       const fone = String(p_telefone || "").replace(/\D/g, ""); if (fone.length < 10 || fone.length > 13) throw erro("TELEFONE_INVALIDO");
       const r = T.reservas.find(x => x.id === p_reserva && x.token === tkHash(p_token));
       if (!r || r.expira_em < agora()) throw erro("RESERVA_EXPIRADA");
       const l = T.barbearias.find(b => b.id === r.barbearia_id), s = l.servicos.find(x => x.id === r.servico_id);
+      // carrinho: igual ao SQL 022 (preço da ficha, só o que está à venda, até 10 de cada)
+      const itens = (l.modulos || {}).vende_produtos && Array.isArray(p_produtos) ? p_produtos.slice(0, 20).map(x => {
+        const pr = (l.produtos || []).find(y => y.id === x.id && !y.situacao), q = Math.min(10, Math.max(0, parseInt(x.qtd, 10) || 1));
+        return pr && q ? { id: pr.id, nome: pr.nome, preco: +pr.preco || 0, qtd: q } : null; }).filter(Boolean) : [];
       apagar("reservas", [r.id]);
       const a = inserir("agendamentos", { barbearia_id: l.id, cliente: String(p_nome).trim().slice(0, 80), telefone: String(p_telefone).trim().slice(0, 25), servico_id: s.id, servico_nome: s.nome,
-        duracao: r.duracao, preco: s.preco, barbeiro_id: r.barbeiro_id, data: r.data, hora: r.hora, origem: "app", token_hash: r.token });
-      return { id: a.id, servico_nome: a.servico_nome, barbeiro_id: a.barbeiro_id, data: a.data, hora: a.hora.slice(0, 5), preco: a.preco, status: a.status };
+        duracao: r.duracao, preco: s.preco, barbeiro_id: r.barbeiro_id, data: r.data, hora: r.hora, origem: "app", token_hash: r.token, produtos: itens });
+      return { id: a.id, servico_nome: a.servico_nome, barbeiro_id: a.barbeiro_id, data: a.data, hora: a.hora.slice(0, 5), preco: a.preco, status: a.status, produtos: cp(itens) };
     },
     meus_agendamentos: ({ p_token }) => T.agendamentos.filter(a => a.token_hash === tkHash(p_token)).sort((a, b) => (b.data + b.hora).localeCompare(a.data + a.hora))
-      .map(a => ({ id: a.id, servico_id: a.servico_id, servico_nome: a.servico_nome, barbeiro_id: a.barbeiro_id, data: a.data, hora: a.hora.slice(0, 5), preco: a.preco, status: a.status, barbearia_id: a.barbearia_id })),
+      .map(a => ({ id: a.id, servico_id: a.servico_id, servico_nome: a.servico_nome, barbeiro_id: a.barbeiro_id, data: a.data, hora: a.hora.slice(0, 5), preco: a.preco, status: a.status, barbearia_id: a.barbearia_id, produtos: a.produtos || [] })),
     cancelar_meu_agendamento({ p_id, p_token }) {
       const a = T.agendamentos.find(x => x.id === p_id && x.token_hash === tkHash(p_token) && x.status === "agendado");
       if (!a) return false; atualizar("agendamentos", a, { status: "cancelado", cancelado_pelo_cliente: true }); return true;
@@ -558,7 +570,7 @@
     },
     channel() {
       const c = { on(tipo, cfg, cb) { const m = /^(\w+)=eq\.(.+)$/.exec((cfg && cfg.filter) || ""); ouvintes.push({ tabela: cfg.table, evento: cfg.event || "*", filtro: m ? [m[1], m[2]] : null, cb, c }); return c; },
-        subscribe(cb) { PRONTO.then(() => setTimeout(() => cb && cb("SUBSCRIBED"), 60)); return c; } };
+        subscribe(cb) { PRONTO.then(() => setTimeout(() => cb && cb("SUBSCRIBED"), 60)); return c; }, send: async () => "ok" };
       return c;
     },
     removeChannel(c) { for (let i = ouvintes.length - 1; i >= 0; i--) if (ouvintes[i].c === c) ouvintes.splice(i, 1); },

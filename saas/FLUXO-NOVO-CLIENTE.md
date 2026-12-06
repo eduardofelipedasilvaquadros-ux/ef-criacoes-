@@ -59,3 +59,12 @@ Serve para treinar o fluxo e para gerar demonstrações antes de o Supabase esta
 (nesse caso o link da demo é longo porque leva a logo dentro dele).
 
 Link só do celular do cliente (o barbeiro vê o app de agendamento como o cliente dele vê, em tela cheia): aparece logo depois de gerar a demo, com Copiar e WhatsApp, e em **Mais ações › Mandar o celular do cliente no WhatsApp**. É o link da demo com `&tela=cliente`.
+
+## Produtos no app do cliente (barbearia)
+
+- No cadastro, marque **Vende produtos**: o app do cliente ganha o botão **Produtos** (catálogo com foto e preço). Na demo já vem marcado; em cliente novo, desmarcado.
+- Já dá para pôr nome, preço e foto ali mesmo. Depois, o dono cuida de tudo no painel, tela **Produtos**: adicionar, trocar foto/preço/descrição, marcar **Esgotado** ou **Só no caixa** (bebidas), remover. Muda no app na hora.
+- Carrinho: o cliente adiciona produtos e agenda o horário; o total (serviço + produtos) aparece antes de confirmar. O banco confere o preço de cada produto pela ficha.
+- No painel, o agendamento mostra "Separar: 2x Pomada…" e o **Cobrar** já leva serviço + produtos para a comanda.
+- Para ligar num cliente que já existe: Ficha › Somente EF Criações › Módulos › "Vende produtos", ou o botão na tela Produtos.
+- Precisa do SQL `barbearia/sql/022_produtos_app.sql` rodado uma vez no Supabase.
