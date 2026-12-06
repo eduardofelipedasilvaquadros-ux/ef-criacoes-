@@ -106,10 +106,18 @@
       for (let y = cy0 + 1; y < cy1; y++) borda.push(y * W + cx0, y * W + cx1);
       const opacas = borda.filter(i => !fora[i]);
       if (opacas.length < 8) return false;
-      // cor típica da borda (mediana); só as bordas parecidas com ela viram semente (a logo pode encostar na borda)
+      const parecido = (i, cor) => Math.abs(p[i * 4] - cor[0]) + Math.abs(p[i * 4 + 1] - cor[1]) + Math.abs(p[i * 4 + 2] - cor[2]) <= 60;
+      // 1º: cor típica da borda (mediana); só as bordas parecidas com ela viram semente (a logo pode encostar na borda)
       const med = [0, 1, 2].map(ch => { const v = opacas.map(i => p[i * 4 + ch]).sort((a, b) => a - b); return v[v.length >> 1]; });
-      const sementes = opacas.filter(i => Math.abs(p[i * 4] - med[0]) + Math.abs(p[i * 4 + 1] - med[1]) + Math.abs(p[i * 4 + 2] - med[2]) <= 60);
-      if (sementes.length / opacas.length < .55) return false;
+      let sementes = opacas.filter(i => parecido(i, med));
+      if (sementes.length / opacas.length < .55) {
+        // 2º: cor dos cantos (logo redonda encostando no meio das bordas do quadrado)
+        const cantos = [[cx0, cy0], [cx1, cy0], [cx0, cy1], [cx1, cy1]].map(([x, y]) => y * W + x).filter(i => !fora[i]).map(i => [p[i * 4], p[i * 4 + 1], p[i * 4 + 2]]);
+        const ref = cantos.find(c0 => cantos.filter(c1 => Math.abs(c1[0] - c0[0]) + Math.abs(c1[1] - c0[1]) + Math.abs(c1[2] - c0[2]) <= 60).length >= 3);
+        if (!ref) return false;
+        sementes = opacas.filter(i => parecido(i, ref));
+        if (sementes.length / opacas.length < .2) return false;
+      }
       const antes = fora.slice(), n = encher(sementes, 16, 50);
       let resta = 0; for (let i = 0; i < N; i++) resta += !fora[i];
       // depois da 1ª volta, só vale se sobrou uma logo redonda (foto de perfil dentro do quadrado do print);
@@ -120,7 +128,15 @@
     }
     if (op.fundo) {
       let cx0 = 0, cy0 = 0, cx1 = W - 1, cy1 = H - 1;
-      for (let volta = 0; volta < 3; volta++) {
+      // logo já salva antes da limpeza: veio com margem transparente fina em volta do quadrado do print.
+      // começa na caixa do desenho, se ela tem os 4 cantos cheios (um quadrado) e a margem é pequena
+      const cx = caixa();
+      if (cx && (cx[0] || cx[1] || cx[2] < W - 1 || cx[3] < H - 1)) {
+        const mg = Math.max(cx[0], cx[1], W - 1 - cx[2], H - 1 - cx[3]) / Math.max(W, H);
+        const cheios = [[cx[0], cx[1]], [cx[2], cx[1]], [cx[0], cx[3]], [cx[2], cx[3]]].filter(([x, y]) => !fora[y * W + x]).length;
+        if (mg <= .04 && cheios === 4) [cx0, cy0, cx1, cy1] = cx; else cx0 = -1;
+      }
+      for (let volta = 0; volta < 3 && cx0 >= 0; volta++) {
         if (!rodada(cx0, cy0, cx1, cy1, volta > 0)) break;
         info.fundo = true;
         const c2 = caixa(); if (!c2) break;
