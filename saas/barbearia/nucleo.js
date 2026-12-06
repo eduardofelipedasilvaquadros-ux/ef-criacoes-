@@ -50,7 +50,8 @@
     equipe_no_app: true,    // mostra a equipe no link
     escolher_barbeiro: true,// cliente pode escolher o barbeiro
     caixa: true, financeiro: true, vendas: true, produtos: true, comissao: true,
-    lembretes: true         // botões de confirmação/lembrete no WhatsApp
+    lembretes: true,        // botões de confirmação/lembrete no WhatsApp
+    vende_produtos: false   // botão "Produtos" (catálogo) no app do cliente: a EF liga na ficha
   };
   const PRESETS = [
     ["preto-prata", "Preto e prata", "#D4D7DE", "#0C0C0D"],
@@ -86,7 +87,7 @@
   const D = { agendamentos: [], movimentos: [], ocupacoes: [] };
   let modo = "cliente";                          // "cliente" usa ocupações; "painel" usa agendamentos
   let minhaReserva = null;                       // {reserva_id, barbeiro_id, expira_em}
-  let canal = null, aoVivo = false;
+  let canal = null, pub = null, aoVivo = false;
   const ouvintes = {};
   const emitir = (ev, x) => (ouvintes[ev] || []).forEach(f => { try { f(x); } catch (e) { console.error(e); } });
   const on = (ev, f) => { (ouvintes[ev] = ouvintes[ev] || []).push(f); };
@@ -98,7 +99,7 @@
     l.modulos = Object.assign({}, MODULOS_PADRAO, r.modulos || {});
     ["servicos", "produtos", "barbeiros", "especiais", "folgas"].forEach(k => { l[k] = Array.isArray(r[k]) ? r[k] : []; });
     l.servicos.forEach(s => { s.duracao = +s.duracao || 30; s.preco = +s.preco || 0; });
-    l.produtos.forEach(s => { s.preco = +s.preco || 0; });
+    l.produtos.forEach(s => { s.preco = +s.preco || 0; if (s.esgotado && !s.situacao) s.situacao = "esgotado"; });
     l.barbeiros.forEach(b => { b.dias = Array.isArray(b.dias) ? b.dias.map(Number) : []; });
     l.expediente = Array.isArray(r.expediente) && r.expediente.length === 7 ? r.expediente : [0, 1, 2, 3, 4, 5, 6].map(d => ({ dia: d, aberto: d > 1, abre: "09:00", fecha: "19:00", pausaIni: "", pausaFim: "" }));
     l.intervalo_min = +r.intervalo_min || 30; l.dias_agenda = +r.dias_agenda || 21;
@@ -191,6 +192,8 @@
     servicos: () => L ? L.servicos.filter(s => s.ativo !== false) : [],
     todosServicos: () => L ? L.servicos : [],
     produtos: () => L ? L.produtos : [],
+    // o que aparece no botão "Produtos" do app do cliente (o banco já manda filtrado; a prévia manda a ficha inteira)
+    vitrine: () => L && L.modulos.vende_produtos ? L.produtos.filter(p => p.situacao !== "caixa").map(p => Object.assign({}, p, { esgotado: p.situacao === "esgotado" })) : [],
     barbeiros: () => L ? L.barbeiros.filter(b => b.ativo !== false) : [],
     expediente: () => L ? L.expediente : [],
     especiais: () => L ? L.especiais : [],
@@ -257,7 +260,8 @@
     id: r.id, cliente: r.cliente, telefone: r.telefone || "", servicoId: r.servico_id, servicoNome: r.servico_nome,
     duracao: r.duracao, preco: Number(r.preco), barbeiroId: r.barbeiro_id, data: r.data, hora: hm(r.hora), status: r.status,
     origem: r.origem, pago: r.pago, forma: r.forma, confirmadoEm: r.confirmado_em, lembreteEm: r.lembrete_em,
-    canceladoPeloCliente: r.cancelado_pelo_cliente, criadoEm: Date.parse(r.criado_em) || Date.now()
+    canceladoPeloCliente: r.cancelado_pelo_cliente, criadoEm: Date.parse(r.criado_em) || Date.now(),
+    produtos: Array.isArray(r.produtos) ? r.produtos.map(p => ({ id: p.id, nome: p.nome, preco: +p.preco || 0, qtd: +p.qtd || 1 })) : []
   });
   const AG_COL = { cliente: "cliente", telefone: "telefone", servicoId: "servico_id", servicoNome: "servico_nome", duracao: "duracao", preco: "preco",
     barbeiroId: "barbeiro_id", data: "data", hora: "hora", status: "status", origem: "origem", pago: "pago", forma: "forma",
@@ -313,7 +317,10 @@
         if (!D.ocupacoes.some(o => o.id === p.old.id)) return;
         D.ocupacoes = D.ocupacoes.filter(o => o.id !== p.old.id);
         emitir("ocupacoes", p);
-      });
+      }).on("postgres_changes", { event: "UPDATE", schema: "public", table: "barbearias", filter: "id=eq." + L.id }, () => recarregarLojaPublica());
+      // o link público não lê a tabela barbearias: o painel avisa por "broadcast" quando muda produto/preço
+      if (pub) sb.removeChannel(pub);
+      pub = sb.channel("pub-" + L.id).on("broadcast", { event: "loja" }, () => recarregarLojaPublica()).subscribe();
     } else {
       // DELETE não respeita filtro no Supabase: vem sem filtro (só o id) e só vale se o id for desta loja
       canal.on("postgres_changes", { event: "DELETE", schema: "public", table: "agendamentos" }, p => {
@@ -342,7 +349,18 @@
       emitir("aovivo", aoVivo);
     });
   }
+  // painel -> app do cliente: "mudei a loja, busque de novo" (produtos, preços, fotos)
+  function avisarClientes() {
+    if (!sb || !L || modo === "cliente") return;
+    try {
+      if (!pub) { pub = sb.channel("pub-" + L.id); pub.subscribe(); }
+      const c = pub, ir = () => c.send && c.send({ type: "broadcast", event: "loja", payload: { em: Date.now() } });
+      if (c.state === "joined" || !("state" in c)) ir(); else setTimeout(ir, 1200);
+    } catch (e) { console.warn(e); }
+  }
+  let ultLoja = 0;
   async function recarregar() {
+    if (modo === "cliente" && Date.now() - ultLoja > 15000) { ultLoja = Date.now(); recarregarLojaPublica().catch(() => {}); }
     try { if (modo === "cliente") await carregarOcupacoes(); else await carregarPainelDados(); emitir("recarregou"); }
     catch (e) { console.error(e); }
   }
@@ -396,16 +414,18 @@
     if (!minhaReserva) return; minhaReserva = null;
     try { await sb.rpc("liberar_reserva", { p_token: token() }); } catch (e) {}
   }
-  async function confirmar(nome, telefone) {
+  async function confirmar(nome, telefone, produtos) {
     if (!minhaReserva) throw new Error("RESERVA_EXPIRADA");
-    const { data, error } = await sb.rpc("confirmar_agendamento", { p_reserva: minhaReserva.reserva_id, p_token: token(), p_nome: nome, p_telefone: telefone });
+    const args = { p_reserva: minhaReserva.reserva_id, p_token: token(), p_nome: nome, p_telefone: telefone };
+    if (produtos && produtos.length) args.p_produtos = produtos.map(p => ({ id: p.id, qtd: p.qtd }));
+    const { data, error } = await sb.rpc("confirmar_agendamento", args);
     if (error) throw error;
     minhaReserva = null; return data;
   }
   async function meus() {
     const { data, error } = await sb.rpc("meus_agendamentos", { p_token: token() });
     if (error) throw error;
-    return (data || []).filter(a => a.barbearia_id === L.id).map(a => ({ id: a.id, servicoId: a.servico_id, servicoNome: a.servico_nome, barbeiroId: a.barbeiro_id, data: a.data, hora: a.hora, preco: Number(a.preco), status: a.status }));
+    return (data || []).filter(a => a.barbearia_id === L.id).map(a => ({ id: a.id, servicoId: a.servico_id, servicoNome: a.servico_nome, barbeiroId: a.barbeiro_id, data: a.data, hora: a.hora, preco: Number(a.preco), status: a.status, produtos: Array.isArray(a.produtos) ? a.produtos : [] }));
   }
   async function cancelarMeu(id) {
     const { data, error } = await sb.rpc("cancelar_meu_agendamento", { p_id: id, p_token: token() });
@@ -461,6 +481,7 @@
     setLoja(L);
     const { error } = await sb.from("barbearias").update(campos).eq("id", L.id);
     if (error) { Object.assign(L, antes); setLoja(L); throw error; }
+    avisarClientes();
   }
   async function criarAgendamentoBalcao(d) {
     const s = servico(d.servicoId);
@@ -498,6 +519,22 @@
     return sb.storage.from("logos").getPublicUrl(caminho).data.publicUrl;
   }
 
+  // foto de produto tirada no celular (vários MB, às vezes HEIC): reduz para JPG de até 900 px antes de enviar
+  async function reduzirFoto(arquivo, max) {
+    max = max || 900;
+    let fonte;
+    try { fonte = await createImageBitmap(arquivo); }
+    catch (e) { fonte = await new Promise((ok, falha) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => falha(new Error("Não deu para abrir a foto. Tente outra.")); i.src = URL.createObjectURL(arquivo); }); }
+    const w = fonte.width || fonte.naturalWidth, h = fonte.height || fonte.naturalHeight, k = Math.min(1, max / Math.max(w, h));
+    const cv = document.createElement("canvas"); cv.width = Math.round(w * k); cv.height = Math.round(h * k);
+    const cx = cv.getContext("2d"); cx.fillStyle = "#fff"; cx.fillRect(0, 0, cv.width, cv.height); cx.drawImage(fonte, 0, 0, cv.width, cv.height);
+    let q = .85, blob;
+    do { blob = await new Promise(ok => cv.toBlob(ok, "image/jpeg", q)); q -= .1; } while (blob && blob.size > 900 * 1024 && q > .4);
+    if (!blob) throw new Error("Não deu para preparar a foto.");
+    return new File([blob], "produto.jpg", { type: "image/jpeg" });
+  }
+  async function enviarFotoProduto(arquivo, id) { return enviarLogo(await reduzirFoto(arquivo), "produto-" + String(id || "x").replace(/[^a-z0-9-]/gi, "")); }
+
   /* ---------- WhatsApp (botão, sem API paga) ---------- */
   function foneZap(t) { let d = String(t || "").replace(/\D/g, ""); if (d.length === 10 || d.length === 11) d = "55" + d; return d; }
   function preencher(modelo, a) {
@@ -517,7 +554,7 @@
     // cliente
     iniciarCliente, recarregarLojaPublica, reservar, liberarReserva, confirmar, meus, cancelarMeu, manifestoDinamico, token,
     // painel
-    sessao, minhasLojas, iniciarPainel, recarregar, salvarLoja, criarAgendamentoBalcao, atualizarAgendamento, addMovimento, delMovimento, enviarLogo,
+    sessao, minhasLojas, iniciarPainel, recarregar, salvarLoja, criarAgendamentoBalcao, atualizarAgendamento, addMovimento, delMovimento, enviarLogo, reduzirFoto, enviarFotoProduto, avisarClientes,
     // whatsapp
     preencher, linkZap, foneZap,
     util: U

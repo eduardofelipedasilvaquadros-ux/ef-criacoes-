@@ -128,6 +128,42 @@ nav.tabs button.on{color:var(--accent)}
 footer{text-align:center;color:var(--muted);font-size:12.5px;padding:30px 0 10px}
 .instalar{display:flex;gap:10px;align-items:center;margin-top:12px;padding:12px 14px;border:1px dashed var(--line);border-radius:12px;font-size:13.5px;color:var(--muted)}
 .instalar .btn{margin-left:auto;padding:8px 12px;font-size:13px}
+.hero .btn.prod{margin-top:10px;background:transparent;border:1px solid var(--accent);color:var(--accent);display:flex;align-items:center;justify-content:center;gap:8px}
+.hero .btn.prod svg{width:19px;height:19px}
+.vitrine{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.prod-c{background:var(--card);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;display:flex;flex-direction:column}
+.prod-c .foto{aspect-ratio:1/1;background:linear-gradient(160deg,var(--card2),var(--bg2));display:grid;place-items:center;position:relative;color:var(--accent)}
+.prod-c .foto img{width:100%;height:100%;object-fit:cover;display:block}
+.prod-c .foto svg{width:42%;height:42%;opacity:.55}
+.prod-c .foto .esg{position:absolute;left:8px;top:8px;background:rgba(0,0,0,.72);color:#fff;font-size:11.5px;font-weight:700;padding:4px 9px;border-radius:99px;letter-spacing:.3px}
+.prod-c.esgotado .foto img,.prod-c.esgotado .foto svg{filter:grayscale(1);opacity:.45}
+.prod-c .txt{padding:10px 12px 12px;display:flex;flex-direction:column;gap:3px;flex:1}
+.prod-c .txt b{font-size:14.5px;line-height:1.25}
+.prod-c .txt small{color:var(--muted);font-size:12.5px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.prod-c .txt .pr{font-family:var(--font-display);font-size:18px;font-weight:700;margin-top:auto;padding-top:6px}
+.prod-c .btn{margin:0 10px 10px;padding:10px 8px;font-size:13.5px;border-radius:10px}
+.prod-aviso{display:flex;gap:10px;align-items:center;padding:11px 14px;border-radius:12px;border:1px dashed var(--line);color:var(--muted);font-size:13.5px;margin:2px 0 14px}
+@media (min-width:520px){.vitrine{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.qtd-s{display:flex;align-items:center;justify-content:space-between;margin:0 10px 10px;border:1px solid var(--accent);border-radius:10px;overflow:hidden}
+.qtd-s button{background:var(--accent-soft);border:0;color:var(--accent);font-size:20px;font-weight:700;width:42px;height:40px}
+.qtd-s span{font-weight:700;font-size:15px}
+.qtd-s.mini{margin:0;flex:none;width:112px}.qtd-s.mini button{width:34px;height:34px;font-size:18px}
+.carrinho{position:fixed;left:0;right:0;bottom:calc(62px + env(safe-area-inset-bottom,0px));z-index:19;padding:0 12px 8px;display:flex;justify-content:center;pointer-events:none}
+.carrinho .in{pointer-events:auto;max-width:536px;width:100%;background:var(--accent);color:var(--on-accent);border-radius:14px;padding:10px 12px 10px 14px;display:flex;align-items:center;gap:10px;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.carrinho .in svg{width:22px;height:22px;flex:none}
+.carrinho .in div{flex:1;min-width:0;line-height:1.2}.carrinho .in b{display:block;font-size:15px}.carrinho .in small{font-size:12px;opacity:.85}
+.carrinho .in button{background:var(--on-accent);color:var(--accent);border:0;border-radius:10px;padding:10px 12px;font-weight:700;font-size:13.5px;white-space:nowrap}
+body.com-carrinho{padding-bottom:calc(140px + env(safe-area-inset-bottom,0px))}
+.extra-l{display:grid;gap:8px;grid-template-columns:minmax(0,1fr)}
+.extra-i{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:8px 10px}
+.extra-i .ft{width:46px;height:46px;border-radius:10px;overflow:hidden;flex:none;background:linear-gradient(160deg,var(--card2),var(--bg2));display:grid;place-items:center;color:var(--accent)}
+.extra-i .ft img{width:100%;height:100%;object-fit:cover}.extra-i .ft svg{width:60%;height:60%;opacity:.55}
+.extra-i .tx{flex:1;min-width:0}.extra-i .tx b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.extra-i .tx small{color:var(--muted);font-size:12.5px}
+.extra-i .add{flex:none;border:1px solid var(--accent);background:transparent;color:var(--accent);border-radius:10px;padding:8px 12px;font-weight:700;font-size:13px}
+.total-box{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:6px 16px;margin-top:16px}
+.total-box div{display:flex;justify-content:space-between;gap:10px;padding:8px 0;font-size:14px;border-bottom:1px dashed var(--line)}
+.total-box div span{color:var(--muted)}
+.total-box div.tot{border:0;font-size:16.5px;font-weight:700}.total-box div.tot span{color:var(--text)}
 @media (min-width:900px){
   body{background:radial-gradient(60% 50% at 50% 0%,var(--accent-soft),transparent 70%),var(--bg)}
   .hero h1{font-size:32px}
@@ -154,6 +190,7 @@ footer{text-align:center;color:var(--muted);font-size:12.5px;padding:30px 0 10px
       <h1 id="heroTitulo"></h1>
       <p id="slogan"></p>
       <button class="btn prim" data-ir="agendar" id="heroBotao"></button>
+      <button class="btn prod" data-ir="produtos" id="heroProdutos" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 8h14l-1.2 12.1a1 1 0 0 1-1 .9H7.2a1 1 0 0 1-1-.9z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg>Produtos</button>
     </div>
     <div id="proximoBox"></div>
     <div id="instalarBox"></div>
@@ -198,6 +235,10 @@ footer{text-align:center;color:var(--muted);font-size:12.5px;padding:30px 0 10px
         <h2 class="sec" style="margin-top:22px">Com quem?</h2>
         <div class="equipe" id="escBarbeiro"></div>
       </div>
+      <div id="blocoExtras" hidden>
+        <h2 class="sec" style="margin-top:22px">Quer levar algum produto? <small>retira no horário</small></h2>
+        <div class="extra-l" id="escExtras"></div>
+      </div>
       <div class="barra-acao"><button class="btn prim" id="btnEtapa2" disabled>Escolher data e horário</button></div>
     </div>
     <div id="etapa2" hidden>
@@ -212,6 +253,7 @@ footer{text-align:center;color:var(--muted);font-size:12.5px;padding:30px 0 10px
         <div><label for="fNome">Seu nome</label><input id="fNome" autocomplete="name" maxlength="80" placeholder="Como podemos te chamar?"></div>
         <div><label for="fFone">WhatsApp</label><input id="fFone" inputmode="tel" autocomplete="tel" placeholder="(42) 9 0000-0000"></div>
       </div>
+      <div id="totalBox"></div>
       <div class="barra-acao"><button class="btn prim" id="btnConfirmar" disabled>Confirmar agendamento</button></div>
     </div>
   </section>
@@ -228,6 +270,14 @@ footer{text-align:center;color:var(--muted);font-size:12.5px;padding:30px 0 10px
     </div>
   </section>
 
+  <!-- PRODUTOS (catálogo; o pedido vai para o WhatsApp da barbearia) -->
+  <section id="v-produtos" hidden>
+    <div class="etapa-tit">Produtos</div>
+    <p class="muted" style="margin:4px 0 14px;font-size:14px" id="prodSub">Adicione ao carrinho e retire na barbearia no seu horário.</p>
+    <div class="vitrine" id="listaProdutos"></div>
+    <div id="soProdutos" style="margin-top:16px"></div>
+  </section>
+
   <!-- MEUS -->
   <section id="v-meus" hidden>
     <div class="etapa-tit">Meus horários</div>
@@ -238,9 +288,12 @@ footer{text-align:center;color:var(--muted);font-size:12.5px;padding:30px 0 10px
   <footer id="rodape"></footer>
 </div>
 
+<div class="carrinho" id="carrinhoBar" hidden><div class="in"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 8h14l-1.2 12.1a1 1 0 0 1-1 .9H7.2a1 1 0 0 1-1-.9z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg>
+  <div><b id="carTxt"></b><small id="carSub"></small></div><button id="carAgendar">Agendar e retirar</button></div></div>
 <nav class="tabs"><div class="in">
   <button data-ir="inicio" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>Início</button>
   <button data-ir="agendar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M12 13v5M9.5 15.5h5"/></svg>Agendar</button>
+  <button data-ir="produtos" id="tabProdutos" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 8h14l-1.2 12.1a1 1 0 0 1-1 .9H7.2a1 1 0 0 1-1-.9z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg>Produtos</button>
   <button data-ir="meus"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>Meus horários</button>
 </div></nav>
 </div>
@@ -271,7 +324,72 @@ function marca(){
   $("#lnkInsta").hidden=!C.instagram; $("#txtInsta").textContent="@"+C.instagram; $("#lnkInsta").href="https://instagram.com/"+C.instagram;
   $("#blocoEquipe").hidden=!M.equipe_no_app; $("#blocoEscBarb").hidden=!M.escolher_barbeiro;
   if(!M.escolher_barbeiro)esc_barb="qualquer";
+  const temProd=cfg.vitrine().length>0;
+  $("#heroProdutos").hidden=!temProd; $("#tabProdutos").hidden=!temProd;
 }
+
+/* ---------- produtos: catálogo com foto e preço, pedido pelo WhatsApp ---------- */
+const ICO_PROD=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="8" y="2.5" width="8" height="4" rx="1"/><path d="M7 6.5h10l1 3v10a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2v-10z"/><path d="M6 12h12"/></svg>`;
+// carrinho: fica guardado neste aparelho até agendar (ou pedir só os produtos)
+let carrinho={};
+const chaveCar=()=>"ef_carrinho_"+(C.id||"");
+function lerCarrinho(){ try{carrinho=JSON.parse(localStorage.getItem(chaveCar())||"{}")||{};}catch(e){carrinho={};} }
+function gravarCarrinho(){ try{localStorage.setItem(chaveCar(),JSON.stringify(carrinho));}catch(e){} }
+// itens válidos agora (sumiu da vitrine ou esgotou: sai do carrinho)
+function itensCarrinho(){
+  const v=cfg.vitrine(), l=[];
+  Object.keys(carrinho).forEach(id=>{const p=v.find(x=>x.id===id);const q=Math.min(10,Math.max(0,carrinho[id]|0)); if(p&&!p.esgotado&&q)l.push({id,nome:p.nome,preco:p.preco,qtd:q,foto:p.foto}); else delete carrinho[id];});
+  return l;
+}
+const somaItens=l=>l.reduce((s,i)=>s+i.preco*i.qtd,0);
+const qtdItens=l=>l.reduce((s,i)=>s+i.qtd,0);
+function mudarQtd(id,d){ carrinho[id]=Math.min(10,Math.max(0,(carrinho[id]|0)+d)); if(!carrinho[id])delete carrinho[id]; gravarCarrinho(); }
+const fotoP=p=>p.foto?`<img src="${esc(BB.urlArq(p.foto))}" alt="" loading="lazy">`:ICO_PROD;
+function stepper(id,q,mini){ return `<div class="qtd-s ${mini?"mini":""}"><button type="button" data-menos="${esc(id)}" aria-label="Tirar um">−</button><span>${q}</span><button type="button" data-mais="${esc(id)}" aria-label="Mais um">+</button></div>`; }
+function produtos(){
+  const l=cfg.vitrine();
+  if(!l.length){ $("#listaProdutos").innerHTML=`<div class="vazio" style="grid-column:1/-1">Nenhum produto no momento.</div>`; $("#soProdutos").innerHTML=""; return; }
+  $("#listaProdutos").innerHTML=l.map(p=>{
+    const q=carrinho[p.id]|0;
+    const aviso=`Olá! Vi no app da ${C.nome} que ${p.nome} está esgotado. Me avisa quando chegar?`;
+    return `<div class="prod-c ${p.esgotado?"esgotado":""}"><div class="foto">${fotoP(p)}${p.esgotado?`<span class="esg">Esgotado</span>`:""}</div>
+      <div class="txt"><b>${esc(p.nome)}</b>${p.desc?`<small>${esc(p.desc)}</small>`:""}<span class="pr">${U.brl(p.preco)}</span></div>
+      ${p.esgotado?(C.whatsapp?`<a class="btn ghost" target="_blank" rel="noopener" href="${esc(BB.linkZap(C.whatsapp,aviso))}">Avisar quando chegar</a>`:"")
+        :q?stepper(p.id,q):`<button type="button" class="btn prim" data-mais="${esc(p.id)}">+ Adicionar</button>`}</div>`;}).join("");
+  const it=itensCarrinho();
+  $("#soProdutos").innerHTML=it.length&&C.whatsapp?`<a class="btn ghost" style="width:100%;padding:13px" target="_blank" rel="noopener" href="${esc(BB.linkZap(C.whatsapp,msgSoProdutos(it)))}">Só quero os produtos (pedir no WhatsApp)</a>`:"";
+}
+function msgSoProdutos(it){ return `Olá! Vi no app da ${C.nome} e quero reservar:\n${it.map(i=>"• "+i.qtd+"x "+i.nome+" ("+U.brl(i.preco*i.qtd)+")").join("\n")}\nTotal: ${U.brl(somaItens(it))}. Posso retirar aí?`; }
+function barraCarrinho(){
+  const it=itensCarrinho(), on=it.length>0&&(viewAtual==="inicio"||viewAtual==="produtos");
+  $("#carrinhoBar").hidden=!on; document.body.classList.toggle("com-carrinho",on);
+  if(!on)return;
+  $("#carTxt").textContent=qtdItens(it)+(qtdItens(it)>1?" produtos":" produto")+" · "+U.brl(somaItens(it));
+  $("#carSub").textContent="Retira e paga no seu horário.";
+}
+document.addEventListener("click",e=>{
+  const m=e.target.closest("[data-mais]"), n=e.target.closest("[data-menos]"); if(!m&&!n)return;
+  mudarQtd((m||n).dataset[m?"mais":"menos"],m?1:-1);
+  if(viewAtual==="produtos")produtos(); if(viewAtual==="agendar"){ if(!$("#etapa1").hidden)extras(); else totalAg(); }
+  barraCarrinho();
+});
+$("#carAgendar").onclick=()=>ir("agendar");
+// etapa 1: oferta dos produtos junto com o serviço
+function extras(){
+  const v=cfg.vitrine().filter(p=>!p.esgotado); $("#blocoExtras").hidden=!v.length; if(!v.length)return;
+  $("#escExtras").innerHTML=v.map(p=>{const q=carrinho[p.id]|0;
+    return `<div class="extra-i"><span class="ft">${fotoP(p)}</span><span class="tx"><b>${esc(p.nome)}</b><small>${U.brl(p.preco)}</small></span>${q?stepper(p.id,q,1):`<button type="button" class="add" data-mais="${esc(p.id)}">+ Adicionar</button>`}</div>`;}).join("");
+}
+// etapa 2: serviço + produtos = total
+function totalAg(){
+  const it=itensCarrinho(), s=BB.servico(esc_serv); if(!s){$("#totalBox").innerHTML="";return;}
+  if(!it.length){$("#totalBox").innerHTML="";return;}
+  const ps=cfg.modulos().precos_no_app;
+  $("#totalBox").innerHTML=`<div class="total-box"><div><span>${esc(s.nome)}</span><b>${ps?U.brl(s.preco):""}</b></div>
+    ${it.map(i=>`<div><span>${i.qtd}x ${esc(i.nome)}</span><span style="display:flex;gap:10px;align-items:center;color:var(--text)">${stepper(i.id,i.qtd,1)}<b>${U.brl(i.preco*i.qtd)}</b></span></div>`).join("")}
+    ${ps?`<div class="tot"><span>Total</span><b>${U.brl(s.preco+somaItens(it))}</b></div>`:""}</div>`;
+}
+
 
 function status(){
   const h=BB.horarioDoDia(U.hoje()), m=U.agoraMin();
@@ -321,9 +439,11 @@ function instalar(){
 function ir(v){
   if(viewAtual==="agendar"&&v!=="agendar"&&v!=="ok"){pararSegura();BB.liberarReserva();esc_hora=null;}
   viewAtual=v;
-  ["inicio","agendar","ok","meus"].forEach(x=>$("#v-"+x).hidden=x!==v);
+  if(v==="produtos"&&!cfg.vitrine().length)v="inicio";
+  ["inicio","agendar","ok","meus","produtos"].forEach(x=>$("#v-"+x).hidden=x!==v);
   document.querySelectorAll("nav.tabs button").forEach(b=>b.classList.toggle("on",b.dataset.ir===v||(v==="ok"&&b.dataset.ir==="agendar")));
-  if(v==="inicio")inicio(); if(v==="agendar")etapa(1); if(v==="meus")listaMeus();
+  if(v==="inicio")inicio(); if(v==="agendar")etapa(1); if(v==="meus")listaMeus(); if(v==="produtos"){marca();produtos();}
+  barraCarrinho();
   window.scrollTo(0,0);
 }
 document.addEventListener("click",e=>{const b=e.target.closest("[data-ir]"); if(b){ir(b.dataset.ir);}});
@@ -340,6 +460,7 @@ function render1(){
   $("#escBarbeiro").innerHTML=[{id:"qualquer",nome:"Sem preferência",especialidade:"Primeiro horário livre"}].concat(cfg.barbeiros()).map(b=>
     `<button class="barb ${esc_barb===b.id?'sel':''}" data-b="${esc(b.id)}"><div class="av">${b.id==="qualquer"?"★":avatar(b)}</div><b>${esc(b.nome)}</b><small>${esc(b.especialidade||"")}</small></button>`).join("");
   $("#btnEtapa2").disabled=!esc_serv;
+  extras();
 }
 $("#escServico").onclick=e=>{const b=e.target.closest("[data-s]");if(!b)return;esc_serv=b.dataset.s;render1();};
 $("#escBarbeiro").onclick=e=>{const b=e.target.closest("[data-b]");if(!b)return;esc_barb=b.dataset.b;render1();};
@@ -356,7 +477,7 @@ function render2(){
   if(!esc_dia||!dias.find(x=>x.d===esc_dia&&x.n)){const p=dias.find(x=>x.n);if(!esc_hora)esc_dia=p?p.d:null;}
   $("#escDia").innerHTML=dias.map(x=>{const dt=U.parse(x.d);
     return `<button class="dia-b ${x.d===esc_dia?'sel':''}" data-d="${x.d}" ${x.n||x.d===esc_dia?'':'disabled'}><small>${x.d===U.hoje()?'Hoje':U.DIAS_C[dt.getDay()]}</small><b>${dt.getDate()}</b><span>${x.n?U.MESES[dt.getMonth()]:BB.horarioDoDia(x.d).aberto?'sem vaga':'fechado'}</span></button>`}).join("");
-  renderHoras();
+  renderHoras(); totalAg();
 }
 function renderHoras(){
   if(!esc_dia){$("#escHora").innerHTML=`<div class="vazio">Sem horários livres nos próximos dias. Chame a gente no WhatsApp.</div>`;return valida();}
@@ -415,9 +536,10 @@ $("#btnConfirmar").onclick=async()=>{
   let a=null;
   try{
     if(!BB.minhaReserva)await BB.reservar(esc_serv,esc_barb,esc_dia,esc_hora);       // tempo acabou: tenta segurar de novo
-    try{a=await BB.confirmar(nome,fone);}
+    const it=itensCarrinho();
+    try{a=await BB.confirmar(nome,fone,it);}
     catch(err){ if(!String(err.message).includes("RESERVA_EXPIRADA"))throw err;
-      await BB.reservar(esc_serv,esc_barb,esc_dia,esc_hora); a=await BB.confirmar(nome,fone); }
+      await BB.reservar(esc_serv,esc_barb,esc_dia,esc_hora); a=await BB.confirmar(nome,fone,it); }
   }catch(err){
     toast(BB.erroAmigavel(err)); pararSegura(); esc_hora=null; renderHoras();
   }
@@ -426,11 +548,15 @@ $("#btnConfirmar").onclick=async()=>{
   pararSegura();
   if(remarcando){try{await BB.cancelarMeu(remarcando)}catch(e){} remarcando=null;}
   const b=BB.barbeiro(a.barbeiro_id)||{nome:""};
+  const pa=(Array.isArray(a.produtos)?a.produtos:[]).map(i=>({nome:i.nome,preco:+i.preco||0,qtd:+i.qtd||1}));
   const ag={cliente:nome,servicoNome:a.servico_nome,barbeiroId:a.barbeiro_id,data:a.data,hora:a.hora,preco:a.preco};
   $("#ticket").innerHTML=`<div><span>Serviço</span><b>${esc(a.servico_nome)}</b></div><div><span>Barbeiro</span><b>${esc(b.nome)}</b></div>
-    <div><span>Data</span><b>${U.dataLonga(a.data)}</b></div><div><span>Horário</span><b>${a.hora}</b></div>${cfg.modulos().precos_no_app?`<div><span>Valor</span><b>${U.brl(a.preco)}</b></div>`:""}`;
+    <div><span>Data</span><b>${U.dataLonga(a.data)}</b></div><div><span>Horário</span><b>${a.hora}</b></div>${cfg.modulos().precos_no_app?`<div><span>Valor${pa.length?" do serviço":""}</span><b>${U.brl(a.preco)}</b></div>`:""}
+    ${pa.map(i=>`<div><span>${i.qtd}x ${esc(i.nome)}</span><b>${U.brl(i.preco*i.qtd)}</b></div>`).join("")}
+    ${pa.length&&cfg.modulos().precos_no_app?`<div><span>Total</span><b>${U.brl(+a.preco+somaItens(pa))}</b></div>`:""}`;
   $("#btnZapOk").hidden=!C.whatsapp;
-  $("#btnZapOk").href=BB.linkZap(C.whatsapp,BB.preencher(cfg.textos().msg_cliente_avisa,ag));
+  $("#btnZapOk").href=BB.linkZap(C.whatsapp,BB.preencher(cfg.textos().msg_cliente_avisa,ag)+(pa.length?"\nProdutos para retirar: "+pa.map(i=>i.qtd+"x "+i.nome).join(", ")+" ("+U.brl(somaItens(pa))+").":""));
+  carrinho={}; gravarCarrinho();
   esc_hora=null; carregarMeus(); ir("ok");
 };
 
@@ -443,6 +569,7 @@ function desenharMeus(){
   $("#listaMeus").innerHTML=l.length?l.map(a=>{const b=BB.barbeiro(a.barbeiroId)||{nome:""};const fut=a.status==="agendado"&&(a.data>U.hoje()||(a.data===U.hoje()&&U.min(a.hora)>U.agoraMin()));
     return `<div class="meu"><div class="l1"><b>${esc(a.servicoNome)}</b><span class="st ${a.status}">${nomes[a.status]||a.status}</span></div>
     <div class="muted" style="font-size:14px;margin-top:4px">${U.dataLonga(a.data)} às ${a.hora} · ${esc(b.nome)}</div>
+    ${(a.produtos||[]).length?`<div class="muted" style="font-size:13px;margin-top:4px">🛍 ${a.produtos.map(i=>esc(i.qtd+"x "+i.nome)).join(", ")}</div>`:""}
     ${fut?`<div class="acoes"><button class="btn bad" data-cancel="${a.id}">Cancelar</button><button class="btn" data-remarcar="${a.id}">Remarcar</button></div>`:""}</div>`}).join("")
     :`<div class="vazio">Você ainda não tem horários. <br><br><button class="btn prim" data-ir="agendar">Agendar agora</button></div>`;
 }
@@ -467,14 +594,16 @@ function aoMudarOcupacao(){
 }
 BB.on("ocupacoes",aoMudarOcupacao);
 BB.on("recarregou",aoMudarOcupacao);
+// o barbeiro mudou produto/preço/foto no painel: a tela aberta muda junto
+BB.on("loja",()=>{ if($("#telaApp").hidden||PREVIA)return; marca(); if(viewAtual==="produtos")produtos(); else if(viewAtual==="inicio")inicio(); else if(viewAtual==="agendar"&&!$("#etapa1").hidden)extras(); barraCarrinho(); });
 BB.on("aovivo",()=>{const el=$("#aoVivo");if(el){el.classList.toggle("on",BB.aoVivo);el.lastChild.textContent=BB.aoVivo?"horários ao vivo":"atualizando…";}});
 window.addEventListener("pagehide",()=>{ if(BB.minhaReserva)BB.liberarReserva(); });
 
 /* ---------- partida ---------- */
 function mostrarApp(){
-  $("#telaCarregando").hidden=true; $("#telaApp").hidden=false;
+  $("#telaCarregando").hidden=true; $("#telaApp").hidden=false; lerCarrinho();
   BB.manifestoDinamico();
-  const q=new URLSearchParams(location.search).get("v"); ir(q&&["agendar","meus"].includes(q)?q:"inicio");
+  const q=new URLSearchParams(location.search).get("v"); ir(q&&["agendar","meus","produtos"].includes(q)?q:"inicio");
   setInterval(status,60000);
 }
 if(PREVIA){

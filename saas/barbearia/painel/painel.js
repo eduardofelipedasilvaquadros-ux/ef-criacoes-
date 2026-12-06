@@ -16,6 +16,10 @@ const NOME_ST={agendado:"Agendado",chegou:"Chegou",atendendo:"Em atendimento",co
 const FORMAS={pix:"Pix",dinheiro:"Dinheiro",debito:"Débito",credito:"Crédito"};
 const ini=n=>(n||"?").trim().charAt(0).toUpperCase();
 const clone=o=>JSON.parse(JSON.stringify(o));
+// produtos que o cliente pediu junto com o horário (carrinho do app)
+const prodsAg=a=>(a&&a.produtos)||[];
+const totalAg=a=>a.preco+prodsAg(a).reduce((s,i)=>s+i.preco*i.qtd,0);
+const txtProds=a=>prodsAg(a).map(i=>i.qtd+"x "+i.nome).join(", ");
 const qs=new URLSearchParams(location.search);
 let view="inicio", dia=U.hoje(), modoAgenda="dia", periodo="hoje", destaque=new Set();
 let conta={lojas:[],efAdmin:false,email:""};
@@ -106,7 +110,7 @@ function marca(){
   if(document.querySelector(`aside [data-v="${view}"]`).hidden)view="inicio";
 }
 document.querySelectorAll("aside .nav").forEach(b=>b.onclick=()=>{view=b.dataset.v;render();window.scrollTo(0,0);});
-const VIEWS={inicio,agenda,caixa,financeiro,vendas,equipe,horarios,config};
+const VIEWS={inicio,agenda,caixa,financeiro,vendas,produtos,equipe,horarios,config};
 function render(){
   document.querySelectorAll("aside .nav").forEach(b=>b.classList.toggle("on",b.dataset.v===view));
   badges(); VIEWS[view]();
@@ -165,12 +169,12 @@ function inicio(){
     <div class="kpi"><small>Agenda de hoje</small><b>${doDia.filter(a=>a.status!=="falta").length}</b><span>${doDia.filter(a=>a.origem==="app").length} pelo link do cliente</span></div>
     <div class="kpi"><small>Próximo cliente</small><b style="font-size:19px">${prox?prox.hora+" · "+esc(prox.cliente.split(" ")[0]):"—"}</b><span>${prox?esc(prox.servicoNome)+" com "+esc(nomeB(prox.barbeiroId)):"ninguém na fila"}</span></div>
     <div class="kpi"><small>Concluídos</small><b>${doDia.filter(a=>a.status==="concluido").length}</b><span>${fila.length} ainda na fila</span></div>
-    <div class="kpi"><small>Faturamento de hoje</small><b>${U.brl(fat)}</b><span>previsto ${U.brl(doDia.filter(a=>a.status!=="falta").reduce((s,a)=>s+a.preco,0))}</span></div></div>`;
+    <div class="kpi"><small>Faturamento de hoje</small><b>${U.brl(fat)}</b><span>previsto ${U.brl(doDia.filter(a=>a.status!=="falta").reduce((s,a)=>s+totalAg(a),0))}</span></div></div>`;
   html+=`<h2 class="serif" style="font-size:21px;margin:6px 0 12px">O que precisa de você</h2>`;
   html+=grupos.length?`<div class="pends">${grupos.map(g=>`<div class="pend-g"><h3>${g.tit} <span class="n">${g.itens.length}</span><small>${g.dica}</small></h3>
     ${g.itens.slice(0,30).map(a=>itemPend(g.id,a)).join("")}</div>`).join("")}</div>`
     :`<div class="tudo-ok">Tudo em dia por aqui. Quando alguém agendar pelo link, aparece aqui na hora.</div>`;
-  html+=`<div class="card" style="margin-top:18px"><h3>Fila de hoje</h3>${fila.length?`<table class="t"><tbody>${fila.map(a=>`<tr><td style="width:70px"><b>${a.hora}</b></td><td>${esc(a.cliente)}<div class="muted" style="font-size:12.5px">${esc(a.servicoNome)} · ${esc(nomeB(a.barbeiroId))}</div></td><td class="num"><span class="st ${a.status}">${NOME_ST[a.status]}</span></td></tr>`).join("")}</tbody></table>`:`<div class="livre">Ninguém na fila agora.</div>`}</div>`;
+  html+=`<div class="card" style="margin-top:18px"><h3>Fila de hoje</h3>${fila.length?`<table class="t"><tbody>${fila.map(a=>`<tr><td style="width:70px"><b>${a.hora}</b></td><td>${esc(a.cliente)}<div class="muted" style="font-size:12.5px">${esc(a.servicoNome)} · ${esc(nomeB(a.barbeiroId))}${prodsAg(a).length?" · 🛍 "+esc(txtProds(a)):""}</div></td><td class="num"><span class="st ${a.status}">${NOME_ST[a.status]}</span></td></tr>`).join("")}</tbody></table>`:`<div class="livre">Ninguém na fila agora.</div>`}</div>`;
   $("#main").innerHTML=html;
   ligarAcoes($("#main"));
   $("#btnNovoAt").onclick=()=>modalAtendimento();
@@ -183,9 +187,9 @@ function itemPend(g,a){
   if(g==="novos")acts=`<button class="btn mini zap" data-zap="confirmacao" data-id="${a.id}">Enviar confirmação</button><button class="btn mini ghost" data-acao="dispensar" data-id="${a.id}">Já avisei</button>`;
   if(g==="lembrete")acts=`<button class="btn mini zap" data-zap="lembrete" data-id="${a.id}">Enviar lembrete</button><button class="btn mini ghost" data-acao="semlembrete" data-id="${a.id}">Pular</button>`;
   if(g==="baixa")acts=`<button class="btn mini ok" data-acao="concluido" data-id="${a.id}">Atendido</button><button class="btn mini bad" data-acao="falta" data-id="${a.id}">Faltou</button>`;
-  if(g==="cobrar")acts=`<button class="btn mini prim" data-acao="cobrar" data-id="${a.id}">Cobrar ${U.brl(a.preco)}</button>`;
+  if(g==="cobrar")acts=`<button class="btn mini prim" data-acao="cobrar" data-id="${a.id}">Cobrar ${U.brl(totalAg(a))}</button>`;
   if(g==="cancel")acts=`${a.telefone?`<a class="btn mini" target="_blank" rel="noopener" href="${esc(BB.linkZap(a.telefone,"Olá, "+a.cliente.split(" ")[0]+"! Vimos que você cancelou seu horário na "+C.nome+". Quer remarcar?"))}">Oferecer outro horário</a>`:""}<button class="btn mini ghost" data-visto="${a.id}">Ok</button>`;
-  return `<div class="pend-i ${destaque.has(a.id)?"novo":""}"><div class="av">${esc(ini(a.cliente))}</div><div class="txt"><b>${esc(a.cliente)}</b><div>${quando} · ${esc(a.servicoNome)} · ${esc(nomeB(a.barbeiroId))}${a.telefone?" · "+esc(a.telefone):""}</div></div><div class="acts">${acts}</div></div>`;
+  return `<div class="pend-i ${destaque.has(a.id)?"novo":""}"><div class="av">${esc(ini(a.cliente))}</div><div class="txt"><b>${esc(a.cliente)}</b><div>${quando} · ${esc(a.servicoNome)} · ${esc(nomeB(a.barbeiroId))}${a.telefone?" · "+esc(a.telefone):""}</div>${prodsAg(a).length?`<div>🛍 Separar: ${esc(txtProds(a))}</div>`:""}</div><div class="acts">${acts}</div></div>`;
 }
 function ligarAcoes(raiz){
   raiz.querySelectorAll("[data-acao]").forEach(b=>b.onclick=()=>acao(b.dataset.id,b.dataset.acao));
@@ -205,7 +209,7 @@ function agenda(){
     <div class="kpi"><small>Atendimentos ${dia===U.hoje()?"hoje":"no dia"}</small><b>${ativos.filter(a=>a.status!=="falta").length}</b><span>${hj.filter(a=>a.origem==="app").length} pelo link do cliente</span></div>
     <div class="kpi"><small>Concluídos</small><b>${hj.filter(a=>a.status==="concluido").length}</b><span>${hj.filter(a=>["agendado","chegou","atendendo"].includes(a.status)).length} ainda na fila</span></div>
     <div class="kpi"><small>Faltas</small><b>${hj.filter(a=>a.status==="falta").length}</b><span>${hj.filter(a=>a.status==="cancelado").length} cancelados</span></div>
-    <div class="kpi"><small>Faturamento do dia</small><b>${U.brl(fat)}</b><span>previsto ${U.brl(ativos.filter(a=>a.status!=="falta").reduce((s,a)=>s+a.preco,0))}</span></div></div>`;
+    <div class="kpi"><small>Faturamento do dia</small><b>${U.brl(fat)}</b><span>previsto ${U.brl(ativos.filter(a=>a.status!=="falta").reduce((s,a)=>s+totalAg(a),0))}</span></div></div>`;
   html+=`<div class="barra"><div class="seg"><button data-modo="dia" class="${modoAgenda==="dia"?"on":""}">Dia</button><button data-modo="31" class="${modoAgenda==="31"?"on":""}">Próximos 31 dias</button></div>`;
   if(modoAgenda==="dia") html+=`<div class="data-nav"><button data-mv="-1" aria-label="Dia anterior">‹</button><input type="date" id="inDia" value="${dia}"><button data-mv="1" aria-label="Próximo dia">›</button></div>
     <button class="btn" id="btnHoje">Hoje</button><button class="btn" id="btnProx">Próxima data com agendamentos ›</button><span class="data-tit">${U.dataLonga(dia)}${h.aberto?` · ${esc(h.abre)}–${esc(h.fecha)}${h.especial?" ("+esc(h.especial)+")":""}`:` · <span class="neg">${esc(h.motivo)}</span>`}</span>`;
@@ -242,11 +246,12 @@ function cardAt(a){
   if(a.status==="agendado")ac=`<button class="btn mini" data-acao="chegou" data-id="${a.id}">Chegou</button><button class="btn mini" data-acao="atendendo" data-id="${a.id}">Iniciar</button><button class="btn mini bad" data-acao="falta" data-id="${a.id}">Falta</button>`;
   else if(a.status==="chegou")ac=`<button class="btn mini prim" data-acao="atendendo" data-id="${a.id}">Iniciar</button><button class="btn mini bad" data-acao="falta" data-id="${a.id}">Falta</button>`;
   else if(a.status==="atendendo")ac=`<button class="btn mini ok" data-acao="concluido" data-id="${a.id}">${M().caixa?"Concluir e cobrar":"Concluir"}</button>`;
-  else if(a.status==="concluido"&&!a.pago&&M().caixa)ac=`<button class="btn mini prim" data-acao="cobrar" data-id="${a.id}">Cobrar ${U.brl(a.preco)}</button>`;
+  else if(a.status==="concluido"&&!a.pago&&M().caixa)ac=`<button class="btn mini prim" data-acao="cobrar" data-id="${a.id}">Cobrar ${U.brl(totalAg(a))}</button>`;
   else if(a.status==="falta"||a.status==="cancelado")ac=`<button class="btn mini ghost" data-acao="agendado" data-id="${a.id}">Desfazer</button>`;
   if(a.telefone&&a.status==="agendado"&&M().lembretes)ac+=`<button class="btn mini zap" data-zap="${a.data===U.addDias(U.hoje(),1)?"lembrete":"confirmacao"}" data-id="${a.id}" title="Abre o WhatsApp com a mensagem pronta">WhatsApp${a.confirmadoEm||a.lembreteEm?" ✓":""}</button>`;
   return `<div class="at ${a.status} ${destaque.has(a.id)?"novo":""}"><div class="l1"><span class="h">${a.hora}</span><span class="st ${a.status}">${NOME_ST[a.status]}${a.canceladoPeloCliente&&a.status==="cancelado"?" pelo cliente":""}</span></div>
     <div class="cli">${esc(a.cliente)}</div><div class="sv">${esc(a.servicoNome)} · ${U.brl(a.preco)}</div>
+    ${prodsAg(a).length?`<div class="sv prods-ag">🛍 ${esc(txtProds(a))} · ${U.brl(totalAg(a)-a.preco)}</div>`:""}
     <div class="origem">${a.origem==="app"?"Agendado pelo link":"Balcão"}${a.telefone?" · "+esc(a.telefone):""} ${pago}</div>
     ${ac?`<div class="acoes">${ac}</div>`:""}</div>`;
 }
@@ -262,7 +267,7 @@ async function acao(id,ac){
 function abrirCobranca(id){
   const a=BB.agendamentos().find(x=>x.id===id); if(!a)return;
   comanda=novaComanda(); comanda.cliente=a.cliente; comanda.barbeiroId=a.barbeiroId; comanda.agendamentoId=a.id;
-  comanda.itens=[{tipo:"servico",id:a.servicoId,nome:a.servicoNome,preco:a.preco,qtd:1}];
+  comanda.itens=[{tipo:"servico",id:a.servicoId,nome:a.servicoNome,preco:a.preco,qtd:1}].concat(prodsAg(a).map(i=>({tipo:"produto",id:i.id,nome:i.nome,preco:i.preco,qtd:i.qtd})));
   view="caixa"; render();
 }
 function modalAtendimento(){
@@ -295,7 +300,7 @@ function caixa(){
   let html=topo("Caixa",`<button class="btn" id="btnSangria">Sangria / retirada</button><button class="btn" id="btnSupr">Suprimento</button>`);
   html+=`<div class="kpis">${porForma.map(([f,v])=>`<div class="kpi"><small>${FORMAS[f]} hoje</small><b>${U.brl(v)}</b></div>`).join("")}</div>`;
   html+=`<div class="pdv"><div>
-    ${pend.length?`<div class="card" style="margin-bottom:16px"><h3>Atendimentos concluídos aguardando pagamento</h3>${pend.map(a=>`<div class="pend"><div class="av">${esc(ini(a.cliente))}</div><div><b style="font-size:14px">${esc(a.cliente)}</b><div class="muted" style="font-size:12.5px">${a.data===U.hoje()?"":U.dataCurta(a.data)+" · "}${a.hora} · ${esc(a.servicoNome)} · ${esc(nomeB(a.barbeiroId))}</div></div><button class="btn prim" data-cobrar="${a.id}">Cobrar ${U.brl(a.preco)}</button></div>`).join("")}</div>`:""}
+    ${pend.length?`<div class="card" style="margin-bottom:16px"><h3>Atendimentos concluídos aguardando pagamento</h3>${pend.map(a=>`<div class="pend"><div class="av">${esc(ini(a.cliente))}</div><div><b style="font-size:14px">${esc(a.cliente)}</b><div class="muted" style="font-size:12.5px">${a.data===U.hoje()?"":U.dataCurta(a.data)+" · "}${a.hora} · ${esc(a.servicoNome)}${prodsAg(a).length?" + "+esc(txtProds(a)):""} · ${esc(nomeB(a.barbeiroId))}</div></div><button class="btn prim" data-cobrar="${a.id}">Cobrar ${U.brl(totalAg(a))}</button></div>`).join("")}</div>`:""}
     <div class="card" style="margin-bottom:16px"><h3>Serviços</h3><div class="catalogo">${cfg.servicos().map(s=>`<button class="item-b" data-add="servico:${esc(s.id)}"><b>${esc(s.nome)}</b><span>${U.brl(s.preco)}</span></button>`).join("")}</div></div>
     ${M().produtos?`<div class="card"><h3>Produtos e bebidas</h3><div class="catalogo">${cfg.produtos().map(p=>`<button class="item-b" data-add="produto:${esc(p.id)}"><b>${esc(p.nome)}</b><span>${U.brl(p.preco)}</span></button>`).join("")||`<div class="livre">Cadastre produtos em Configurações.</div>`}</div></div>`:""}
     <div class="card" style="margin-top:16px"><h3>Dinheiro na gaveta agora</h3><b style="font-size:26px">${U.brl(dinheiroCaixa)}</b><p class="muted" style="font-size:13px;margin:6px 0 0">Troco inicial + vendas em dinheiro − sangrias de hoje.</p></div>
@@ -480,6 +485,68 @@ function horarios(){
 }
 
 /* =========================================================
+   PRODUTOS: o que a barbearia vende (aparece no caixa e, com
+   "Vende produtos" ligado, no botão Produtos do app do cliente).
+   Feito para o celular: lista grande, toque para editar.
+   ========================================================= */
+const SIT_PROD={"":["venda","À venda"],esgotado:["esg","Esgotado"],caixa:["cx","Só no caixa"]};
+function produtos(){
+  const L=BB.loja, l=L.produtos, vende=!!M().vende_produtos;
+  const lnk=new URL("../?b="+encodeURIComponent(C.id)+"&v=produtos",location.href).href;
+  let html=topo("Produtos");
+  html+=vende?`<div class="prod-info on"><div><b>Aparece no app do cliente</b>No botão “Produtos”, com foto e preço. Mudou aqui, muda lá na hora. O cliente pede pelo WhatsApp e retira aqui.</div><a class="btn" target="_blank" rel="noopener" href="${esc(lnk)}">Ver como o cliente vê ↗</a></div>`
+    :`<div class="prod-info"><div><b>Por enquanto, só no caixa</b>${conta.efAdmin?"Ligue “Vende produtos” para o botão Produtos aparecer no app do cliente.":"Quer mostrar seus produtos no app do cliente, com foto e preço? Peça para a EF Criações ligar o botão Produtos."}</div>${conta.efAdmin?`<button class="btn prim" id="btnLigarVitrine">Ligar “Vende produtos”</button>`:""}</div>`;
+  html+=`<div class="prod-topo"><button class="btn prim" id="btnNovoProd">+ Adicionar produto</button><span class="muted" style="font-size:13px">${l.length?l.length+" produto(s). Toque em um para editar.":""}</span></div>`;
+  html+=l.length?`<div class="prod-lista">${l.map((p,i)=>{const st=SIT_PROD[p.situacao||""]||SIT_PROD[""];
+    return `<button class="prod-i ${p.situacao==="esgotado"?"esgotado":""}" data-prod="${i}"><span class="ft">${p.foto?`<img src="${esc(BB.urlArq(p.foto))}" alt="" loading="lazy">`:esc((p.nome||"?").charAt(0).toUpperCase())}</span>
+      <span class="tx"><b>${esc(p.nome)}</b><small><span class="chip ${st[0]}">${st[1]}</span>${esc(p.desc||"")}</small></span><span class="pr">${U.brl(p.preco)}</span></button>`;}).join("")}</div>`
+    :`<div class="livre" style="padding:26px;text-align:center">Nenhum produto ainda. Toque em “Adicionar produto”: nome, preço e uma foto do celular.</div>`;
+  $("#main").innerHTML=html;
+  $("#btnNovoProd").onclick=()=>editarProduto(-1);
+  $("#main").querySelectorAll("[data-prod]").forEach(b=>b.onclick=()=>editarProduto(+b.dataset.prod));
+  const bl=$("#btnLigarVitrine"); if(bl)bl.onclick=async()=>{
+    const r=await tentar(async()=>{const {error}=await sb.rpc("ef_salvar_barbearia",{p:{id:L.id,modulos:Object.assign({},L.modulos,{vende_produtos:true,produtos:true})}});if(error)throw error;return true;},"Pronto: o botão Produtos já aparece no app do cliente.");
+    if(r){await BB.iniciarPainel(L.id);BB.avisarClientes();marca();render();}
+  };
+}
+function editarProduto(i){
+  const novo=i<0, p=novo?{id:"p"+U.uid(),nome:"",preco:0,desc:"",foto:"",situacao:""}:clone(BB.loja.produtos[i]);
+  let foto=p.foto||"", arquivo=null, sit=p.situacao||"";
+  modal(`<h2>${novo?"Novo produto":"Editar produto"}</h2><div class="campos">
+    <div class="foto-ed"><div class="ft" id="peFt"></div><div class="bts"><label class="btn" style="margin:0">${foto?"Trocar foto":"Pôr foto"}<input type="file" id="peArq" accept="image/*" hidden></label><button type="button" class="btn ghost" id="peSemFoto">Remover foto</button></div></div>
+    <div><label>Nome</label><input id="peNome" maxlength="60" placeholder="Pomada modeladora" value="${esc(p.nome)}"></div>
+    <div><label>Preço (R$)</label><input id="pePreco" inputmode="decimal" placeholder="35,00" value="${p.preco?String(p.preco).replace(".",","):""}"></div>
+    <div><label>Descrição curta (opcional)</label><textarea id="peDesc" rows="2" maxlength="140" placeholder="Fixação média, efeito seco.">${esc(p.desc||"")}</textarea></div>
+    <div><label>Situação</label><div class="seg" id="peSit">${Object.entries(SIT_PROD).map(([k,[c,t]])=>`<button type="button" data-s="${k}">${t}</button>`).join("")}</div>
+      <small class="muted" id="peSitTxt" style="display:block;margin-top:6px;font-size:12.5px"></small></div>
+  </div>
+  <div class="rodape-ed">${novo?"":`<button type="button" class="btn bad" id="peRemover">Remover</button>`}<button type="button" class="btn ghost" data-fechar>Cancelar</button><button type="button" class="btn prim" id="peSalvar">Salvar</button></div>`,()=>{
+    $("#modal .modal").classList.add("prod-ed");
+    const pintaFoto=()=>{$("#peFt").innerHTML=foto?`<img src="${esc(foto.startsWith("blob:")?foto:BB.urlArq(foto))}" alt="">`:"Sem foto";$("#peSemFoto").hidden=!foto;};
+    const pintaSit=()=>{document.querySelectorAll("#peSit button").forEach(b=>b.classList.toggle("on",b.dataset.s===sit));
+      $("#peSitTxt").textContent=sit==="esgotado"?"Continua no app com o aviso “Esgotado” (o cliente pode pedir para avisar quando chegar).":sit==="caixa"?"Não aparece no app do cliente, só no caixa (bom para bebidas).":"Aparece no app do cliente e no caixa.";};
+    pintaFoto(); pintaSit();
+    $("#peSit").onclick=e=>{const b=e.target.closest("[data-s]");if(b){sit=b.dataset.s;pintaSit();}};
+    $("#peArq").onchange=e=>{const f=e.target.files[0];e.target.value="";if(!f)return;if(!/^image\//.test(f.type)&&!/\.(heic|heif)$/i.test(f.name)){toast("Escolha uma imagem.");return;}arquivo=f;foto=URL.createObjectURL(f);pintaFoto();};
+    $("#peSemFoto").onclick=()=>{foto="";arquivo=null;pintaFoto();};
+    const rm=$("#peRemover"); if(rm)rm.onclick=async()=>{ if(!confirm("Remover “"+p.nome+"”? Ele sai do app e do caixa.")) return;
+      const l=clone(BB.loja.produtos); l.splice(i,1); await salvar({produtos:l},"Produto removido."); fecharModal(); render(); };
+    $("#peSalvar").onclick=async()=>{
+      const nome=$("#peNome").value.trim(), preco=Math.max(0,parseFloat($("#pePreco").value.replace(/[^\d,.-]/g,"").replace(/\.(?=\d{3}(\D|$))/g,"").replace(",","."))||0);
+      if(nome.length<2){toast("Digite o nome do produto.");$("#peNome").focus();return;}
+      const bt=$("#peSalvar"); bt.disabled=true; bt.textContent=arquivo?"Enviando foto…":"Salvando…";
+      try{
+        if(arquivo) foto=await BB.enviarFotoProduto(arquivo,p.id);
+        const it=Object.assign({},p,{nome,preco,desc:$("#peDesc").value.trim(),foto,situacao:sit});
+        const l=clone(BB.loja.produtos); if(novo)l.push(it); else { const k=l.findIndex(x=>x.id===p.id); if(k<0)l.push(it); else l[k]=it; }
+        await BB.salvarLoja({produtos:l}); toast(novo?"Produto adicionado.":"Produto salvo."); fecharModal(); render();
+      }catch(err){ console.error(err); toast(err.message&&!err.code?err.message:BB.erroAmigavel(err)); bt.disabled=false; bt.textContent="Salvar"; }
+    };
+  });
+  if(novo)setTimeout(()=>$("#peNome").focus(),30);
+}
+
+/* =========================================================
    CONFIGURAÇÕES = FICHA DO CLIENTE (com prévia ao vivo do link)
    Tudo aqui é por formulário: logo, cores, textos, serviços.
    A EF Criações vê também endereço, domínio, ativo e módulos.
@@ -538,7 +605,7 @@ function config(){
     <p class="muted" style="font-size:12.5px;margin:8px 0 0">Use {cliente}, {servico}, {barbeiro}, {data}, {hora}, {valor} e {loja}: o sistema troca pelos dados de cada agendamento.</p></div>
 
   <div class="cards" style="grid-template-columns:repeat(auto-fill,minmax(420px,1fr))"><div class="card scroll-x"><h3>Serviços e preços</h3>${tabela("servicos",L.servicos)}</div>
-  ${M().produtos?`<div class="card scroll-x"><h3>Produtos e bebidas</h3>${tabela("produtos",L.produtos)}</div>`:""}</div>
+  ${M().produtos?`<div class="card"><h3>Produtos e bebidas</h3><p class="muted" style="font-size:13.5px;margin:0 0 12px">${L.produtos.length} cadastrado(s)${M().vende_produtos?", aparecem no botão Produtos do app":""}. Foto, preço, esgotado e remover ficam na tela Produtos.</p><button class="btn" id="btnIrProdutos">Abrir Produtos</button></div>`:""}</div>
 
   ${conta.efAdmin?fichaEF(L):""}
 
@@ -583,6 +650,7 @@ function config(){
     salvar({[tp]:l},"Salvo.");});
   m.querySelectorAll("[data-rm]").forEach(b=>b.onclick=()=>{const [tp,k]=b.dataset.rm.split(":");const l=clone(BB.loja[tp]);if(tp==="servicos"&&l.length<2)return;l.splice(+k,1);salvar({[tp]:l}).then(config);});
   m.querySelectorAll("[data-novo]").forEach(b=>b.onclick=()=>{const tp=b.dataset.novo;const l=clone(BB.loja[tp]);l.push(tp==="servicos"?{id:"s"+U.uid(),nome:"Novo serviço",duracao:30,preco:0,desc:""}:{id:"p"+U.uid(),nome:"Novo produto",preco:0});salvar({[tp]:l}).then(config);});
+  const bip_=$("#btnIrProdutos"); if(bip_)bip_.onclick=()=>{view="produtos";render();window.scrollTo(0,0);};
   $("#btnSair").onclick=()=>sb.auth.signOut();
   $("#btnTrocaSenha").onclick=()=>{modoSenha=true;$("#senhaTit").textContent="Nova senha";mostrar("Senha");};
   const bo=$("#btnOutraLoja"); if(bo)bo.onclick=()=>{try{localStorage.removeItem("ef_painel_loja")}catch(e){} location.replace(location.pathname);};
@@ -596,7 +664,8 @@ function avisoContraste(t){
 }
 /* --- só para a EF Criações: endereço, domínio, ativo e módulos --- */
 const NOMES_MOD={app_cliente:"Link de agendamento do cliente",precos_no_app:"Mostrar preços no link",equipe_no_app:"Mostrar equipe no link",escolher_barbeiro:"Cliente escolhe o barbeiro",
-  caixa:"Caixa / comanda",financeiro:"Financeiro",vendas:"Vendas",produtos:"Produtos e bebidas",comissao:"Comissão da equipe",lembretes:"Confirmação e lembrete no WhatsApp"};
+  caixa:"Caixa / comanda",financeiro:"Financeiro",vendas:"Vendas",produtos:"Produtos e bebidas",comissao:"Comissão da equipe",lembretes:"Confirmação e lembrete no WhatsApp",
+  vende_produtos:"Vende produtos (botão “Produtos” no app do cliente)"};
 function fichaEF(L){
   return `<div class="card ef-card"><h3>Somente EF Criações</h3><div class="campo-linha">
     <div><label>Endereço curto (slug)</label><input id="efSlug" value="${esc(L.slug)}" pattern="[a-z0-9-]+" maxlength="40"></div>
@@ -646,7 +715,7 @@ BB.on("agendamento",ev=>{
     if(ev.ag.origem==="app"){
       const a=ev.ag; destaque.add(a.id); bip();
       if(view==="agenda"&&modoAgenda==="dia")dia=a.data;
-      toast(`Novo agendamento: ${a.cliente}, ${U.dataCurta(a.data)} às ${a.hora} (${a.servicoNome})`);
+      toast(`Novo agendamento: ${a.cliente}, ${U.dataCurta(a.data)} às ${a.hora} (${a.servicoNome}${prodsAg(a).length?" + "+txtProds(a):""})`);
       setTimeout(()=>{destaque.delete(a.id);pedirRender();},9000);
     }
   }
