@@ -87,7 +87,7 @@ $("#btnSairLojas").onclick=()=>sb.auth.signOut();
    NAVEGAÇÃO
    ========================================================= */
 function marca(){
-  $("#asideLogo").src=OF.logo(); $("#asideNome").textContent=L().nome; document.title=L().nome+" · Painel";
+  $("#asideLogo").src=OF.logo(); $("#asideLogo").hidden=!OF.logo(); $("#asideNome").textContent=L().nome; document.title=L().nome+" · Painel";
   $("#rodapeQuem").textContent=conta.email||"";
   document.querySelectorAll("aside [data-mod]").forEach(b=>b.hidden=!M()[b.dataset.mod]);
   const atual=document.querySelector(`aside [data-v="${view}"]`); if(atual&&atual.hidden)view="inicio";
@@ -736,7 +736,7 @@ OF.on("os",ev=>{
 });
 OF.on("nota",ev=>{ if(ev.item&&ev.antes&&ev.antes.status!==ev.item.status){ toast(`Nota ${ev.item.status==="autorizada"?"autorizada":ev.item.status==="erro"?"com erro":ev.item.status}${ev.item.numero?" nº "+ev.item.numero:""}.`); uso=null; } pedirRender(); });
 ["cliente","veiculo","movimento","recarregou"].forEach(e=>OF.on(e,pedirRender));
-OF.on("loja",()=>{ if(!$("#telaApp").hidden){ $("#asideLogo").src=OF.logo(); $("#asideNome").textContent=OF.loja.nome; } });
+OF.on("loja",()=>{ if(!$("#telaApp").hidden){ $("#asideLogo").src=OF.logo(); $("#asideLogo").hidden=!OF.logo(); $("#asideNome").textContent=OF.loja.nome; } });
 OF.on("aovivo",v=>{const el=$("#asideVivo");el.classList.toggle("on",v);el.querySelector("span").textContent=v?"ao vivo":"reconectando…";});
 setInterval(()=>{const r=$("#relogio");if(r)r.textContent=U.hhmm(U.agoraMin());},15000);
 window.addEventListener("beforeunload",e=>{if(view==="os"&&osSujo){e.preventDefault();e.returnValue="";}});
