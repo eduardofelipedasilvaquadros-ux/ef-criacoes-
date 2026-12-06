@@ -502,6 +502,14 @@
       mudou("barbearias", "UPDATE", l, velho);
       return resumo(l);
     },
+    ef_excluir_cliente({ p_id }) {
+      const l = T.barbearias.find(b => b.id === p_id); if (!l) throw erro("CLIENTE_NAO_ENCONTRADO");
+      if (!["lead", "demo", "cancelado"].includes(l.situacao)) throw erro("CANCELE_ANTES");
+      TABELAS.forEach(t => { if (t !== "barbearias") T[t] = T[t].filter(r => r.barbearia_id !== p_id); });
+      T.barbearias = T.barbearias.filter(b => b.id !== p_id);
+      mudou("barbearias", "DELETE", null, l);
+      return { id: l.id, nome: l.nome, excluido: true };
+    },
     ef_definir_chave_nota({ p_loja }) { const l = T.barbearias.find(b => b.id === p_loja); if (l) l._chave_nota = true; gravar(); return true; },
     demo_publica: ({ p_slug }) => publica(T.barbearias.find(b => b.slug === p_slug)) || null
   };
