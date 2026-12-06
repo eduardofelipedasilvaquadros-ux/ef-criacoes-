@@ -69,7 +69,7 @@ window.EF_MODELOS = {
       "🔧 Seu painel (ordens de serviço, caixa, financeiro e notas):\n{link_painel}\n{acesso}\n\n" +
       "Cada OS gera um link para o seu cliente aprovar o orçamento pelo celular.\n\n" +
       "Seu teste grátis vai até {vencimento}. Qualquer dúvida é só chamar aqui.",
-    acesso_convite: "🔑 Para criar sua senha, toque aqui (vale por 24 h): {link_convite}",
+    acesso_convite: "🔑 Para criar sua senha, toque aqui: {link_convite}\n(o link vale uma vez só e por tempo limitado; se vencer, me avise que mando outro)",
     acesso_email: "🔑 Entre com o e-mail {email}. O convite para criar a senha chega no seu e-mail.",
     acesso_depois: "🔑 Já já te mando o acesso para criar sua senha."
   },

@@ -33,7 +33,12 @@ if(BB.configErro){ document.body.innerHTML=`<div class="carregando"><div><h2>Fal
    ========================================================= */
 const hash=new URLSearchParams(location.hash.slice(1));
 let modoSenha=["invite","recovery"].includes(hash.get("type"));
+// convite/recuperação que a EF manda no WhatsApp: ?convite=<token>&tipo=invite|recovery.
+// O código só é usado quando a pessoa toca em "Salvar senha" (a prévia do WhatsApp ou o antivírus do e-mail
+// abrem o link antes e queimariam um link de uso único do Supabase).
+let conviteTH=qs.get("convite"), conviteTipo=qs.get("tipo")==="recovery"?"recovery":qs.get("tipo")==="magiclink"?"magiclink":"invite";
 async function roteiro(sessao){
+  if(conviteTH){ $("#senhaTit").textContent=conviteTipo==="recovery"?"Nova senha":"Crie sua senha"; mostrar("Senha"); return; }
   if(!sessao||!sessao.user){ mostrar("Login"); return; }
   if(modoSenha){ $("#senhaTit").textContent=hash.get("type")==="invite"?"Crie sua senha":"Nova senha"; mostrar("Senha"); return; }
   if(OF.loja&&!$("#telaApp").hidden)return;
@@ -78,6 +83,12 @@ $("#btnEsqueci").onclick=async()=>{
 $("#formSenha").onsubmit=async e=>{
   e.preventDefault(); const a=$("#nSenha").value, b=$("#nSenha2").value, err=$("#senhaErro"); err.hidden=true;
   if(a!==b){err.textContent="As senhas não conferem.";err.hidden=false;return;}
+  if(conviteTH){
+    const {error:ev}=await sb.auth.verifyOtp({token_hash:conviteTH,type:conviteTipo});
+    if(ev){err.textContent="Esse convite já foi usado ou venceu. Peça um novo para a EF (ou use “Esqueci minha senha”).";err.hidden=false;
+      conviteTH=null; history.replaceState(null,"",location.pathname); return;}
+    conviteTH=null;
+  }
   const {error}=await sb.auth.updateUser({password:a});
   if(error){err.textContent="Não deu certo: "+(error.message||"tente de novo.");err.hidden=false;return;}
   modoSenha=false; history.replaceState(null,"",location.pathname); toast("Senha salva.");
