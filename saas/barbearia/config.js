@@ -19,6 +19,6 @@ window.EF_SAAS = {
   DOMINIO_BASE: '',
   LOJA_PADRAO: '',             // opcional: loja aberta quando o link não diz qual
   // Chave PÚBLICA do aviso no celular (gerada uma vez: npx web-push generate-vapid-keys). Vazia = cartão mostra "ainda não ligado".
-  VAPID_PUBLIC_KEY: 'BEtexoQjKz0Rv6gdUqs6Y6-jTgAlpaVymRpDNxdwAWK2RDCEXc7Kq7v9Qx41HE5ZIeUD41x8xrWmH8FG5yutj9Y',
+  VAPID_PUBLIC_KEY: 'BFe7dwzIGXnIz2KR1GqTYiL2nDunF1-xgDq-UWeBoyVbgu2V0cQe-F581rfAe-WfM089bdXkyDlGZgNgAtb7qXg',
   EF_WHATSAPP: '5542991339702'            // WhatsApp da EF (com DDD): botão "Quero no meu negócio" da demonstração
 };
