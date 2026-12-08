@@ -18,5 +18,7 @@ window.EF_SAAS = {
   // Sem domínio próprio, use o link com ?b=staizak
   DOMINIO_BASE: '',
   LOJA_PADRAO: '',             // opcional: loja aberta quando o link não diz qual
+  // Chave PÚBLICA do aviso no celular (gerada uma vez: npx web-push generate-vapid-keys). Vazia = cartão mostra "ainda não ligado".
+  VAPID_PUBLIC_KEY: 'BKhvf-2vHyyR5EiFGE9QI1DS30vFMbIC9WAWUw4YHddlSRJMwdNNhEc1r7yoSPPGFZJlIJUago_1GBK_zLPnqgU',
   EF_WHATSAPP: '5542991339702'            // WhatsApp da EF (com DDD): botão "Quero no meu negócio" da demonstração
 };
