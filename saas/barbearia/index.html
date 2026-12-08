@@ -13,12 +13,12 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@600;700;800&family=Oswald:wght@500;600;700&display=swap">
-<link rel="stylesheet" href="tema.css?v=20261206c">
-<script src="config.js?v=20261206c"></script>
-<script src="vendor/supabase-2.119.2.js?v=20261206c"></script>
-<script src="modelos.js?v=20261206c"></script>
-<script src="../demo/demo.js?v=20261206c"></script>
-<script src="nucleo.js?v=20261206c"></script>
+<link rel="stylesheet" href="tema.css?v=20261208t">
+<script src="config.js?v=20261208t"></script>
+<script src="vendor/supabase-2.119.2.js?v=20261208t"></script>
+<script src="modelos.js?v=20261208t"></script>
+<script src="../demo/demo.js?v=20261208t"></script>
+<script src="nucleo.js?v=20261208t"></script>
 <style>
 body{min-height:100vh;padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))}
 .app{max-width:560px;margin:0 auto;padding:0 16px}
@@ -109,6 +109,14 @@ button.barb.sel{border-color:var(--accent);background:var(--accent-soft)}
 .ticket div{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px dashed var(--line);font-size:14.5px}
 .ticket div:last-child{border:0}
 .ticket span{color:var(--muted)}
+.lk-box{text-align:center;padding:22px 4px 6px}
+.lk-box h1{font-family:var(--font-display);font-size:26px;margin:6px 0 4px;line-height:1.2}
+.lk-box .check{width:68px;height:68px;border-radius:50%;margin:0 auto 12px;display:grid;place-items:center;background:var(--accent-soft);border:2px solid var(--accent);color:var(--accent)}
+.lk-box .check.bad{background:rgba(229,103,95,.12);border-color:var(--bad);color:var(--bad)}
+.lk-bts{display:grid;gap:10px}
+.lk-bts .btn{width:100%;padding:15px;font-size:16px;border-radius:12px}
+.lk-bts .duas{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.lk-bts .duas .btn{padding:13px;font-size:15px}
 .meu{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;margin-bottom:10px}
 .meu .l1{display:flex;justify-content:space-between;align-items:center;gap:10px}
 .meu .acoes{display:flex;gap:8px;margin-top:12px}
@@ -278,6 +286,9 @@ body.com-carrinho{padding-bottom:calc(140px + env(safe-area-inset-bottom,0px))}
     <div id="soProdutos" style="margin-top:16px"></div>
   </section>
 
+  <!-- LINK DO LEMBRETE (?c=CODIGO): confirmar, remarcar ou cancelar um horário -->
+  <section id="v-lembrete" hidden><div id="linkBox"><div class="vazio">Carregando seu horário…</div></div></section>
+
   <!-- MEUS -->
   <section id="v-meus" hidden>
     <div class="etapa-tit">Meus horários</div>
@@ -306,6 +317,8 @@ const esc=U.esc;
 const vit=()=>cfg.vitrine?cfg.vitrine():[];   // nucleo.js antigo em cache: sem produtos, sem erro
 const PREVIA=new URLSearchParams(location.search).has("previa");   // usada pela Ficha do cliente (EF)
 let esc_serv=null, esc_barb="qualquer", esc_dia=null, esc_hora=null, remarcando=null, meusCache=[], timerSegura=null, enviando=false;
+const COD=(new URLSearchParams(location.search).get("c")||"").toLowerCase().replace(/[^0-9a-f]/g,"").slice(0,20);
+let linkAg=null, remarcandoCod=null;
 const ini=n=>(n||"?").trim().charAt(0).toUpperCase();
 let viewAtual="inicio";
 
@@ -441,9 +454,9 @@ function ir(v){
   if(viewAtual==="agendar"&&v!=="agendar"&&v!=="ok"){pararSegura();BB.liberarReserva();esc_hora=null;}
   viewAtual=v;
   if(v==="produtos"&&!vit().length)v="inicio";
-  ["inicio","agendar","ok","meus","produtos"].forEach(x=>$("#v-"+x).hidden=x!==v);
+  ["inicio","agendar","ok","meus","produtos","lembrete"].forEach(x=>$("#v-"+x).hidden=x!==v);
   document.querySelectorAll("nav.tabs button").forEach(b=>b.classList.toggle("on",b.dataset.ir===v||(v==="ok"&&b.dataset.ir==="agendar")));
-  if(v==="inicio")inicio(); if(v==="agendar")etapa(1); if(v==="meus")listaMeus(); if(v==="produtos"){marca();produtos();}
+  if(v==="inicio")inicio(); if(v==="lembrete"){marca();status();desenharLink();} if(v==="agendar")etapa(1); if(v==="meus")listaMeus(); if(v==="produtos"){marca();produtos();}
   barraCarrinho();
   window.scrollTo(0,0);
 }
@@ -548,6 +561,7 @@ $("#btnConfirmar").onclick=async()=>{
   if(!a)return;
   pararSegura();
   if(remarcando){try{await BB.cancelarMeu(remarcando)}catch(e){} remarcando=null;}
+  if(remarcandoCod){try{linkAg=await BB.responderLink(remarcandoCod,"cancelar")}catch(e){} remarcandoCod=null;}
   const b=BB.barbeiro(a.barbeiro_id)||{nome:""};
   const pa=(Array.isArray(a.produtos)?a.produtos:[]).map(i=>({nome:i.nome,preco:+i.preco||0,qtd:+i.qtd||1}));
   const ag={cliente:nome,servicoNome:a.servico_nome,barbeiroId:a.barbeiro_id,data:a.data,hora:a.hora,preco:a.preco};
@@ -581,9 +595,44 @@ $("#listaMeus").onclick=async e=>{
     catch(err){toast(BB.erroAmigavel(err));}
     carregarMeus();
   }
-  if(r){const a=meusCache.find(x=>x.id===r.dataset.remarcar); if(!a)return; remarcando=a.id; esc_serv=a.servicoId; esc_barb=cfg.modulos().escolher_barbeiro?a.barbeiroId:"qualquer";
+  if(r){const a=meusCache.find(x=>x.id===r.dataset.remarcar); if(!a)return; remarcando=a.id; remarcandoCod=null; esc_serv=a.servicoId; esc_barb=cfg.modulos().escolher_barbeiro?a.barbeiroId:"qualquer";
     ir("agendar"); etapa(2); toast("Escolha o novo horário. O antigo só é cancelado quando você confirmar o novo.");}
 };
+
+/* ---------- link do lembrete: o cliente confirma, remarca ou cancela ---------- */
+async function abrirLink(){
+  try{ linkAg=await BB.pelLink(COD); }catch(e){ console.error(e); linkAg=null; }
+  if(viewAtual==="lembrete")desenharLink();
+}
+function desenharLink(){
+  const a=linkAg, box=$("#linkBox");
+  if(!a||a.barbearia_id!==BB.loja.id){
+    box.innerHTML=`<div class="lk-box"><h1>Link não encontrado</h1><p class="muted">Esse link de confirmação não vale mais. Se precisar, agende de novo ou chame a barbearia.</p></div>
+      <div class="lk-bts"><button class="btn prim" data-ir="agendar">Agendar um horário</button></div>`; return;
+  }
+  const b=BB.barbeiro(a.barbeiro_id)||{nome:""}, quando=(a.data===U.addDias(U.hoje(),1)?"amanhã, ":a.data===U.hoje()?"hoje, ":"")+U.dataLonga(a.data).toLowerCase();
+  const ticket=`<div class="ticket"><div><span>Serviço</span><b>${esc(a.servico_nome)}</b></div><div><span>Barbeiro</span><b>${esc(b.nome)}</b></div>
+    <div><span>Data</span><b>${U.dataLonga(a.data)}</b></div><div><span>Horário</span><b>${esc(a.hora)}</b></div></div>`;
+  const ok='<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+  const xis='<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+  const mexer=`<div class="duas"><button class="btn" id="lkRemarcar">Remarcar</button><button class="btn bad" id="lkCancelar">Cancelar horário</button></div>`;
+  let h;
+  if(a.status==="cancelado") h=`<div class="lk-box"><div class="check bad">${xis}</div><h1>Horário cancelado</h1><p class="muted">Este horário foi cancelado e já voltou para a agenda.</p></div>${ticket}
+    <div class="lk-bts"><button class="btn prim" data-ir="agendar">Agendar outro horário</button></div>`;
+  else if(!a.pode_mexer) h=`<div class="lk-box"><h1>${a.status==="concluido"?"Atendimento concluído":"Este horário já passou"}</h1><p class="muted">Obrigado pela preferência!</p></div>${ticket}
+    <div class="lk-bts"><button class="btn prim" data-ir="agendar">Agendar de novo</button></div>`;
+  else if(a.confirmado) h=`<div class="lk-box"><div class="check">${ok}</div><h1>Presença confirmada!</h1><p class="muted">Te esperamos ${esc(quando)} às ${esc(a.hora)}.</p></div>${ticket}
+    <div class="lk-bts">${mexer}</div>`;
+  else h=`<div class="lk-box"><h1>Olá, ${esc(a.cliente)}!</h1><p class="muted">Você tem horário ${esc(quando)} às ${esc(a.hora)}. Confirma que vem?</p></div>${ticket}
+    <div class="lk-bts"><button class="btn prim" id="lkConfirmar">Confirmar presença</button>${mexer}</div>`;
+  box.innerHTML=h;
+  const tr=async(acao,bt,msg)=>{bt.disabled=true;try{linkAg=await BB.responderLink(COD,acao);toast(msg);}catch(err){toast(BB.erroAmigavel(err));try{linkAg=await BB.pelLink(COD);}catch(e){}}desenharLink();window.scrollTo(0,0);};
+  const bc=$("#lkConfirmar"); if(bc)bc.onclick=()=>tr("confirmar",bc,"Presença confirmada. A barbearia já viu.");
+  const bx=$("#lkCancelar"); if(bx)bx.onclick=()=>{ if(confirm("Cancelar este horário?"))tr("cancelar",bx,"Horário cancelado. A barbearia já foi avisada."); };
+  const br=$("#lkRemarcar"); if(br)br.onclick=()=>{ remarcandoCod=COD; remarcando=null; esc_serv=a.servico_id; esc_barb=cfg.modulos().escolher_barbeiro?a.barbeiro_id:"qualquer";
+    if(!BB.servico(esc_serv)){esc_serv=null; ir("agendar"); toast("Escolha o serviço e o novo horário. O antigo só é cancelado quando você confirmar o novo."); return;}
+    ir("agendar"); etapa(2); toast("Escolha o novo horário. O antigo só é cancelado quando você confirmar o novo."); };
+}
 
 function toast(t){document.querySelectorAll(".toast").forEach(x=>x.remove());const d=document.createElement("div");d.className="toast";d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),3800);}
 
@@ -604,7 +653,9 @@ window.addEventListener("pagehide",()=>{ if(BB.minhaReserva)BB.liberarReserva();
 function mostrarApp(){
   $("#telaCarregando").hidden=true; $("#telaApp").hidden=false; lerCarrinho();
   BB.manifestoDinamico();
-  const q=new URLSearchParams(location.search).get("v"); ir(q&&["agendar","meus","produtos"].includes(q)?q:"inicio");
+  const q=new URLSearchParams(location.search).get("v");
+  if(COD.length===20&&!PREVIA){ ir("lembrete"); abrirLink(); }
+  else ir(q&&["agendar","meus","produtos"].includes(q)?q:"inicio");
   setInterval(status,60000);
 }
 if(PREVIA){

@@ -41,7 +41,7 @@
     rodape: "Sistema desenvolvido por EF Criações",
     aviso_topo: "",
     msg_confirmacao: "Olá, {cliente}! Aqui é da {loja}. Seu horário está confirmado: {servico} com {barbeiro}, {data} às {hora}. Qualquer coisa é só chamar aqui.",
-    msg_lembrete: "Olá, {cliente}! Passando para lembrar do seu horário amanhã, {data} às {hora}, na {loja}: {servico} com {barbeiro}. Te esperamos!",
+    msg_lembrete: "Olá, {cliente}! Passando para lembrar do seu horário amanhã, {data} às {hora}, na {loja}: {servico} com {barbeiro}.\nConfirme sua presença (ou remarque) por aqui: {link}",
     msg_cliente_avisa: "Olá! Agendei pelo app: {servico} com {barbeiro}, {data} às {hora}. Nome: {cliente}."
   };
   const MODULOS_PADRAO = {
@@ -52,6 +52,11 @@
     caixa: true, financeiro: true, vendas: true, produtos: true, comissao: true,
     lembretes: true,        // botões de confirmação/lembrete no WhatsApp
     vende_produtos: false   // botão "Produtos" (catálogo) no app do cliente: a EF liga na ficha
+  };
+  // o próprio barbeiro liga/desliga no painel (Configurações › Lembrete do dia anterior)
+  const AVISOS_PADRAO = {
+    lembrete: true,          // lista "Amanhã" com o botão Enviar lembrete no Início
+    link_confirmacao: true   // a mensagem leva o link para o cliente confirmar, remarcar ou cancelar
   };
   const PRESETS = [
     ["preto-prata", "Preto e prata", "#D4D7DE", "#0C0C0D"],
@@ -97,6 +102,7 @@
     l.tema = Object.assign({ preset: "preto-prata", modo: "escuro" }, r.tema || {});
     l.textos = Object.assign({}, TEXTOS_PADRAO, r.textos || {});
     l.modulos = Object.assign({}, MODULOS_PADRAO, r.modulos || {});
+    l.avisos = Object.assign({}, AVISOS_PADRAO, r.avisos && typeof r.avisos === "object" ? r.avisos : {});
     ["servicos", "produtos", "barbeiros", "especiais", "folgas"].forEach(k => { l[k] = Array.isArray(r[k]) ? r[k] : []; });
     l.servicos.forEach(s => { s.duracao = +s.duracao || 30; s.preco = +s.preco || 0; });
     l.produtos.forEach(s => { s.preco = +s.preco || 0; if (s.esgotado && !s.situacao) s.situacao = "esgotado"; });
@@ -200,7 +206,8 @@
     folgas: () => L ? L.folgas : [],
     tema: () => L ? L.tema : {},
     textos: () => L ? L.textos : TEXTOS_PADRAO,
-    modulos: () => L ? L.modulos : MODULOS_PADRAO
+    modulos: () => L ? L.modulos : MODULOS_PADRAO,
+    avisos: () => L ? L.avisos : AVISOS_PADRAO
   };
   const servico = id => L && L.servicos.find(s => s.id === id);
   const barbeiro = id => L && L.barbeiros.find(b => b.id === id);
@@ -260,12 +267,12 @@
     id: r.id, cliente: r.cliente, telefone: r.telefone || "", servicoId: r.servico_id, servicoNome: r.servico_nome,
     duracao: r.duracao, preco: Number(r.preco), barbeiroId: r.barbeiro_id, data: r.data, hora: hm(r.hora), status: r.status,
     origem: r.origem, pago: r.pago, forma: r.forma, confirmadoEm: r.confirmado_em, lembreteEm: r.lembrete_em,
-    canceladoPeloCliente: r.cancelado_pelo_cliente, criadoEm: Date.parse(r.criado_em) || Date.now(),
+    canceladoPeloCliente: r.cancelado_pelo_cliente, clienteConfirmouEm: r.cliente_confirmou_em || null, linkCodigo: r.link_codigo || "", criadoEm: Date.parse(r.criado_em) || Date.now(),
     produtos: Array.isArray(r.produtos) ? r.produtos.map(p => ({ id: p.id, nome: p.nome, preco: +p.preco || 0, qtd: +p.qtd || 1 })) : []
   });
   const AG_COL = { cliente: "cliente", telefone: "telefone", servicoId: "servico_id", servicoNome: "servico_nome", duracao: "duracao", preco: "preco",
     barbeiroId: "barbeiro_id", data: "data", hora: "hora", status: "status", origem: "origem", pago: "pago", forma: "forma",
-    confirmadoEm: "confirmado_em", lembreteEm: "lembrete_em" };
+    confirmadoEm: "confirmado_em", lembreteEm: "lembrete_em", clienteConfirmouEm: "cliente_confirmou_em" };
   const paraBanco = (obj, mapa) => { const o = {}; Object.keys(obj).forEach(k => { if (mapa[k]) o[mapa[k]] = obj[k]; }); return o; };
   const mvDe = r => ({
     id: r.id, data: r.data, hora: hm(r.hora), tipo: r.tipo, categoria: r.categoria, descricao: r.descricao, cliente: r.cliente,
@@ -286,7 +293,8 @@
       TELEFONE_INVALIDO: "Confira o número do WhatsApp.", NOME_INVALIDO: "Digite seu nome.",
       CANCELE_ANTES: "Esse cliente está ativo: cancele antes de excluir.",
       LOJA_INDISPONIVEL: "Agenda indisponível no momento.", MUITAS_RESERVAS: "Muita gente agendando agora. Tente em 1 minuto.",
-      SERVICO_INVALIDO: "Esse serviço não está mais disponível.", SEM_PERMISSAO: "Sua conta não tem permissão para isso."
+      SERVICO_INVALIDO: "Esse serviço não está mais disponível.",
+      LINK_INVALIDO: "Esse link não vale mais. Fale com a barbearia.", NAO_DA_MAIS: "Esse horário já passou ou já foi cancelado.", SEM_PERMISSAO: "Sua conta não tem permissão para isso."
     };
     for (const k in T) if (m.includes(k)) return T[k];
     if (c === "23P01" || m.includes("sem_horario_duplo")) return "Esse barbeiro já tem atendimento nesse horário.";
@@ -427,6 +435,15 @@
     if (error) throw error;
     return (data || []).filter(a => a.barbearia_id === L.id).map(a => ({ id: a.id, servicoId: a.servico_id, servicoNome: a.servico_nome, barbeiroId: a.barbeiro_id, data: a.data, hora: a.hora, preco: Number(a.preco), status: a.status, produtos: Array.isArray(a.produtos) ? a.produtos : [] }));
   }
+  // link do lembrete (?c=CODIGO): mostra um horário só e deixa confirmar, remarcar ou cancelar
+  async function pelLink(codigo) {
+    const { data, error } = await sb.rpc("agendamento_pelo_link", { p_codigo: codigo });
+    if (error) throw error; return data;
+  }
+  async function responderLink(codigo, acao) {
+    const { data, error } = await sb.rpc("responder_lembrete", { p_codigo: codigo, p_acao: acao });
+    if (error) throw error; return data;
+  }
   async function cancelarMeu(id) {
     const { data, error } = await sb.rpc("cancelar_meu_agendamento", { p_id: id, p_token: token() });
     if (error) throw error; return data;
@@ -537,22 +554,25 @@
 
   /* ---------- WhatsApp (botão, sem API paga) ---------- */
   function foneZap(t) { let d = String(t || "").replace(/\D/g, ""); if (d.length === 10 || d.length === 11) d = "55" + d; return d; }
-  function preencher(modelo, a) {
+  // extra: { link } e outros campos que só quem chama conhece. Sem link, a linha que tem {link} sai inteira.
+  function preencher(modelo, a, extra) {
     const b = a && barbeiro(a.barbeiroId);
-    const v = { cliente: a ? String(a.cliente || "").split(" ")[0] : "", loja: L ? L.nome : "", servico: a ? a.servicoNome : "", barbeiro: b ? b.nome : "",
-      data: a ? dataLonga(a.data).toLowerCase() : "", hora: a ? a.hora : "", valor: a ? brl(a.preco) : "" };
-    return String(modelo || "").replace(/\{(\w+)\}/g, (m, k) => v[k] != null ? v[k] : m);
+    const v = Object.assign({ cliente: a ? String(a.cliente || "").split(" ")[0] : "", loja: L ? L.nome : "", servico: a ? a.servicoNome : "", barbeiro: b ? b.nome : "",
+      data: a ? dataLonga(a.data).toLowerCase() : "", hora: a ? a.hora : "", valor: a ? brl(a.preco) : "", link: "" }, extra || {});
+    let t = String(modelo || "");
+    if (!v.link) { const ls = t.split("\n"), sem = ls.filter(l => !l.includes("{link}")); t = (sem.length ? sem.join("\n") : t).replace(/[ \t]*\{link\}/g, ""); }
+    return t.replace(/\{(\w+)\}/g, (m, k) => v[k] != null ? v[k] : m);
   }
   function linkZap(numero, texto) { return "https://wa.me/" + foneZap(numero) + "?text=" + encodeURIComponent(texto); }
 
   window.BB = {
-    sb, configErro, C, cfg, U, D, PRESETS, demo: window.EF_DEMO || null, arteDoModo, TEXTOS_PADRAO, MODULOS_PADRAO,
+    sb, configErro, C, cfg, U, D, PRESETS, demo: window.EF_DEMO || null, arteDoModo, TEXTOS_PADRAO, MODULOS_PADRAO, AVISOS_PADRAO,
     get loja() { return L; }, get aoVivo() { return aoVivo; }, get minhaReserva() { return minhaReserva; },
     on, setLoja, aplicarTema, coresDaImagem, contraste, urlArq, erroAmigavel, lojaDoEndereco,
     servico, barbeiro, horarioDoDia, barbeiroTrabalha, horariosLivres,
     agendamentos: () => D.agendamentos, movimentos: () => D.movimentos,
     // cliente
-    iniciarCliente, recarregarLojaPublica, reservar, liberarReserva, confirmar, meus, cancelarMeu, manifestoDinamico, token,
+    iniciarCliente, recarregarLojaPublica, reservar, liberarReserva, confirmar, meus, cancelarMeu, pelLink, responderLink, manifestoDinamico, token,
     // painel
     sessao, minhasLojas, iniciarPainel, recarregar, salvarLoja, criarAgendamentoBalcao, atualizarAgendamento, addMovimento, delMovimento, enviarLogo, reduzirFoto, enviarFotoProduto, avisarClientes,
     // whatsapp
