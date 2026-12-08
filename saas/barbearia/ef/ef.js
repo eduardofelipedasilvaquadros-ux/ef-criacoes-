@@ -256,6 +256,7 @@ function menu(el, c) {
   if (["teste", "pagante"].includes(c.situacao)) it.push(["Gerar convite do dono", () => convite(c)]);
   it.push(null);
   if (["lead", "demo", "teste"].includes(c.situacao)) it.push(["Zerar esta demo neste aparelho", () => zerarDemo(c)]);
+  it.push(["Limpar dados de teste desta barbearia", () => limparTeste(c)]);
   if (["lead", "demo"].includes(c.situacao)) it.push(["Virou cliente (teste grátis 30 dias)", () => acao(c.id, "virar_teste", 30)]);
   if (["teste", "pagante", "suspenso"].includes(c.situacao)) it.push(["Pagou: +30 dias", () => acao(c.id, "renovar", 30)], ["Pagou o ano: +365 dias", () => acao(c.id, "renovar", 365)]);
   if (c.situacao === "teste") it.push(["Estender teste: +7 dias", () => acao(c.id, "estender_teste", 7)]);
@@ -333,6 +334,40 @@ $("#btnResetDemo").onclick = () => {
   try { Object.keys(localStorage).filter(k => k.startsWith("ef-demo:")).forEach(k => localStorage.removeItem(k)); toast("Demos zeradas. Ao abrir de novo, começam do zero."); }
   catch (e) { toast("Não consegui zerar neste navegador."); }
 };
+// LIMPEZA DE DADOS DE TESTE (sql/037): prévia sem apagar nada, depois confirmação digitada e um segundo toque
+const ROTULO_LIMPEZA = { fidelidade_eventos: "Fidelidade (histórico)", assinatura_pagamentos: "Pagamentos de assinatura", assinaturas: "Assinaturas", ocupacoes: "Horários ocupados", reservas: "Reservas (5 min)", agendamentos: "Agendamentos", movimentos: "Caixa (movimentos)", ofi_os: "Ordens de serviço", ofi_veiculos: "Veículos", ofi_clientes: "Clientes da oficina", clientes: "Clientes da barbearia" };
+async function limparTeste(c) {
+  const { data, error } = await sb.rpc("ef_previa_limpeza", { p_barbearia: c.id });
+  if (error) { toast(BB.erroAmigavel(error)); return; }
+  mostrarLimpeza(data, c.id, c.nome);
+}
+async function limparTudo() {
+  const { data, error } = await sb.rpc("ef_previa_limpeza", { p_barbearia: null });
+  if (error) { toast(BB.erroAmigavel(error)); return; }
+  mostrarLimpeza(data, null, "todas as barbearias");
+}
+function mostrarLimpeza(previa, id, nome) {
+  const linhas = Object.keys(ROTULO_LIMPEZA).map(k => `<tr><td>${ROTULO_LIMPEZA[k]}</td><td style="text-align:right">${previa.contagens[k] || 0}</td></tr>`).join("");
+  modal(`<h2>Limpar dados de teste</h2>
+    <p class="muted" style="font-size:13.5px">${id ? "Barbearia: <b>" + esc(nome) + "</b>." : "Todas as barbearias (" + previa.lojas.length + ")."} Apaga o movimento de teste. <b>Não apaga</b> a configuração da barbearia (logo, cores, horários, serviços, equipe, produtos, planos, chave Pix, contato), nem os valores e a situação da EF, nem as notas fiscais, nem os avisos no celular.</p>
+    <table class="t" style="width:100%;margin:10px 0"><tbody>${linhas}</tbody></table>
+    <p><b>Total: ${previa.total} registro(s).</b> Não tem volta.</p>
+    <label>Para confirmar, digite ${id ? "o nome da barbearia" : "<b>LIMPAR TUDO</b>"}</label>
+    <input id="limpaConf" autocomplete="off" placeholder="${esc(id ? nome : "LIMPAR TUDO")}" style="width:100%">
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button class="btn ghost" data-fechar>Cancelar</button><button class="btn bad" id="limpaGo" disabled>Apagar dados de teste</button></div>`, () => {
+    const i = $("#limpaConf"), b = $("#limpaGo");
+    const confere = () => id ? i.value.trim().toLowerCase() === nome.trim().toLowerCase() : i.value.trim().toUpperCase() === "LIMPAR TUDO";
+    i.oninput = () => { b.disabled = !confere(); };
+    b.onclick = async () => {
+      if (!confere()) return;
+      b.disabled = true; b.textContent = "Apagando…";
+      const { data, error } = await sb.rpc("ef_limpar_dados_teste", { p_barbearia: id, p_confirmacao: i.value });
+      if (error) { toast(BB.erroAmigavel(error)); b.disabled = false; b.textContent = "Apagar dados de teste"; return; }
+      fecharModal(); toast("Apagado: " + data.total + " registro(s) de " + data.alvo + "."); carregar();
+    };
+  });
+}
+$("#btnLimpar").onclick = () => limparTudo();
 // zera só a demo desta loja neste aparelho (a demo começa de novo com os dados de exemplo)
 function zerarDemo(c) {
   if (!confirm("Zerar a demo de " + c.nome + " neste aparelho? As alterações feitas nela somem. Os clientes e dados reais não são tocados.")) return;
