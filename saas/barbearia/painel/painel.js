@@ -646,7 +646,7 @@ function config(){
   // logo única: arquivo novo OU a logo que já está salva (tira o fundo de logos enviadas antes da limpeza automática)
   const unica=async fonte=>{
     let aj;try{aj=await EFMarca.ajustar(await EFMarca.carregar(fonte));}catch(err){toast(err.message||"Não deu para abrir a logo.");return;} if(!aj)return; toast("Montando o visual pela logo…");
-    try{const r=await EFMarca.montarPelaLogo(aj.file,{limpar:false,nicho:"barbearia",temaAtual:t,enviar:(f,nome)=>BB.enviarLogo(f,nome)});
+    try{const r=await EFMarca.montarPelaLogo(aj.file,{limpar:false,fundoLogo:aj.info&&aj.info.corFundo,nicho:"barbearia",temaAtual:t,enviar:(f,nome)=>BB.enviarLogo(f,nome)});
       await salvar({tema:r.tema,logo_url:r.logo_url,logo_arte_url:r.logo_arte_url},"Pronto: ícone, capa e cores saíram da logo.");marca();config();}
     catch(err){toast(err.message&&!err.code?err.message:BB.erroAmigavel(err));}};
   $("#upUnica").onchange=e=>{const fl=e.target.files[0];e.target.value="";if(fl)unica(fl);};

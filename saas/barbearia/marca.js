@@ -53,12 +53,15 @@
   function tela(w, h) { const c = document.createElement("canvas"); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); return c; }
   const larg = img => img.naturalWidth || img.width || 512, alt = img => img.naturalHeight || img.height || 512;
 
-  /* ---------- limpar a logo: tira o fundo que não é dela (print do Instagram, quadrado cinza, fundo branco do JPG) ----------
+  /* ---------- limpar a logo: tira o fundo que não é dela (print do Instagram, quadrado cinza, fundo preto/branco/colorido do JPG) ----------
+     Nunca recorta pedaço da logo: o fundo sai "desmisturado" (cor para transparência), então brilho, degradê e
+     letras finas continuam, e a logo mescla com qualquer fundo do tema sem quadrado de outra cor.
      op.corte  = [x0,y0,x1,y1] (0..1) recorte manual antes de tudo
      op.fundo  = true/false: apagar o fundo que encosta nas bordas (aceita degradê)
      op.redonda= "auto" | true | false: máscara redonda quando a logo é um círculo
      op.toques = [[x,y],...] (0..1 da área recortada): apagar a região tocada
-     Devolve { cv, info: { fundo, redonda, mapa } } — mapa converte toque na prévia em ponto de op.toques */
+     Devolve { cv, info: { fundo, redonda, corFundo, mapa } } — corFundo = cor predominante do fundo que saiu;
+     mapa converte toque na prévia em ponto de op.toques */
   function limpar(fonte, op) {
     op = Object.assign({ corte: [0, 0, 1, 1], fundo: true, redonda: "auto", toques: [] }, op || {});
     const w0 = larg(fonte), h0 = alt(fonte), c = op.corte;
@@ -67,8 +70,16 @@
     cx.drawImage(fonte, c[0] * w0, c[1] * h0, sw, sh, 0, 0, cv.width, cv.height);
     const W = cv.width, H = cv.height, d = cx.getImageData(0, 0, W, H), p = d.data, N = W * H;
     const fora = new Uint8Array(N);                     // 1 = não faz parte da logo
-    const info = { fundo: false, redonda: false };
+    const corDe = new Int16Array(N).fill(-1);           // de qual fundo saiu (para desmisturar a borda); -1 = apagar inteiro
+    const fundos = [];                                  // cores de fundo encontradas [r,g,b]
+    const info = { fundo: false, redonda: false, corFundo: null };
     const dist = (i, j) => Math.abs(p[i] - p[j]) + Math.abs(p[i + 1] - p[j + 1]) + Math.abs(p[i + 2] - p[j + 2]);
+    // quanto o pixel i é desenho sobre o fundo f: 0 = é o próprio fundo, 1 = desenho puro (o "cor para transparência")
+    function tinta(i, f) {
+      let a = 0;
+      for (let ch = 0; ch < 3; ch++) { const v = p[i * 4 + ch], b = f[ch], t = v > b ? (v - b) / (255 - b || 1) : v < b ? (b - v) / (b || 1) : 0; if (t > a) a = t; }
+      return a;
+    }
     const fila = new Int32Array(N), orig = new Int32Array(N);
     function circulo([x0, y0, x1, y1]) {
       const bw = x1 - x0 + 1, bh = y1 - y0 + 1;
@@ -81,50 +92,88 @@
       }
       return dentro > 0 && foraC > 0 && dCheio / dentro > .9 && fCheio / foraC < .15;
     }
-    // pinta a partir das sementes: anda para o vizinho parecido (degradê suave) sem fugir muito da cor de onde começou
-    function encher(sementes, passo, limite) {
+    // pinta a partir das sementes: entra no vizinho que é quase o fundo (pouca tinta) ou que segue um degradê suave
+    // sem fugir muito da cor de onde começou. Brilho e borda das letras entram só "pela metade" (desmisturados no fim)
+    function encher(sementes, cor, fi, passo, limite) {
+      passo = passo || 16; limite = limite || 50;
       let a = 0, b = 0, n = 0;
-      for (const s of sementes) if (!fora[s]) { fora[s] = 1; fila[b] = s; orig[b++] = s; n++; }
+      for (const s of sementes) if (!fora[s]) { fora[s] = 1; corDe[s] = fi; fila[b] = s; orig[b++] = s; n++; }
       while (a < b) {
         const q = fila[a], o = orig[a++], x = q % W, y = (q - x) / W;
         for (let v = 0; v < 4; v++) {
           const nb = v === 0 ? (x > 0 ? q - 1 : -1) : v === 1 ? (x < W - 1 ? q + 1 : -1) : v === 2 ? (y > 0 ? q - W : -1) : (y < H - 1 ? q + W : -1);
           if (nb < 0 || fora[nb]) continue;
-          if (p[nb * 4 + 3] < 40 || (p[q * 4 + 3] >= 40 && dist(nb * 4, q * 4) <= passo && dist(nb * 4, o * 4) <= limite)) { fora[nb] = 1; fila[b] = nb; orig[b++] = o; n++; }
+          if (p[nb * 4 + 3] < 40 || tinta(nb, cor) <= .3 || (p[q * 4 + 3] >= 40 && dist(nb * 4, q * 4) <= passo && dist(nb * 4, o * 4) <= limite)) { fora[nb] = 1; corDe[nb] = fi; fila[b] = nb; orig[b++] = o; n++; }
         }
       }
       return n;
+    }
+    // pedaços do desenho (componentes ligados): rótulo, tamanho e caixa de cada um
+    function pedacos() {
+      const rot = new Int32Array(N).fill(-1), tam = [], cx0 = [], cy0 = [], cx1 = [], cy1 = [];
+      for (let s0 = 0; s0 < N; s0++) {
+        if (fora[s0] || rot[s0] >= 0) continue;
+        const id = tam.length; let a = 0, b = 0, n = 0, X0 = W, Y0 = H, X1 = -1, Y1 = -1; fila[b++] = s0; rot[s0] = id;
+        while (a < b) {
+          const q = fila[a++], x = q % W, y = (q - x) / W; n++;
+          if (x < X0) X0 = x; if (x > X1) X1 = x; if (y < Y0) Y0 = y; if (y > Y1) Y1 = y;
+          if (x > 0 && !fora[q - 1] && rot[q - 1] < 0) { rot[q - 1] = id; fila[b++] = q - 1; }
+          if (x < W - 1 && !fora[q + 1] && rot[q + 1] < 0) { rot[q + 1] = id; fila[b++] = q + 1; }
+          if (y > 0 && !fora[q - W] && rot[q - W] < 0) { rot[q - W] = id; fila[b++] = q - W; }
+          if (y < H - 1 && !fora[q + W] && rot[q + W] < 0) { rot[q + W] = id; fila[b++] = q + W; }
+        }
+        tam.push(n); cx0.push(X0); cy0.push(Y0); cx1.push(X1); cy1.push(Y1);
+      }
+      let im = -1; tam.forEach((v, i) => { if (im < 0 || v > tam[im]) im = i; });
+      return { rot, tam, cx0, cy0, cx1, cy1, im };
     }
     for (let i = 0; i < N; i++) if (p[i * 4 + 3] < 40) fora[i] = 1;   // o que já é transparente
     // fundo das bordas; repete na caixa que sobrou (print: moldura escura do app + quadrado cinza da foto)
     const caixa = () => { let a = W, b = H, c2 = -1, d2 = -1;
       for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (!fora[y * W + x]) { if (x < a) a = x; if (x > c2) c2 = x; if (y < b) b = y; if (y > d2) d2 = y; }
       return c2 < 0 ? null : [a, b, c2, d2]; };
+    const perto = (i, cor) => Math.abs(p[i * 4] - cor[0]) + Math.abs(p[i * 4 + 1] - cor[1]) + Math.abs(p[i * 4 + 2] - cor[2]) <= 60;
     function rodada(cx0, cy0, cx1, cy1, segunda) {
       const borda = [];
       for (let x = cx0; x <= cx1; x++) borda.push(cy0 * W + x, cy1 * W + x);
       for (let y = cy0 + 1; y < cy1; y++) borda.push(y * W + cx0, y * W + cx1);
       const opacas = borda.filter(i => !fora[i]);
       if (opacas.length < 8) return false;
-      const parecido = (i, cor) => Math.abs(p[i * 4] - cor[0]) + Math.abs(p[i * 4 + 1] - cor[1]) + Math.abs(p[i * 4 + 2] - cor[2]) <= 60;
-      // 1º: cor típica da borda (mediana); só as bordas parecidas com ela viram semente (a logo pode encostar na borda)
-      const med = [0, 1, 2].map(ch => { const v = opacas.map(i => p[i * 4 + ch]).sort((a, b) => a - b); return v[v.length >> 1]; });
-      let sementes = opacas.filter(i => parecido(i, med));
-      if (sementes.length / opacas.length < .55) {
+      // 1º: cor predominante da borda (a mais comum, não a média: a logo pode encostar na borda)
+      const cont = new Map();
+      for (const i of opacas) { const kq = (p[i * 4] >> 5) << 6 | (p[i * 4 + 1] >> 5) << 3 | p[i * 4 + 2] >> 5; cont.set(kq, (cont.get(kq) || 0) + 1); }
+      let kq = -1, kn = 0; cont.forEach((n, k2) => { if (n > kn) { kn = n; kq = k2; } });
+      const doBalde = opacas.filter(i => ((p[i * 4] >> 5) << 6 | (p[i * 4 + 1] >> 5) << 3 | p[i * 4 + 2] >> 5) === kq);
+      let ref = [0, 1, 2].map(ch => { const v = doBalde.map(i => p[i * 4 + ch]).sort((a, b) => a - b); return v[v.length >> 1]; });
+      let sementes = opacas.filter(i => perto(i, ref));
+      if (sementes.length / opacas.length < .5) {
         // 2º: cor dos cantos (logo redonda encostando no meio das bordas do quadrado)
         const cantos = [[cx0, cy0], [cx1, cy0], [cx0, cy1], [cx1, cy1]].map(([x, y]) => y * W + x).filter(i => !fora[i]).map(i => [p[i * 4], p[i * 4 + 1], p[i * 4 + 2]]);
-        const ref = cantos.find(c0 => cantos.filter(c1 => Math.abs(c1[0] - c0[0]) + Math.abs(c1[1] - c0[1]) + Math.abs(c1[2] - c0[2]) <= 60).length >= 3);
-        if (!ref) return false;
-        sementes = opacas.filter(i => parecido(i, ref));
+        const r2 = cantos.find(c0 => cantos.filter(c1 => Math.abs(c1[0] - c0[0]) + Math.abs(c1[1] - c0[1]) + Math.abs(c1[2] - c0[2]) <= 60).length >= 3);
+        if (!r2) return false;
+        ref = r2; sementes = opacas.filter(i => perto(i, ref));
         if (sementes.length / opacas.length < .2) return false;
       }
-      const antes = fora.slice(), n = encher(sementes, 16, 50);
+      const antes = fora.slice(), antesCor = corDe.slice(), fi = fundos.length;
+      fundos.push(ref);
+      const n = encher(sementes, ref, fi);
       let resta = 0; for (let i = 0; i < N; i++) resta += !fora[i];
-      // depois da 1ª volta, só vale se sobrou uma logo redonda (foto de perfil dentro do quadrado do print);
-      // senão era a moldura da própria logo e volta como estava
-      const cx2 = segunda ? caixa() : null;
-      if (resta < N * .02 || (segunda && (!cx2 || !circulo(cx2)))) { fora.set(antes); return false; }
-      return n > N * .005;
+      const volta = () => { fora.set(antes); corDe.set(antesCor); fundos.pop(); return false; };
+      if (resta < N * .02) return volta();
+      if (segunda) {
+        // depois da 1ª volta, só vale se o pedaço principal que sobrou é uma logo redonda (foto de perfil dentro do
+        // quadrado do print); aí o que ficou fora dela (nome do perfil, ícones do app) também é resto do print.
+        // Senão era o fundo da própria logo e volta como estava
+        const P = pedacos(); if (P.im < 0) return volta();
+        const bx = [P.cx0[P.im], P.cy0[P.im], P.cx1[P.im], P.cy1[P.im]];
+        // e o quadrado tirado era maior que ela (o anel da própria logo não conta como quadrado do print)
+        if (!circulo(bx) || (bx[2] - bx[0] + 1) * (bx[3] - bx[1] + 1) > .8 * (cx1 - cx0 + 1) * (cy1 - cy0 + 1)) return volta();
+        for (let i = 0; i < N; i++) { const r = P.rot[i]; if (r < 0 || r === P.im) continue;
+          if (P.cx1[r] < bx[0] || P.cx0[r] > bx[2] || P.cy1[r] < bx[1] || P.cy0[r] > bx[3]) { fora[i] = 1; corDe[i] = -1; } }
+        info.print = true;
+      }
+      if (n <= N * .005) return volta();
+      return true;
     }
     if (op.fundo) {
       let cx0 = 0, cy0 = 0, cx1 = W - 1, cy1 = H - 1;
@@ -138,52 +187,53 @@
       }
       for (let volta = 0; volta < 3 && cx0 >= 0; volta++) {
         if (!rodada(cx0, cy0, cx1, cy1, volta > 0)) break;
-        info.fundo = true;
-        const c2 = caixa(); if (!c2) break;
-        // pedacinhos soltos cortados na borda do print (texto, ícones do app) saem junto
-        limparSoltos();
-        const c3 = caixa(); if (!c3) break; [cx0, cy0, cx1, cy1] = c3;
+        info.fundo = true; if (info.print) break;
+        const P = pedacos(); if (P.im < 0) break;
+        [cx0, cy0, cx1, cy1] = [P.cx0[P.im], P.cy0[P.im], P.cx1[P.im], P.cy1[P.im]];   // próxima volta: no pedaço principal
       }
-    }
-    // componentes pequenos que encostam na borda da imagem (resto da tela do print)
-    function limparSoltos() {
-      const rot = new Int32Array(N).fill(-1), tam = [], toca = [];
-      let id = 0, total = 0;
-      for (let s0 = 0; s0 < N; s0++) {
-        if (fora[s0] || rot[s0] >= 0) continue;
-        let a = 0, b = 0, n = 0, t = false; fila[b++] = s0; rot[s0] = id;
-        while (a < b) {
-          const q = fila[a++], x = q % W, y = (q - x) / W; n++;
-          if (x === 0 || y === 0 || x === W - 1 || y === H - 1) t = true;
-          if (x > 0 && !fora[q - 1] && rot[q - 1] < 0) { rot[q - 1] = id; fila[b++] = q - 1; }
-          if (x < W - 1 && !fora[q + 1] && rot[q + 1] < 0) { rot[q + 1] = id; fila[b++] = q + 1; }
-          if (y > 0 && !fora[q - W] && rot[q - W] < 0) { rot[q - W] = id; fila[b++] = q - W; }
-          if (y < H - 1 && !fora[q + W] && rot[q + W] < 0) { rot[q + W] = id; fila[b++] = q + W; }
+      if (info.fundo) info.corFundo = hex(fundos[0]);
+      if (info.fundo && !info.print) {
+        const f = fundos[0];
+        // miolo fechado da cor do fundo (dentro do "D", do "O", do círculo): também é fundo
+        const cand = new Uint8Array(N); for (let i = 0; i < N; i++) if (!fora[i] && tinta(i, f) <= .1) cand[i] = 1;
+        const minimo = Math.max(24, N * .0004), vis = new Uint8Array(N), miolos = [];
+        for (let s0 = 0; s0 < N; s0++) {
+          if (!cand[s0] || vis[s0]) continue;
+          let a = 0, b = 0; fila[b++] = s0; vis[s0] = 1;
+          while (a < b) { const q = fila[a++], x = q % W, y = (q - x) / W;
+            for (const nb of [x > 0 ? q - 1 : -1, x < W - 1 ? q + 1 : -1, y > 0 ? q - W : -1, y < H - 1 ? q + W : -1]) if (nb >= 0 && cand[nb] && !vis[nb]) { vis[nb] = 1; fila[b++] = nb; } }
+          if (b >= minimo) for (let j = 0; j < b; j++) miolos.push(fila[j]);
         }
-        tam.push(n); toca.push(t); total += n; id++;
+        encher(miolos, f, 0);   // o miolo recebe o mesmo tratamento do fundo de fora (sombra suave junto)
       }
-      let maior = 0, im = -1; tam.forEach((v, i) => { if (v > maior) { maior = v; im = i; } });
-      if (im < 0) return;
-      // caixa do pedaço principal: pedacinho pequeno totalmente fora dela também é resto do print
-      let bx0 = W, by0 = H, bx1 = -1, by1 = -1; const cx0 = new Int32Array(id).fill(W), cy0 = new Int32Array(id).fill(H), cx1 = new Int32Array(id).fill(-1), cy1 = new Int32Array(id).fill(-1);
-      for (let i = 0; i < N; i++) { const r = rot[i]; if (r < 0) continue; const x = i % W, y = (i - x) / W;
-        if (x < cx0[r]) cx0[r] = x; if (x > cx1[r]) cx1[r] = x; if (y < cy0[r]) cy0[r] = y; if (y > cy1[r]) cy1[r] = y; }
-      bx0 = cx0[im]; by0 = cy0[im]; bx1 = cx1[im]; by1 = cy1[im];
-      const fora_ = r => cx1[r] < bx0 || cx0[r] > bx1 || cy1[r] < by0 || cy0[r] > by1;
-      for (let i = 0; i < N; i++) { const r = rot[i]; if (r >= 0 && r !== im && tam[r] < maior * .03 && (toca[r] || fora_(r))) fora[i] = 1; }
     }
     // toques: apagar a parte que sobrou
     for (const [tx, ty] of op.toques || []) {
       const x = Math.max(0, Math.min(W - 1, Math.round(tx * (W - 1)))), y = Math.max(0, Math.min(H - 1, Math.round(ty * (H - 1))));
       const s = y * W + x; if (fora[s]) continue;
-      fora[s] = 0; encher([s], 26, 80);
+      encher([s], [p[s * 4], p[s * 4 + 1], p[s * 4 + 2]], -1, 26, 80);   // o que o toque apaga sai inteiro
     }
-    // aplica: transparente e borda suave (1 px)
+    // aplica: o fundo vira transparência "desmisturada" — o pixel guarda só a parte que é desenho (brilho, sombra,
+    // serrilhado da letra) e solta a cor do fundo. Assim não sobra quadrado nem contorno escuro em fundo nenhum
+    const faixa = new Int16Array(N).fill(-1);            // 2 px de desenho encostado no fundo: borda das letras
+    for (let i = 0; i < N; i++) { if (fora[i] || p[i * 4 + 3] < 40) continue; const x = i % W, y = (i - x) / W;
+      for (let dy = -2; dy <= 2 && faixa[i] < 0; dy++) for (let dx = -2; dx <= 2; dx++) {
+        const xx = x + dx, yy = y + dy; if (xx < 0 || yy < 0 || xx >= W || yy >= H) continue;
+        const j = yy * W + xx; if (fora[j] && corDe[j] >= 0) { faixa[i] = corDe[j]; break; } } }
+    function desmisturar(i, f, apagaSeForte) {
+      const t = tinta(i, f);
+      if (apagaSeForte && t > .3) { p[i * 4 + 3] = 0; return; }   // entrou pelo degradê do fundo: é fundo
+      const a = Math.max(0, Math.min(1, (t - .07) / .93));
+      if (a <= .01) { p[i * 4 + 3] = 0; return; }
+      for (let ch = 0; ch < 3; ch++) p[i * 4 + ch] = Math.max(0, Math.min(255, Math.round(f[ch] + (p[i * 4 + ch] - f[ch]) / a)));
+      p[i * 4 + 3] = Math.round(p[i * 4 + 3] * a);
+    }
     let x0 = W, y0 = H, x1 = -1, y1 = -1;
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
       const i = y * W + x;
-      if (fora[i]) { p[i * 4 + 3] = 0; continue; }
-      if ((x > 0 && fora[i - 1]) || (x < W - 1 && fora[i + 1]) || (y > 0 && fora[i - W]) || (y < H - 1 && fora[i + W])) p[i * 4 + 3] = Math.round(p[i * 4 + 3] * .6);
+      if (fora[i]) { if (corDe[i] < 0 || p[i * 4 + 3] < 40) p[i * 4 + 3] = 0; else desmisturar(i, fundos[corDe[i]], true); }
+      else if (faixa[i] >= 0) desmisturar(i, fundos[faixa[i]], false);
+      if (p[i * 4 + 3] < 24) continue;
       if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
     }
     if (x1 < 0) { x0 = 0; y0 = 0; x1 = W - 1; y1 = H - 1; }
@@ -200,6 +250,7 @@
     ox2.drawImage(cv, -ox, -oy);
     // toque na prévia (0..1 da saída) -> ponto de op.toques (0..1 da área recortada)
     info.mapa = (u, v) => [(ox + u * ow) / (W - 1), (oy + v * oh) / (H - 1)];
+    out.efFundo = info.corFundo;   // analisar() lê: o tema acompanha o fundo que a logo tinha
     return { cv: out, info, op };
   }
 
@@ -352,9 +403,9 @@ background:#fff;background-image:conic-gradient(#d9d9de 25%,#fff 0 50%,#d9d9de 0
       const mx = Math.max(p[0], p[1], p[2]), mn = Math.min(p[0], p[1], p[2]), sat = mx ? (mx - mn) / mx : 0;
       if (sat < .18 || mx < 60) { cinza++; continue; }   // quase preto (sombra, preto do JPG) não é cor da marca
       const k = hex(p.slice(0, 3).map(v => Math.min(255, Math.round(v / 20) * 20)));
-      cont[k] = (cont[k] || 0) + 1 + sat * 2;
+      cont[k] = (cont[k] || 0) + (1 + sat * 2) * (.3 + L);   // tom mais claro pesa mais: o dourado é o brilho, não a sombra marrom
     }
-    if (!n) return { vazia: true, transparente: transp, fundo, cores: [], monocromatica: true, tinta: .5, caixa: [0, 0, 1, 1] };
+    if (!n) return { vazia: true, transparente: transp, fundo, fundoOrig: img.efFundo || null, cores: [], monocromatica: true, tinta: .5, caixa: [0, 0, 1, 1] };
     const cores = Object.entries(cont).sort((a, b) => b[1] - a[1]).map(([k]) => k);
     const colorido = n - cinza;
     const mono = colorido / n < .06;
@@ -370,7 +421,7 @@ background:#fff;background-image:conic-gradient(#d9d9de 25%,#fff 0 50%,#d9d9de 0
       redonda = dt > 0 && ft > 0 && dc / dt > .9 && fc / ft < .15;
     }
     return {
-      transparente: transp, fundo, monocromatica: mono, redonda, cores: cores.slice(0, 6), cor1, cor2, tinta: somaL / n,
+      transparente: transp, fundo, fundoOrig: img.efFundo || null, monocromatica: mono, redonda, cores: cores.slice(0, 6), cor1, cor2, tinta: somaL / n,
       caixa: [x0 / W, y0 / H, (x1 + 1) / W, (y1 + 1) / H]
     };
   }
@@ -387,16 +438,22 @@ background:#fff;background-image:conic-gradient(#d9d9de 25%,#fff 0 50%,#d9d9de 0
     if (H < 262) return "azul-marinho";
     return "preto-prata";
   }
+  // cor de fundo que é marca (azul, vermelho...) e não preto, branco ou cinza
+  function colorida(h) { if (!h) return false; const [, S, L] = hsl(h); return S > .25 && L > .1 && L < .9; }
   function temaDaLogo(a, nicho, forcarModo) {
-    const preset = presetDaCor(a && a.cor1, nicho);
+    // fundo que a logo tinha antes da limpeza: o tema acompanha (preto -> escuro, branco -> claro) e, se a logo
+    // tinha fundo colorido (azul, vermelho...), essa é a cor da marca e a cor do desenho vira a secundária
+    const fo = a && a.fundoOrig, deFundo = colorida(fo), cor = deFundo ? fo : a && a.cor1 ? a.cor1 : null;
+    const preset = presetDaCor(cor, nicho);
     let modo = nicho === "oficina" ? "escuro" : "escuro";
     if (a && !a.vazia) {
       if (a.fundo) modo = lum(a.fundo) > .5 ? "claro" : "escuro";                      // logo com fundo próprio: acompanha
+      else if (fo) modo = lum(fo) > .4 ? "claro" : "escuro";                           // fundo tirado na limpeza: acompanha
       else if (!a.monocromatica && a.tinta < .12) modo = "claro";                     // desenho colorido e escuro: fundo claro
     }
     if (forcarModo) modo = forcarModo;
-    const base = a && a.cor1 ? a.cor1 : null;
-    const sec = a && a.cor2 ? a.cor2 : base ? misturar(base, "#000000", .25) : null;
+    const base = cor;
+    const sec = deFundo && a.cor1 ? a.cor1 : a && a.cor2 ? a.cor2 : base ? misturar(base, "#000000", .25) : null;
     const cores = base ? {
       escuro: { cor1: legivel(base, "escuro", preset), cor2: legivel(sec, "escuro", preset) },
       claro: { cor1: legivel(base, "claro", preset), cor2: legivel(sec, "claro", preset) }
@@ -468,6 +525,7 @@ background:#fff;background-image:conic-gradient(#d9d9de 25%,#fff 0 50%,#d9d9de 0
     let img = await carregar(fonte);
     if (op.limpar !== false) img = limpar(img, op.ajuste).cv;   // tira fundo de print, quadrado cinza etc.
     const a = analisar(img);
+    if (op.fundoLogo && !a.fundoOrig) a.fundoOrig = op.fundoLogo;   // logo já limpa no ajuste: o fundo que ela tinha
     if (a.vazia) throw new Error("A imagem parece vazia. Tente outra versão da logo.");
     const tema = Object.assign({}, op.temaAtual || {}, temaDaLogo(a, op.nicho, op.modo));
     if (!tema.cores) { delete tema.cor1; delete tema.cor2; delete tema.cores; }
