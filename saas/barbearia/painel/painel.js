@@ -181,6 +181,7 @@ function inicio(){
   const prox=fila.find(a=>U.min(a.hora)+a.duracao>=U.agoraMin());
   const grupos=listaPendencias().filter(x=>x.itens.length);
   let html=topo("Início",`<button class="btn prim" id="btnNovoAt">+ Atendimento sem agendamento</button>`);
+  if(!BB.loja.whatsapp)html+=`<div class="alerta">Falta o WhatsApp da barbearia: sem ele, os botões de WhatsApp somem no app do cliente. Preencha em Configurações › WhatsApp.</div>`;
   html+=`<div class="kpis">
     <div class="kpi"><small>Agenda de hoje</small><b>${doDia.filter(a=>a.status!=="falta").length}</b><span>${doDia.filter(a=>a.origem==="app").length} pelo link do cliente</span></div>
     <div class="kpi"><small>Próximo cliente</small><b style="font-size:19px">${prox?prox.hora+" · "+esc(prox.cliente.split(" ")[0]):"—"}</b><span>${prox?esc(prox.servicoNome)+" com "+esc(nomeB(prox.barbeiroId)):"ninguém na fila"}</span></div>
@@ -686,6 +687,7 @@ function config(){
     <div><label>WhatsApp (só números, com DDD)</label><input data-loja="whatsapp" value="${esc(L.whatsapp||"")}" inputmode="numeric" placeholder="5542999999999" maxlength="15"></div>
     ${campo("instagram","Instagram (sem @)","",30)}${campo("mapa","Link do Google Maps (opcional)","https://...",300)}</div></div>
 
+  ${window.PainelPush?PainelPush.cartao():""}
   ${SN&&M().app_cliente?SN.card():""}
 
   <div class="card"><h3>Textos do link e mensagens do WhatsApp</h3><div class="campo-linha">
