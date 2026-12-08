@@ -127,7 +127,9 @@
             const a = { id: uuid(), barbearia_id: l.id, cliente: nome, telefone: foneFake(r), servico_id: s.id, servico_nome: s.nome, duracao: dur, preco: s.preco,
               barbeiro_id: b.id, data, hora: hhmm(t) + ":00", status, origem: app ? "app" : "balcao", pago: status === "concluido", forma,
               token_hash: null, cancelado_pelo_cliente: status === "cancelado" && app,
-              confirmado_em: !app || d < 0 || d > 3 || r() < .75 ? criado : null, lembrete_em: d < 1 || r() < .4 ? criado : null, criado_em: criado };
+              confirmado_em: !app || d < 0 || d > 3 || r() < .75 ? criado : null, lembrete_em: d < 1 || r() < .4 ? criado : null, criado_em: criado,
+              link_codigo: hex64().slice(0, 20), cliente_confirmou_em: null };
+            if (a.lembrete_em && d >= 0 && r() < .6) a.cliente_confirmou_em = criado;
             T.agendamentos.push(a);
             if (a.pago) {
               const itens = [{ tipo: "servico", id: s.id, nome: s.nome, preco: s.preco, qtd: 1 }];
@@ -334,7 +336,7 @@
   function inserir(t, row) {
     const n = Object.assign({ id: uuid(), criado_em: agora() }, cp(row));
     if (t === "agendamentos") {
-      Object.assign(n, Object.assign({ telefone: "", status: "agendado", origem: "app", pago: false, forma: null, token_hash: null, cancelado_pelo_cliente: false, confirmado_em: null, lembrete_em: null }, n));
+      Object.assign(n, Object.assign({ telefone: "", status: "agendado", origem: "app", pago: false, forma: null, token_hash: null, cancelado_pelo_cliente: false, confirmado_em: null, lembrete_em: null, cliente_confirmou_em: null, link_codigo: hex64().slice(0, 20) }, n));
       if (String(n.hora).length === 5) n.hora += ":00";
       if (conflito(n)) throw erro("conflicting key value violates exclusion constraint \"sem_horario_duplo\"", "23P01");
     }
@@ -355,7 +357,10 @@
   function atualizar(t, r, mud) {
     const velho = cp(r);
     Object.assign(r, cp(mud));
-    if (t === "agendamentos") { if (String(r.hora).length === 5) r.hora += ":00"; if (conflito(r, r.id)) { Object.assign(r, velho); throw erro("sem_horario_duplo", "23P01"); } }
+    if (t === "agendamentos") { if (String(r.hora).length === 5) r.hora += ":00"; if (conflito(r, r.id)) { Object.assign(r, velho); throw erro("sem_horario_duplo", "23P01"); }
+      // igual ao gatilho do SQL 026: mudou data/hora/barbeiro, a confirmação antiga não vale mais
+      if (r.data !== velho.data || r.hora !== velho.hora || r.barbeiro_id !== velho.barbeiro_id) { r.cliente_confirmou_em = null; r.lembrete_em = null; }
+      if (!r.link_codigo) r.link_codigo = hex64().slice(0, 20); }
     if (t === "ofi_os") { calcOS(r, velho); r.pago_valor = velho.pago_valor; }
     mudou(t, "UPDATE", r, velho);
     return r;
@@ -430,6 +435,13 @@
       enviado_em: o.enviado_em, respondido_em: o.respondido_em, pronto_em: o.pronto_em, entregue_em: o.entregue_em, atualizado_em: o.atualizado_em, pago: o.pago_valor >= o.total && o.total > 0 } };
   }
   const tkHash = t => "h" + h32(String(t || ""));
+  function linkPublico(a) {
+    if (!a) return null;
+    const l = T.barbearias.find(b => b.id === a.barbearia_id); if (!l) return null;
+    return { id: a.id, barbearia_id: a.barbearia_id, slug: l.slug, cliente: String(a.cliente || "").trim().split(" ")[0], servico_id: a.servico_id, servico_nome: a.servico_nome,
+      barbeiro_id: a.barbeiro_id, data: a.data, hora: String(a.hora).slice(0, 5), preco: a.preco, status: a.status, confirmado: !!a.cliente_confirmou_em,
+      pode_mexer: a.status === "agendado" && new Date(a.data + "T" + String(a.hora).slice(0, 5) + ":00").getTime() > Date.now() };
+  }
   function resumo(b) {
     const d30 = new Date(Date.now() - 30 * DIA).toISOString(), mes = hoje().slice(0, 8) + "01";
     const mv = T.movimentos.filter(m => m.barbearia_id === b.id);
@@ -491,6 +503,15 @@
     cancelar_meu_agendamento({ p_id, p_token }) {
       const a = T.agendamentos.find(x => x.id === p_id && x.token_hash === tkHash(p_token) && ["agendado", "aguardando_sinal"].includes(x.status));
       if (!a) return false; atualizar("agendamentos", a, { status: "cancelado", cancelado_pelo_cliente: true }); return true;
+    },
+    // link do lembrete (SQL 026)
+    agendamento_pelo_link: ({ p_codigo }) => linkPublico(T.agendamentos.find(a => /^[0-9a-f]{20}$/.test(p_codigo || "") && a.link_codigo === p_codigo)),
+    responder_lembrete({ p_codigo, p_acao }) {
+      const a = T.agendamentos.find(x => /^[0-9a-f]{20}$/.test(p_codigo || "") && x.link_codigo === p_codigo); if (!a) throw erro("LINK_INVALIDO");
+      if (!["confirmar", "cancelar"].includes(p_acao)) throw erro("ACAO_INVALIDA");
+      if (!linkPublico(a).pode_mexer) throw erro("NAO_DA_MAIS");
+      atualizar("agendamentos", a, p_acao === "confirmar" ? { cliente_confirmou_em: a.cliente_confirmou_em || agora() } : { status: "cancelado", cancelado_pelo_cliente: true });
+      return linkPublico(a);
     },
     os_publica: ({ p_token }) => { const o = T.ofi_os.find(x => x.link_token === p_token); return o ? osPublica(o) : null; },
     os_responder({ p_token, p_aprovar, p_nome, p_motivo }) {
