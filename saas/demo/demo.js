@@ -7,7 +7,6 @@
    OS em andamento). Nada sai do aparelho.
    - ?demo=SLUG         marca vem do banco (prospect salvo na área da EF)
    - ?demo=1#d=...      marca vem no próprio link (funciona sem banco)
-   - ?demo=ef           área da EF em modo treino (sem banco)
    Abas e quadros do mesmo navegador conversam entre si: agendou no
    "celular" e aparece na hora no "painel", como no sistema real.
    Carregar DEPOIS do vendor do Supabase e ANTES do nucleo.js.
@@ -17,8 +16,13 @@
   const qs = new URLSearchParams(location.search);
   const chave = (qs.get("demo") || "").toLowerCase();
   if (!chave || !/^[a-z0-9-]{1,40}$/.test(chave)) return;
+  // Segurança: o modo demo NUNCA abre as telas de administração direto. Só vale na página da demo
+  // (saas/demo/) ou dentro dela (o painel aparece num quadro). Painel e área EF sem isso pedem senha.
+  const ePaginaDemo = /\/demo\/(index\.html)?$/.test(location.pathname);
+  const dentroDaDemo = (() => { try { return window.parent !== window && /\/demo\/(index\.html)?$/.test(window.parent.location.pathname); } catch (e) { return false; } })();
+  if (!ePaginaDemo && !dentroDaDemo) return;
   const hashD = new URLSearchParams(location.hash.slice(1)).get("d") || "";
-  const ehEF = chave === "ef";
+  const ehEF = false;   // modo treino da área EF removido: a área EF só abre com login
   const REAL = window.EF_SAAS || {}, supabaseReal = window.supabase;
   const MOD = window.EF_MODELOS || {};
   const DIA = 864e5;

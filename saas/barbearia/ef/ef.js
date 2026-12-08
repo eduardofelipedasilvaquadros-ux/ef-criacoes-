@@ -16,7 +16,7 @@ const MOD = window.EF_MODELOS;
 const mostrar = t => ["Carregando", "Login", "Senha", "App"].forEach(x => $("#tela" + x).hidden = x !== t);
 if (BB.configErro) {
   $("#telaCarregando").innerHTML = `<div style="text-align:center;max-width:460px"><h2>Falta ligar o banco</h2><p class="muted">${esc(BB.configErro)}</p>
-    <p class="muted">Enquanto isso, dá para treinar o fluxo e gerar demonstrações com a marca do prospect no modo treino.</p><a class="btn prim" href="?demo=ef">Abrir em modo treino</a></div>`;
+    </div>`;
   return;
 }
 const irPara = u => { location.href = DEMO ? DEMO.marcarUrl(u) : u; };
