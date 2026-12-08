@@ -853,7 +853,27 @@ function modal(html,depois){fecharModal();const d=document.createElement("div");
 let renderPendente=false;   // chegou mudança do banco com janela aberta: redesenha ao fechar
 function fecharModal(){const m=$("#modal");m&&m.remove();if(m&&renderPendente)setTimeout(()=>{if(!$("#modal")&&renderPendente){renderPendente=false;render();}},0);}
 function toast(t){document.querySelectorAll(".toast").forEach(x=>x.remove());const d=document.createElement("div");d.className="toast";d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),3800);}
-function bip(){try{const a=new (window.AudioContext||window.webkitAudioContext)();const o=a.createOscillator(),g=a.createGain();o.connect(g);g.connect(a.destination);o.frequency.value=880;g.gain.setValueAtTime(.12,a.currentTime);g.gain.exponentialRampToValueAtTime(.001,a.currentTime+.5);o.start();o.stop(a.currentTime+.5);}catch(e){}}
+// som do aviso: um só contexto de áudio, liberado no primeiro toque (o navegador bloqueia som sem toque)
+let SOM=null;
+function somAtivo(){ try{ const AC=window.AudioContext||window.webkitAudioContext; if(!AC)return null; if(!SOM)SOM=new AC(); if(SOM.state==="suspended")SOM.resume().catch(()=>{}); return SOM; }catch(e){ return null; } }
+function avisoSom(){
+  let b=document.getElementById("somAviso");
+  const a=somAtivo();
+  const liberado=!!a&&a.state==="running";
+  if(liberado){ if(b)b.remove(); return; }
+  if(b)return;
+  b=document.createElement("button"); b.id="somAviso"; b.className="btn prim";
+  b.style.cssText="position:fixed;left:50%;transform:translateX(-50%);bottom:18px;z-index:60;box-shadow:0 6px 24px rgba(0,0,0,.35)";
+  b.textContent="🔔 Toque aqui para ouvir o aviso de agendamento";
+  b.onclick=()=>{ somAtivo(); setTimeout(()=>{ if(SOM&&SOM.state==="running"){ b.remove(); bip(true); } }, 150); };
+  document.body.appendChild(b);
+}
+document.addEventListener("pointerdown",()=>{ somAtivo(); setTimeout(()=>{ const b=document.getElementById("somAviso"); if(b&&SOM&&SOM.state==="running")b.remove(); },150); },{passive:true});
+function bip(teste){
+  const a=somAtivo();
+  if(!a||a.state!=="running"){ if(!teste)avisoSom(); return; }
+  try{ const o=a.createOscillator(),g=a.createGain(); o.connect(g); g.connect(a.destination); o.frequency.value=880; g.gain.setValueAtTime(.12,a.currentTime); g.gain.exponentialRampToValueAtTime(.001,a.currentTime+.5); o.start(); o.stop(a.currentTime+.5); }catch(e){}
+}
 
 if(SN)SN.init({modal,fecharModal,toast,bip,render:()=>{badges();if(!$("#telaApp").hidden&&!$("#modal"))render();}});
 
