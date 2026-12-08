@@ -71,7 +71,12 @@
       intervalo_min: 30, dias_agenda: 21, antecedencia_min: 15, servicos: [], produtos: [], barbeiros: [],
       expediente: (MOD.barbearia || {}).expediente || [], especiais: [], folgas: [], fiscal: {},
       situacao: "demo", vencimento: null, mensalidade: 0, contato: {}, onboarding: {}
-    }, m, x, { modulos: Object.assign({}, MODULOS_DEMO) });
+    }, m, x, {
+      modulos: Object.assign({}, MODULOS_DEMO),
+      // sinal por Pix e cartão fidelidade vêm ligados na demo (com chave e prêmios fictícios)
+      sinal: Object.assign({ ativo: true, chave_tipo: "telefone", chave: "42999990000", titular: "Demonstracao", cidade: "Ponta Grossa", modo: "fixo", valor: 10, prazo_min: 15, prazo_aviso_min: 120 }, (x && x.sinal) || {}, { ativo: true }),
+      fidelidade: Object.assign({ meta: 10, premios: ["Corte grátis", "Barba grátis", "Cerveja"], servicos: [] }, (x && x.fidelidade) || {}, { ativo: true })
+    });
   }
   async function lojaDaDemo() {
     if (hashD) {
@@ -270,6 +275,12 @@
     let snap = null; try { snap = LS && JSON.parse(LS.getItem(K) || "null"); } catch (e) {}
     if (snap && snap.T && (ehEF || snap.dia === hoje())) {
       T = snap.T; mapaArq = snap.arq || {}; TABELAS.forEach(t => { T[t] = T[t] || []; });
+      // demo guardada antes destas funções: liga tudo também (sinal, fidelidade e módulos)
+      T.barbearias.forEach(b => {
+        b.modulos = Object.assign({}, MODULOS_DEMO, b.modulos || {}, MODULOS_DEMO);
+        b.sinal = Object.assign({ chave_tipo: "telefone", chave: "42999990000", titular: "Demonstracao", cidade: "Ponta Grossa", modo: "fixo", valor: 10, prazo_min: 15, prazo_aviso_min: 120 }, b.sinal || {}, { ativo: true });
+        b.fidelidade = Object.assign({ meta: 10, premios: ["Corte grátis", "Barba grátis", "Cerveja"], servicos: [] }, b.fidelidade || {}, { ativo: true });
+      });
       T.barbearias.filter(b => b.nicho !== "oficina" && !b._assinSemeado && (b.ativo || !ehEF)).forEach(b => { try { semearAssinaturas(T, b, rnd(b.slug)); } catch (e) { console.warn(e); } });
       // a EF mudou a ficha (produtos, logo, "Vende produtos")? a demo guardada no aparelho pega o que é novo
       if (!ehEF && !hashD && T.barbearias[0]) {
@@ -688,6 +699,8 @@
       mudou("barbearias", "UPDATE", l, velho);
       return l.id;
     },
+    // sql/035: a ficha do painel (o dono não recebe situação, vencimento nem cobrança da EF)
+    loja_do_painel({ p_id }) { const l = T.barbearias.find(b => b.id === p_id); if (!l) return null; const v = cp(l); ["situacao", "vencimento", "mensalidade", "contato", "onboarding", "ultimo_contato", "demo_visto_em", "demo_visitas"].forEach(k => delete v[k]); return v; },
     ef_vincular_dono({ p_barbearia, p_email }) { const l = T.barbearias.find(b => b.id === p_barbearia); if (!l) throw erro("SEM_PERMISSAO"); l._donos = Array.from(new Set([...(l._donos || []), String(p_email).toLowerCase()])); mudou("barbearias", "UPDATE", l, l); return true; },
     ef_acao_cliente({ p_id, p_acao, p_dias }) {
       const l = T.barbearias.find(b => b.id === p_id); if (!l) throw erro("SEM_PERMISSAO");

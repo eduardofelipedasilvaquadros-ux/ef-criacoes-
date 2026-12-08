@@ -498,7 +498,9 @@
   }
   async function iniciarPainel(lojaId) {
     modo = "painel";
-    const { data, error } = await sb.from("barbearias").select("*").eq("id", lojaId).single();
+    // loja_do_painel (sql/035): o dono recebe a ficha sem a situação, o vencimento nem os dados de cobrança da EF
+    const { data, error } = await sb.rpc("loja_do_painel", { p_id: lojaId });
+    if (!error && !data) throw new Error("LOJA_NAO_ENCONTRADA");
     if (error) throw error;
     setLoja(data);
     await carregarPainelDados();
