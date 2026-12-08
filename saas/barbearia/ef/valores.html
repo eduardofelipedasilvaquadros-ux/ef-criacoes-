@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="pt-BR" data-tema="preto-dourado">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>EF Criações · Valores do cliente</title>
+<link rel="icon" href="icones/ef-192.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@600;700;800&family=Oswald:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="../tema.css?v=20261208val">
+<link rel="stylesheet" href="../painel/painel.css?v=20261208val">
+<link rel="stylesheet" href="ef.css?v=20261208val">
+<meta name="theme-color" content="#0B0A08">
+<script src="../config.js?v=20261208val"></script>
+<script src="../vendor/supabase-2.119.2.js?v=20261208val"></script>
+<script src="../nucleo.js?v=20261208val"></script>
+</head>
+<body>
+<div class="carregando" id="telaCarregando">Carregando…</div>
+<main id="telaValores" hidden>
+  <div class="topo"><a class="btn ghost" href="index.html">← Clientes</a><h1 id="tit">Valores</h1><span class="relogio" id="quem"></span></div>
+  <p class="muted val-aviso">Só a EF vê esta tela. O dono do sistema não tem acesso a estes valores.</p>
+
+  <div class="val-grid">
+    <section class="card val-box">
+      <h2>Valores mensais</h2>
+      <div class="campos">
+        <div class="grid2">
+          <div><label for="vMens">Mensalidade base (R$)</label><input id="vMens" inputmode="decimal" placeholder="0,00"></div>
+          <div><label for="vDia">Dia de vencimento</label><input id="vDia" inputmode="numeric" placeholder="ex.: 10"></div>
+        </div>
+        <div class="grid2">
+          <div><label for="vDesc">Desconto por mês (R$)</label><input id="vDesc" inputmode="decimal" placeholder="0,00"></div>
+          <div><label for="vDescMot">Motivo do desconto</label><input id="vDescMot" placeholder="ex.: cliente antigo, indicação"></div>
+        </div>
+        <div><label for="vAdesao">Implantação / adesão (R$, paga uma vez)</label><input id="vAdesao" inputmode="decimal" placeholder="0,00"></div>
+      </div>
+    </section>
+
+    <section class="card val-box">
+      <h2>Adicionais por mês</h2>
+      <p class="muted val-ajuda">Módulos e extras cobrados à parte. Toque num atalho ou escreva o nome.</p>
+      <div class="val-atalhos">
+        <button class="btn mini ghost" data-add="Nota fiscal" data-valor="19.90">+ Nota fiscal</button>
+        <button class="btn mini ghost" data-add="Assinaturas" data-valor="0">+ Assinaturas</button>
+        <button class="btn mini ghost" data-add="Venda de produtos" data-valor="0">+ Venda de produtos</button>
+        <button class="btn mini ghost" data-add="Notas excedentes (por nota)" data-valor="0.25">+ Notas excedentes</button>
+        <button class="btn mini ghost" data-add="" data-valor="0">+ Outro</button>
+      </div>
+      <div id="vAdic" class="val-adic"></div>
+    </section>
+
+    <section class="card val-box val-total">
+      <h2>Resumo</h2>
+      <div class="val-linha"><span>Mensalidade base</span><b id="tBase">—</b></div>
+      <div class="val-linha"><span>Adicionais</span><b id="tAdic">—</b></div>
+      <div class="val-linha"><span>Desconto</span><b id="tDesc">—</b></div>
+      <div class="val-linha val-forte"><span>Total por mês</span><b id="tMes">—</b></div>
+      <div class="val-linha"><span>Primeiro pagamento (com adesão)</span><b id="tPrim">—</b></div>
+      <p class="muted val-ajuda" id="tTeste"></p>
+    </section>
+  </div>
+
+  <section class="card val-box">
+    <h2>Observações</h2>
+    <textarea id="vObs" placeholder="Combinado, forma de pagamento, detalhes do contrato…"></textarea>
+  </section>
+
+  <div class="val-salvar"><span class="muted" id="vStatus"></span><button class="btn prim" id="vSalvar">Salvar valores</button></div>
+
+  <section class="card val-box">
+    <h2>Histórico de alterações</h2>
+    <div class="scroll-x"><table class="t"><thead><tr><th>Quando</th><th>Quem</th><th>Mudou</th></tr></thead><tbody id="vHist"></tbody></table></div>
+  </section>
+</main>
+<div class="login" id="telaErro" hidden><div class="box"><h1>Não deu para abrir</h1><p class="muted" id="erroMsg" style="font-size:14px"></p><a class="btn prim" href="index.html">Voltar para os clientes</a></div></div>
+<script src="valores.js?v=20261208val"></script>
+</body>
+</html>
