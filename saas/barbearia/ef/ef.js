@@ -255,6 +255,7 @@ function menu(el, c) {
   if (["lead", "demo", "teste"].includes(c.situacao)) it.push(["Abrir a demonstração", () => window.open(DEMO ? DEMO.marcarUrl(linkDemoSlug(c)) : linkDemoSlug(c), "_blank")], ["Mandar a demo no WhatsApp", () => window.open(zapHref(c, preencher(MOD.demo[c.nicho] || MOD.demo.barbearia, c)), "_blank")]);
   if (["teste", "pagante"].includes(c.situacao)) it.push(["Gerar convite do dono", () => convite(c)]);
   it.push(null);
+  if (["lead", "demo", "teste"].includes(c.situacao)) it.push(["Zerar esta demo neste aparelho", () => zerarDemo(c)]);
   if (["lead", "demo"].includes(c.situacao)) it.push(["Virou cliente (teste grátis 30 dias)", () => acao(c.id, "virar_teste", 30)]);
   if (["teste", "pagante", "suspenso"].includes(c.situacao)) it.push(["Pagou: +30 dias", () => acao(c.id, "renovar", 30)], ["Pagou o ano: +365 dias", () => acao(c.id, "renovar", 365)]);
   if (c.situacao === "teste") it.push(["Estender teste: +7 dias", () => acao(c.id, "estender_teste", 7)]);
@@ -332,6 +333,12 @@ $("#btnResetDemo").onclick = () => {
   try { Object.keys(localStorage).filter(k => k.startsWith("ef-demo:")).forEach(k => localStorage.removeItem(k)); toast("Demos zeradas. Ao abrir de novo, começam do zero."); }
   catch (e) { toast("Não consegui zerar neste navegador."); }
 };
+// zera só a demo desta loja neste aparelho (a demo começa de novo com os dados de exemplo)
+function zerarDemo(c) {
+  if (!confirm("Zerar a demo de " + c.nome + " neste aparelho? As alterações feitas nela somem. Os clientes e dados reais não são tocados.")) return;
+  try { localStorage.removeItem("ef-demo:s-" + String(c.slug).toLowerCase()); toast("Demo de " + c.nome + " zerada. Ao abrir, começa do zero."); }
+  catch (e) { toast("Não consegui zerar neste navegador."); }
+}
 const slugDe = n => n.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40);
 function slugLivre(base) { let s = base || "cliente", i = 2; while (clientes.some(c => c.slug === s)) s = (base.slice(0, 36) + "-" + i++); return s; }
 async function enviarArq(lojaId, arq, nome) {
