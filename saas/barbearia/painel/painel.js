@@ -649,6 +649,19 @@ function linkCliente(){
   if(base)return "https://"+C.id+"."+base+"/";
   return new URL("../?b="+encodeURIComponent(C.id),location.href).href;
 }
+function cartaoContatoBarbeiro(){
+  const c=BB.loja.contato||{};
+  return `<div class="card"><h3>Contato do barbeiro</h3><p class="muted" style="font-size:13px;margin:0 0 12px">E-mail e celular do barbeiro. O e-mail é usado no aviso de agendamento. Pode deixar vazio.</p>
+    <div class="campo-linha"><div><label>E-mail</label><input id="ctEmail" type="email" value="${esc(c.email||"")}" maxlength="120"></div>
+    <div><label>Celular (com DDD)</label><input id="ctFone" inputmode="numeric" value="${esc(c.whatsapp||"")}" maxlength="15"></div></div>
+    <div style="margin-top:12px"><button class="btn prim" id="ctSalvar">Salvar contato</button></div></div>`;
+}
+document.addEventListener("click",async e=>{
+  if(e.target.id!=="ctSalvar")return;
+  const btn=e.target; btn.disabled=true;
+  const r=await tentar(async()=>{const {error}=await sb.rpc("barbeiro_salvar_contato",{p_barbearia:BB.loja.id,p_email:$("#ctEmail").value,p_celular:$("#ctFone").value});if(error){if(String(error.message).includes("EMAIL_INVALIDO"))throw new Error("Confira o e-mail.");if(String(error.message).includes("CELULAR_INVALIDO"))throw new Error("Confira o celular, com DDD.");throw error;}await BB.iniciarPainel(BB.loja.id);return true;},"Contato salvo.");
+  btn.disabled=false; if(r)render();
+});
 function config(){
   const L=BB.loja, t=L.tema, T=L.textos;
   const tabela=(tipo,l)=>`<table class="t"><thead><tr><th>Nome</th>${tipo==="servicos"?"<th>Min</th>":""}<th>Preço (R$)</th>${tipo==="servicos"?"<th>Descrição</th>":""}<th></th></tr></thead><tbody>
@@ -687,6 +700,7 @@ function config(){
     <div><label>WhatsApp (só números, com DDD)</label><input data-loja="whatsapp" value="${esc(L.whatsapp||"")}" inputmode="numeric" placeholder="5542999999999" maxlength="15"></div>
     ${campo("instagram","Instagram (sem @)","",30)}${campo("mapa","Link do Google Maps (opcional)","https://...",300)}</div></div>
 
+  ${cartaoContatoBarbeiro()}
   ${window.PainelPush?PainelPush.cartao():""}
   ${SN&&M().app_cliente?SN.card():""}
 
