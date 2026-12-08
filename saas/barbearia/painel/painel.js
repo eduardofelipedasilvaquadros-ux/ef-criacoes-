@@ -187,13 +187,15 @@ function inicio(){
     <div class="kpi"><small>Concluídos</small><b>${doDia.filter(a=>a.status==="concluido").length}</b><span>${fila.length} ainda na fila</span></div>
     <div class="kpi"><small>Faturamento de hoje</small><b>${U.brl(fat)}</b><span>previsto ${U.brl(doDia.filter(a=>a.status!=="falta").reduce((s,a)=>s+totalAg(a),0))}</span></div></div>`;
   html+=`<h2 class="serif" style="font-size:21px;margin:6px 0 12px">O que precisa de você</h2>`;
-  html+=grupos.length?`<div class="pends">${grupos.map(g=>`<div class="pend-g"><h3>${g.tit} <span class="n">${g.itens.length}</span><small>${g.dica}</small>${g.id==="lembrete"&&g.itens.length>1?`<button class="btn mini zap" data-todos="1">Enviar todos (${g.itens.length})</button>`:""}</h3>
+  const assinPend=window.EFAssin?EFAssin.blocoInicio():"";   // assinaturas (painel/assinaturas.js)
+  html+=grupos.length||assinPend?`<div class="pends">${assinPend}${grupos.map(g=>`<div class="pend-g"><h3>${g.tit} <span class="n">${g.itens.length}</span><small>${g.dica}</small>${g.id==="lembrete"&&g.itens.length>1?`<button class="btn mini zap" data-todos="1">Enviar todos (${g.itens.length})</button>`:""}</h3>
     ${g.itens.slice(0,30).map(a=>itemPend(g.id,a)).join("")}</div>`).join("")}</div>`
     :`<div class="tudo-ok">Tudo em dia por aqui. Quando alguém agendar pelo link, aparece aqui na hora.</div>`;
   html+=cardAmanha();
   html+=`<div class="card" style="margin-top:18px"><h3>Fila de hoje</h3>${fila.length?`<table class="t"><tbody>${fila.map(a=>`<tr><td style="width:70px"><b>${a.hora}</b></td><td>${esc(a.cliente)}<div class="muted" style="font-size:12.5px">${esc(a.servicoNome)} · ${esc(nomeB(a.barbeiroId))}${prodsAg(a).length?" · 🛍 "+esc(txtProds(a)):""}</div></td><td class="num"><span class="st ${a.status}">${NOME_ST[a.status]}</span></td></tr>`).join("")}</tbody></table>`:`<div class="livre">Ninguém na fila agora.</div>`}</div>`;
   $("#main").innerHTML=html;
   ligarAcoes($("#main"));
+  if(window.EFAssin)EFAssin.ligarInicio($("#main"));
   $("#btnNovoAt").onclick=()=>modalAtendimento();
   $("#main").querySelectorAll("[data-todos]").forEach(b=>b.onclick=()=>filaLembretes());
   const va=$("#btnVerAmanha"); if(va)va.onclick=()=>{view="agenda";modoAgenda="dia";dia=U.addDias(U.hoje(),1);render();window.scrollTo(0,0);};
@@ -325,7 +327,7 @@ function cardAt(a){
   else if(a.status==="falta"||a.status==="cancelado")ac=`<button class="btn mini ghost" data-acao="agendado" data-id="${a.id}">Desfazer</button>`;
   if(a.telefone&&a.status==="agendado"&&M().lembretes)ac+=`<button class="btn mini zap" data-zap="${a.data===U.addDias(U.hoje(),1)?"lembrete":"confirmacao"}" data-id="${a.id}" title="Abre o WhatsApp com a mensagem pronta">WhatsApp${a.confirmadoEm||a.lembreteEm?" ✓":""}</button>`;
   return `<div class="at ${a.status} ${destaque.has(a.id)?"novo":""}"><div class="l1"><span class="h">${a.hora}</span><span class="st ${a.status}">${NOME_ST[a.status]}${a.canceladoPeloCliente&&a.status==="cancelado"?" pelo cliente":""}</span></div>
-    <div class="cli">${esc(a.cliente)}</div><div class="sv">${esc(a.servicoNome)} · ${U.brl(a.preco)}</div>
+    <div class="cli">${esc(a.cliente)}</div><div class="sv">${esc(a.servicoNome)} · ${a.assinaturaId?"no plano":U.brl(a.preco)}</div>
     ${prodsAg(a).length?`<div class="sv prods-ag">🛍 ${esc(txtProds(a))} · ${U.brl(totalAg(a)-a.preco)}</div>`:""}
     <div class="origem">${a.origem==="app"?"Agendado pelo link":"Balcão"}${a.telefone?" · "+esc(a.telefone):""} ${pago}</div>
     ${SN?SN.infoSinal(a):""}
@@ -338,7 +340,11 @@ async function acao(id,ac){
   if(ac==="semlembrete"){await tentar(()=>BB.atualizarAgendamento(id,{lembreteEm:new Date().toISOString()}));render();return;}
   const r=await tentar(()=>BB.atualizarAgendamento(id,{status:ac}));
   if(!r)return;
-  if(ac==="concluido"&&M().caixa){abrirCobranca(id);return;}
+  if(ac==="concluido"&&M().caixa){
+    // horário pelo plano sem nada a cobrar: já fica pago (a mensalidade entra no caixa pela aba Assinaturas)
+    const a=BB.agendamentos().find(x=>x.id===id);
+    if(a&&a.assinaturaId&&restaAg(a)===0){await tentar(()=>BB.atualizarAgendamento(id,{pago:true}));toast("Concluído pelo plano de assinatura.");render();return;}
+    abrirCobranca(id);return;}
   toast(ac==="agendado"?"Status desfeito.":"Marcado como: "+NOME_ST[ac]); render();
 }
 function abrirCobranca(id){
@@ -370,7 +376,7 @@ function modalAtendimento(){
 /* =========================================================
    CAIXA
    ========================================================= */
-function pendentes(){return BB.agendamentos().filter(a=>a.status==="concluido"&&!a.pago&&a.data<=U.hoje()&&a.data>=U.addDias(U.hoje(),-7));}
+function pendentes(){return BB.agendamentos().filter(a=>a.status==="concluido"&&!a.pago&&!(a.assinaturaId&&restaAg(a)===0)&&a.data<=U.hoje()&&a.data>=U.addDias(U.hoje(),-7));}
 function caixa(){
   const pend=pendentes(), movH=BB.movimentos().filter(m=>m.data===U.hoje());
   const porForma=Object.keys(FORMAS).map(f=>[f,movH.filter(m=>m.tipo==="entrada"&&!m.interno&&m.forma===f).reduce((s,m)=>s+m.valor,0)]);
