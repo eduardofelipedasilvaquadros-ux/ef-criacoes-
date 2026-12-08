@@ -127,7 +127,7 @@
       <p class="neg" id="feErro" hidden></p>
       <button class="btn prim" id="feOk" style="width:100%;padding:15px;font-size:16px;border-radius:12px">Entrar</button>
       <button type="button" class="fid-link" id="fePular" style="margin:14px auto 0;display:block">Agora não, só quero ver</button>
-      <p class="muted" style="font-size:12px;margin-top:14px">Seu número fica só com a ${esc(L.nome || "barbearia")}, para confirmar seus horários.</p>
+      <p class="muted" style="font-size:12px;margin-top:14px">Ao entrar, você concorda que a ${esc(L.nome || "barbearia")} use seu nome e WhatsApp para confirmar seus horários. Você pode pedir para apagar seus dados a qualquer momento. <a href="../politica-de-privacidade/" target="_blank" rel="noopener">Ver política de privacidade</a>.</p>
     </form>`;
     document.body.appendChild(d); document.body.classList.add("fid-travado");
     const nome = d.querySelector("#feNome"), fone = d.querySelector("#feFone"), ok = d.querySelector("#feOk"), err = d.querySelector("#feErro");
