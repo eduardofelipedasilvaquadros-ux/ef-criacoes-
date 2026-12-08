@@ -132,11 +132,20 @@ async function tentar(fn,ok){ try{ const r=await fn(); if(ok)toast(ok); return r
 /* =========================================================
    WHATSAPP (botão que abre a conversa com a mensagem pronta)
    ========================================================= */
+// link só deste horário: o cliente abre e confirma, remarca ou cancela (sql/026)
+function linkConfirmar(a){
+  if(!a||!a.linkCodigo||!cfg.avisos().link_confirmacao)return "";
+  const u=new URL(linkCliente()); u.searchParams.set("c",a.linkCodigo); return u.href;
+}
+function msgZap(a,tipo){
+  const T=cfg.textos(), modelo=tipo==="lembrete"?T.msg_lembrete:T.msg_confirmacao, link=tipo==="lembrete"?linkConfirmar(a):"";
+  let t=BB.preencher(modelo,a,{link});
+  if(link&&!/\{link\}/.test(modelo))t+="\nConfirme sua presença (ou remarque) por aqui: "+link;   // modelo antigo, sem {link}
+  return t;
+}
 function abrirZap(a,tipo){
   if(!a.telefone){toast("Esse cliente não tem WhatsApp cadastrado.");return;}
-  const T=cfg.textos();
-  const texto=BB.preencher(tipo==="lembrete"?T.msg_lembrete:T.msg_confirmacao,a);
-  window.open(BB.linkZap(a.telefone,texto),"_blank","noopener");
+  window.open(BB.linkZap(a.telefone,msgZap(a,tipo)),"_blank","noopener");
   BB.atualizarAgendamento(a.id,tipo==="lembrete"?{lembreteEm:new Date().toISOString()}:{confirmadoEm:new Date().toISOString()}).then(()=>render()).catch(()=>{});
 }
 
@@ -148,10 +157,11 @@ function listaPendencias(){
   const g=[];
   if(SN)g.push(SN.pendencias());
   if(M().lembretes){
+    const lemb=lembreteLigado();
     g.push({id:"novos",tit:"Novos agendamentos pelo link",dica:"envie a confirmação no WhatsApp",
-      itens:ag.filter(a=>a.origem==="app"&&a.status==="agendado"&&!a.confirmadoEm&&(a.data>hj||(a.data===hj&&U.min(a.hora)>=agora-30))).sort(ordem)});
-    g.push({id:"lembrete",tit:"Lembretes para amanhã",dica:"um toque e a mensagem sai pronta",
-      itens:ag.filter(a=>a.data===am&&a.status==="agendado"&&!a.lembreteEm&&a.telefone&&!(a.origem==="app"&&!a.confirmadoEm)).sort(ordem)});
+      itens:ag.filter(a=>a.origem==="app"&&a.status==="agendado"&&!a.confirmadoEm&&!(lemb&&a.data===am)&&(a.data>hj||(a.data===hj&&U.min(a.hora)>=agora-30))).sort(ordem)});
+    if(lemb)g.push({id:"lembrete",tit:"Lembretes para amanhã",dica:"um toque e a mensagem sai pronta",
+      itens:ag.filter(a=>a.data===am&&a.status==="agendado"&&!a.lembreteEm&&a.telefone).sort(ordem)});
   }
   g.push({id:"baixa",tit:"Horários de hoje sem baixa",dica:"marque se veio ou faltou",
     itens:ag.filter(a=>a.data===hj&&["agendado","chegou"].includes(a.status)&&U.min(a.hora)+a.duracao<agora).sort(ordem)});
@@ -161,6 +171,7 @@ function listaPendencias(){
   return g;
 }
 const ordem=(x,y)=>(x.data+x.hora).localeCompare(y.data+y.hora);
+const lembreteLigado=()=>!!(M().lembretes&&cfg.avisos().lembrete);
 let vistos=new Set(); try{vistos=new Set(JSON.parse(localStorage.getItem("ef_cancel_vistos")||"[]"))}catch(e){}
 function inicio(){
   const ag=BB.agendamentos(), hj=U.hoje();
@@ -177,17 +188,72 @@ function inicio(){
     <div class="kpi"><small>Faturamento de hoje</small><b>${U.brl(fat)}</b><span>previsto ${U.brl(doDia.filter(a=>a.status!=="falta").reduce((s,a)=>s+totalAg(a),0))}</span></div></div>`;
   html+=`<h2 class="serif" style="font-size:21px;margin:6px 0 12px">O que precisa de você</h2>`;
   const assinPend=window.EFAssin?EFAssin.blocoInicio():"";   // assinaturas (painel/assinaturas.js)
-  html+=grupos.length||assinPend?`<div class="pends">${assinPend}${grupos.map(g=>`<div class="pend-g"><h3>${g.tit} <span class="n">${g.itens.length}</span><small>${g.dica}</small></h3>
+  html+=grupos.length||assinPend?`<div class="pends">${assinPend}${grupos.map(g=>`<div class="pend-g"><h3>${g.tit} <span class="n">${g.itens.length}</span><small>${g.dica}</small>${g.id==="lembrete"&&g.itens.length>1?`<button class="btn mini zap" data-todos="1">Enviar todos (${g.itens.length})</button>`:""}</h3>
     ${g.itens.slice(0,30).map(a=>itemPend(g.id,a)).join("")}</div>`).join("")}</div>`
     :`<div class="tudo-ok">Tudo em dia por aqui. Quando alguém agendar pelo link, aparece aqui na hora.</div>`;
+  html+=cardAmanha();
   html+=`<div class="card" style="margin-top:18px"><h3>Fila de hoje</h3>${fila.length?`<table class="t"><tbody>${fila.map(a=>`<tr><td style="width:70px"><b>${a.hora}</b></td><td>${esc(a.cliente)}<div class="muted" style="font-size:12.5px">${esc(a.servicoNome)} · ${esc(nomeB(a.barbeiroId))}${prodsAg(a).length?" · 🛍 "+esc(txtProds(a)):""}</div></td><td class="num"><span class="st ${a.status}">${NOME_ST[a.status]}</span></td></tr>`).join("")}</tbody></table>`:`<div class="livre">Ninguém na fila agora.</div>`}</div>`;
   $("#main").innerHTML=html;
   ligarAcoes($("#main"));
   if(window.EFAssin)EFAssin.ligarInicio($("#main"));
   $("#btnNovoAt").onclick=()=>modalAtendimento();
+  $("#main").querySelectorAll("[data-todos]").forEach(b=>b.onclick=()=>filaLembretes());
+  const va=$("#btnVerAmanha"); if(va)va.onclick=()=>{view="agenda";modoAgenda="dia";dia=U.addDias(U.hoje(),1);render();window.scrollTo(0,0);};
   $("#main").querySelectorAll("[data-visto]").forEach(b=>b.onclick=()=>{vistos.add(b.dataset.visto);try{localStorage.setItem("ef_cancel_vistos",JSON.stringify([...vistos].slice(-200)))}catch(e){}render();});
 }
 const nomeB=id=>(BB.barbeiro(id)||{}).nome||"";
+
+/* ---------- AMANHÃ: todos os horários do dia seguinte e quem já confirmou ---------- */
+function sitConf(a){
+  if(a.status==="cancelado")return["cancelou",a.canceladoPeloCliente?"Cancelou":"Cancelado"];
+  if(a.status!=="agendado")return["ok",NOME_ST[a.status]];
+  if(a.clienteConfirmouEm)return["confirmou","✓ Confirmou"];
+  if(a.lembreteEm)return["aguarda","Lembrete enviado · aguardando"];
+  if(!a.telefone)return["semfone","Sem WhatsApp"];
+  return["pendente","Lembrete não enviado"];
+}
+function cardAmanha(){
+  if(!lembreteLigado())return "";
+  const am=U.addDias(U.hoje(),1);
+  const l=BB.agendamentos().filter(a=>a.data===am&&a.status!=="falta").sort(ordem);
+  const ativos=l.filter(a=>a.status==="agendado");
+  const conf=ativos.filter(a=>a.clienteConfirmouEm).length, agu=ativos.filter(a=>!a.clienteConfirmouEm&&a.lembreteEm).length,
+    falta=ativos.filter(a=>!a.lembreteEm&&a.telefone).length, canc=l.filter(a=>a.status==="cancelado").length;
+  let h=`<div class="card amanha" id="cardAmanha"><div class="am-topo"><h3>Amanhã <span class="muted">· ${U.dataLonga(am)}</span></h3>
+    <div class="am-bts">${falta?`<button class="btn mini zap" data-todos="1">Enviar lembretes (${falta})</button>`:""}<button class="btn mini" id="btnVerAmanha">Ver na agenda</button></div></div>`;
+  if(!l.length)return h+`<div class="livre">Nenhum horário marcado para amanhã.</div></div>`;
+  h+=`<div class="am-res"><span class="cf confirmou">${conf} confirmaram</span><span class="cf aguarda">${agu} aguardando</span><span class="cf pendente">${falta} sem lembrete</span>${canc?`<span class="cf cancelou">${canc} cancelaram</span>`:""}</div>`;
+  h+=`<div class="am-lista">${l.map(a=>{const [k,t]=sitConf(a);
+    const bt=a.status==="agendado"&&a.telefone?`<button class="btn mini ${a.lembreteEm?"ghost":"zap"}" data-zap="lembrete" data-id="${a.id}">${a.lembreteEm?"Reenviar":"Enviar"}</button>`:"";
+    return `<div class="am-i ${destaque.has(a.id)?"novo":""}"><b class="h">${a.hora}</b><div class="txt"><b>${esc(a.cliente)}</b><div>${esc(a.servicoNome)} · ${esc(nomeB(a.barbeiroId))}</div></div><span class="cf ${k}">${esc(t)}</span>${bt}</div>`;}).join("")}</div>`;
+  return h+`</div>`;
+}
+// "Enviar todos": um cliente por vez, mensagem editável, um toque abre o WhatsApp e já prepara o próximo
+function filaLembretes(){
+  const am=U.addDias(U.hoje(),1);
+  const fila=BB.agendamentos().filter(a=>a.data===am&&a.status==="agendado"&&!a.lembreteEm&&a.telefone).sort(ordem).map(a=>a.id);
+  if(!fila.length){toast("Todos os lembretes de amanhã já foram enviados.");return;}
+  let i=0, enviados=0;
+  const passo=()=>{
+    if(i>=fila.length){fecharModal();toast(enviados?`Pronto: ${enviados} lembrete(s) enviado(s).`:"Fila encerrada.");render();return;}
+    const a=BB.agendamentos().find(x=>x.id===fila[i]);
+    if(!a||a.status!=="agendado"||!a.telefone){i++;passo();return;}
+    modal(`<h2>Enviar lembretes <span class="muted" style="font-size:14px;font-weight:500">${i+1} de ${fila.length}</span></h2>
+      <div class="fila-bar"><i style="width:${Math.round(i/fila.length*100)}%"></i></div>
+      <div class="fila-cli"><div class="av">${esc(ini(a.cliente))}</div><div><b>${esc(a.cliente)}</b><div class="muted" style="font-size:13px">${a.hora} · ${esc(a.servicoNome)} · ${esc(nomeB(a.barbeiroId))} · ${esc(a.telefone)}</div></div></div>
+      <label for="fMsg">Mensagem (pode mudar antes de abrir)</label><textarea id="fMsg" rows="6" maxlength="900">${esc(msgZap(a,"lembrete"))}</textarea>
+      <p class="muted" style="font-size:12.5px;margin:8px 0 0">Toque em Abrir WhatsApp, aperte enviar lá e volte para esta tela: o próximo cliente já fica pronto.</p>
+      <div class="fim"><button class="btn ghost" data-fechar>Parar</button><button class="btn" id="fPular">Pular</button><button class="btn zap" id="fAbrir">Abrir WhatsApp</button></div>`,()=>{
+        $("#fAbrir").onclick=()=>{
+          window.open(BB.linkZap(a.telefone,$("#fMsg").value),"_blank","noopener");
+          BB.atualizarAgendamento(a.id,{lembreteEm:new Date().toISOString()}).catch(e=>console.error(e));
+          enviados++; i++; setTimeout(passo,300);
+        };
+        $("#fPular").onclick=()=>{i++;passo();};
+      });
+  };
+  passo();
+}
 function itemPend(g,a){
   const quando=(a.data===U.hoje()?"Hoje":U.dataLonga(a.data))+" às "+a.hora;
   let acts="";
@@ -265,6 +331,7 @@ function cardAt(a){
     ${prodsAg(a).length?`<div class="sv prods-ag">🛍 ${esc(txtProds(a))} · ${U.brl(totalAg(a)-a.preco)}</div>`:""}
     <div class="origem">${a.origem==="app"?"Agendado pelo link":"Balcão"}${a.telefone?" · "+esc(a.telefone):""} ${pago}</div>
     ${SN?SN.infoSinal(a):""}
+    ${a.status==="agendado"&&a.data>=U.hoje()&&M().lembretes&&(a.clienteConfirmouEm||a.lembreteEm)?`<div class="conf-l"><span class="cf ${sitConf(a)[0]}">${sitConf(a)[1]}</span></div>`:""}
     ${ac?`<div class="acoes">${ac}</div>`:""}</div>`;
 }
 async function acao(id,ac){
@@ -625,7 +692,13 @@ function config(){
     ${texto("hero_titulo","Título da capa")}${texto("botao_agendar","Texto do botão")}${texto("aviso_topo","Faixa de aviso no topo (vazio = sem faixa)")}
     ${texto("titulo_servicos","Título da lista de serviços")}${texto("titulo_equipe","Título da equipe")}${texto("rodape","Rodapé")}</div>
     <div style="display:grid;gap:12px;margin-top:12px">${texto("msg_confirmacao","Mensagem de confirmação",1)}${texto("msg_lembrete","Mensagem de lembrete (dia anterior)",1)}${texto("msg_cliente_avisa","Mensagem que o cliente manda para a barbearia",1)}</div>
-    <p class="muted" style="font-size:12.5px;margin:8px 0 0">Use {cliente}, {servico}, {barbeiro}, {data}, {hora}, {valor} e {loja}: o sistema troca pelos dados de cada agendamento.</p></div>
+    <p class="muted" style="font-size:12.5px;margin:8px 0 0">Use {cliente}, {servico}, {barbeiro}, {data}, {hora}, {valor} e {loja}: o sistema troca pelos dados de cada agendamento. No lembrete, {link} vira o link para o cliente confirmar.</p></div>
+
+  ${M().lembretes?`<div class="card"><h3>Lembrete do dia anterior</h3>
+    <div style="display:grid;gap:10px">
+      <label class="chk"><input type="checkbox" data-aviso="lembrete" ${L.avisos.lembrete?"checked":""}> Mostrar no Início os horários de amanhã com o botão “Enviar lembrete”</label>
+      <label class="chk"><input type="checkbox" data-aviso="link_confirmacao" ${L.avisos.link_confirmacao?"checked":""}> Mandar junto o link para o cliente confirmar, remarcar ou cancelar (a resposta aparece aqui na hora)</label></div>
+    <p class="muted" style="font-size:12.5px;margin:10px 0 0">O texto da mensagem fica em “Mensagem de lembrete”, logo acima. O envio é pelo seu WhatsApp: um toque por cliente, sem custo.</p></div>`:""}
 
   <div class="cards" style="grid-template-columns:repeat(auto-fill,minmax(420px,1fr))"><div class="card scroll-x"><h3>Serviços e preços</h3>${tabela("servicos",L.servicos)}</div>
   ${M().produtos?`<div class="card"><h3>Produtos e bebidas</h3><p class="muted" style="font-size:13.5px;margin:0 0 12px">${L.produtos.length} cadastrado(s)${M().vende_produtos?", aparecem no botão Produtos do app":""}. Foto, preço, esgotado e remover ficam na tela Produtos.</p><button class="btn" id="btnIrProdutos">Abrir Produtos</button></div>`:""}</div>
@@ -665,6 +738,7 @@ function config(){
     if(k==="mapa"&&v&&!/^https:\/\//.test(v)){toast("O link do mapa precisa começar com https://");return;}
     if(k==="nome"&&v.length<2){toast("Nome muito curto.");return;}
     salvar({[k]:v},"Salvo.").then(()=>{if(k==="nome")marca();});});
+  m.querySelectorAll("[data-aviso]").forEach(c=>c.onchange=()=>{const n=Object.assign({},BB.loja.avisos,{[c.dataset.aviso]:c.checked});salvar({avisos:n},"Salvo.");});
   m.querySelectorAll("[data-texto]").forEach(i=>i.onchange=()=>{const n=Object.assign({},BB.loja.textos);n[i.dataset.texto]=i.value;
     const so={};Object.keys(n).forEach(k=>{if(n[k]!==BB.TEXTOS_PADRAO[k])so[k]=n[k];});salvar({textos:so},"Salvo.");});
   m.querySelectorAll("[data-ed]").forEach(i=>i.onchange=()=>{const [tp,k,c]=i.dataset.ed.split(":");const l=clone(BB.loja[tp]);
@@ -735,7 +809,8 @@ window.PainelExtra={
    ========================================================= */
 function modal(html,depois){fecharModal();const d=document.createElement("div");d.className="modal-bg";d.id="modal";d.innerHTML=`<div class="modal">${html}</div>`;
   d.onclick=e=>{if(e.target===d||e.target.closest("[data-fechar]"))fecharModal();};document.body.appendChild(d);depois&&depois();const f=d.querySelector("input");f&&f.focus();}
-function fecharModal(){const m=$("#modal");m&&m.remove();}
+let renderPendente=false;   // chegou mudança do banco com janela aberta: redesenha ao fechar
+function fecharModal(){const m=$("#modal");m&&m.remove();if(m&&renderPendente)setTimeout(()=>{if(!$("#modal")&&renderPendente){renderPendente=false;render();}},0);}
 function toast(t){document.querySelectorAll(".toast").forEach(x=>x.remove());const d=document.createElement("div");d.className="toast";d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),3800);}
 function bip(){try{const a=new (window.AudioContext||window.webkitAudioContext)();const o=a.createOscillator(),g=a.createGain();o.connect(g);g.connect(a.destination);o.frequency.value=880;g.gain.setValueAtTime(.12,a.currentTime);g.gain.exponentialRampToValueAtTime(.001,a.currentTime+.5);o.start();o.stop(a.currentTime+.5);}catch(e){}}
 
@@ -749,7 +824,7 @@ const digitando=()=>{const a=document.activeElement;return a&&/INPUT|TEXTAREA|SE
 let redesenhar=null;
 function pedirRender(){
   clearTimeout(redesenhar);
-  redesenhar=setTimeout(()=>{ badges(); if($("#modal")||digitando())return; if(["inicio","agenda","financeiro","vendas"].includes(view))render(); else if(view==="caixa"&&!comanda.itens.length)render(); },150);
+  redesenhar=setTimeout(()=>{ badges(); if($("#modal")||digitando()){renderPendente=true;return;} if(["inicio","agenda","financeiro","vendas"].includes(view))render(); else if(view==="caixa"&&!comanda.itens.length)render(); },150);
 }
 BB.on("agendamento",ev=>{
   if(ev.tipo==="novo"&&!conhecidos.has(ev.ag.id)){
@@ -760,6 +835,10 @@ BB.on("agendamento",ev=>{
       toast(`Novo agendamento: ${a.cliente}, ${U.dataCurta(a.data)} às ${a.hora} (${a.servicoNome}${prodsAg(a).length?" + "+txtProds(a):""})${a.status==="aguardando_sinal"?` · aguardando sinal de ${U.brl(a.sinalValor)}`:""}`);
       setTimeout(()=>{destaque.delete(a.id);pedirRender();},9000);
     }
+  }
+  if(ev.tipo==="mudou"&&ev.antes&&!ev.antes.clienteConfirmouEm&&ev.ag.clienteConfirmouEm&&ev.ag.status==="agendado"){
+    toast(`${ev.ag.cliente} confirmou o horário de ${ev.ag.data===U.addDias(U.hoje(),1)?"amanhã":U.dataCurta(ev.ag.data)} às ${ev.ag.hora}.`); bip();
+    destaque.add(ev.ag.id); setTimeout(()=>{destaque.delete(ev.ag.id);pedirRender();},9000);
   }
   if(ev.tipo==="mudou"&&ev.antes&&ev.antes.status!=="cancelado"&&ev.ag.status==="cancelado"&&ev.ag.canceladoPeloCliente){
     toast(`${ev.ag.cliente} cancelou o horário de ${U.dataCurta(ev.ag.data)} às ${ev.ag.hora}.`); bip();
