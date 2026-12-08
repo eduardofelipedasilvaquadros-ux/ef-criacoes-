@@ -219,14 +219,17 @@
     if (!b.dias.includes(parse(data).getDay())) return false;
     return !cfg.folgas().some(f => f.barbeiroId === b.id && f.data === data);
   }
-  const ATIVOS = ["agendado", "chegou", "atendendo", "concluido"];
+  const ATIVOS = ["aguardando_sinal", "agendado", "chegou", "atendendo", "concluido"];
+  // esperando o sinal e o prazo venceu sem o cliente avisar que pagou: o horário já está livre
+  const sinalVencido = a => a.status === "aguardando_sinal" && !a.sinalAvisadoEm && a.sinalExpiraEm && Date.parse(a.sinalExpiraEm) <= Date.now();
   function ocupados(barbeiroId, data) {
     if (modo === "cliente") {
       const agora = Date.now(), minha = minhaReserva && minhaReserva.reserva_id;
-      return D.ocupacoes.filter(o => o.barbeiro_id === barbeiroId && o.data === data && (!o.reserva_id || (o.reserva_id !== minha && (!o.expira_em || Date.parse(o.expira_em) > agora))))
+      // reserva de 5 min e horário esperando sinal têm prazo (expira_em); passou do prazo, está livre
+      return D.ocupacoes.filter(o => o.barbeiro_id === barbeiroId && o.data === data && !(o.reserva_id && o.reserva_id === minha) && (!o.expira_em || Date.parse(o.expira_em) > agora))
         .map(o => [o.ini_min, o.fim_min]);
     }
-    return D.agendamentos.filter(a => a.barbeiroId === barbeiroId && a.data === data && ATIVOS.includes(a.status))
+    return D.agendamentos.filter(a => a.barbeiroId === barbeiroId && a.data === data && ATIVOS.includes(a.status) && !sinalVencido(a))
       .map(a => { const i = min(a.hora); return [i, i + (a.duracao || 30)]; });
   }
   function livresDoBarbeiro(b, data, dur) {
@@ -262,6 +265,9 @@
     duracao: r.duracao, preco: Number(r.preco), barbeiroId: r.barbeiro_id, data: r.data, hora: hm(r.hora), status: r.status,
     origem: r.origem, pago: r.pago, forma: r.forma, confirmadoEm: r.confirmado_em, lembreteEm: r.lembrete_em,
     canceladoPeloCliente: r.cancelado_pelo_cliente, criadoEm: Date.parse(r.criado_em) || Date.now(),
+    // sinal por Pix (sql/023): valor, situação (aguardando/avisado/pago/expirado/recusado) e prazos
+    sinalValor: r.sinal_valor == null ? null : Number(r.sinal_valor), sinalSituacao: r.sinal_situacao || null,
+    sinalExpiraEm: r.sinal_expira_em || null, sinalAvisadoEm: r.sinal_avisado_em || null, sinalPagoEm: r.sinal_pago_em || null,
     produtos: Array.isArray(r.produtos) ? r.produtos.map(p => ({ id: p.id, nome: p.nome, preco: +p.preco || 0, qtd: +p.qtd || 1 })) : []
   });
   const AG_COL = { cliente: "cliente", telefone: "telefone", servicoId: "servico_id", servicoNome: "servico_nome", duracao: "duracao", preco: "preco",
@@ -287,7 +293,11 @@
       TELEFONE_INVALIDO: "Confira o número do WhatsApp.", NOME_INVALIDO: "Digite seu nome.",
       CANCELE_ANTES: "Esse cliente está ativo: cancele antes de excluir.",
       LOJA_INDISPONIVEL: "Agenda indisponível no momento.", MUITAS_RESERVAS: "Muita gente agendando agora. Tente em 1 minuto.",
-      SERVICO_INVALIDO: "Esse serviço não está mais disponível.", SEM_PERMISSAO: "Sua conta não tem permissão para isso."
+      SERVICO_INVALIDO: "Esse serviço não está mais disponível.", SEM_PERMISSAO: "Sua conta não tem permissão para isso.",
+      LIMITE_SINAIS: "Esse WhatsApp já tem horários esperando o sinal. Pague ou cancele um deles antes.",
+      SINAL_EXPIRADO: "O prazo do sinal acabou e o horário foi liberado. Se já pagou, mande o comprovante para a barbearia.",
+      SINAL_JA_CONFIRMADO: "Esse sinal já foi confirmado.", SEM_SINAL: "Esse agendamento não tem sinal.",
+      AGENDAMENTO_NAO_ENCONTRADO: "Não encontramos esse horário neste aparelho."
     };
     for (const k in T) if (m.includes(k)) return T[k];
     if (c === "23P01" || m.includes("sem_horario_duplo")) return "Esse barbeiro já tem atendimento nesse horário.";
@@ -557,7 +567,7 @@
     sb, configErro, C, cfg, U, D, PRESETS, demo: window.EF_DEMO || null, arteDoModo, TEXTOS_PADRAO, MODULOS_PADRAO,
     get loja() { return L; }, get aoVivo() { return aoVivo; }, get minhaReserva() { return minhaReserva; }, get ocupacoesProntas() { return ocupacoesProntas || modo !== "cliente"; },
     on, setLoja, aplicarTema, coresDaImagem, contraste, urlArq, erroAmigavel, lojaDoEndereco,
-    servico, barbeiro, horarioDoDia, barbeiroTrabalha, horariosLivres,
+    servico, barbeiro, horarioDoDia, barbeiroTrabalha, horariosLivres, sinalVencido,
     agendamentos: () => D.agendamentos, movimentos: () => D.movimentos,
     // cliente
     iniciarCliente, lojaEmCache, recarregarLojaPublica, reservar, liberarReserva, confirmar, meus, cancelarMeu, manifestoDinamico, token,
