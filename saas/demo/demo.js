@@ -143,6 +143,7 @@
       });
     }
     despesas(T, l, r, [["Aluguel", 1400, "Aluguel do ponto"], ["Contas", 260, "Energia elétrica"], ["Compras", 380, "Produtos (pomadas, lâminas)"], ["Contas", 120, "Internet"]]);
+    semearAssinaturas(T, l, r);
   }
   function despesas(T, l, r, lista) {
     const hj = hoje();
@@ -227,7 +228,7 @@
     n.atualizado_em = agora();
     return n;
   }
-  const TABELAS = ["barbearias", "membros", "agendamentos", "reservas", "movimentos", "ofi_clientes", "ofi_veiculos", "ofi_os", "ofi_notas"];
+  const TABELAS = ["barbearias", "membros", "agendamentos", "reservas", "movimentos", "ofi_clientes", "ofi_veiculos", "ofi_os", "ofi_notas", "clientes", "planos", "assinaturas", "assinatura_pagamentos"];
   function vazio() { const T = {}; TABELAS.forEach(t => { T[t] = []; }); return T; }
   function semear(T, l) {
     const r = rnd(l.slug + hoje());
@@ -261,6 +262,7 @@
     let snap = null; try { snap = LS && JSON.parse(LS.getItem(K) || "null"); } catch (e) {}
     if (snap && snap.T && (ehEF || snap.dia === hoje())) {
       T = snap.T; mapaArq = snap.arq || {}; TABELAS.forEach(t => { T[t] = T[t] || []; });
+      T.barbearias.filter(b => b.nicho !== "oficina" && !b._assinSemeado && (b.ativo || !ehEF)).forEach(b => { try { semearAssinaturas(T, b, rnd(b.slug)); } catch (e) { console.warn(e); } });
       // a EF mudou a ficha (produtos, logo, "Vende produtos")? a demo guardada no aparelho pega o que é novo
       if (!ehEF && !hashD && T.barbearias[0]) {
         try {
@@ -280,10 +282,13 @@
 
   const bc = "BroadcastChannel" in window ? new BroadcastChannel(K) : null;
   const ouvintes = [];
-  const ATIVOS = ["agendado", "chegou", "atendendo", "concluido"];
+  const ATIVOS = ["aguardando_sinal", "agendado", "chegou", "atendendo", "concluido"];
+  // igual ao SQL 023: esperando sinal segura o horário até o prazo (ou até o barbeiro conferir, se o cliente avisou que pagou)
+  const prazoSinal = x => x.status === "aguardando_sinal" && !x.sinal_avisado_em ? x.sinal_expira_em : null;
+  const ocupa = x => ATIVOS.includes(x.status) && !(prazoSinal(x) && prazoSinal(x) <= agora());
   function ocupacaoDe(t, x) {
     if (!x) return null;
-    if (t === "agendamentos") { if (!ATIVOS.includes(x.status)) return null; const i = minDe(x.hora); return { id: x.id, barbearia_id: x.barbearia_id, barbeiro_id: x.barbeiro_id, data: x.data, ini_min: i, fim_min: i + x.duracao, reserva_id: null, expira_em: null }; }
+    if (t === "agendamentos") { if (!ATIVOS.includes(x.status)) return null; const i = minDe(x.hora); return { id: x.id, barbearia_id: x.barbearia_id, barbeiro_id: x.barbeiro_id, data: x.data, ini_min: i, fim_min: i + x.duracao, reserva_id: null, expira_em: prazoSinal(x) }; }
     if (t === "reservas") { const i = minDe(x.hora); return { id: x.id, barbearia_id: x.barbearia_id, barbeiro_id: x.barbeiro_id, data: x.data, ini_min: i, fim_min: i + x.duracao, reserva_id: x.id, expira_em: x.expira_em }; }
     return null;
   }
@@ -323,7 +328,7 @@
   function conflito(row, ignorar) {
     if (!ATIVOS.includes(row.status || "agendado")) return false;
     const i = minDe(row.hora), f = i + (+row.duracao || 30), agoraIso = agora();
-    return T.agendamentos.some(a => a.id !== ignorar && a.barbearia_id === row.barbearia_id && a.barbeiro_id === row.barbeiro_id && a.data === row.data && ATIVOS.includes(a.status) && i < minDe(a.hora) + a.duracao && f > minDe(a.hora))
+    return T.agendamentos.some(a => a.id !== ignorar && a.barbearia_id === row.barbearia_id && a.barbeiro_id === row.barbeiro_id && a.data === row.data && ocupa(a) && i < minDe(a.hora) + a.duracao && f > minDe(a.hora))
       || T.reservas.some(x => x.barbearia_id === row.barbearia_id && x.barbeiro_id === row.barbeiro_id && x.data === row.data && x.expira_em > agoraIso && x.token !== row._token && i < minDe(x.hora) + x.duracao && f > minDe(x.hora));
   }
   const erro = (message, code) => ({ message, code: code || "P0001" });
@@ -333,6 +338,7 @@
     if (t === "agendamentos") {
       Object.assign(n, Object.assign({ telefone: "", status: "agendado", origem: "app", pago: false, forma: null, token_hash: null, cancelado_pelo_cliente: false, confirmado_em: null, lembrete_em: null }, n));
       if (String(n.hora).length === 5) n.hora += ":00";
+      assinNoAgendamento(n);                      // plano de assinatura (sql/025)
       if (conflito(n)) throw erro("conflicting key value violates exclusion constraint \"sem_horario_duplo\"", "23P01");
     }
     if (t === "ofi_os") {
@@ -442,11 +448,147 @@
       notas_incluidas: (b.modulos || {}).notas_incluidas || 100, nota_configurada: !!b._chave_nota, ultimo_uso: ultMov || null
     };
   }
+  /* ---------- assinaturas (mesmas regras do SQL 025, em versão simples) ---------- */
+  const fone = t => { const d = String(t || "").replace(/\D/g, ""); return (d.length === 12 || d.length === 13) && d.startsWith("55") ? d.slice(2) : d; };
+  const diaNoMes = (ref, dia) => { const [y, m] = ref.split("-").map(Number), ult = new Date(y, m, 0).getDate(); return y + "-" + pad(m) + "-" + pad(Math.min(dia, ult)); };
+  const addMes = (data, dia, n) => { const [y, m] = data.split("-").map(Number), d = new Date(y, m - 1 + (n == null ? 1 : n), 1); return diaNoMes(isoD(d), dia); };
+  const primeiroVenc = (ini, dia) => diaNoMes(ini, dia) > ini ? diaNoMes(ini, dia) : addMes(ini, dia, 1);
+  const cfgA = l => Object.assign({ tolerancia_dias: 3, aviso_dias: 3, lembrete: true, vencido_bloqueia: false, um_futuro_ilimitado: true, cliente_informa_pix: true }, (l && l.assinaturas) || {});
+  function statusA(a) {
+    const c = cfgA(T.barbearias.find(b => b.id === a.barbearia_id)), h = hoje(), v = a.proximo_vencimento;
+    if (a.situacao === "pausada") return "pausada";
+    if (a.situacao === "cancelada") return h < v ? "apto" : "cancelada";
+    if (h < addDias(v, -(+c.aviso_dias || 0))) return "apto";
+    if (h <= v) return "aviso";
+    if (h <= addDias(v, +c.tolerancia_dias || 0)) return "tolerancia";
+    return "inapto";
+  }
+  const usosA = a => T.agendamentos.filter(g => g.assinatura_id === a.id && ["agendado", "chegou", "atendendo", "concluido"].includes(g.status) && g.data >= addMes(a.proximo_vencimento, a.dia_vencimento, -1)).length;
+  const assinDoCliente = cid => T.assinaturas.filter(a => a.cliente_id === cid && (a.situacao !== "cancelada" || a.proximo_vencimento > hoje())).sort((x, y) => (x.situacao === "cancelada") - (y.situacao === "cancelada"))[0] || null;
+  function clienteDe(lojaId, nome, tel) {
+    const f = fone(tel); if (f.length < 10) return null;
+    let c = T.clientes.find(k => k.barbearia_id === lojaId && k.telefone === f);
+    if (!c) { c = { id: uuid(), barbearia_id: lojaId, nome: nome || "Cliente", telefone: f, concluidos: 0, ultimo_em: null, fid_pontos: 0, fid_resgates: 0, criado_em: agora() }; T.clientes.push(c); }
+    return c;
+  }
+  function assinNoAgendamento(n) {        // gatilho agendamentos_assinatura
+    if (n.status === "cancelado" || n.assinatura_id) return;
+    const c = clienteDe(n.barbearia_id, n.cliente, n.telefone); if (!c) return;
+    n.cliente_id = c.id;
+    const a = assinDoCliente(c.id); if (!a) return;
+    const l = T.barbearias.find(b => b.id === n.barbearia_id), cf = cfgA(l), st = statusA(a);
+    if (st === "inapto") { if (n.origem === "app" && cf.vencido_bloqueia) throw erro("ASSINATURA_VENCIDA"); return; }
+    if (!["apto", "aviso", "tolerancia"].includes(st)) return;
+    const p = T.planos.find(x => x.id === a.plano_id); if (!p || !p.servicos.includes(n.servico_id)) return;
+    if (!p.dias_semana.includes(new Date(n.data + "T12:00:00").getDay())) return;
+    if (n.data > addDias(a.proximo_vencimento, +cf.tolerancia_dias || 0)) return;
+    const u = usosA(a);
+    if (p.usos_por_ciclo && u >= p.usos_por_ciclo) return;
+    if (!p.usos_por_ciclo && cf.um_futuro_ilimitado && T.agendamentos.some(g => g.assinatura_id === a.id && g.status === "agendado" && g.data >= hoje())) return;
+    n.assinatura_id = a.id; n.preco = 0;
+  }
+  function cartaoA(cid) {
+    const a = assinDoCliente(cid); if (!a) return null;
+    const st = statusA(a); if (st === "cancelada") return null;
+    const p = T.planos.find(x => x.id === a.plano_id) || {}, l = T.barbearias.find(b => b.id === a.barbearia_id), cf = cfgA(l), s = (l && l.sinal) || {};
+    return { plano: p.nome, preco: a.preco, status: st, apto: ["apto", "aviso", "tolerancia"].includes(st), vence_em: a.proximo_vencimento,
+      tolerancia_ate: addDias(a.proximo_vencimento, +cf.tolerancia_dias || 0), cancelada: a.situacao === "cancelada", usos: usosA(a), limite: p.usos_por_ciclo || null,
+      servicos: p.servicos || [], dias_semana: p.dias_semana || [], informado: T.assinatura_pagamentos.some(x => x.assinatura_id === a.id && x.situacao === "informado"),
+      vencido_bloqueia: !!cf.vencido_bloqueia, pode_informar: cf.cliente_informa_pix !== false && !!s.chave, telefone: (T.clientes.find(k => k.id === cid) || {}).telefone,
+      pix: s.chave ? { chave: s.chave, tipo: s.chave_tipo, titular: s.titular || l.nome, cidade: s.cidade || l.cidade } : null };
+  }
+  function lancarA(a, valor, forma, pag, avanca) {
+    const l = T.barbearias.find(b => b.id === a.barbearia_id), c = T.clientes.find(k => k.id === a.cliente_id) || {}, p = T.planos.find(x => x.id === a.plano_id) || {};
+    let ref = a.proximo_vencimento;
+    if (avanca) { let nv = addMes(a.proximo_vencimento, a.dia_vencimento, 1); if (nv <= hoje()) nv = primeiroVenc(hoje(), a.dia_vencimento); atualizar("assinaturas", a, { proximo_vencimento: nv, situacao: a.situacao === "pausada" ? "ativa" : a.situacao, pausada_em: null }); }
+    else ref = addMes(a.proximo_vencimento, a.dia_vencimento, -1);
+    let mv = null;
+    if (valor > 0) mv = inserir("movimentos", { barbearia_id: l.id, data: hoje(), hora: hhmm(Math.min(1439, new Date().getHours() * 60 + new Date().getMinutes())), tipo: "entrada", categoria: "Assinatura",
+      descricao: "Plano " + (p.nome || "") + " · mensalidade " + ref.slice(8) + "/" + ref.slice(5, 7), cliente: c.nome || "", valor, forma, manual: false });
+    const dados = { valor, forma, situacao: "confirmado", referente: ref, movimento_id: mv && mv.id, confirmado_em: agora() };
+    if (pag) atualizar("assinatura_pagamentos", pag, dados); else inserir("assinatura_pagamentos", Object.assign({ barbearia_id: l.id, assinatura_id: a.id, pelo_cliente: false }, dados));
+  }
+  function semearAssinaturas(T0, l, r) {
+    const servs = l.servicos.filter(s => s.ativo !== false); if (!servs.length) return;
+    const ids = pal => { const x = servs.filter(s => pal.some(p => (s.id + " " + s.nome).toLowerCase().includes(p))).map(s => s.id); return x.length ? x : [servs[0].id]; };
+    const planos = [["Starter", "2 cortes por mês", 69.9, 2, ["corte"]], ["Silver", "4 cortes por mês", 109.9, 4, ["corte"]], ["Gold", "Corte e barba à vontade", 159.9, null, ["corte", "barba"]]]
+      .map(([nome, descricao, preco, usos, so], i) => ({ id: uuid(), barbearia_id: l.id, nome, descricao, preco, servicos: ids(so), usos_por_ciclo: usos, dias_semana: [0, 1, 2, 3, 4, 5, 6], ativo: true, ordem: i, criado_em: agora() }));
+    T0.planos.push(...planos);
+    const hj = hoje(), gente = [["Rafael Souza", 1, 12], ["Lucas Prado", 2, -1], ["Diego Alves", 1, 1], ["Mateus Lima", 0, 2], ["Bruno Reis", 1, -6], ["Caio Melo", 0, -2], ["Pedro Henrique", 2, 20], ["Vitor Santos", 1, 8], ["Gabriel Nunes", 0, 25], ["Henrique Dias", 2, 15]];
+    gente.forEach(([nome, pi, venc], i) => {
+      const p = planos[pi], f = "4299" + String(1000000 + Math.floor(r() * 8999999)).slice(0, 7);
+      let c = T0.clientes.find(k => k.barbearia_id === l.id && k.nome === nome);
+      if (!c) { c = { id: uuid(), barbearia_id: l.id, nome, telefone: f, concluidos: 3 + i, ultimo_em: addDias(hj, -(i % 9)), fid_pontos: 0, fid_resgates: 0, criado_em: new Date(Date.now() - (90 + i * 7) * DIA).toISOString() }; T0.clientes.push(c); }
+      const v = addDias(hj, venc), dia = +v.slice(8), ini = addMes(v, dia, -(2 + i % 4));
+      const a = { id: uuid(), barbearia_id: l.id, cliente_id: c.id, plano_id: p.id, preco: p.preco, forma: i % 3 ? "pix" : "dinheiro", dia_vencimento: dia, inicio: ini, proximo_vencimento: v,
+        situacao: i === 7 ? "pausada" : "ativa", pausada_em: i === 7 ? addDias(hj, -5) : null, cancelada_em: null, motivo: "", obs: "", lembrete_ciclo: venc === 2 ? v : null, criado_em: ini + "T12:00:00.000Z" };
+      T0.assinaturas.push(a);
+      for (let k = 1; k <= 3; k++) { const ref = addMes(v, dia, -k); if (ref < ini) break;
+        T0.assinatura_pagamentos.push({ id: uuid(), barbearia_id: l.id, assinatura_id: a.id, valor: p.preco, forma: a.forma, situacao: "confirmado", referente: ref, movimento_id: null, pelo_cliente: false, criado_em: ref + "T13:00:00.000Z", confirmado_em: ref + "T13:00:00.000Z" }); }
+      if (i === 1 || i === 3) T0.assinatura_pagamentos.push({ id: uuid(), barbearia_id: l.id, assinatura_id: a.id, valor: p.preco, forma: "pix", situacao: "informado", referente: null, movimento_id: null, pelo_cliente: true, criado_em: new Date(Date.now() - (i * 25) * 60e3).toISOString(), confirmado_em: null });
+      // cortes pelo plano no ciclo (aparecem na agenda passada)
+      const usos = Math.min(p.usos_por_ciclo || 5, 1 + i % 4), cicloIni = addMes(v, dia, -1);
+      for (let k = 0; k < usos; k++) { const d = addDias(cicloIni, 2 + k * 6); if (d >= hj) break; const s = servs.find(x => x.id === p.servicos[0]) || servs[0], b = l.barbeiros[k % l.barbeiros.length] || { id: "b1" };
+        T0.agendamentos.push({ id: uuid(), barbearia_id: l.id, cliente: nome, telefone: f, cliente_id: c.id, assinatura_id: a.id, servico_id: s.id, servico_nome: s.nome, duracao: s.duracao, preco: 0,
+          barbeiro_id: b.id, data: d, hora: "0" + (8 + k) + ":30:00".slice(-8).replace(/^0(\d\d)/, "$1"), status: "concluido", origem: "balcao", pago: true, forma: null, token_hash: null, cancelado_pelo_cliente: false, confirmado_em: null, lembrete_em: null, produtos: [], criado_em: d + "T10:00:00.000Z" }); }
+    });
+    l._assinSemeado = true;
+  }
+  const ASSIN_RPC = {
+    assinaturas_painel({ p_barbearia }) {
+      return T.assinaturas.filter(a => a.barbearia_id === p_barbearia).map(a => {
+        const c = T.clientes.find(k => k.id === a.cliente_id) || {}, p = T.planos.find(x => x.id === a.plano_id) || {}, inf = T.assinatura_pagamentos.find(x => x.assinatura_id === a.id && x.situacao === "informado");
+        const cortes = T.agendamentos.filter(g => g.barbearia_id === a.barbearia_id && g.status === "concluido" && (g.assinatura_id === a.id || g.cliente_id === a.cliente_id)).map(g => g.data).sort();
+        return Object.assign(cp(a), { cliente: c.nome, telefone: c.telefone, plano: p.nome, status: statusA(a), usos: usosA(a), limite: p.usos_por_ciclo || null,
+          ultimo_corte: cortes[cortes.length - 1] || null, informado: inf ? { id: inf.id, valor: inf.valor, em: inf.criado_em } : null });
+      }).sort((x, y) => x.proximo_vencimento.localeCompare(y.proximo_vencimento));
+    },
+    assinatura_criar({ p_barbearia, p_cliente, p_nome, p_telefone, p_plano, p_forma, p_inicio, p_dia, p_preco, p_pago, p_obs }) {
+      const p = T.planos.find(x => x.id === p_plano && x.barbearia_id === p_barbearia); if (!p) throw erro("PLANO_INVALIDO");
+      let c = p_cliente ? T.clientes.find(k => k.id === p_cliente) : null;
+      if (!c) { if (String(p_nome || "").trim().length < 2) throw erro("NOME_INVALIDO"); const f = fone(p_telefone); if (f.length < 10 || f.length > 11) throw erro("TELEFONE_INVALIDO"); c = clienteDe(p_barbearia, String(p_nome).trim(), f); }
+      if (T.assinaturas.some(a => a.cliente_id === c.id && a.situacao !== "cancelada")) throw erro("JA_ASSINANTE");
+      const ini = p_inicio || hoje(), dia = p_dia || +ini.slice(8);
+      const a = inserir("assinaturas", { barbearia_id: p_barbearia, cliente_id: c.id, plano_id: p.id, preco: p_preco == null ? p.preco : +p_preco, forma: p_forma || "pix", dia_vencimento: dia, inicio: ini,
+        proximo_vencimento: p_pago ? primeiroVenc(ini, dia) : diaNoMes(ini, dia), situacao: "ativa", pausada_em: null, cancelada_em: null, motivo: "", obs: p_obs || "", lembrete_ciclo: null });
+      if (p_pago) lancarA(a, a.preco, a.forma, null, false);
+      return a.id;
+    },
+    assinatura_pagar({ p_assinatura, p_valor, p_forma, p_pagamento }) {
+      const a = T.assinaturas.find(x => x.id === p_assinatura); if (!a) throw erro("SEM_PERMISSAO");
+      let pag = null;
+      if (p_pagamento) { pag = T.assinatura_pagamentos.find(x => x.id === p_pagamento && x.situacao === "informado"); if (!pag) throw erro("PAGAMENTO_JA_TRATADO"); }
+      else apagar("assinatura_pagamentos", T.assinatura_pagamentos.filter(x => x.assinatura_id === a.id && x.situacao === "informado").map(x => x.id));
+      lancarA(a, +p_valor, p_forma, pag, true);
+      return { proximo_vencimento: a.proximo_vencimento, status: statusA(a) };
+    },
+    assinatura_recusar_pagamento({ p_pagamento }) { const x = T.assinatura_pagamentos.find(y => y.id === p_pagamento && y.situacao === "informado"); if (!x) throw erro("PAGAMENTO_JA_TRATADO"); atualizar("assinatura_pagamentos", x, { situacao: "recusado", confirmado_em: agora() }); return null; },
+    assinatura_acao({ p_assinatura, p_acao, p_dados }) {
+      const a = T.assinaturas.find(x => x.id === p_assinatura); if (!a) throw erro("SEM_PERMISSAO"); const d = p_dados || {}, h = hoje();
+      if (p_acao === "pausar" && a.situacao === "ativa") atualizar("assinaturas", a, { situacao: "pausada", pausada_em: h });
+      else if (p_acao === "retomar" && a.situacao === "pausada") atualizar("assinaturas", a, { situacao: "ativa", pausada_em: null, proximo_vencimento: addDias(a.proximo_vencimento, Math.max(0, Math.round((new Date(h) - new Date(a.pausada_em || h)) / DIA))) });
+      else if (p_acao === "cancelar" && a.situacao !== "cancelada") atualizar("assinaturas", a, { situacao: "cancelada", cancelada_em: agora(), pausada_em: null, motivo: d.motivo || "" });
+      else if (p_acao === "reativar" && a.situacao === "cancelada") atualizar("assinaturas", a, { situacao: "ativa", cancelada_em: null, motivo: "" });
+      else if (p_acao === "editar") atualizar("assinaturas", a, Object.fromEntries(["plano_id", "preco", "forma", "dia_vencimento", "proximo_vencimento", "obs"].filter(k => d[k] != null).map(k => [k, k === "preco" || k === "dia_vencimento" ? +d[k] : d[k]])));
+      else if (p_acao === "lembrete") atualizar("assinaturas", a, { lembrete_ciclo: a.proximo_vencimento });
+      else throw erro("ACAO_INVALIDA");
+      return { status: statusA(a), proximo_vencimento: a.proximo_vencimento };
+    },
+    assinatura_informar_pix({ p_loja, p_telefone }) {
+      const c = T.clientes.find(k => k.barbearia_id === p_loja && k.telefone === fone(p_telefone)); const a = c && assinDoCliente(c.id);
+      if (!a || a.situacao === "cancelada") throw erro("SEM_ASSINATURA");
+      if (!T.assinatura_pagamentos.some(x => x.assinatura_id === a.id && x.situacao === "informado"))
+        inserir("assinatura_pagamentos", { barbearia_id: p_loja, assinatura_id: a.id, valor: a.preco, forma: "pix", situacao: "informado", pelo_cliente: true, referente: null, movimento_id: null, confirmado_em: null });
+      return cartaoA(c.id);
+    }
+  };
+
   const RPC = {
     barbearia_publica: ({ p_loja }) => publica(T.barbearias.find(b => b.nicho !== "oficina" && (b.slug === p_loja || b.dominio === p_loja))) || null,
     reservar_horario({ p_barbearia, p_servico, p_barbeiro, p_data, p_hora, p_token }) {
       const l = T.barbearias.find(b => b.id === p_barbearia); if (!l) throw erro("LOJA_INDISPONIVEL");
       const s = l.servicos.find(x => x.id === p_servico); if (!s) throw erro("SERVICO_INVALIDO");
+      expirarSinais();                                           // igual ao _limpar_reservas do SQL 023
       const th = tkHash(p_token);
       T.reservas.filter(x => x.token === th).forEach(x => apagar("reservas", [x.id]));
       const cands = l.barbeiros.filter(b => b.ativo !== false && (!p_barbeiro || p_barbeiro === "qualquer" || b.id === p_barbeiro)).sort(() => Math.random() - .5);
@@ -469,15 +611,23 @@
       const itens = (l.modulos || {}).vende_produtos && Array.isArray(p_produtos) ? p_produtos.slice(0, 20).map(x => {
         const pr = (l.produtos || []).find(y => y.id === x.id && !y.situacao), q = Math.min(10, Math.max(0, parseInt(x.qtd, 10) || 1));
         return pr && q ? { id: pr.id, nome: pr.nome, preco: +pr.preco || 0, qtd: q } : null; }).filter(Boolean) : [];
+      // sinal por Pix ligado (igual ao gatilho do SQL 023): nasce esperando o sinal
+      const vs = valorSinal(l.sinal, s.preco), extra = {};
+      if (vs) {
+        if (T.agendamentos.filter(a => a.barbearia_id === l.id && a.status === "aguardando_sinal" && String(a.telefone).replace(/\D/g, "") === fone).length >= 2) throw erro("LIMITE_SINAIS");
+        const prazo = Math.min(120, Math.max(5, +(l.sinal || {}).prazo_min || 15)), ini = new Date(r.data + "T" + r.hora.slice(0, 5)).getTime();
+        Object.assign(extra, { status: "aguardando_sinal", sinal_valor: vs, sinal_situacao: "aguardando", sinal_avisado_em: null, sinal_pago_em: null,
+          sinal_expira_em: new Date(Math.min(Date.now() + prazo * 60e3, Math.max(ini, Date.now() + 5 * 60e3))).toISOString() });
+      }
       apagar("reservas", [r.id]);
-      const a = inserir("agendamentos", { barbearia_id: l.id, cliente: String(p_nome).trim().slice(0, 80), telefone: String(p_telefone).trim().slice(0, 25), servico_id: s.id, servico_nome: s.nome,
-        duracao: r.duracao, preco: s.preco, barbeiro_id: r.barbeiro_id, data: r.data, hora: r.hora, origem: "app", token_hash: r.token, produtos: itens });
+      const a = inserir("agendamentos", Object.assign({ barbearia_id: l.id, cliente: String(p_nome).trim().slice(0, 80), telefone: String(p_telefone).trim().slice(0, 25), servico_id: s.id, servico_nome: s.nome,
+        duracao: r.duracao, preco: s.preco, barbeiro_id: r.barbeiro_id, data: r.data, hora: r.hora, origem: "app", token_hash: r.token, produtos: itens }, extra));
       return { id: a.id, servico_nome: a.servico_nome, barbeiro_id: a.barbeiro_id, data: a.data, hora: a.hora.slice(0, 5), preco: a.preco, status: a.status, produtos: cp(itens) };
     },
     meus_agendamentos: ({ p_token }) => T.agendamentos.filter(a => a.token_hash === tkHash(p_token)).sort((a, b) => (b.data + b.hora).localeCompare(a.data + a.hora))
       .map(a => ({ id: a.id, servico_id: a.servico_id, servico_nome: a.servico_nome, barbeiro_id: a.barbeiro_id, data: a.data, hora: a.hora.slice(0, 5), preco: a.preco, status: a.status, barbearia_id: a.barbearia_id, produtos: a.produtos || [] })),
     cancelar_meu_agendamento({ p_id, p_token }) {
-      const a = T.agendamentos.find(x => x.id === p_id && x.token_hash === tkHash(p_token) && x.status === "agendado");
+      const a = T.agendamentos.find(x => x.id === p_id && x.token_hash === tkHash(p_token) && ["agendado", "aguardando_sinal"].includes(x.status));
       if (!a) return false; atualizar("agendamentos", a, { status: "cancelado", cancelado_pelo_cliente: true }); return true;
     },
     os_publica: ({ p_token }) => { const o = T.ofi_os.find(x => x.link_token === p_token); return o ? osPublica(o) : null; },
@@ -535,8 +685,49 @@
       return { id: l.id, nome: l.nome, excluido: true };
     },
     ef_definir_chave_nota({ p_loja }) { const l = T.barbearias.find(b => b.id === p_loja); if (l) l._chave_nota = true; gravar(); return true; },
-    demo_publica: ({ p_slug }) => publica(T.barbearias.find(b => b.slug === p_slug)) || null
+    demo_publica: ({ p_slug }) => publica(T.barbearias.find(b => b.slug === p_slug)) || null,
+    // ---- sinal por Pix (mesmas regras do SQL 023) ----
+    sinal_publico({ p_loja }) {
+      const l = T.barbearias.find(b => b.slug === p_loja || b.dominio === p_loja || b.id === p_loja), c = (l && l.sinal) || {};
+      if (!l || valorSinal(c, 100) == null) return { ativo: false };
+      return { ativo: true, modo: c.modo || "fixo", valor: +c.valor || 0, chave: String(c.chave).trim(), chave_tipo: c.chave_tipo || "", titular: c.titular || l.nome,
+        cidade: c.cidade || l.cidade, prazo_min: Math.min(120, Math.max(5, +c.prazo_min || 15)), regra: c.regra || "" };
+    },
+    meus_sinais: ({ p_token }) => { expirarSinais(); return T.agendamentos.filter(a => a.token_hash === tkHash(p_token) && a.sinal_valor != null).sort((a, b) => (a.data + a.hora).localeCompare(b.data + b.hora))
+      .map(a => ({ id: a.id, barbearia_id: a.barbearia_id, status: a.status, valor: a.sinal_valor, situacao: a.sinal_situacao, expira_em: a.sinal_expira_em, avisado_em: a.sinal_avisado_em,
+        pago_em: a.sinal_pago_em, preco: a.preco, servico_nome: a.servico_nome, data: a.data, hora: a.hora.slice(0, 5) })); },
+    avisar_sinal_pago({ p_id, p_token }) {
+      const a = T.agendamentos.find(x => x.id === p_id && x.token_hash === tkHash(p_token)); if (!a) throw erro("AGENDAMENTO_NAO_ENCONTRADO");
+      if (a.status !== "aguardando_sinal") { if (a.sinal_situacao === "pago") return { situacao: "pago" }; throw erro("SINAL_EXPIRADO"); }
+      if (!a.sinal_avisado_em) { if (Date.parse(a.sinal_expira_em) < Date.now() - 120e3) throw erro("SINAL_EXPIRADO"); atualizar("agendamentos", a, { sinal_avisado_em: agora(), sinal_situacao: "avisado" }); }
+      return { situacao: "avisado" };
+    },
+    confirmar_sinal({ p_id }) {
+      const a = T.agendamentos.find(x => x.id === p_id); if (!a) throw erro("SEM_PERMISSAO");
+      if (a.sinal_valor == null) throw erro("SEM_SINAL");
+      if (a.sinal_situacao === "pago" || !["aguardando_sinal", "cancelado"].includes(a.status)) throw erro("SINAL_JA_CONFIRMADO");
+      try { atualizar("agendamentos", a, { status: "agendado", sinal_situacao: "pago", sinal_pago_em: agora(), cancelado_pelo_cliente: false }); }
+      catch (e) { throw erro("HORARIO_OCUPADO"); }
+      const d = new Date(), mv = inserir("movimentos", { barbearia_id: a.barbearia_id, data: hoje(), hora: pad(d.getHours()) + ":" + pad(d.getMinutes()), tipo: "entrada", categoria: "Sinal",
+        descricao: ("Sinal Pix · " + a.servico_nome + " " + a.data.slice(8, 10) + "/" + a.data.slice(5, 7) + " " + a.hora.slice(0, 5) + " - " + a.cliente).slice(0, 300),
+        cliente: a.cliente, barbeiro_id: a.barbeiro_id, agendamento_id: a.id, valor: a.sinal_valor, forma: "pix", itens: null });
+      return { id: a.id, status: "agendado", valor: a.sinal_valor, movimento_id: mv.id };
+    },
+    recusar_sinal({ p_id }) { const a = T.agendamentos.find(x => x.id === p_id); if (!a) throw erro("SEM_PERMISSAO"); if (a.status !== "aguardando_sinal") return false; atualizar("agendamentos", a, { status: "cancelado", sinal_situacao: "recusado" }); return true; },
+    expirar_sinais: () => expirarSinais()
   };
+  function valorSinal(c, preco) {
+    c = c || {}; if (!c.ativo || !String(c.chave || "").trim()) return null;
+    const v = +c.valor || 0;
+    const r = c.modo === "percentual" ? Math.round((+preco || 0) * Math.min(100, Math.max(0, v))) / 100 : (+preco > 0 ? Math.min(+preco, Math.max(0, v)) : 0);
+    return preco === 100 ? r : (r >= 1 ? r : null);
+  }
+  function expirarSinais() {
+    let n = 0;
+    T.agendamentos.filter(a => a.status === "aguardando_sinal" && !a.sinal_avisado_em && a.sinal_expira_em < agora()).forEach(a => { atualizar("agendamentos", a, { status: "cancelado", sinal_situacao: "expirado" }); n++; });
+    return n;
+  }
+  Object.assign(RPC, ASSIN_RPC);
   const FUNCOES = {
     "nota-fiscal": body => {
       let nota;
