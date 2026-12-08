@@ -1,6 +1,7 @@
 -- 035_loja_painel_sem_teste.sql (Supabase ef-saas). Idempotente.
 -- O dono da barbearia não pode ver nem ler a situação do teste grátis, o vencimento,
 -- a mensalidade nem os dados de contato/cobrança da EF. Só a EF (e_admin_ef) vê.
+-- Passo 1 de 2 (seguro: não tira nada de ninguém). Rodar ANTES da mesclagem.
 -- Antes: o painel lia a linha inteira da tabela barbearias (select *), e o dono recebia tudo.
 -- Agora: o painel carrega a loja pela função loja_do_painel, que tira esses campos para o dono.
 
@@ -21,7 +22,3 @@ end $$;
 
 revoke execute on function public.loja_do_painel(uuid) from public, anon;
 grant execute on function public.loja_do_painel(uuid) to authenticated;
-
--- Quem entra como dono não consegue mais ler essas colunas direto na tabela (nem por API).
-revoke select (situacao, vencimento, mensalidade, contato, onboarding, ultimo_contato, demo_visto_em, demo_visitas)
-  on public.barbearias from anon, authenticated;
