@@ -23,8 +23,12 @@ self.addEventListener("notificationclick", e => {
   const url = new URL((e.notification.data && e.notification.data.url) || "./", self.registration.scope).href;
   e.waitUntil((async () => {
     const abas = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+    const tela = new URL(url).searchParams.get("tela");
     for (const aba of abas) {
-      if (aba.url.startsWith(self.registration.scope) && "focus" in aba) { await aba.focus(); return; }
+      if (aba.url.startsWith(self.registration.scope) && "focus" in aba) {
+        if (tela) aba.postMessage({ tela });   // a aba aberta vai para a tela pedida
+        await aba.focus(); return;
+      }
     }
     await self.clients.openWindow(url);
   })());
