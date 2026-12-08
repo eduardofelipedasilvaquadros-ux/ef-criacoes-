@@ -60,6 +60,8 @@
     }
     return JSON.parse(new TextDecoder().decode(bin));
   }
+  // demo de teste: todas as funções ligadas (o prospect vê tudo; a EF não precisa ligar módulo por módulo)
+  const MODULOS_DEMO = { app_cliente: true, precos_no_app: true, equipe_no_app: true, escolher_barbeiro: true, caixa: true, financeiro: true, vendas: true, produtos: true, comissao: true, lembretes: true, vende_produtos: true, assinaturas: true };
   function lojaBase(nicho, x) {
     const m = cp(MOD[nicho] || MOD.barbearia || {});
     return Object.assign({
@@ -69,7 +71,7 @@
       intervalo_min: 30, dias_agenda: 21, antecedencia_min: 15, servicos: [], produtos: [], barbeiros: [],
       expediente: (MOD.barbearia || {}).expediente || [], especiais: [], folgas: [], fiscal: {},
       situacao: "demo", vencimento: null, mensalidade: 0, contato: {}, onboarding: {}
-    }, m, x);
+    }, m, x, { modulos: Object.assign({}, MODULOS_DEMO) });
   }
   async function lojaDaDemo() {
     if (hashD) {
@@ -274,7 +276,7 @@
         try {
           const n = await lojaDaDemo(), l = T.barbearias[0];
           ["nome", "slogan", "cidade", "logo_url", "logo_arte_url", "tema", "textos", "produtos"].forEach(k => { if (n[k] != null) l[k] = n[k]; });
-          l.modulos = Object.assign({}, l.modulos, { vende_produtos: !!(n.modulos || {}).vende_produtos });
+          l.modulos = Object.assign({}, MODULOS_DEMO);
           gravar();
         } catch (e) { console.warn(e); }
       }
