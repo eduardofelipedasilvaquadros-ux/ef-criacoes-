@@ -272,6 +272,51 @@
     $("#dvServ").onchange = e => { est.serv = e.target.value; render(); };
   }
 
+  /* ---------- aviso diário no celular (ver PUSH-CELULAR.md e sql/034) ---------- */
+  function avisoConfig() {
+    const a = (BB.loja && BB.loja.aviso_divulgacao) || {};
+    const h = Number.isInteger(+a.hora) && +a.hora >= 6 && +a.hora <= 11 ? +a.hora : 8;
+    return { ativo: a.ativo === true, hora: h };
+  }
+  function cartaoAviso() {
+    const c = avisoConfig();
+    const horas = [6, 7, 8, 9, 10, 11].map(h => `<option value="${h}"${h === c.hora ? " selected" : ""}>${String(h).padStart(2, "0")}:00</option>`).join("");
+    return `<div class="card" id="divAvisoCard" style="margin-top:12px"><h3>Aviso de divulgação</h3>
+      <p class="muted" style="font-size:13.5px;margin:0 0 12px">Todo dia de funcionamento, na hora escolhida, o celular do dono recebe: “Divulgação de hoje pronta”. Um toque abre a tela para postar.</p>
+      <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+        <label style="display:flex;gap:8px;align-items:center;font-size:14px"><input type="checkbox" id="divAvisoOn"${c.ativo ? " checked" : ""}> Ligado</label>
+        <label style="display:flex;gap:8px;align-items:center;font-size:14px;white-space:nowrap">Avisar às <select id="divAvisoHora">${horas}</select></label>
+        <button class="btn prim" id="divAvisoSalvar">Salvar</button>
+      </div></div>`;
+  }
+  // o cartão nasce logo abaixo do "Aviso no celular" nas Configurações
+  new MutationObserver(() => {
+    const push = document.getElementById("pushCard");
+    if (!push || document.getElementById("divAvisoCard") || !BB.loja) return;
+    push.insertAdjacentHTML("afterend", cartaoAviso());
+    const btn = document.getElementById("divAvisoSalvar");
+    btn.onclick = async () => {
+      btn.disabled = true;
+      const ativo = document.getElementById("divAvisoOn").checked;
+      const hora = +document.getElementById("divAvisoHora").value;
+      try { await BB.salvarLoja({ aviso_divulgacao: { ativo, hora } }); if (window.toast) toast(ativo ? `Aviso de divulgação ligado: ${String(hora).padStart(2, "0")}:00.` : "Aviso de divulgação desligado."); }
+      catch (e) { console.error(e); if (window.toast) toast("Não deu para salvar agora."); }
+      btn.disabled = false;
+    };
+  }).observe(document.body, { childList: true, subtree: true });
+
+  // abre a tela Divulgação quando o toque vem do aviso (link ?tela=divulgacao ou clique com o painel aberto)
+  function irSeAviso() {
+    if (new URLSearchParams(location.search).get("tela") !== "divulgacao") return;
+    history.replaceState(null, "", location.pathname);
+    P.ir("divulgacao");
+  }
+  if ("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("message", e => {
+    if (e.data && e.data.tela === "divulgacao") P.ir("divulgacao");
+  });
+  let primeiraLoja = true;
+  BB.on("loja", () => { if (primeiraLoja && BB.loja) { primeiraLoja = false; setTimeout(irSeAviso, 300); } });
+
   P.registrar("divulgacao", { rotulo: "Divulgação", icone: ICONE, render, antesDe: "horarios" });
   // a agenda mudou (marcou, cancelou, trocou de barbeiro): a arte acompanha
   const redesenhar = () => { if (P.view === "divulgacao" && !$("#modal") && !P.digitando()) render(); };

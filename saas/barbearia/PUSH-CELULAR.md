@@ -31,3 +31,15 @@ Sem o passo 2 e 3, o cartão mostra "ainda não foi ligado" e nada quebra.
 - No iPhone, o aviso só chega com o painel instalado na Tela de Início.
 - Se o barbeiro apagar o aviso no aparelho, a inscrição é removida sozinha no próximo envio.
 - O som do aviso é o do próprio celular (configurável em Ajustes › Notificações).
+
+## Aviso diário de divulgação (todo dia, de manhã)
+
+Opcional por barbearia: em **Configurações › Aviso de divulgação** o dono liga o aviso e escolhe a hora (6h a 11h, padrão 8h).
+Nos dias de funcionamento, na hora escolhida, o celular recebe “Divulgação de hoje pronta”. Um toque abre a tela Divulgação.
+A arte continua sendo montada no navegador, quando o barbeiro abre a tela. O aviso só chega aos aparelhos que ativaram o aviso.
+
+Para a EF ligar (uma vez, além dos passos acima):
+1. Rodar `saas/barbearia/sql/034_aviso_divulgacao.sql` no SQL Editor (cria as colunas e o job do pg_cron de hora em hora). Pode rodar mais de uma vez.
+2. Publicar a função: `supabase functions deploy push-divulgacao --no-verify-jwt` (a partir da pasta `saas/barbearia/`). Usa as mesmas chaves VAPID.
+
+O horário é o de São Paulo (UTC-3, sem horário de verão). O aviso sai uma vez por dia por barbearia.
