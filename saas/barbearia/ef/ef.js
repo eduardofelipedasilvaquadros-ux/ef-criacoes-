@@ -326,6 +326,12 @@ function fecharModal() { const m = $("#modal"); if (m) { if (m._parar) m._parar(
    ========================================================= */
 $("#btnNovo").onclick = () => assistente("cliente");
 $("#btnDemo").onclick = () => assistente("demo");
+// zera as demos de teste deste aparelho (o mesmo navegador): a próxima abertura começa do zero
+$("#btnResetDemo").onclick = () => {
+  if (!confirm("Zerar as demos de teste deste aparelho? As alterações feitas nelas somem.")) return;
+  try { Object.keys(localStorage).filter(k => k.startsWith("ef-demo:")).forEach(k => localStorage.removeItem(k)); toast("Demos zeradas. Ao abrir de novo, começam do zero."); }
+  catch (e) { toast("Não consegui zerar neste navegador."); }
+};
 const slugDe = n => n.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40);
 function slugLivre(base) { let s = base || "cliente", i = 2; while (clientes.some(c => c.slug === s)) s = (base.slice(0, 36) + "-" + i++); return s; }
 async function enviarArq(lojaId, arq, nome) {
