@@ -93,3 +93,8 @@ label{font-size:13px;color:var(--muted);display:block;margin-bottom:6px}
 .aovivo.on i{background:var(--ok);box-shadow:0 0 0 0 rgba(76,195,138,.6);animation:pulso 2s infinite}
 @keyframes pulso{70%{box-shadow:0 0 0 7px rgba(76,195,138,0)}100%{box-shadow:0 0 0 0 rgba(76,195,138,0)}}
 .carregando{min-height:70vh;display:grid;place-items:center;color:var(--muted);text-align:center;padding:20px}
+
+/* esqueleto de carregamento (a tela já tem a forma do conteúdo enquanto os dados chegam) */
+.sk{background:linear-gradient(90deg,var(--card) 25%,var(--card2) 37%,var(--card) 63%);background-size:400% 100%;animation:sk 1.4s ease infinite;border-radius:10px}
+@keyframes sk{0%{background-position:100% 50%}100%{background-position:0 50%}}
+@media (prefers-reduced-motion:reduce){.sk{animation:none}}

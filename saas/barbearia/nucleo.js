@@ -87,6 +87,7 @@
   const D = { agendamentos: [], movimentos: [], ocupacoes: [] };
   let modo = "cliente";                          // "cliente" usa ocupações; "painel" usa agendamentos
   let minhaReserva = null;                       // {reserva_id, barbeiro_id, expira_em}
+  let ocupacoesProntas = false;                  // link do cliente: agenda (ocupações) já veio do banco
   let canal = null, pub = null, aoVivo = false;
   const ouvintes = {};
   const emitir = (ev, x) => (ouvintes[ev] || []).forEach(f => { try { f(x); } catch (e) { console.error(e); } });
@@ -371,7 +372,7 @@
   let ultLoja = 0;
   async function recarregar() {
     if (modo === "cliente" && Date.now() - ultLoja > 15000) { ultLoja = Date.now(); recarregarLojaPublica().catch(() => {}); }
-    try { if (modo === "cliente") await carregarOcupacoes(); else await carregarPainelDados(); emitir("recarregou"); }
+    try { if (modo === "cliente") { await carregarOcupacoes(); ocupacoesProntas = true; } else await carregarPainelDados(); emitir("recarregou"); }
     catch (e) { console.error(e); }
   }
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && L && sb) recarregar(); });
@@ -393,17 +394,24 @@
     const { data, error } = await sb.rpc("barbearia_publica", { p_loja: slug });
     if (error) throw error;
     if (!data) {
+      try { localStorage.removeItem("ef_loja_cache_" + slug); } catch (e) {}
       // ainda é demonstração (lead/demo/teste sem link ativo): manda para a página da demo em vez de "não encontrada"
       let dm = null; try { dm = await sb.rpc("demo_publica", { p_slug: slug }); } catch (e) {}
       if (dm && dm.data) { const e = new Error("LOJA_EM_DEMO"); e.slug = slug; throw e; }
       throw new Error("LOJA_NAO_ENCONTRADA");
     }
     setLoja(data);
-    try { localStorage.setItem("ef_loja", L.slug); } catch (e) {}
-    await carregarOcupacoes();
+    try { localStorage.setItem("ef_loja", L.slug); localStorage.setItem("ef_loja_cache_" + slug, JSON.stringify(data)); } catch (e) {}
+    // a tela abre já com a loja; a agenda (ocupações) chega logo depois e os horários aparecem sozinhos
     D._carregadoUmaVez = true;
     ligarTempoReal();
+    const pedirOcupacoes = () => carregarOcupacoes().then(() => { ocupacoesProntas = true; emitir("recarregou"); });
+    pedirOcupacoes().catch(e => { console.error(e); setTimeout(() => pedirOcupacoes().catch(() => {}), 3000); });
     return L;
+  }
+  // última versão da loja vista neste aparelho: a tela abre na hora e o banco atualiza logo depois
+  function lojaEmCache() {
+    try { const s = lojaDoEndereco(); const r = s && JSON.parse(localStorage.getItem("ef_loja_cache_" + s) || "null"); return r && r.id && r.slug ? r : null; } catch (e) { return null; }
   }
   async function carregarOcupacoes() {
     const ate = addDias(hoje(), (C.diasAgenda || 21) + 1);
@@ -557,12 +565,12 @@
 
   window.BB = {
     sb, configErro, C, cfg, U, D, PRESETS, demo: window.EF_DEMO || null, arteDoModo, TEXTOS_PADRAO, MODULOS_PADRAO,
-    get loja() { return L; }, get aoVivo() { return aoVivo; }, get minhaReserva() { return minhaReserva; },
+    get loja() { return L; }, get aoVivo() { return aoVivo; }, get minhaReserva() { return minhaReserva; }, get ocupacoesProntas() { return ocupacoesProntas || modo !== "cliente"; },
     on, setLoja, aplicarTema, coresDaImagem, contraste, urlArq, erroAmigavel, lojaDoEndereco,
     servico, barbeiro, horarioDoDia, barbeiroTrabalha, horariosLivres, sinalVencido,
     agendamentos: () => D.agendamentos, movimentos: () => D.movimentos,
     // cliente
-    iniciarCliente, recarregarLojaPublica, reservar, liberarReserva, confirmar, meus, cancelarMeu, manifestoDinamico, token,
+    iniciarCliente, lojaEmCache, recarregarLojaPublica, reservar, liberarReserva, confirmar, meus, cancelarMeu, manifestoDinamico, token,
     // painel
     sessao, minhasLojas, iniciarPainel, recarregar, salvarLoja, criarAgendamentoBalcao, atualizarAgendamento, addMovimento, delMovimento, enviarLogo, reduzirFoto, enviarFotoProduto, avisarClientes,
     // whatsapp
