@@ -28,7 +28,6 @@
   const ICONE = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 11v2a1 1 0 0 0 1 1h2l6 4V6L6 10H4a1 1 0 0 0-1 1z"/><path d="M16 9a4 4 0 0 1 0 6M19 6a8 8 0 0 1 0 12"/></svg>`;
 
   let est = { dia: "hoje", barb: "geral", serv: null, fmt: "stories" };
-  let cacheLogo = { url: null, data: null };
 
   const css = document.createElement("style");
   css.textContent = `
@@ -185,20 +184,66 @@
       + tarja + `</svg>`;
   }
 
-  /* ---------- PNG: logo vira data: URL (senão o canvas fica "sujo") ---------- */
-  async function logoParaPNG(url) {
+  /* ---------- logo sem quadrado: tira o fundo pela cor da borda ----------
+     A logo da ficha vem como imagem quadrada (fundo colorido). Aqui o fundo
+     sai: pixels da cor da borda, ligados à borda, viram transparentes; a
+     imagem é aparada. Sai data: URL (PNG), que também serve ao canvas. */
+  let cacheLogo = { url: null, data: null, prom: null };
+  function carregarImg(src) {
+    return new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = src; });
+  }
+  async function limparLogo(url) {
     if (!url) return null;
     if (url.startsWith("data:")) return url;
     if (cacheLogo.url === url && cacheLogo.data) return cacheLogo.data;
-    try {
-      const r = await fetch(url, { mode: "cors" });
-      if (!r.ok) return null;
-      const b = await r.blob();
-      const data = await new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.onerror = rej; fr.readAsDataURL(b); });
-      cacheLogo = { url, data };
-      return data;
-    } catch (e) { return null; }
+    if (cacheLogo.url === url && cacheLogo.prom) return cacheLogo.prom;
+    const prom = (async () => {
+      try {
+        const r = await fetch(url, { mode: "cors" });
+        if (!r.ok) return null;
+        const img = await carregarImg(URL.createObjectURL(await r.blob()));
+        const w = img.naturalWidth, h = img.naturalHeight;
+        const cv = document.createElement("canvas"); cv.width = w; cv.height = h;
+        const cx = cv.getContext("2d", { willReadFrequently: true });
+        cx.drawImage(img, 0, 0);
+        const im = cx.getImageData(0, 0, w, h), px = im.data;
+        // cor do fundo: a mais comum entre os pixels da borda
+        const cont = {};
+        const olha = (x, y) => { const i = (y * w + x) * 4; const k = (px[i] >> 4) + "," + (px[i + 1] >> 4) + "," + (px[i + 2] >> 4); cont[k] = (cont[k] || 0) + 1; };
+        for (let x = 0; x < w; x++) { olha(x, 0); olha(x, h - 1); }
+        for (let y = 0; y < h; y++) { olha(0, y); olha(w - 1, y); }
+        const top = Object.keys(cont).sort((a, b) => cont[b] - cont[a])[0].split(",").map(v => (+v << 4) + 8);
+        const perto = i => Math.hypot(px[i] - top[0], px[i + 1] - top[1], px[i + 2] - top[2]) < 70;
+        const fundo = new Uint8Array(w * h), fila = [];
+        const marca = p => { if (!fundo[p] && perto(p * 4)) { fundo[p] = 1; fila.push(p); } };
+        for (let x = 0; x < w; x++) { marca(x); marca((h - 1) * w + x); }
+        for (let y = 0; y < h; y++) { marca(y * w); marca(y * w + w - 1); }
+        while (fila.length) {
+          const p = fila.pop(), x = p % w, y = (p - x) / w;
+          if (x > 0) marca(p - 1); if (x < w - 1) marca(p + 1);
+          if (y > 0) marca(p - w); if (y < h - 1) marca(p + w);
+        }
+        let x0 = w, y0 = h, x1 = -1, y1 = -1;
+        for (let p = 0; p < w * h; p++) {
+          if (fundo[p]) { px[p * 4 + 3] = 0; continue; }
+          const x = p % w, y = (p - x) / w;
+          if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+        }
+        if (x1 < 0) return null;
+        const m = 4, cw = x1 - x0 + 1 + m * 2, ch = y1 - y0 + 1 + m * 2;
+        cx.putImageData(im, 0, 0);
+        const out = document.createElement("canvas"); out.width = cw; out.height = ch;
+        out.getContext("2d").drawImage(cv, x0 - m, y0 - m, cw, ch, 0, 0, cw, ch);
+        URL.revokeObjectURL(img.src);
+        const data = out.toDataURL("image/png");
+        cacheLogo = { url, data, prom: null };
+        return data;
+      } catch (e) { return null; }
+    })();
+    cacheLogo = { url, data: null, prom };
+    return prom;
   }
+  const logoParaPNG = limparLogo;
   async function gerarPNG(fmtKey) {
     const fmt = FORMATOS[fmtKey], d = dados();
     const url = BB.C && BB.C.logo;
@@ -236,6 +281,13 @@
   }
 
   /* ---------- tela ---------- */
+  function logoNaTela() {
+    const url = BB.C && BB.C.logo;
+    if (!url) return null;
+    if (cacheLogo.url === url && cacheLogo.data) return cacheLogo.data;
+    limparLogo(url).then(() => { const p = $("#dvPrev"); if (p && cacheLogo.data) { const dd = dados(); if (dd) p.innerHTML = cartaz(dd, FORMATOS[est.fmt] || FORMATOS.stories, cacheLogo.data, false); } });
+    return url;   // enquanto limpa, mostra a original
+  }
   function render() {
     const main = $("#main"); if (!main || !BB.loja) return;
     const L = BB.loja, fmt = FORMATOS[est.fmt] || FORMATOS.stories;
@@ -254,7 +306,7 @@
           <div class="dv-grupo"><span>Formato</span><div>${botoes([["stories", FORMATOS.stories.rotulo], ["feed", FORMATOS.feed.rotulo]], est.fmt, "fmt")}</div></div>
         </div>
       </div>
-      <div class="dv-prev ${est.fmt}" id="dvPrev">${cartaz(d, fmt, BB.C && BB.C.logo, false)}</div>
+      <div class="dv-prev ${est.fmt}" id="dvPrev">${cartaz(d, fmt, logoNaTela(), false)}</div>
       <div class="dv-acoes">
         <button class="btn prim" id="dvBaixar">Baixar PNG ${esc(fmt.rotulo)}</button>
         <button class="btn" id="dvCompartilhar">Compartilhar</button>
