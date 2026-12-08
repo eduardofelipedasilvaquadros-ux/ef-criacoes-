@@ -25,12 +25,15 @@ const toast = t => { document.querySelectorAll(".toast").forEach(x => x.remove()
 const SIT = { lead: "Lead", demo: "Demo", teste: "Teste grátis", pagante: "Pagante", suspenso: "Suspenso", cancelado: "Cancelado" };
 const ORDEM_SIT = ["todos", "lead", "demo", "teste", "pagante", "suspenso", "cancelado"];
 let clientes = [], conta = { email: "" }, filtroSit = "todos", filtroNicho = "todos", busca = "";
+// valor mensal de um cliente = mensalidade + adicionais por mês - desconto (valores da tabela ef_valores)
+const totalMes = v => Math.max(0, (+v.mensalidade || 0) + (v.adicionais || []).reduce((s, a) => s + (+a.valor || 0), 0) - (+v.desconto || 0));
 
 /* ---------------- entrada ---------------- */
 async function carregar() {
   const { data, error } = await sb.rpc("ef_resumo_clientes");
   if (error || data === null) throw error || new Error("SEM_PERMISSAO");
-  clientes = data.map(c => Object.assign({ situacao: c.ativo ? "pagante" : "suspenso", contato: {}, onboarding: {}, mensalidade: 0 }, c));
+  clientes = data.map(c => { const o = Object.assign({ situacao: c.ativo ? "pagante" : "suspenso", contato: {}, onboarding: {}, mensalidade: 0 }, c);
+    if (o.valores) o.mensalidade = totalMes(o.valores); return o; });
 }
 const hashUrl = new URLSearchParams(location.hash.slice(1));
 let modoSenha = ["invite", "recovery"].includes(hashUrl.get("type"));
@@ -111,6 +114,8 @@ function linkCliente(c) {
 }
 const linkPainel = c => new URL(ofi(c) ? "../../oficina/painel/" : "../painel/", location.href).href;
 const linkFicha = c => (ofi(c) ? "../../oficina/painel/" : "../painel/") + "?loja=" + c.id + "&v=config";
+// valores de venda: página só da EF (o dono não vê), não fica dentro do painel dele
+const linkValores = c => new URL("valores.html?id=" + c.id, location.href).href;
 const linkDemoSlug = c => new URL("../../demo/?demo=" + c.slug, location.href).href;
 // só a tela do celular do cliente (app de agendamento ou orçamento), com a marca e dados de exemplo
 const soCliente = url => { try { const u = new URL(url); u.searchParams.set("tela", "cliente"); return u.href; } catch (e) { return url; } };
@@ -202,7 +207,7 @@ function lista() {
   $("#lista").innerHTML = l.map(c => `<tr><td><img class="logo-mini" src="${esc(BB.urlArq(c.logo_url) || "../exemplo/favicon.png")}" alt=""></td>
     <td><b>${esc(c.nome)}</b><div class="muted" style="font-size:12px">${ofi(c) ? "Oficina" : "Barbearia"}${c.cidade ? " · " + esc(c.cidade) : ""}${(c.contato || {}).responsavel ? " · " + esc(c.contato.responsavel) : ""}</div></td>
     <td><span class="sit ${c.situacao}">${SIT[c.situacao] || c.situacao}</span></td><td>${venc(c)}</td>
-    <td class="num">${c.mensalidade ? brl(c.mensalidade) : "—"}</td>
+    <td class="num"><a class="val-link" href="${esc(linkValores(c))}" title="Valores e cobrança">${c.mensalidade ? brl(c.mensalidade) : "—"}</a></td>
     <td class="num">${["lead", "demo"].includes(c.situacao) ? (c.demo_visitas ? c.demo_visitas + " visita(s) na demo" : "—") : uso(c) + (ofi(c) ? " OS" : " agend.")}${ofi(c) && c.notas_mes ? `<div class="muted" style="font-size:11.5px">${c.notas_mes}/${c.notas_incluidas || 100} notas</div>` : ""}</td>
     <td style="font-size:13px">${["lead", "demo"].includes(c.situacao) ? (c.demo_visto_em ? "demo " + quando(c.demo_visto_em) : "—") : (c.donos || []).length ? quando(c.ultimo_login) : '<span class="neg">sem dono</span>'}</td>
     <td><div class="acts"><a class="btn mini zap" target="_blank" rel="noopener" data-contato="${c.id}" href="${esc(zapHref(c, preencher(MSG.geral, c)))}" title="Abrir conversa no WhatsApp">WhatsApp</a>
@@ -211,7 +216,7 @@ function lista() {
   // no celular: cartões no lugar da tabela
   $("#cartoes").innerHTML = l.map(c => `<div class="cc"><div class="cc-top"><img class="logo-mini" src="${esc(BB.urlArq(c.logo_url) || "../exemplo/favicon.png")}" alt="">
       <div class="cc-nome"><b>${esc(c.nome)}</b><small>${ofi(c) ? "Oficina" : "Barbearia"}${c.cidade ? " · " + esc(c.cidade) : ""}</small></div><span class="sit ${c.situacao}">${SIT[c.situacao] || c.situacao}</span></div>
-    <div class="cc-info"><span>Vence ${venc(c)}</span><span>${c.mensalidade ? brl(c.mensalidade) : "—"}/mês</span>
+    <div class="cc-info"><span>Vence ${venc(c)}</span><span><a class="val-link" href="${esc(linkValores(c))}">${c.mensalidade ? brl(c.mensalidade) : "—"}/mês</a></span>
       <span>${["lead", "demo"].includes(c.situacao) ? (c.demo_visto_em ? "abriu a demo " + quando(c.demo_visto_em) : "demo não aberta") : uso(c) + (ofi(c) ? " OS" : " agend.") + " em 30 dias"}</span></div>
     <div class="cc-acts"><a class="btn mini zap" target="_blank" rel="noopener" data-contato="${c.id}" href="${esc(zapHref(c, preencher(MSG.geral, c)))}">WhatsApp</a>
       <a class="btn mini" href="${esc(linkFicha(c))}">Ficha</a><button class="btn mini ghost" data-menu="${c.id}">Mais ações</button></div></div>`).join("")
@@ -254,8 +259,7 @@ function menu(el, c) {
   if (["teste", "pagante", "suspenso"].includes(c.situacao)) it.push(["Pagou: +30 dias", () => acao(c.id, "renovar", 30)], ["Pagou o ano: +365 dias", () => acao(c.id, "renovar", 365)]);
   if (c.situacao === "teste") it.push(["Estender teste: +7 dias", () => acao(c.id, "estender_teste", 7)]);
   if (c.situacao === "demo" || c.situacao === "lead") it.push(["Marcar contato feito", () => acao(c.id, "contato")]);
-  it.push(["Mudar mensalidade", async () => { const v = prompt("Mensalidade (R$):", String(c.mensalidade || "").replace(".", ",")); if (v == null) return;
-    const n = parseFloat(v.replace(",", ".")); if (!(n >= 0)) { toast("Valor inválido."); return; } const { error } = await sb.rpc("ef_salvar_barbearia", { p: { id: c.id, mensalidade: n } }); if (error) toast(BB.erroAmigavel(error)); else { await carregar(); tudo(); } }]);
+  it.push(["Valores e cobrança", () => { location.href = linkValores(c); }]);
   it.push(null);
   if (["suspenso", "cancelado"].includes(c.situacao)) it.push(["Reativar", () => acao(c.id, "reativar")]);
   else if (["teste", "pagante"].includes(c.situacao)) it.push(["Suspender (para link e painel)", () => acao(c.id, "suspender"), "perigo"]);
