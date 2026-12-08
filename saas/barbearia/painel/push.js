@@ -39,8 +39,10 @@
     const perm = await Notification.requestPermission();
     if (perm !== "granted") throw new Error("Permissão não liberada para notificações.");
     const reg = await registrar();
-    let sub = await reg.pushManager.getSubscription();
-    if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: u8(VAPID) });
+    // assinatura antiga pode ter sido feita com outra chave VAPID: refaz sempre
+    const antiga = await reg.pushManager.getSubscription();
+    if (antiga) { try { await antiga.unsubscribe(); } catch (_) {} }
+    const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: u8(VAPID) });
     const j = sub.toJSON();
     const { error } = await sb().from("push_inscricoes").upsert({
       barbearia_id: loja().id, endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth,
