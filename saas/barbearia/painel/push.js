@@ -58,21 +58,33 @@
   }
 
   function cartao() {
-    return `<div class="card" id="pushCard" data-pronto=""><h3>Aviso no celular</h3><p class="muted" style="font-size:13.5px;margin:0">Carregando…</p></div>`;
+    return `<div class="card" id="pushCard" data-pronto=""><h3>Avisos de agendamento</h3><p class="muted" style="font-size:13.5px;margin:0">Carregando…</p></div>`;
   }
 
   async function desenhar(el) {
     const s = await situacao();
     const botao = s.nivel === "inativo" ? `<button class="btn prim" id="pushAtivar">Ativar neste aparelho</button>`
       : s.nivel === "ativo" ? `<button class="btn ghost" id="pushDesativar">Desligar neste aparelho</button>` : "";
-    el.innerHTML = `<h3>Aviso no celular</h3><p class="muted" style="font-size:13.5px;margin:0 0 12px">${esc(s.msg)}</p>${botao}
-      <p class="muted" style="font-size:12.5px;margin:12px 0 0">O aviso chega mesmo com o painel fechado. Faça isso uma vez em cada celular que deve tocar.</p>`;
+    el.innerHTML = `<h3>Avisos de agendamento</h3><p class="muted" style="font-size:13.5px;margin:0 0 12px">${esc(s.msg)}</p>${botao}
+      ${s.nivel === "ativo" ? `<button class="btn ghost" id="pushTestar" style="margin-left:8px">Testar aviso</button>` : ""}
+      <p class="muted" style="font-size:12.5px;margin:12px 0 0">Ative em cada aparelho que deve avisar (celular e computador). Com o painel aberto, o som toca neste aparelho; o aviso do sistema chega mesmo com o painel fechado.</p>`;
     const a = el.querySelector("#pushAtivar");
     if (a) a.onclick = async () => {
       a.disabled = true;
       try { await ativar(); if (window.toast) toast("Aviso ativado neste aparelho."); }
       catch (e) { if (window.toast) toast(e.message || "Não deu para ativar o aviso."); console.error(e); }
       desenhar(el);
+    };
+    const t = el.querySelector("#pushTestar");
+    if (t) t.onclick = async () => {
+      t.disabled = true;
+      try {
+        if (window.bip) bip(true);
+        const reg = await navigator.serviceWorker.getRegistration("./");
+        if (reg) await reg.showNotification("Teste do aviso", { body: "Assim vai aparecer quando alguém agendar.", tag: "teste-aviso", icon: "../ef/icones/ef-192.png", vibrate: [200, 100, 200] });
+        if (window.toast) toast("Teste enviado. Se não apareceu, veja as permissões de notificação do navegador.");
+      } catch (e) { console.error(e); if (window.toast) toast("Não deu para mandar o teste neste aparelho."); }
+      t.disabled = false;
     };
     const d = el.querySelector("#pushDesativar");
     if (d) d.onclick = async () => {
