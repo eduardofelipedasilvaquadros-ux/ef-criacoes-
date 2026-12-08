@@ -445,7 +445,8 @@
   async function confirmar(nome, telefone, produtos) {
     if (!minhaReserva) throw new Error("RESERVA_EXPIRADA");
     const args = { p_reserva: minhaReserva.reserva_id, p_token: token(), p_nome: nome, p_telefone: telefone };
-    if (produtos && produtos.length) args.p_produtos = produtos.map(p => ({ id: p.id, qtd: p.qtd }));
+    // sempre manda p_produtos (lista vazia se não tem produto): sem ele o banco não acha a função (erro 42883)
+    args.p_produtos = (produtos && produtos.length) ? produtos.map(p => ({ id: p.id, qtd: p.qtd })) : [];
     const { data, error } = await sb.rpc("confirmar_agendamento", args);
     if (error) throw error;
     minhaReserva = null; return data;
