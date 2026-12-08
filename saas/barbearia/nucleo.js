@@ -270,7 +270,7 @@
   const agDe = r => ({
     id: r.id, cliente: r.cliente, telefone: r.telefone || "", servicoId: r.servico_id, servicoNome: r.servico_nome,
     duracao: r.duracao, preco: Number(r.preco), barbeiroId: r.barbeiro_id, data: r.data, hora: hm(r.hora), status: r.status,
-    origem: r.origem, pago: r.pago, forma: r.forma, confirmadoEm: r.confirmado_em, lembreteEm: r.lembrete_em,
+    origem: r.origem, pago: r.pago, forma: r.forma, fiadoEm: r.fiado_em || null, confirmadoEm: r.confirmado_em, lembreteEm: r.lembrete_em,
     canceladoPeloCliente: r.cancelado_pelo_cliente, clienteConfirmouEm: r.cliente_confirmou_em || null, linkCodigo: r.link_codigo || "", criadoEm: Date.parse(r.criado_em) || Date.now(),
     assinaturaId: r.assinatura_id || null,                     // horário pelo plano de assinatura (sql/025)
     // sinal por Pix (sql/023): valor, situação (aguardando/avisado/pago/expirado/recusado) e prazos
@@ -280,7 +280,7 @@
   });
   const AG_COL = { cliente: "cliente", telefone: "telefone", servicoId: "servico_id", servicoNome: "servico_nome", duracao: "duracao", preco: "preco",
     barbeiroId: "barbeiro_id", data: "data", hora: "hora", status: "status", origem: "origem", pago: "pago", forma: "forma",
-    confirmadoEm: "confirmado_em", lembreteEm: "lembrete_em", clienteConfirmouEm: "cliente_confirmou_em" };
+    confirmadoEm: "confirmado_em", lembreteEm: "lembrete_em", clienteConfirmouEm: "cliente_confirmou_em", fiadoEm: "fiado_em" };
   const paraBanco = (obj, mapa) => { const o = {}; Object.keys(obj).forEach(k => { if (mapa[k]) o[mapa[k]] = obj[k]; }); return o; };
   const mvDe = r => ({
     id: r.id, data: r.data, hora: hm(r.hora), tipo: r.tipo, categoria: r.categoria, descricao: r.descricao, cliente: r.cliente,
