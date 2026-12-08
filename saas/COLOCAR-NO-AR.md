@@ -5,7 +5,7 @@ Ordem para sair do zero até o primeiro cliente usando. O que é conta ou chave 
 ## 1. Banco e login: Supabase (grátis no início)
 1. **(Eduardo)** Criar conta em supabase.com e um projeto (região São Paulo). Guardar a senha do banco.
 2. SQL Editor, nesta ordem: `barbearia/sql/001_estrutura.sql`, `barbearia/sql/002_logos.sql`,
-   `oficina/sql/010_oficina.sql`, `barbearia/sql/020_gestao_ef.sql` (funil e gestão dos clientes), `barbearia/sql/021_excluir_cliente.sql` (botão Excluir de vez), `barbearia/sql/022_produtos_app.sql` (botão Produtos e carrinho no app do cliente)
+   `oficina/sql/010_oficina.sql`, `barbearia/sql/020_gestao_ef.sql` (funil e gestão dos clientes), `barbearia/sql/021_excluir_cliente.sql` (botão Excluir de vez), `barbearia/sql/022_produtos_app.sql` (botão Produtos e carrinho no app do cliente), `barbearia/sql/023_sinal_pix.sql` (sinal por Pix para agendar)
    (e `barbearia/sql/003_cliente_exemplo.sql` só se quiser a Staizak de teste).
 3. Authentication: desligar "Allow new users to sign up"; em URL Configuration colocar o endereço
    do painel da barbearia e do painel da oficina.

@@ -16,19 +16,21 @@
 <!-- fontes sem travar a primeira pintura (a tela aparece com a fonte do sistema e troca quando chegar) -->
 <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@600;700;800&family=Oswald:wght@500;600;700&display=swap" onload="this.onload=null;this.rel='stylesheet'">
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@600;700;800&family=Oswald:wght@500;600;700&display=swap"></noscript>
-<link rel="stylesheet" href="tema.css?v=20261208g">
+<link rel="stylesheet" href="tema.css?v=20261208s">
 <script>
 // tema da última visita já na primeira pintura (o esqueleto sai com as cores da barbearia)
 try{var q=new URLSearchParams(location.search).get("b")||localStorage.getItem("ef_loja"),t=q&&JSON.parse(localStorage.getItem("ef_loja_cache_"+q.toLowerCase())||"null");
 if(t&&t.tema){document.documentElement.setAttribute("data-tema",t.tema.preset||"preto-prata");document.documentElement.setAttribute("data-modo",t.tema.modo==="claro"?"claro":"escuro");}}catch(e){}
 </script>
 <!-- scripts com defer: baixam junto com a página e não seguram a primeira pintura -->
-<script defer src="config.js?v=20261208g"></script>
-<script defer src="vendor/supabase-2.119.2.js?v=20261208g"></script>
-<script defer src="modelos.js?v=20261208g"></script>
-<script defer src="../demo/demo.js?v=20261208g"></script>
-<script defer src="nucleo.js?v=20261208g"></script>
-<script defer src="fidelidade.js?v=20261208g"></script>
+<script defer src="config.js?v=20261208s"></script>
+<script defer src="vendor/supabase-2.119.2.js?v=20261208s"></script>
+<script defer src="modelos.js?v=20261208s"></script>
+<script defer src="../demo/demo.js?v=20261208s"></script>
+<script defer src="nucleo.js?v=20261208s"></script>
+<script defer src="pix.js?v=20261208s"></script>
+<script defer src="sinal.js?v=20261208s"></script>
+<script defer src="fidelidade.js?v=20261208s"></script>
 <style>
 body{min-height:100vh;padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))}
 .app{max-width:560px;margin:0 auto;padding:0 16px}
@@ -303,6 +305,7 @@ body.fid-travado nav.tabs,body.fid-travado .carrinho{display:none}
         <div><label for="fFone">WhatsApp</label><input id="fFone" inputmode="tel" autocomplete="tel" placeholder="(42) 9 0000-0000"></div>
       </div>
       <div id="totalBox"></div>
+      <div id="sinalAviso"></div>
       <div class="barra-acao"><button class="btn prim" id="btnConfirmar" disabled>Confirmar agendamento</button></div>
     </div>
   </section>
@@ -311,8 +314,9 @@ body.fid-travado nav.tabs,body.fid-travado .carrinho{display:none}
   <section id="v-ok" hidden>
     <div class="ok-box">
       <div class="check"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
-      <h1>Horário reservado!</h1>
-      <p class="muted">A barbearia já recebeu na agenda. Se precisar, cancele em “Meus horários”.</p>
+      <h1 id="okTit">Horário reservado!</h1>
+      <p class="muted" id="okTxt">A barbearia já recebeu na agenda. Se precisar, cancele em “Meus horários”.</p>
+      <div id="sinalPagar" hidden></div>
       <div class="ticket" id="ticket"></div>
       <a class="btn zap" id="btnZapOk" target="_blank" rel="noopener" style="width:100%;padding:14px">Avisar a barbearia no WhatsApp</a>
       <button class="btn ghost" data-ir="meus" style="width:100%;margin-top:10px;padding:13px">Ver meus horários</button>
@@ -469,6 +473,7 @@ function inicio(){
   $("#proximoBox").innerHTML=prox?`<div class="proximo"><div class="dia"><small>${U.DIAS_C[U.parse(prox.data).getDay()]}</small><b>${U.parse(prox.data).getDate()}</b></div>
     <div><small class="muted" style="font-size:12px">Seu próximo horário</small><div style="font-weight:600;margin-top:2px">${prox.hora} · ${esc(prox.servicoNome)}</div>
     <div class="muted" style="font-size:13.5px">com ${esc((BB.barbeiro(prox.barbeiroId)||{}).nome||"")}</div></div></div>`:"";
+  if(window.EFSinal)EFSinal.inicio();
   instalar();
 }
 
@@ -529,6 +534,7 @@ function render2(){
   $("#escDia").innerHTML=dias.map(x=>{const dt=U.parse(x.d);
     return `<button class="dia-b ${x.d===esc_dia?'sel':''}" data-d="${x.d}" ${x.n||x.d===esc_dia?'':'disabled'}><small>${x.d===U.hoje()?'Hoje':U.DIAS_C[dt.getDay()]}</small><b>${dt.getDate()}</b><span>${x.n?U.MESES[dt.getMonth()]:BB.horarioDoDia(x.d).aberto?'sem vaga':'fechado'}</span></button>`}).join("");
   renderHoras(); totalAg();
+  if(window.EFSinal)EFSinal.etapa2(s);   // sinal por Pix (sinal.js): aviso antes de confirmar
 }
 function renderHoras(){
   if(!PREVIA&&!BB.ocupacoesProntas){$("#escHora").innerHTML=`<div class="sk" style="height:14px;width:45%;margin:6px 0 14px"></div><div class="horarios">${'<div class="sk" style="height:44px"></div>'.repeat(8)}</div>`;$("#btnConfirmar").disabled=true;return;}
@@ -609,6 +615,7 @@ $("#btnConfirmar").onclick=async()=>{
   $("#btnZapOk").hidden=!C.whatsapp;
   $("#btnZapOk").href=BB.linkZap(C.whatsapp,BB.preencher(cfg.textos().msg_cliente_avisa,ag)+(pa.length?"\nProdutos para retirar: "+pa.map(i=>i.qtd+"x "+i.nome).join(", ")+" ("+U.brl(somaItens(pa))+").":""));
   carrinho={}; gravarCarrinho();
+  if(window.EFSinal)EFSinal.aposConfirmar(a);   // pediu sinal: mostra o Pix no lugar do "pronto"
   esc_hora=null; carregarMeus(); ir("ok");
 };
 
@@ -617,13 +624,14 @@ async function carregarMeus(){ if(PREVIA)return; try{meusCache=await BB.meus();}
 function listaMeus(){desenharMeus();carregarMeus();}
 function desenharMeus(){
   const l=meusCache.slice().sort((a,b)=>(b.data+b.hora).localeCompare(a.data+a.hora));
-  const nomes={agendado:"Confirmado",chegou:"Na barbearia",atendendo:"Em atendimento",concluido:"Concluído",falta:"Não compareceu",cancelado:"Cancelado"};
+  const nomes={aguardando_sinal:"Aguardando sinal",agendado:"Confirmado",chegou:"Na barbearia",atendendo:"Em atendimento",concluido:"Concluído",falta:"Não compareceu",cancelado:"Cancelado"};
   $("#listaMeus").innerHTML=l.length?l.map(a=>{const b=BB.barbeiro(a.barbeiroId)||{nome:""};const fut=a.status==="agendado"&&(a.data>U.hoje()||(a.data===U.hoje()&&U.min(a.hora)>U.agoraMin()));
-    return `<div class="meu"><div class="l1"><b>${esc(a.servicoNome)}</b><span class="st ${a.status}">${nomes[a.status]||a.status}</span></div>
+    return `<div class="meu" data-id="${esc(a.id)}"><div class="l1"><b>${esc(a.servicoNome)}</b><span class="st ${a.status}">${nomes[a.status]||a.status}</span></div>
     <div class="muted" style="font-size:14px;margin-top:4px">${U.dataLonga(a.data)} às ${a.hora} · ${esc(b.nome)}</div>
     ${(a.produtos||[]).length?`<div class="muted" style="font-size:13px;margin-top:4px">🛍 ${a.produtos.map(i=>esc(i.qtd+"x "+i.nome)).join(", ")}</div>`:""}
     ${fut?`<div class="acoes"><button class="btn bad" data-cancel="${a.id}">Cancelar</button><button class="btn" data-remarcar="${a.id}">Remarcar</button></div>`:""}</div>`}).join("")
     :`<div class="vazio">Você ainda não tem horários. <br><br><button class="btn prim" data-ir="agendar">Agendar agora</button></div>`;
+  if(window.EFSinal)EFSinal.decorarMeus();
 }
 $("#listaMeus").onclick=async e=>{
   const c=e.target.closest("[data-cancel]"),r=e.target.closest("[data-remarcar]");
