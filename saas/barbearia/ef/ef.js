@@ -517,7 +517,7 @@ function assistente(tipo) {
       let tm = tema;
       await passo("visual", async () => {
         const fonte = logo || await EFMarca.arquivoDeTela(img, "monograma");
-        const r = await EFMarca.montarPelaLogo(fonte, { limpar: false, nicho, temaAtual: MOD[nicho].tema, modo: modoForcado || (logo ? undefined : tema.modo), enviar: (f, n) => enviarArq(criado.id, f, n) });
+        const r = await EFMarca.montarPelaLogo(fonte, { limpar: false, fundoLogo: logo && limpeza ? limpeza.corFundo : null, nicho, temaAtual: MOD[nicho].tema, modo: modoForcado || (logo ? undefined : tema.modo), enviar: (f, n) => enviarArq(criado.id, f, n) });
         tm = r.tema; if (!logo) { delete tm.cores; delete tm.cor1; delete tm.cor2; }
         const extra = {};
         // fotos dos produtos marcados no cadastro (reduzidas para JPG antes de subir)
