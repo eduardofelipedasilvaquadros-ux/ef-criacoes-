@@ -280,10 +280,13 @@
 
   const bc = "BroadcastChannel" in window ? new BroadcastChannel(K) : null;
   const ouvintes = [];
-  const ATIVOS = ["agendado", "chegou", "atendendo", "concluido"];
+  const ATIVOS = ["aguardando_sinal", "agendado", "chegou", "atendendo", "concluido"];
+  // igual ao SQL 023: esperando sinal segura o horário até o prazo (ou até o barbeiro conferir, se o cliente avisou que pagou)
+  const prazoSinal = x => x.status === "aguardando_sinal" && !x.sinal_avisado_em ? x.sinal_expira_em : null;
+  const ocupa = x => ATIVOS.includes(x.status) && !(prazoSinal(x) && prazoSinal(x) <= agora());
   function ocupacaoDe(t, x) {
     if (!x) return null;
-    if (t === "agendamentos") { if (!ATIVOS.includes(x.status)) return null; const i = minDe(x.hora); return { id: x.id, barbearia_id: x.barbearia_id, barbeiro_id: x.barbeiro_id, data: x.data, ini_min: i, fim_min: i + x.duracao, reserva_id: null, expira_em: null }; }
+    if (t === "agendamentos") { if (!ATIVOS.includes(x.status)) return null; const i = minDe(x.hora); return { id: x.id, barbearia_id: x.barbearia_id, barbeiro_id: x.barbeiro_id, data: x.data, ini_min: i, fim_min: i + x.duracao, reserva_id: null, expira_em: prazoSinal(x) }; }
     if (t === "reservas") { const i = minDe(x.hora); return { id: x.id, barbearia_id: x.barbearia_id, barbeiro_id: x.barbeiro_id, data: x.data, ini_min: i, fim_min: i + x.duracao, reserva_id: x.id, expira_em: x.expira_em }; }
     return null;
   }
@@ -323,7 +326,7 @@
   function conflito(row, ignorar) {
     if (!ATIVOS.includes(row.status || "agendado")) return false;
     const i = minDe(row.hora), f = i + (+row.duracao || 30), agoraIso = agora();
-    return T.agendamentos.some(a => a.id !== ignorar && a.barbearia_id === row.barbearia_id && a.barbeiro_id === row.barbeiro_id && a.data === row.data && ATIVOS.includes(a.status) && i < minDe(a.hora) + a.duracao && f > minDe(a.hora))
+    return T.agendamentos.some(a => a.id !== ignorar && a.barbearia_id === row.barbearia_id && a.barbeiro_id === row.barbeiro_id && a.data === row.data && ocupa(a) && i < minDe(a.hora) + a.duracao && f > minDe(a.hora))
       || T.reservas.some(x => x.barbearia_id === row.barbearia_id && x.barbeiro_id === row.barbeiro_id && x.data === row.data && x.expira_em > agoraIso && x.token !== row._token && i < minDe(x.hora) + x.duracao && f > minDe(x.hora));
   }
   const erro = (message, code) => ({ message, code: code || "P0001" });
@@ -447,6 +450,7 @@
     reservar_horario({ p_barbearia, p_servico, p_barbeiro, p_data, p_hora, p_token }) {
       const l = T.barbearias.find(b => b.id === p_barbearia); if (!l) throw erro("LOJA_INDISPONIVEL");
       const s = l.servicos.find(x => x.id === p_servico); if (!s) throw erro("SERVICO_INVALIDO");
+      expirarSinais();                                           // igual ao _limpar_reservas do SQL 023
       const th = tkHash(p_token);
       T.reservas.filter(x => x.token === th).forEach(x => apagar("reservas", [x.id]));
       const cands = l.barbeiros.filter(b => b.ativo !== false && (!p_barbeiro || p_barbeiro === "qualquer" || b.id === p_barbeiro)).sort(() => Math.random() - .5);
@@ -469,15 +473,23 @@
       const itens = (l.modulos || {}).vende_produtos && Array.isArray(p_produtos) ? p_produtos.slice(0, 20).map(x => {
         const pr = (l.produtos || []).find(y => y.id === x.id && !y.situacao), q = Math.min(10, Math.max(0, parseInt(x.qtd, 10) || 1));
         return pr && q ? { id: pr.id, nome: pr.nome, preco: +pr.preco || 0, qtd: q } : null; }).filter(Boolean) : [];
+      // sinal por Pix ligado (igual ao gatilho do SQL 023): nasce esperando o sinal
+      const vs = valorSinal(l.sinal, s.preco), extra = {};
+      if (vs) {
+        if (T.agendamentos.filter(a => a.barbearia_id === l.id && a.status === "aguardando_sinal" && String(a.telefone).replace(/\D/g, "") === fone).length >= 2) throw erro("LIMITE_SINAIS");
+        const prazo = Math.min(120, Math.max(5, +(l.sinal || {}).prazo_min || 15)), ini = new Date(r.data + "T" + r.hora.slice(0, 5)).getTime();
+        Object.assign(extra, { status: "aguardando_sinal", sinal_valor: vs, sinal_situacao: "aguardando", sinal_avisado_em: null, sinal_pago_em: null,
+          sinal_expira_em: new Date(Math.min(Date.now() + prazo * 60e3, Math.max(ini, Date.now() + 5 * 60e3))).toISOString() });
+      }
       apagar("reservas", [r.id]);
-      const a = inserir("agendamentos", { barbearia_id: l.id, cliente: String(p_nome).trim().slice(0, 80), telefone: String(p_telefone).trim().slice(0, 25), servico_id: s.id, servico_nome: s.nome,
-        duracao: r.duracao, preco: s.preco, barbeiro_id: r.barbeiro_id, data: r.data, hora: r.hora, origem: "app", token_hash: r.token, produtos: itens });
+      const a = inserir("agendamentos", Object.assign({ barbearia_id: l.id, cliente: String(p_nome).trim().slice(0, 80), telefone: String(p_telefone).trim().slice(0, 25), servico_id: s.id, servico_nome: s.nome,
+        duracao: r.duracao, preco: s.preco, barbeiro_id: r.barbeiro_id, data: r.data, hora: r.hora, origem: "app", token_hash: r.token, produtos: itens }, extra));
       return { id: a.id, servico_nome: a.servico_nome, barbeiro_id: a.barbeiro_id, data: a.data, hora: a.hora.slice(0, 5), preco: a.preco, status: a.status, produtos: cp(itens) };
     },
     meus_agendamentos: ({ p_token }) => T.agendamentos.filter(a => a.token_hash === tkHash(p_token)).sort((a, b) => (b.data + b.hora).localeCompare(a.data + a.hora))
       .map(a => ({ id: a.id, servico_id: a.servico_id, servico_nome: a.servico_nome, barbeiro_id: a.barbeiro_id, data: a.data, hora: a.hora.slice(0, 5), preco: a.preco, status: a.status, barbearia_id: a.barbearia_id, produtos: a.produtos || [] })),
     cancelar_meu_agendamento({ p_id, p_token }) {
-      const a = T.agendamentos.find(x => x.id === p_id && x.token_hash === tkHash(p_token) && x.status === "agendado");
+      const a = T.agendamentos.find(x => x.id === p_id && x.token_hash === tkHash(p_token) && ["agendado", "aguardando_sinal"].includes(x.status));
       if (!a) return false; atualizar("agendamentos", a, { status: "cancelado", cancelado_pelo_cliente: true }); return true;
     },
     os_publica: ({ p_token }) => { const o = T.ofi_os.find(x => x.link_token === p_token); return o ? osPublica(o) : null; },
@@ -535,8 +547,48 @@
       return { id: l.id, nome: l.nome, excluido: true };
     },
     ef_definir_chave_nota({ p_loja }) { const l = T.barbearias.find(b => b.id === p_loja); if (l) l._chave_nota = true; gravar(); return true; },
-    demo_publica: ({ p_slug }) => publica(T.barbearias.find(b => b.slug === p_slug)) || null
+    demo_publica: ({ p_slug }) => publica(T.barbearias.find(b => b.slug === p_slug)) || null,
+    // ---- sinal por Pix (mesmas regras do SQL 023) ----
+    sinal_publico({ p_loja }) {
+      const l = T.barbearias.find(b => b.slug === p_loja || b.dominio === p_loja || b.id === p_loja), c = (l && l.sinal) || {};
+      if (!l || valorSinal(c, 100) == null) return { ativo: false };
+      return { ativo: true, modo: c.modo || "fixo", valor: +c.valor || 0, chave: String(c.chave).trim(), chave_tipo: c.chave_tipo || "", titular: c.titular || l.nome,
+        cidade: c.cidade || l.cidade, prazo_min: Math.min(120, Math.max(5, +c.prazo_min || 15)), regra: c.regra || "" };
+    },
+    meus_sinais: ({ p_token }) => { expirarSinais(); return T.agendamentos.filter(a => a.token_hash === tkHash(p_token) && a.sinal_valor != null).sort((a, b) => (a.data + a.hora).localeCompare(b.data + b.hora))
+      .map(a => ({ id: a.id, barbearia_id: a.barbearia_id, status: a.status, valor: a.sinal_valor, situacao: a.sinal_situacao, expira_em: a.sinal_expira_em, avisado_em: a.sinal_avisado_em,
+        pago_em: a.sinal_pago_em, preco: a.preco, servico_nome: a.servico_nome, data: a.data, hora: a.hora.slice(0, 5) })); },
+    avisar_sinal_pago({ p_id, p_token }) {
+      const a = T.agendamentos.find(x => x.id === p_id && x.token_hash === tkHash(p_token)); if (!a) throw erro("AGENDAMENTO_NAO_ENCONTRADO");
+      if (a.status !== "aguardando_sinal") { if (a.sinal_situacao === "pago") return { situacao: "pago" }; throw erro("SINAL_EXPIRADO"); }
+      if (!a.sinal_avisado_em) { if (Date.parse(a.sinal_expira_em) < Date.now() - 120e3) throw erro("SINAL_EXPIRADO"); atualizar("agendamentos", a, { sinal_avisado_em: agora(), sinal_situacao: "avisado" }); }
+      return { situacao: "avisado" };
+    },
+    confirmar_sinal({ p_id }) {
+      const a = T.agendamentos.find(x => x.id === p_id); if (!a) throw erro("SEM_PERMISSAO");
+      if (a.sinal_valor == null) throw erro("SEM_SINAL");
+      if (a.sinal_situacao === "pago" || !["aguardando_sinal", "cancelado"].includes(a.status)) throw erro("SINAL_JA_CONFIRMADO");
+      try { atualizar("agendamentos", a, { status: "agendado", sinal_situacao: "pago", sinal_pago_em: agora(), cancelado_pelo_cliente: false }); }
+      catch (e) { throw erro("HORARIO_OCUPADO"); }
+      const d = new Date(), mv = inserir("movimentos", { barbearia_id: a.barbearia_id, data: hoje(), hora: pad(d.getHours()) + ":" + pad(d.getMinutes()), tipo: "entrada", categoria: "Sinal",
+        descricao: ("Sinal Pix · " + a.servico_nome + " " + a.data.slice(8, 10) + "/" + a.data.slice(5, 7) + " " + a.hora.slice(0, 5) + " - " + a.cliente).slice(0, 300),
+        cliente: a.cliente, barbeiro_id: a.barbeiro_id, agendamento_id: a.id, valor: a.sinal_valor, forma: "pix", itens: null });
+      return { id: a.id, status: "agendado", valor: a.sinal_valor, movimento_id: mv.id };
+    },
+    recusar_sinal({ p_id }) { const a = T.agendamentos.find(x => x.id === p_id); if (!a) throw erro("SEM_PERMISSAO"); if (a.status !== "aguardando_sinal") return false; atualizar("agendamentos", a, { status: "cancelado", sinal_situacao: "recusado" }); return true; },
+    expirar_sinais: () => expirarSinais()
   };
+  function valorSinal(c, preco) {
+    c = c || {}; if (!c.ativo || !String(c.chave || "").trim()) return null;
+    const v = +c.valor || 0;
+    const r = c.modo === "percentual" ? Math.round((+preco || 0) * Math.min(100, Math.max(0, v))) / 100 : (+preco > 0 ? Math.min(+preco, Math.max(0, v)) : 0);
+    return preco === 100 ? r : (r >= 1 ? r : null);
+  }
+  function expirarSinais() {
+    let n = 0;
+    T.agendamentos.filter(a => a.status === "aguardando_sinal" && !a.sinal_avisado_em && a.sinal_expira_em < agora()).forEach(a => { atualizar("agendamentos", a, { status: "cancelado", sinal_situacao: "expirado" }); n++; });
+    return n;
+  }
   const FUNCOES = {
     "nota-fiscal": body => {
       let nota;

@@ -12,7 +12,7 @@ const sb=BB.sb;
 const $=s=>document.querySelector(s), esc=U.esc;
 const TELAS=["Carregando","Login","Senha","Lojas","App"];
 const mostrar=t=>TELAS.forEach(x=>$("#tela"+x).hidden=x!==t);
-const NOME_ST={agendado:"Agendado",chegou:"Chegou",atendendo:"Em atendimento",concluido:"Concluído",falta:"Faltou",cancelado:"Cancelado"};
+const NOME_ST={aguardando_sinal:"Aguardando sinal",agendado:"Agendado",chegou:"Chegou",atendendo:"Em atendimento",concluido:"Concluído",falta:"Faltou",cancelado:"Cancelado"};
 const FORMAS={pix:"Pix",dinheiro:"Dinheiro",debito:"Débito",credito:"Crédito"};
 const ini=n=>(n||"?").trim().charAt(0).toUpperCase();
 const clone=o=>JSON.parse(JSON.stringify(o));
@@ -20,11 +20,15 @@ const clone=o=>JSON.parse(JSON.stringify(o));
 const prodsAg=a=>(a&&a.produtos)||[];
 const totalAg=a=>a.preco+prodsAg(a).reduce((s,i)=>s+i.preco*i.qtd,0);
 const txtProds=a=>prodsAg(a).map(i=>i.qtd+"x "+i.nome).join(", ");
+// sinal por Pix (painel/sinal.js): o que já foi pago antes é descontado na cobrança
+const SN=window.EFSinalPainel||null;
+const sinalPago=a=>SN?SN.pago(a):0;
+const restaAg=a=>Math.max(0,Math.round((totalAg(a)-sinalPago(a))*100)/100);
 const qs=new URLSearchParams(location.search);
 let view="inicio", dia=U.hoje(), modoAgenda="dia", periodo="hoje", destaque=new Set();
 let conta={lojas:[],efAdmin:false,email:""};
 let comanda=novaComanda();
-function novaComanda(){return{itens:[],cliente:"",barbeiroId:(cfg.barbeiros()[0]||{}).id,desconto:0,descTipo:"r",forma:"pix",recebido:"",agendamentoId:null};}
+function novaComanda(){return{itens:[],cliente:"",barbeiroId:(cfg.barbeiros()[0]||{}).id,desconto:0,descTipo:"r",forma:"pix",recebido:"",agendamentoId:null,sinal:0};}
 const M=()=>cfg.modulos();
 
 if(BB.configErro){ document.body.innerHTML=`<div class="carregando"><div><h2>Falta configurar</h2><p class="muted">${esc(BB.configErro)}</p></div></div>`; return; }
@@ -142,6 +146,7 @@ function abrirZap(a,tipo){
 function listaPendencias(){
   const ag=BB.agendamentos(), hj=U.hoje(), am=U.addDias(hj,1), agora=U.agoraMin();
   const g=[];
+  if(SN)g.push(SN.pendencias());
   if(M().lembretes){
     g.push({id:"novos",tit:"Novos agendamentos pelo link",dica:"envie a confirmação no WhatsApp",
       itens:ag.filter(a=>a.origem==="app"&&a.status==="agendado"&&!a.confirmadoEm&&(a.data>hj||(a.data===hj&&U.min(a.hora)>=agora-30))).sort(ordem)});
@@ -187,13 +192,15 @@ function itemPend(g,a){
   if(g==="novos")acts=`<button class="btn mini zap" data-zap="confirmacao" data-id="${a.id}">Enviar confirmação</button><button class="btn mini ghost" data-acao="dispensar" data-id="${a.id}">Já avisei</button>`;
   if(g==="lembrete")acts=`<button class="btn mini zap" data-zap="lembrete" data-id="${a.id}">Enviar lembrete</button><button class="btn mini ghost" data-acao="semlembrete" data-id="${a.id}">Pular</button>`;
   if(g==="baixa")acts=`<button class="btn mini ok" data-acao="concluido" data-id="${a.id}">Atendido</button><button class="btn mini bad" data-acao="falta" data-id="${a.id}">Faltou</button>`;
-  if(g==="cobrar")acts=`<button class="btn mini prim" data-acao="cobrar" data-id="${a.id}">Cobrar ${U.brl(totalAg(a))}</button>`;
+  if(g==="cobrar")acts=`<button class="btn mini prim" data-acao="cobrar" data-id="${a.id}">Cobrar ${U.brl(restaAg(a))}</button>`;
+  if(g==="sinal"&&SN)acts=SN.acoes(a);
   if(g==="cancel")acts=`${a.telefone?`<a class="btn mini" target="_blank" rel="noopener" href="${esc(BB.linkZap(a.telefone,"Olá, "+a.cliente.split(" ")[0]+"! Vimos que você cancelou seu horário na "+C.nome+". Quer remarcar?"))}">Oferecer outro horário</a>`:""}<button class="btn mini ghost" data-visto="${a.id}">Ok</button>`;
-  return `<div class="pend-i ${destaque.has(a.id)?"novo":""}"><div class="av">${esc(ini(a.cliente))}</div><div class="txt"><b>${esc(a.cliente)}</b><div>${quando} · ${esc(a.servicoNome)} · ${esc(nomeB(a.barbeiroId))}${a.telefone?" · "+esc(a.telefone):""}</div>${prodsAg(a).length?`<div>🛍 Separar: ${esc(txtProds(a))}</div>`:""}</div><div class="acts">${acts}</div></div>`;
+  return `<div class="pend-i ${destaque.has(a.id)?"novo":""}"><div class="av">${esc(ini(a.cliente))}</div><div class="txt"><b>${esc(a.cliente)}</b><div>${quando} · ${esc(a.servicoNome)} · ${esc(nomeB(a.barbeiroId))}${a.telefone?" · "+esc(a.telefone):""}</div>${prodsAg(a).length?`<div>🛍 Separar: ${esc(txtProds(a))}</div>`:""}${g==="sinal"&&SN?SN.infoSinal(a):""}</div><div class="acts">${acts}</div></div>`;
 }
 function ligarAcoes(raiz){
   raiz.querySelectorAll("[data-acao]").forEach(b=>b.onclick=()=>acao(b.dataset.id,b.dataset.acao));
   raiz.querySelectorAll("[data-zap]").forEach(b=>b.onclick=()=>{const a=BB.agendamentos().find(x=>x.id===b.dataset.id);if(a)abrirZap(a,b.dataset.zap);});
+  if(SN)SN.ligar(raiz);
 }
 
 /* =========================================================
@@ -246,13 +253,16 @@ function cardAt(a){
   if(a.status==="agendado")ac=`<button class="btn mini" data-acao="chegou" data-id="${a.id}">Chegou</button><button class="btn mini" data-acao="atendendo" data-id="${a.id}">Iniciar</button><button class="btn mini bad" data-acao="falta" data-id="${a.id}">Falta</button>`;
   else if(a.status==="chegou")ac=`<button class="btn mini prim" data-acao="atendendo" data-id="${a.id}">Iniciar</button><button class="btn mini bad" data-acao="falta" data-id="${a.id}">Falta</button>`;
   else if(a.status==="atendendo")ac=`<button class="btn mini ok" data-acao="concluido" data-id="${a.id}">${M().caixa?"Concluir e cobrar":"Concluir"}</button>`;
-  else if(a.status==="concluido"&&!a.pago&&M().caixa)ac=`<button class="btn mini prim" data-acao="cobrar" data-id="${a.id}">Cobrar ${U.brl(totalAg(a))}</button>`;
+  else if(a.status==="concluido"&&!a.pago&&M().caixa)ac=`<button class="btn mini prim" data-acao="cobrar" data-id="${a.id}">Cobrar ${U.brl(restaAg(a))}</button>`;
+  else if(a.status==="aguardando_sinal"&&SN)ac=SN.acoes(a);
+  else if(a.status==="cancelado"&&SN&&SN.acoes(a))ac=SN.acoes(a);
   else if(a.status==="falta"||a.status==="cancelado")ac=`<button class="btn mini ghost" data-acao="agendado" data-id="${a.id}">Desfazer</button>`;
   if(a.telefone&&a.status==="agendado"&&M().lembretes)ac+=`<button class="btn mini zap" data-zap="${a.data===U.addDias(U.hoje(),1)?"lembrete":"confirmacao"}" data-id="${a.id}" title="Abre o WhatsApp com a mensagem pronta">WhatsApp${a.confirmadoEm||a.lembreteEm?" ✓":""}</button>`;
   return `<div class="at ${a.status} ${destaque.has(a.id)?"novo":""}"><div class="l1"><span class="h">${a.hora}</span><span class="st ${a.status}">${NOME_ST[a.status]}${a.canceladoPeloCliente&&a.status==="cancelado"?" pelo cliente":""}</span></div>
     <div class="cli">${esc(a.cliente)}</div><div class="sv">${esc(a.servicoNome)} · ${U.brl(a.preco)}</div>
     ${prodsAg(a).length?`<div class="sv prods-ag">🛍 ${esc(txtProds(a))} · ${U.brl(totalAg(a)-a.preco)}</div>`:""}
     <div class="origem">${a.origem==="app"?"Agendado pelo link":"Balcão"}${a.telefone?" · "+esc(a.telefone):""} ${pago}</div>
+    ${SN?SN.infoSinal(a):""}
     ${ac?`<div class="acoes">${ac}</div>`:""}</div>`;
 }
 async function acao(id,ac){
@@ -268,6 +278,7 @@ function abrirCobranca(id){
   const a=BB.agendamentos().find(x=>x.id===id); if(!a)return;
   comanda=novaComanda(); comanda.cliente=a.cliente; comanda.barbeiroId=a.barbeiroId; comanda.agendamentoId=a.id;
   comanda.itens=[{tipo:"servico",id:a.servicoId,nome:a.servicoNome,preco:a.preco,qtd:1}].concat(prodsAg(a).map(i=>({tipo:"produto",id:i.id,nome:i.nome,preco:i.preco,qtd:i.qtd})));
+  comanda.sinal=sinalPago(a);
   view="caixa"; render();
 }
 function modalAtendimento(){
@@ -300,7 +311,7 @@ function caixa(){
   let html=topo("Caixa",`<button class="btn" id="btnSangria">Sangria / retirada</button><button class="btn" id="btnSupr">Suprimento</button>`);
   html+=`<div class="kpis">${porForma.map(([f,v])=>`<div class="kpi"><small>${FORMAS[f]} hoje</small><b>${U.brl(v)}</b></div>`).join("")}</div>`;
   html+=`<div class="pdv"><div>
-    ${pend.length?`<div class="card" style="margin-bottom:16px"><h3>Atendimentos concluídos aguardando pagamento</h3>${pend.map(a=>`<div class="pend"><div class="av">${esc(ini(a.cliente))}</div><div><b style="font-size:14px">${esc(a.cliente)}</b><div class="muted" style="font-size:12.5px">${a.data===U.hoje()?"":U.dataCurta(a.data)+" · "}${a.hora} · ${esc(a.servicoNome)}${prodsAg(a).length?" + "+esc(txtProds(a)):""} · ${esc(nomeB(a.barbeiroId))}</div></div><button class="btn prim" data-cobrar="${a.id}">Cobrar ${U.brl(totalAg(a))}</button></div>`).join("")}</div>`:""}
+    ${pend.length?`<div class="card" style="margin-bottom:16px"><h3>Atendimentos concluídos aguardando pagamento</h3>${pend.map(a=>`<div class="pend"><div class="av">${esc(ini(a.cliente))}</div><div><b style="font-size:14px">${esc(a.cliente)}</b><div class="muted" style="font-size:12.5px">${a.data===U.hoje()?"":U.dataCurta(a.data)+" · "}${a.hora} · ${esc(a.servicoNome)}${prodsAg(a).length?" + "+esc(txtProds(a)):""} · ${esc(nomeB(a.barbeiroId))}</div></div><button class="btn prim" data-cobrar="${a.id}">Cobrar ${U.brl(restaAg(a))}</button></div>`).join("")}</div>`:""}
     <div class="card" style="margin-bottom:16px"><h3>Serviços</h3><div class="catalogo">${cfg.servicos().map(s=>`<button class="item-b" data-add="servico:${esc(s.id)}"><b>${esc(s.nome)}</b><span>${U.brl(s.preco)}</span></button>`).join("")}</div></div>
     ${M().produtos?`<div class="card"><h3>Produtos e bebidas</h3><div class="catalogo">${cfg.produtos().map(p=>`<button class="item-b" data-add="produto:${esc(p.id)}"><b>${esc(p.nome)}</b><span>${U.brl(p.preco)}</span></button>`).join("")||`<div class="livre">Cadastre produtos em Configurações.</div>`}</div></div>`:""}
     <div class="card" style="margin-top:16px"><h3>Dinheiro na gaveta agora</h3><b style="font-size:26px">${U.brl(dinheiroCaixa)}</b><p class="muted" style="font-size:13px;margin:6px 0 0">Troco inicial + vendas em dinheiro − sangrias de hoje.</p></div>
@@ -313,7 +324,9 @@ function caixa(){
   $("#btnSupr").onclick=()=>modalMov("entrada","Suprimento");
   renderComanda();
 }
-function totais(){const sub=comanda.itens.reduce((s,i)=>s+i.preco*i.qtd,0);const d=Math.min(sub,comanda.descTipo==="p"?sub*(+comanda.desconto||0)/100:(+comanda.desconto||0));return{sub,desc:Math.round(d*100)/100,total:Math.round((sub-d)*100)/100};}
+function totais(){const sub=comanda.itens.reduce((s,i)=>s+i.preco*i.qtd,0);const d=Math.min(sub,comanda.descTipo==="p"?sub*(+comanda.desconto||0)/100:(+comanda.desconto||0));
+  const sn=Math.min(Math.max(0,sub-d),+comanda.sinal||0);   // sinal por Pix já recebido (entrou no caixa antes)
+  return{sub,desc:Math.round(d*100)/100,sinal:Math.round(sn*100)/100,total:Math.round((sub-d-sn)*100)/100};}
 function renderComanda(){
   const el=$("#comanda"); if(!el)return; const t=totais();
   el.innerHTML=`<h3>Comanda ${comanda.agendamentoId?'<span class="tag" style="margin-left:6px">do agendamento</span>':""}</h3>
@@ -326,6 +339,7 @@ function renderComanda(){
   ${comanda.forma==="dinheiro"?`<div class="grid2"><div><label>Valor recebido</label><input id="cRec" inputmode="decimal" value="${esc(comanda.recebido)}"></div><div><label>Troco</label><div style="padding:10px 0;font-weight:700;font-size:17px" id="cTroco"></div></div></div>`:""}
   <div class="muted" style="display:flex;justify-content:space-between;font-size:13.5px;margin-top:12px"><span>Subtotal</span><span>${U.brl(t.sub)}</span></div>
   ${t.desc?`<div class="muted" style="display:flex;justify-content:space-between;font-size:13.5px"><span>Desconto</span><span>− ${U.brl(t.desc)}</span></div>`:""}
+  ${t.sinal?`<div class="muted" style="display:flex;justify-content:space-between;font-size:13.5px"><span>Sinal já pago (Pix)</span><span>− ${U.brl(t.sinal)}</span></div>`:""}
   <div class="total"><span>Total</span><b>${U.brl(t.total)}</b></div>
   <div class="grid2"><button class="btn ghost" id="cLimpar">Limpar</button><button class="btn prim" id="cFinal" ${comanda.itens.length?"":"disabled"} style="padding:13px">Finalizar pagamento</button></div>`;
   const troco=()=>{const r=parseFloat(String(comanda.recebido).replace(",","."))||0;const tr=$("#cTroco");if(tr)tr.textContent=r?U.brl(Math.max(0,r-totais().total)):"—";};troco();
@@ -338,11 +352,12 @@ function renderComanda(){
   el.querySelectorAll("[data-f]").forEach(b=>b.onclick=()=>{comanda.forma=b.dataset.f;renderComanda();});
   $("#cLimpar").onclick=()=>{comanda=novaComanda();renderComanda();};
   $("#cFinal").onclick=finalizar;
+  if(t.sinal&&!t.total)$("#cFinal").textContent="Fechar (sinal cobriu tudo)";
 }
 async function finalizar(){
   const t=totais(); $("#cFinal").disabled=true;
   const mv={data:U.hoje(),hora:U.hhmm(U.agoraMin()),tipo:"entrada",categoria:comanda.itens.some(i=>i.tipo==="servico")?"Atendimento":"Venda de produto",
-    descricao:(comanda.itens.map(i=>(i.qtd>1?i.qtd+"x ":"")+i.nome).join(", ")+(comanda.cliente?" - "+comanda.cliente:"")).slice(0,300),cliente:comanda.cliente.slice(0,80),barbeiroId:comanda.barbeiroId,
+    descricao:(comanda.itens.map(i=>(i.qtd>1?i.qtd+"x ":"")+i.nome).join(", ")+(comanda.cliente?" - "+comanda.cliente:"")+(t.sinal?" (sinal de "+U.brl(t.sinal)+" já pago)":"")).slice(0,300),cliente:comanda.cliente.slice(0,80),barbeiroId:comanda.barbeiroId,
     agendamentoId:comanda.agendamentoId,itens:comanda.itens,subtotal:t.sub,desconto:t.desc,valor:t.total,forma:comanda.forma};
   const ok=await tentar(()=>BB.addMovimento(mv));
   if(!ok){return;}
@@ -598,6 +613,8 @@ function config(){
     <div><label>WhatsApp (só números, com DDD)</label><input data-loja="whatsapp" value="${esc(L.whatsapp||"")}" inputmode="numeric" placeholder="5542999999999" maxlength="15"></div>
     ${campo("instagram","Instagram (sem @)","",30)}${campo("mapa","Link do Google Maps (opcional)","https://...",300)}</div></div>
 
+  ${SN&&M().app_cliente?SN.card():""}
+
   <div class="card"><h3>Textos do link e mensagens do WhatsApp</h3><div class="campo-linha">
     ${texto("hero_titulo","Título da capa")}${texto("botao_agendar","Texto do botão")}${texto("aviso_topo","Faixa de aviso no topo (vazio = sem faixa)")}
     ${texto("titulo_servicos","Título da lista de serviços")}${texto("titulo_equipe","Título da equipe")}${texto("rodape","Rodapé")}</div>
@@ -655,6 +672,7 @@ function config(){
   $("#btnTrocaSenha").onclick=()=>{modoSenha=true;$("#senhaTit").textContent="Nova senha";mostrar("Senha");};
   const bo=$("#btnOutraLoja"); if(bo)bo.onclick=()=>{try{localStorage.removeItem("ef_painel_loja")}catch(e){} location.replace(location.pathname);};
   if(conta.efAdmin)ligarFichaEF();
+  if(SN&&$("#cardSinal"))SN.ligarConfig(salvar);
 }
 const HEXok=c=>/^#[0-9a-fA-F]{6}$/.test(c||"");
 function avisoContraste(t){
@@ -699,6 +717,8 @@ function fecharModal(){const m=$("#modal");m&&m.remove();}
 function toast(t){document.querySelectorAll(".toast").forEach(x=>x.remove());const d=document.createElement("div");d.className="toast";d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),3800);}
 function bip(){try{const a=new (window.AudioContext||window.webkitAudioContext)();const o=a.createOscillator(),g=a.createGain();o.connect(g);g.connect(a.destination);o.frequency.value=880;g.gain.setValueAtTime(.12,a.currentTime);g.gain.exponentialRampToValueAtTime(.001,a.currentTime+.5);o.start();o.stop(a.currentTime+.5);}catch(e){}}
 
+if(SN)SN.init({modal,fecharModal,toast,bip,render:()=>{badges();if(!$("#telaApp").hidden&&!$("#modal"))render();}});
+
 /* =========================================================
    TEMPO REAL: o que chega do banco atualiza a tela sozinho
    ========================================================= */
@@ -715,7 +735,7 @@ BB.on("agendamento",ev=>{
     if(ev.ag.origem==="app"){
       const a=ev.ag; destaque.add(a.id); bip();
       if(view==="agenda"&&modoAgenda==="dia")dia=a.data;
-      toast(`Novo agendamento: ${a.cliente}, ${U.dataCurta(a.data)} às ${a.hora} (${a.servicoNome}${prodsAg(a).length?" + "+txtProds(a):""})`);
+      toast(`Novo agendamento: ${a.cliente}, ${U.dataCurta(a.data)} às ${a.hora} (${a.servicoNome}${prodsAg(a).length?" + "+txtProds(a):""})${a.status==="aguardando_sinal"?` · aguardando sinal de ${U.brl(a.sinalValor)}`:""}`);
       setTimeout(()=>{destaque.delete(a.id);pedirRender();},9000);
     }
   }
