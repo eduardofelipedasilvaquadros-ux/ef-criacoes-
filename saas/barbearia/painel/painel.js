@@ -24,6 +24,12 @@ const txtProds=a=>prodsAg(a).map(i=>i.qtd+"x "+i.nome).join(", ");
 const SN=window.EFSinalPainel||null;
 const sinalPago=a=>SN?SN.pago(a):0;
 const restaAg=a=>Math.max(0,Math.round((totalAg(a)-sinalPago(a))*100)/100);
+// fiado: atendimento concluído que o cliente ainda deve (agendamentos.fiado_em, sql/032)
+const fiados=()=>BB.agendamentos().filter(a=>a.fiadoEm&&!a.pago&&a.status==="concluido").sort((x,y)=>(x.data+x.hora).localeCompare(y.data+y.hora));
+const totalFiado=()=>fiados().reduce((s,a)=>s+restaAg(a),0);
+const diasDe=d=>Math.max(0,Math.round((Date.parse(U.hoje()+"T00:00:00")-Date.parse(d+"T00:00:00"))/864e5));
+const TXT_FIADO="Oi {cliente}, tudo bem? Passando para lembrar do valor em aberto de {valor}, referente ao atendimento de {data} ({servico}). Quando puder, me avisa ou manda o Pix. Obrigado! {loja}";
+const textoFiado=a=>BB.preencher(TXT_FIADO,a,{valor:U.brl(restaAg(a))});
 const qs=new URLSearchParams(location.search);
 let view="inicio", dia=U.hoje(), modoAgenda="dia", periodo="hoje", destaque=new Set();
 let conta={lojas:[],efAdmin:false,email:""};
@@ -145,6 +151,7 @@ function msgZap(a,tipo){
 }
 function abrirZap(a,tipo){
   if(!a.telefone){toast("Esse cliente não tem WhatsApp cadastrado.");return;}
+  if(tipo==="fiado"){window.open(BB.linkZap(a.telefone,textoFiado(a)),"_blank","noopener");return;}
   window.open(BB.linkZap(a.telefone,msgZap(a,tipo)),"_blank","noopener");
   BB.atualizarAgendamento(a.id,tipo==="lembrete"?{lembreteEm:new Date().toISOString()}:{confirmadoEm:new Date().toISOString()}).then(()=>render()).catch(()=>{});
 }
@@ -165,6 +172,7 @@ function listaPendencias(){
   }
   g.push({id:"baixa",tit:"Horários de hoje sem baixa",dica:"marque se veio ou faltou",
     itens:ag.filter(a=>a.data===hj&&["agendado","chegou"].includes(a.status)&&U.min(a.hora)+a.duracao<agora).sort(ordem)});
+  if(M().caixa&&fiados().length) g.push({id:"fiado",tit:"Fiado em aberto · "+U.brl(totalFiado()),dica:"o cliente ainda deve",itens:fiados()});
   if(M().caixa) g.push({id:"cobrar",tit:"Concluídos sem pagamento",dica:"registre no caixa",itens:pendentes().sort(ordem)});
   g.push({id:"cancel",tit:"Cancelados pelo cliente",dica:"o horário já voltou para a agenda",
     itens:ag.filter(a=>a.status==="cancelado"&&a.canceladoPeloCliente&&a.data>=hj&&!vistos.has(a.id)).sort(ordem)});
@@ -256,6 +264,7 @@ function filaLembretes(){
   passo();
 }
 function itemPend(g,a){
+  if(g==="fiado")return `<div class="pend-i"><div class="av">${esc(ini(a.cliente))}</div><div class="txt"><b>${esc(a.cliente)}</b><div>Atendimento de ${U.dataCurta(a.data)} · ${esc(a.servicoNome)} · há ${diasDe(a.data)} ${diasDe(a.data)===1?"dia":"dias"}</div></div><div class="acts"><b>${U.brl(restaAg(a))}</b>${a.telefone?`<button class="btn mini zap" data-zap="fiado" data-id="${a.id}">Cobrar no WhatsApp</button>`:""}<button class="btn mini prim" data-acao="recebido" data-id="${a.id}">Recebido</button></div></div>`;
   const quando=(a.data===U.hoje()?"Hoje":U.dataLonga(a.data))+" às "+a.hora;
   let acts="";
   if(g==="novos")acts=`<button class="btn mini zap" data-zap="confirmacao" data-id="${a.id}">Enviar confirmação</button><button class="btn mini ghost" data-acao="dispensar" data-id="${a.id}">Já avisei</button>`;
@@ -322,7 +331,7 @@ function cardAt(a){
   if(a.status==="agendado")ac=`<button class="btn mini" data-acao="chegou" data-id="${a.id}">Chegou</button><button class="btn mini" data-acao="atendendo" data-id="${a.id}">Iniciar</button><button class="btn mini bad" data-acao="falta" data-id="${a.id}">Falta</button>`;
   else if(a.status==="chegou")ac=`<button class="btn mini prim" data-acao="atendendo" data-id="${a.id}">Iniciar</button><button class="btn mini bad" data-acao="falta" data-id="${a.id}">Falta</button>`;
   else if(a.status==="atendendo")ac=`<button class="btn mini ok" data-acao="concluido" data-id="${a.id}">${M().caixa?"Concluir e cobrar":"Concluir"}</button>`;
-  else if(a.status==="concluido"&&!a.pago&&M().caixa)ac=`<button class="btn mini prim" data-acao="cobrar" data-id="${a.id}">Cobrar ${U.brl(restaAg(a))}</button>`;
+  else if(a.status==="concluido"&&!a.pago&&M().caixa)ac=`<button class="btn mini prim" data-acao="cobrar" data-id="${a.id}">Cobrar ${U.brl(restaAg(a))}</button>`+(a.fiadoEm?`<button class="btn mini" data-acao="recebido" data-id="${a.id}">Recebido</button>`:`<button class="btn mini" data-acao="fiado" data-id="${a.id}">Fiado</button>`);
   else if(a.status==="aguardando_sinal"&&SN)ac=SN.acoes(a);
   else if(a.status==="cancelado"&&SN&&SN.acoes(a))ac=SN.acoes(a);
   else if(a.status==="falta"||a.status==="cancelado")ac=`<button class="btn mini ghost" data-acao="agendado" data-id="${a.id}">Desfazer</button>`;
@@ -337,6 +346,8 @@ function cardAt(a){
 }
 async function acao(id,ac){
   if(ac==="cobrar"){abrirCobranca(id);return;}
+  if(ac==="fiado"){await tentar(()=>BB.atualizarAgendamento(id,{fiadoEm:new Date().toISOString()}),"Anotado como fiado: aparece em Fiado em aberto.");render();return;}
+  if(ac==="recebido"){abrirRecebido(id);return;}
   if(ac==="dispensar"){await tentar(()=>BB.atualizarAgendamento(id,{confirmadoEm:new Date().toISOString()}));render();return;}
   if(ac==="semlembrete"){await tentar(()=>BB.atualizarAgendamento(id,{lembreteEm:new Date().toISOString()}));render();return;}
   const r=await tentar(()=>BB.atualizarAgendamento(id,{status:ac}));
@@ -347,6 +358,20 @@ async function acao(id,ac){
     if(a&&a.assinaturaId&&restaAg(a)===0){await tentar(()=>BB.atualizarAgendamento(id,{pago:true}));toast("Concluído pelo plano de assinatura.");render();return;}
     abrirCobranca(id);return;}
   toast(ac==="agendado"?"Status desfeito.":"Marcado como: "+NOME_ST[ac]); render();
+}
+function abrirRecebido(id){
+  const a=BB.agendamentos().find(x=>x.id===id); if(!a)return;
+  modal(`<h3>Recebeu ${U.brl(restaAg(a))} de ${esc(a.cliente)}?</h3><p class="muted">Como foi o pagamento? Entra no caixa de hoje.</p>
+    <div class="formas">${Object.entries(FORMAS).map(([k,v])=>`<button data-rf="${k}">${v}</button>`).join("")}</div>
+    <div style="margin-top:14px"><button class="btn ghost" data-fechar>Cancelar</button></div>`,()=>{
+    document.querySelectorAll("[data-rf]").forEach(b=>b.onclick=async()=>{
+      const forma=b.dataset.rf, v=restaAg(a); fecharModal();
+      const m=await tentar(()=>BB.addMovimento({manual:true,data:U.hoje(),hora:U.hhmm(U.agoraMin()),tipo:"entrada",categoria:"Fiado recebido",descricao:"Fiado recebido · "+a.cliente+" ("+a.servicoNome+")",valor:v,forma,interno:false}));
+      if(!m)return;
+      await tentar(()=>BB.atualizarAgendamento(id,{pago:true,forma,fiadoEm:null}),"Fiado recebido: lançado no caixa.");
+      render();
+    });
+  });
 }
 function abrirCobranca(id){
   const a=BB.agendamentos().find(x=>x.id===id); if(!a)return;
@@ -377,7 +402,7 @@ function modalAtendimento(){
 /* =========================================================
    CAIXA
    ========================================================= */
-function pendentes(){return BB.agendamentos().filter(a=>a.status==="concluido"&&!a.pago&&!(a.assinaturaId&&restaAg(a)===0)&&a.data<=U.hoje()&&a.data>=U.addDias(U.hoje(),-7));}
+function pendentes(){return BB.agendamentos().filter(a=>a.status==="concluido"&&!a.pago&&!a.fiadoEm&&!(a.assinaturaId&&restaAg(a)===0)&&a.data<=U.hoje()&&a.data>=U.addDias(U.hoje(),-7));}
 function caixa(){
   const pend=pendentes(), movH=BB.movimentos().filter(m=>m.data===U.hoje());
   const porForma=Object.keys(FORMAS).map(f=>[f,movH.filter(m=>m.tipo==="entrada"&&!m.interno&&m.forma===f).reduce((s,m)=>s+m.valor,0)]);
