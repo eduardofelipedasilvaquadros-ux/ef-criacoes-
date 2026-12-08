@@ -691,6 +691,22 @@ function ligarFichaEF(){
 }
 
 /* =========================================================
+   TELAS EXTRAS: arquivos separados (fidelidade.js, ...) entram no menu
+   sem mexer neste arquivo. Ex.: PainelExtra.registrar("clientes",{rotulo,icone,render})
+   ========================================================= */
+window.PainelExtra={
+  registrar(id,o){
+    if(VIEWS[id])return; VIEWS[id]=()=>o.render();
+    const b=document.createElement("button"); b.className="nav"; b.dataset.v=id;
+    b.innerHTML=(o.icone||"")+esc(o.rotulo)+(o.badge?`<span class="badge" id="${esc(o.badge)}" hidden></span>`:"");
+    b.onclick=()=>{view=id;render();window.scrollTo(0,0);};
+    const antes=document.querySelector(`aside .nav[data-v="${o.antesDe||"config"}"]`); antes.parentNode.insertBefore(b,antes);
+  },
+  get view(){return view;}, ir(v){view=v;render();window.scrollTo(0,0);}, render:()=>render(),
+  topo, tentar, modal, fecharModal, toast, digitando:()=>digitando(), conta:()=>conta
+};
+
+/* =========================================================
    UTILITÁRIOS
    ========================================================= */
 function modal(html,depois){fecharModal();const d=document.createElement("div");d.className="modal-bg";d.id="modal";d.innerHTML=`<div class="modal">${html}</div>`;
