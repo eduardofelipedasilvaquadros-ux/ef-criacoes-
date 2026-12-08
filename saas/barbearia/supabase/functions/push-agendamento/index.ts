@@ -9,7 +9,10 @@
 // Publicar (sem checar o JWT: quem chama é o banco):
 //   supabase functions deploy push-agendamento --no-verify-jwt
 // Chaves (Dashboard > Edge Functions > Secrets, ou supabase secrets set):
-//   VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT (ex.: mailto:contato@seudominio.com.br)
+//   VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY (obrigatórias)
+//   VAPID_SUBJECT (opcional): contato de reserva, ex.: mailto:contato@seudominio.com.br.
+//     Sem ele, usa https://efcriacoes.com.br. Quando a barbearia tem e-mail em contato.email,
+//     esse e-mail é o contato usado no envio.
 // Gerar as chaves uma vez: npx web-push generate-vapid-keys
 // A chave pública também vai em saas/barbearia/config.js (VAPID_PUBLIC_KEY).
 // =====================================================================
@@ -31,9 +34,9 @@ Deno.serve(async req => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   if (req.method !== "POST") return resp({ erro: "METODO" }, 405);
   try {
-    const chaves = [Deno.env.get("VAPID_PUBLIC_KEY"), Deno.env.get("VAPID_PRIVATE_KEY"), Deno.env.get("VAPID_SUBJECT")];
-    if (chaves.some(c => !c)) return resp({ erro: "CHAVES_VAPID_FALTAM" }, 500);
-    webpush.setVapidDetails(chaves[2]!, chaves[0]!, chaves[1]!);
+    const publicKey = Deno.env.get("VAPID_PUBLIC_KEY");
+    const privateKey = Deno.env.get("VAPID_PRIVATE_KEY");
+    if (!publicKey || !privateKey) return resp({ erro: "CHAVES_VAPID_FALTAM" }, 500);
 
     const { agendamento_id } = await req.json().catch(() => ({}));
     if (!agendamento_id || typeof agendamento_id !== "string") return resp({ erro: "ID" }, 400);
@@ -43,6 +46,13 @@ Deno.serve(async req => {
       .select("id, barbearia_id, cliente, data, hora, servico_nome, origem, status")
       .eq("id", agendamento_id).maybeSingle();
     if (!ag || ag.origem !== "app") return resp({ ok: true, enviados: 0, removidos: 0 });
+
+    // contato do envio: e-mail da barbearia (contato.email) quando existir; senão o padrão da EF
+    const { data: loja } = await admin.from("barbearias").select("contato").eq("id", ag.barbearia_id).maybeSingle();
+    const emailLoja = String((loja && loja.contato && loja.contato.email) || "").trim();
+    const subject = /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(emailLoja)
+      ? "mailto:" + emailLoja
+      : (Deno.env.get("VAPID_SUBJECT") || "https://efcriacoes.com.br");
 
     const { data: subs } = await admin.from("push_inscricoes")
       .select("id, endpoint, p256dh, auth").eq("barbearia_id", ag.barbearia_id);
@@ -59,7 +69,8 @@ Deno.serve(async req => {
     const mortos: string[] = [];
     await Promise.all(subs.map(async s => {
       try {
-        await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, payload, { TTL: 3600, urgency: "high" });
+        await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, payload,
+          { TTL: 3600, urgency: "high", vapidDetails: { subject, publicKey, privateKey } });
         enviados++;
       } catch (e) {
         // 404/410: o aparelho cancelou o aviso ou removeu o app: apaga a inscrição
