@@ -220,6 +220,20 @@
       for (let dy = -2; dy <= 2 && faixa[i] < 0; dy++) for (let dx = -2; dx <= 2; dx++) {
         const xx = x + dx, yy = y + dy; if (xx < 0 || yy < 0 || xx >= W || yy >= H) continue;
         const j = yy * W + xx; if (fora[j] && corDe[j] >= 0) { faixa[i] = corDe[j]; break; } } }
+    // fundo local: o fundo longe da logo (mais de 8 px) sai inteiro e empresta a cor dele ao brilho e à borda
+    // vizinhos — assim fundo em degradê (vinheta, luz no meio) não deixa névoa
+    const R = 8, dd = new Uint8Array(N).fill(255), local = new Int32Array(N).fill(-1);
+    { let a = 0, b = 0;
+      for (let i = 0; i < N; i++) if (!fora[i] && p[i * 4 + 3] >= 40) { dd[i] = 0; fila[b++] = i; }
+      while (a < b) { const q = fila[a++], x = q % W, y = (q - x) / W; if (dd[q] > R) continue;
+        for (const nb of [x > 0 ? q - 1 : -1, x < W - 1 ? q + 1 : -1, y > 0 ? q - W : -1, y < H - 1 ? q + W : -1])
+          if (nb >= 0 && dd[nb] === 255 && fora[nb]) { dd[nb] = dd[q] + 1; fila[b++] = nb; } }
+      a = 0; b = 0;
+      for (let i = 0; i < N; i++) if (fora[i] && corDe[i] >= 0 && dd[i] > R) { local[i] = i; fila[b++] = i; }
+      while (a < b) { const q = fila[a++], x = q % W, y = (q - x) / W;
+        for (const nb of [x > 0 ? q - 1 : -1, x < W - 1 ? q + 1 : -1, y > 0 ? q - W : -1, y < H - 1 ? q + W : -1])
+          if (nb >= 0 && local[nb] < 0 && ((fora[nb] && corDe[nb] >= 0) || faixa[nb] >= 0)) { local[nb] = local[q]; fila[b++] = nb; } } }
+    const corLocal = (i, fi) => { const s = local[i]; return s >= 0 ? [p[s * 4], p[s * 4 + 1], p[s * 4 + 2]] : fundos[fi]; };
     function desmisturar(i, f, apagaSeForte) {
       const t = tinta(i, f);
       if (apagaSeForte && t > .3) { p[i * 4 + 3] = 0; return; }   // entrou pelo degradê do fundo: é fundo
@@ -231,8 +245,8 @@
     let x0 = W, y0 = H, x1 = -1, y1 = -1;
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
       const i = y * W + x;
-      if (fora[i]) { if (corDe[i] < 0 || p[i * 4 + 3] < 40) p[i * 4 + 3] = 0; else desmisturar(i, fundos[corDe[i]], true); }
-      else if (faixa[i] >= 0) desmisturar(i, fundos[faixa[i]], false);
+      if (fora[i]) { if (corDe[i] < 0 || p[i * 4 + 3] < 40 || local[i] === i) p[i * 4 + 3] = 0; else desmisturar(i, corLocal(i, corDe[i]), true); }
+      else if (faixa[i] >= 0) desmisturar(i, corLocal(i, faixa[i]), false);
       if (p[i * 4 + 3] < 24) continue;
       if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
     }
