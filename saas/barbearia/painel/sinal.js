@@ -12,7 +12,7 @@
   const $ = s => document.querySelector(s), esc = U.esc;
   let H = { modal() {}, fecharModal() {}, toast() {}, render() {}, bip() {} };   // ajudantes do painel.js (init)
 
-  const PADRAO = { ativo: false, chave_tipo: "", chave: "", titular: "", cidade: "", modo: "fixo", valor: 10, prazo_min: 15,
+  const PADRAO = { ativo: false, chave_tipo: "", chave: "", titular: "", cidade: "", modo: "fixo", valor: 10, prazo_min: 15, prazo_aviso_min: 120,
     regra: "O sinal é descontado do valor no dia. Se não puder vir, avise com antecedência." };
   const cfg = () => Object.assign({}, PADRAO, (BB.loja && BB.loja.sinal) || {});
   const ligado = () => { const c = cfg(); return !!(c.ativo && c.chave); };
@@ -48,6 +48,7 @@
           <div><label>Como cobrar</label><div class="seg" style="width:100%"><button type="button" data-snmodo="fixo" class="${c.modo !== "percentual" ? "on" : ""}" style="flex:1">Valor fixo</button><button type="button" data-snmodo="percentual" class="${c.modo === "percentual" ? "on" : ""}" style="flex:1">% do serviço</button></div></div>
           <div><label id="snValorRot">${c.modo === "percentual" ? "Porcentagem (%)" : "Valor do sinal (R$)"}</label><input id="snValor" inputmode="decimal" value="${esc(String(c.valor).replace(".", ","))}"></div>
           <div><label>Prazo para pagar</label><select id="snPrazo">${[10, 15, 20, 30, 45, 60, 120].map(m => `<option value="${m}" ${+c.prazo_min === m ? "selected" : ""}>${m < 60 ? m + " minutos" : m / 60 + (m === 60 ? " hora" : " horas")}</option>`).join("")}</select></div>
+          <div><label>Se o Pix não for confirmado em</label><select id="snPrazoAviso">${[30, 60, 120, 240, 720].map(m => `<option value="${m}" ${+c.prazo_aviso_min === m ? "selected" : ""}>${m < 60 ? m + " minutos" : m / 60 + (m === 60 ? " hora" : " horas")}</option>`).join("")}</select></div>
         </div>
         <div style="margin-top:12px"><label>Aviso para o cliente (aparece na hora de pagar)</label><input id="snRegra" value="${esc(c.regra)}" maxlength="200"></div>
         <p class="muted" id="snExemplo" style="font-size:13px;margin:10px 0 0">${exemplo(c, ex)}</p>
@@ -66,7 +67,7 @@
     return Object.assign({}, c, {
       ativo: $("#snAtivo").checked, chave_tipo: $("#snTipo").value, chave: $("#snChave").value.trim(), titular: $("#snTitular").value.trim(),
       cidade: $("#snCidade").value.trim(), modo, valor: Math.max(0, parseFloat($("#snValor").value.replace(",", ".")) || 0),
-      prazo_min: +$("#snPrazo").value || 15, regra: $("#snRegra").value.trim()
+      prazo_min: +$("#snPrazo").value || 15, prazo_aviso_min: +$("#snPrazoAviso").value || 120, regra: $("#snRegra").value.trim()
     });
   }
   function validar(n) {
