@@ -228,7 +228,7 @@
   }
   const ATIVOS = ["aguardando_sinal", "agendado", "chegou", "atendendo", "concluido"];
   // esperando o sinal e o prazo venceu sem o cliente avisar que pagou: o horário já está livre
-  const sinalVencido = a => a.status === "aguardando_sinal" && !a.sinalAvisadoEm && a.sinalExpiraEm && Date.parse(a.sinalExpiraEm) <= Date.now();
+  const sinalVencido = a => a.status === "aguardando_sinal" && a.sinalExpiraEm && Date.parse(a.sinalExpiraEm) <= Date.now(); // avisado também tem prazo (sql/031)
   function ocupados(barbeiroId, data) {
     if (modo === "cliente") {
       const agora = Date.now(), minha = minhaReserva && minhaReserva.reserva_id;
