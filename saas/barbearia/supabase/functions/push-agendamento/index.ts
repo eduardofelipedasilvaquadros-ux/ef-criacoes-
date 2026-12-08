@@ -66,6 +66,7 @@ Deno.serve(async req => {
     });
 
     let enviados = 0;
+    const erros: string[] = [];
     const mortos: string[] = [];
     await Promise.all(subs.map(async s => {
       try {
@@ -75,11 +76,15 @@ Deno.serve(async req => {
       } catch (e) {
         // 404/410: o aparelho cancelou o aviso ou removeu o app: apaga a inscrição
         if (e && (e.statusCode === 404 || e.statusCode === 410)) mortos.push(s.id);
-        else console.error("push falhou", e && e.statusCode, e && e.body);
+        else {
+          const msg = `${e && e.statusCode ? e.statusCode + " " : ""}${(e && (e.body || e.message)) || String(e)}`.slice(0, 300);
+          console.error("push falhou", msg, e && e.stack ? String(e.stack).slice(0, 400) : "");
+          erros.push(msg);
+        }
       }
     }));
     if (mortos.length) await admin.from("push_inscricoes").delete().in("id", mortos);
-    return resp({ ok: true, enviados, removidos: mortos.length });
+    return resp({ ok: true, enviados, removidos: mortos.length, erros });
   } catch (e) {
     console.error(e);
     return resp({ erro: "FALHA" }, 500);
