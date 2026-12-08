@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Teste da limpeza de logo</title>
+<style>
+body{margin:0;background:#2b2b2e;color:#eee;font:14px/1.4 system-ui,-apple-system,sans-serif}
+h1{font-size:18px;margin:14px}#resumo{margin:0 14px 10px;font-weight:700}
+.caso{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 14px 14px;background:#1c1c1f;border-radius:12px;padding:10px}
+.caso h2{grid-column:1/-1;margin:0;font-size:15px}.caso .ok{color:#7ee08a}.caso .falha{color:#ff8a8a}
+.quadro{border-radius:10px;min-height:150px;display:flex;align-items:center;justify-content:center;padding:10px}
+.quadro img{max-width:100%;max-height:180px}.met{grid-column:1/-1;font-size:12px;color:#b9bac0}
+</style></head><body>
+<h1>Teste da limpeza de logo · 10 logos</h1><div id="resumo">rodando…</div><div id="lista"></div>
+<script src="../../barbearia/marca.js?v=20261208g"></script>
+<script src="casos.js?v=20261208g"></script>
+<script>
+/* Reprova quando:
+   - texto cortado: algum pedaço da logo some ou muda de cor no cartão do tema (comparado com a logo de gabarito)
+   - borda de outra cor: sobra fundo antigo (quadrado, contorno) onde só devia aparecer o cartão */
+(async () => {
+  const M = EFMarca, rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), res = [];
+  for (const caso of CASOS) {
+    const { img, url, gab } = await montarCaso(caso), W = caso.w, H = caso.h;
+    const r = M.limpar(img), a = M.analisar(r.cv), tema = M.temaDaLogo(a, "barbearia");
+    const cartao = tema.modo === "claro" ? M.FUNDO.cardClaro : (M.FUNDO.cardEscuro[tema.preset] || "#1C1F23"), cc = rgb(cartao);
+    const ow = r.cv.width, oh = r.cv.height, o = r.cv.getContext("2d").getImageData(0, 0, ow, oh).data;
+    const [u0, v0] = r.info.mapa(0, 0), ox = Math.round(u0 * (W - 1)), oy = Math.round(v0 * (H - 1));
+    // perto da tinta (3 px): faixa de transição, não conta como fundo
+    const temTinta = new Uint8Array(W * H); for (let i = 0; i < W * H; i++) temTinta[i] = gab[i * 4 + 3] > 5;
+    const perto = new Uint8Array(W * H);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { if (!temTinta[y * W + x]) continue;
+      for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) { const xx = x + dx, yy = y + dy; if (xx >= 0 && yy >= 0 && xx < W && yy < H) perto[yy * W + xx] = 1; } }
+    // núcleo = miolo da tinta (sem a linha de 1 px da beirada, que é serrilhado)
+    const cheio = i => gab[i * 4 + 3] > 153;
+    const nucleo = new Uint8Array(W * H); let nN = 0, nCorte = 0, nF = 0, nBorda = 0;
+    const dif = new Float32Array(W * H);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const i = y * W + x, X = x - ox, Y = y - oy, dentro = X >= 0 && Y >= 0 && X < ow && Y < oh, j = (Y * ow + X) * 4;
+      const al = dentro ? o[j + 3] / 255 : 0, ag = gab[i * 4 + 3] / 255; let d = 0;
+      for (let ch = 0; ch < 3; ch++) { const vo = (dentro ? o[j + ch] : 0) * al + cc[ch] * (1 - al), vg = gab[i * 4 + ch] * ag + cc[ch] * (1 - ag); d += Math.abs(vo - vg); }
+      dif[i] = d;
+      if (ag > .6 && x > 0 && y > 0 && x < W - 1 && y < H - 1 && cheio(i - 1) && cheio(i + 1) && cheio(i - W) && cheio(i + W)) { nucleo[i] = 1; nN++; if (d > 90) nCorte++; }
+      else if (!perto[i]) { nF++; if (d > 30) nBorda++; }
+    }
+    // pedaço da logo (letra, linha) que sumiu: mais de 25% dele diferente
+    let letras = 0; const vis = new Uint8Array(W * H), fila = new Int32Array(W * H);
+    for (let s = 0; s < W * H; s++) { if (!nucleo[s] || vis[s]) continue; let a0 = 0, b0 = 0, ruim = 0; fila[b0++] = s; vis[s] = 1;
+      while (a0 < b0) { const q = fila[a0++], x = q % W, y = (q - x) / W; if (dif[q] > 90) ruim++;
+        for (const nb of [x > 0 ? q - 1 : -1, x < W - 1 ? q + 1 : -1, y > 0 ? q - W : -1, y < H - 1 ? q + W : -1]) if (nb >= 0 && nucleo[nb] && !vis[nb]) { vis[nb] = 1; fila[b0++] = nb; } }
+      if (b0 >= 12 && ruim / b0 > .25) { letras++; (window.DEP = window.DEP || []).push([caso.nome.slice(0, 3), s % W, Math.floor(s / W), b0, ruim]); } }
+    const corte = nCorte / Math.max(1, nN), borda = nBorda / Math.max(1, nF);
+    const falhas = [];
+    if (letras) falhas.push(letras + (letras > 1 ? " pedaços da logo sumiram" : " pedaço da logo sumiu"));
+    if (corte > .005) falhas.push("texto cortado/alterado " + (corte * 100).toFixed(1) + "%");
+    if (borda > .01) falhas.push("borda de outra cor " + (borda * 100).toFixed(1) + "%");
+    res.push({ nome: caso.nome, ok: !falhas.length, falhas, corte, borda, letras, modo: tema.modo, preset: tema.preset, corFundo: r.info.corFundo });
+    const el = document.createElement("div"); el.className = "caso";
+    el.innerHTML = `<h2><span class="${falhas.length ? "falha" : "ok"}">${falhas.length ? "FALHOU" : "PASSOU"}</span> · ${caso.nome}</h2>
+      <div class="quadro" style="background:#8a8a8f"><img src="${url}"></div>
+      <div class="quadro" style="background:${cartao}"><img src="${r.cv.toDataURL()}"></div>
+      <div class="met">${falhas.join(" · ") || "logo inteira, sem borda"} · cortado ${(corte * 100).toFixed(2)}% · borda ${(borda * 100).toFixed(2)}% · tema ${tema.preset} ${tema.modo}${r.info.corFundo ? " · fundo da logo " + r.info.corFundo : ""}</div>`;
+    document.getElementById("lista").appendChild(el);
+  }
+  const ruins = res.filter(x => !x.ok).length;
+  document.getElementById("resumo").textContent = ruins ? ruins + " de " + res.length + " falharam" : "As " + res.length + " logos passaram";
+  window.RESULTADO = res; document.title = ruins ? "FALHOU" : "PASSOU";
+})().catch(e => { document.getElementById("resumo").textContent = "erro: " + e.message; window.RESULTADO = { erro: e.message }; document.title = "ERRO"; });
+</script></body></html>
