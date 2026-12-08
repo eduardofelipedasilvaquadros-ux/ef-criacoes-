@@ -118,6 +118,8 @@ function marca(){
   $("#lnkCliente").href="../?b="+encodeURIComponent(C.id); $("#rodapeQuem").textContent=conta.email||"";
   document.querySelectorAll("aside [data-mod]").forEach(b=>b.hidden=!M()[b.dataset.mod]);
   if(document.querySelector(`aside [data-v="${view}"]`).hidden)view="inicio";
+  // quem tem mais de uma barbearia (a EF, por exemplo) troca sem ir até Configurações
+  const tl=$("#btnTrocarLoja"); if(tl){ tl.hidden=conta.lojas.length<2; tl.onclick=()=>{try{localStorage.removeItem("ef_painel_loja")}catch(e){} location.replace(location.pathname);}; }
 }
 document.querySelectorAll("aside .nav").forEach(b=>b.onclick=()=>{view=b.dataset.v;render();window.scrollTo(0,0);});
 const VIEWS={inicio,agenda,caixa,financeiro,vendas,produtos,equipe,horarios,config};
