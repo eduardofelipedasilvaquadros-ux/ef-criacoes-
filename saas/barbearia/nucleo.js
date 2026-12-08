@@ -272,6 +272,7 @@
     duracao: r.duracao, preco: Number(r.preco), barbeiroId: r.barbeiro_id, data: r.data, hora: hm(r.hora), status: r.status,
     origem: r.origem, pago: r.pago, forma: r.forma, confirmadoEm: r.confirmado_em, lembreteEm: r.lembrete_em,
     canceladoPeloCliente: r.cancelado_pelo_cliente, clienteConfirmouEm: r.cliente_confirmou_em || null, linkCodigo: r.link_codigo || "", criadoEm: Date.parse(r.criado_em) || Date.now(),
+    assinaturaId: r.assinatura_id || null,                     // horário pelo plano de assinatura (sql/025)
     // sinal por Pix (sql/023): valor, situação (aguardando/avisado/pago/expirado/recusado) e prazos
     sinalValor: r.sinal_valor == null ? null : Number(r.sinal_valor), sinalSituacao: r.sinal_situacao || null,
     sinalExpiraEm: r.sinal_expira_em || null, sinalAvisadoEm: r.sinal_avisado_em || null, sinalPagoEm: r.sinal_pago_em || null,
@@ -301,6 +302,7 @@
       CANCELE_ANTES: "Esse cliente está ativo: cancele antes de excluir.",
       LOJA_INDISPONIVEL: "Agenda indisponível no momento.", MUITAS_RESERVAS: "Muita gente agendando agora. Tente em 1 minuto.",
       SERVICO_INVALIDO: "Esse serviço não está mais disponível.", SEM_PERMISSAO: "Sua conta não tem permissão para isso.",
+      ASSINATURA_VENCIDA: "Sua assinatura venceu. Pague o Pix da assinatura para voltar a agendar, ou fale com a barbearia.",
       LIMITE_SINAIS: "Esse WhatsApp já tem horários esperando o sinal. Pague ou cancele um deles antes.",
       SINAL_EXPIRADO: "O prazo do sinal acabou e o horário foi liberado. Se já pagou, mande o comprovante para a barbearia.",
       SINAL_JA_CONFIRMADO: "Esse sinal já foi confirmado.", SEM_SINAL: "Esse agendamento não tem sinal.",
