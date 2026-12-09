@@ -37,7 +37,7 @@ function desenhar(){
     const cd = classeDisp(p.disponibilidade), nova = sem(p.estado).startsWith('nov');
     const msg = encodeURIComponent(`Olá! Tenho interesse na peça ${p.nome} que vi no site da C&M Autopeças. Qual o valor e ainda está disponível?`);
     return `<article class="peca ${cd==='vend'?'vendida':''}">
-      <div class="foto">${fotoOk(p.foto) ? `<img src="${esc(p.foto)}${p.foto.startsWith('fotos/')?'?v=20261204d':''}" alt="${esc(p.nome)}" loading="lazy">${p.ilustrativa?'<span class="tag-ilustr">foto ilustrativa</span>':''}` : iconeDa(p) + '<span class="ilustr">foto em breve</span>'}
+      <div class="foto">${fotoOk(p.foto) ? `<img src="${esc(p.foto)}${p.foto.startsWith('fotos/')?'?v=20261209a':''}" alt="${esc(p.nome)}" loading="lazy">${p.ilustrativa?'<span class="tag-ilustr">foto ilustrativa</span>':''}` : iconeDa(p) + '<span class="ilustr">foto em breve</span>'}
         <div class="selos"><span class="selo ${nova?'nova':''}">${nova?'Nova':'Usada'}</span><span class="selo">${esc(p.marca)}</span></div></div>
       <div class="corpo">
         <span class="disp ${cd}">${esc(p.disponibilidade)}</span>
