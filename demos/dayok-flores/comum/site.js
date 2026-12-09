@@ -64,7 +64,7 @@ document.addEventListener('DOMContentLoaded', () => {
 function iniciarSequencia() {
   const secao = document.getElementById('seq');
   if (!secao) return;
-  const C = Object.assign({ pasta: 'frames/', prefixo: 'ezgif-frame-', extensao: 'jpg', digitos: 3, total: 60, velocidade: 4, inverter: false }, window.SEQ || {});
+  const C = Object.assign({ pasta: 'frames/', prefixo: 'ezgif-frame-', extensao: 'jpg', digitos: 3, total: 60, velocidade: 4, inverter: false, suavidade: 0.12 }, window.SEQ || {});
   const canvas = document.getElementById('canvas');
   const ctx = canvas.getContext('2d');
   const textos = secao.querySelectorAll('[data-de]');
@@ -74,33 +74,45 @@ function iniciarSequencia() {
   const nums = [];
   for (let n = 1; n <= C.total; n += pulo) nums.push(n);
   if (C.inverter) nums.reverse();
-  const fotos = []; let ok = 0, atual = -1;
+  const fotos = []; let ok = 0;
   const fim = () => { const c = document.getElementById('carregando'); if (c) c.classList.add('fim'); };
   nums.forEach(n => {
     const img = new Image();
     img.onload = img.onerror = () => {
       ok++; if (barra) barra.style.width = (ok / nums.length * 100) + '%';
-      if (img === fotos[0] && img.naturalWidth) { canvas.width = img.naturalWidth; canvas.height = img.naturalHeight; atual = -1; atualizar(); }
-      if (ok === nums.length) fim();
+      if (img === fotos[0] && img.naturalWidth) { canvas.width = img.naturalWidth; canvas.height = img.naturalHeight; desenhar(atualP); }
+      if (ok === nums.length) { fim(); desenhar(atualP); }
     };
     img.src = C.pasta + C.prefixo + String(n).padStart(C.digitos, '0') + '.' + C.extensao;
     fotos.push(img);
   });
   setTimeout(fim, 6000);
   function progresso() { const r = secao.getBoundingClientRect(); return Math.min(1, Math.max(0, -r.top / (r.height - innerHeight))); }
+  // Movimento suavizado: o quadro mostrado "persegue" a rolagem e mistura dois quadros vizinhos
+  let alvo = 0, atualP = 0, rodando = false;
+  function desenhar(p) {
+    const pos = p * (fotos.length - 1), i = Math.floor(pos), f = pos - i;
+    const a = fotos[i], b = fotos[Math.min(i + 1, fotos.length - 1)];
+    if (!a || !a.complete || !a.naturalWidth) return;
+    ctx.globalAlpha = 1; ctx.drawImage(a, 0, 0, canvas.width, canvas.height);
+    if (f > 0.01 && b && b.complete && b.naturalWidth) { ctx.globalAlpha = f; ctx.drawImage(b, 0, 0, canvas.width, canvas.height); ctx.globalAlpha = 1; }
+  }
+  function quadro() {
+    atualP += (alvo - atualP) * (C.suavidade || 0.12);
+    if (Math.abs(alvo - atualP) < 0.0004) atualP = alvo;
+    desenhar(atualP);
+    if (atualP !== alvo) requestAnimationFrame(quadro); else rodando = false;
+  }
   function atualizar() {
-    pedido = false;
-    const p = progresso();
-    const i = Math.round(p * (fotos.length - 1)), img = fotos[i];
-    if (img && img.complete && img.naturalWidth && i !== atual) { atual = i; ctx.drawImage(img, 0, 0, canvas.width, canvas.height); }
+    alvo = progresso();
     textos.forEach(t => {
       const de = parseFloat(t.dataset.de), ate = parseFloat(t.dataset.ate || 2);
-      t.classList.toggle('on', p >= de && p < ate);
+      t.classList.toggle('on', alvo >= de && alvo < ate);
     });
-    secao.style.setProperty('--p', p.toFixed(3));
+    secao.style.setProperty('--p', alvo.toFixed(3));
+    if (!rodando) { rodando = true; requestAnimationFrame(quadro); }
   }
-  let pedido = false;
-  addEventListener('scroll', () => { if (!pedido) { pedido = true; requestAnimationFrame(atualizar); } }, { passive: true });
+  addEventListener('scroll', atualizar, { passive: true });
   addEventListener('resize', atualizar);
   atualizar();
 }

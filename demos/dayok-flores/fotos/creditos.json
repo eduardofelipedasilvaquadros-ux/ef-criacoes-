@@ -61,7 +61,7 @@
  },
  {
   "arquivo": "campo-3.jpg",
-  "autor": "Buson",
+  "autor": "Buson (ampliada 4x com Real-ESRGAN)",
   "link": "https://www.flickr.com/photos/baldwinpictures/485266837/"
  },
  {
@@ -118,5 +118,10 @@
   "arquivo": "h-girassol2.jpg",
   "autor": "David",
   "link": "https://www.flickr.com/photos/davidw/164670176/"
+ },
+ {
+  "arquivo": "buque-b.jpg (animação da versão B)",
+  "autor": "Mark Engelbrecht",
+  "link": "https://www.flickr.com/photos/menegue/13279526615/"
  }
 ]
