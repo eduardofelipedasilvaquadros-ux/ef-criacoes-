@@ -1,0 +1,22 @@
+# EF Criações
+
+> Criação de sites, landing pages, lojas virtuais e aplicativos em Ponta Grossa - PR. Orçamento pelo WhatsApp: https://wa.me/5542991339702
+
+Empresa de criação de sites e aplicativos para pequenos negócios em Ponta Grossa e região (Castro, Carambeí, Palmeira e Telêmaco Borba). Atende pelo WhatsApp, de segunda a sexta, das 9h às 18h.
+
+## Serviços e preços (a partir de)
+
+- Site de 1 página: a partir de R$ 397
+- Site institucional: a partir de R$ 797
+- Loja virtual: a partir de R$ 1.497
+- Aplicativo: a partir de R$ 3.997
+- Plano mensal: a partir de R$ 89/mês
+
+## Páginas
+
+- [Início](https://eduardofelipedasilvaquadros-ux.github.io/ef-criacoes-/): apresentação, serviços, preços, processo, portfólio e dúvidas frequentes.
+- [Mapa do site](https://eduardofelipedasilvaquadros-ux.github.io/ef-criacoes-/sitemap.xml)
+
+## Contato
+
+- WhatsApp: https://wa.me/5542991339702
