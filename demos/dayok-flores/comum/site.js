@@ -64,7 +64,7 @@ document.addEventListener('DOMContentLoaded', () => {
 function iniciarSequencia() {
   const secao = document.getElementById('seq');
   if (!secao) return;
-  const C = Object.assign({ pasta: 'frames/', prefixo: 'ezgif-frame-', extensao: 'jpg', digitos: 3, total: 60, velocidade: 4, inverter: false, suavidade: 0.12 }, window.SEQ || {});
+  const C = Object.assign({ pasta: 'frames/', prefixo: 'ezgif-frame-', extensao: 'jpg', digitos: 3, total: 60, velocidade: 4, inverter: false, suavidade: 0.12, v: '2' }, window.SEQ || {});
   const canvas = document.getElementById('canvas');
   const ctx = canvas.getContext('2d');
   const textos = secao.querySelectorAll('[data-de]');
@@ -83,7 +83,7 @@ function iniciarSequencia() {
       if (img === fotos[0] && img.naturalWidth) { canvas.width = img.naturalWidth; canvas.height = img.naturalHeight; desenhar(atualP); }
       if (ok === nums.length) { fim(); desenhar(atualP); }
     };
-    img.src = C.pasta + C.prefixo + String(n).padStart(C.digitos, '0') + '.' + C.extensao;
+    img.src = C.pasta + C.prefixo + String(n).padStart(C.digitos, '0') + '.' + C.extensao + '?v=' + (C.v || '1');
     fotos.push(img);
   });
   setTimeout(fim, 6000);
