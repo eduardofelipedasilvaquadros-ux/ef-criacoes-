@@ -40,6 +40,14 @@ footer a{text-decoration:underline}
 .sec-lista{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:30px}
 .sec-lista div{background:#fff;border:1px solid var(--linha);border-radius:14px;padding:24px}
 @media (max-width:900px){.sec-lista{grid-template-columns:1fr}}
+.oq h2{font-size:clamp(32px,4vw,46px);margin-bottom:22px}
+.cards3{display:grid;grid-template-columns:repeat(3,1fr);gap:22px}
+.cards3 div{background:#fff;border:1px solid #dcd6c6;border-radius:14px;padding:26px}
+.cards3 h3{font-size:24px;margin-bottom:8px}
+.cards3 p{color:#6f7a6c;font-size:15px}
+.fotos3{display:grid;grid-template-columns:repeat(3,1fr);gap:22px;margin-top:22px}
+.fotos3 img{width:100%;height:240px;object-fit:cover;border-radius:14px}
+@media (max-width:900px){.cards3,.fotos3{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -64,7 +72,19 @@ footer a{text-decoration:underline}
     <div class="marcas"><i style="width:8px;height:8px;border-radius:50%;background:#fff;opacity:.4"></i><i style="width:8px;height:8px;border-radius:50%;background:#fff;opacity:.4"></i><i style="width:8px;height:8px;border-radius:50%;background:#fff;opacity:.4"></i><i style="width:8px;height:8px;border-radius:50%;background:#fff;opacity:.4"></i><i style="width:8px;height:8px;border-radius:50%;background:#fff;opacity:.4"></i><i style="width:8px;height:8px;border-radius:50%;background:#fff;opacity:.4"></i><i style="width:8px;height:8px;border-radius:50%;background:#fff;opacity:.4"></i><i style="width:8px;height:8px;border-radius:50%;background:#fff;opacity:.4"></i><i style="width:8px;height:8px;border-radius:50%;background:#fff;opacity:.4"></i></div>
   </div>
 </div>
-<section class="sec"><h2>Serviços</h2><div class="sec-lista"><div><h3>Projeto</h3><p style="color:var(--suave)">Desenho do espaço com plantas, caminhos e iluminação.</p></div><div><h3>Implantação</h3><p style="color:var(--suave)">Gramado, plantio, pedras e acabamento.</p></div><div><h3>Manutenção</h3><p style="color:var(--suave)">Poda, adubação e cuidado mensal.</p></div></div></section>
+<section class="sec oq">
+  <h2>O que fazemos</h2>
+  <div class="cards3">
+    <div><h3>Projeto paisagístico</h3><p>Desenho do espaço com plantas, caminhos e iluminação.</p></div>
+    <div><h3>Implantação</h3><p>Gramado, plantio, pedras e acabamento, do terreno ao jardim pronto.</p></div>
+    <div><h3>Manutenção</h3><p>Poda, adubação e cuidado mensal para o jardim sempre bonito.</p></div>
+  </div>
+  <div class="fotos3">
+    <img src="../fotos/obras/obra-08-cipreste-banco.jpg" alt="Cipreste e banco em gramado">
+    <img src="../fotos/obras/obra-09-arvores-sebe.jpg" alt="Casa com árvores e sebes">
+    <img src="../fotos/obras/obra-01-gramado-pedra.jpg" alt="Gramado com caminho de pedra">
+  </div>
+</section>
 
 <section class="contato"><h2>Quer um jardim assim?</h2><p>Fale com a gente e receba um orçamento sem compromisso.</p><a class="btn" href="https://wa.me/5542999999999?text=Ol%C3%A1%2C%20quero%20um%20or%C3%A7amento%20de%20paisagismo">Chamar no WhatsApp</a></section>
 <footer>Dayok Paisagismo · Ponta Grossa/PR · <a href="../creditos.html">Créditos das fotos</a> · <a href="../opcoes/">Outras opções</a></footer>
