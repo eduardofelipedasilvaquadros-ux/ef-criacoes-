@@ -41,6 +41,9 @@ svg.plano text{font-family:Inter;font-size:14px;fill:var(--azul);opacity:calc(va
 .etapas div{background:#fff;border:1px solid var(--linha);border-radius:14px;padding:26px}
 .etapas h3{font-size:24px;margin-bottom:8px}
 .etapas p{color:var(--suave);font-size:15px}
+.fotos{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:24px}.fotos img{width:100%;height:240px;object-fit:cover;border-radius:14px}@media (max-width:900px){.fotos{grid-template-columns:1fr}}
+.obra{position:absolute;inset:0;background:url('../fotos/obras/obra-02-fachada-buxinhos.jpg') center/cover;opacity:calc(var(--p)*1.6 - .3);filter:blur(calc((1 - var(--p))*6px))}
+.veu{position:absolute;inset:0;background:linear-gradient(90deg,rgba(251,250,245,.9),rgba(251,250,245,0) 60%)}
 .foto-pendente{margin-top:24px;height:240px;border-radius:14px;background:repeating-linear-gradient(45deg,#e8e4d6,#e8e4d6 12px,#dfdac9 12px,#dfdac9 24px);display:flex;align-items:center;justify-content:center;color:var(--suave);font-size:14px}
 .contato{background:var(--escuro);color:#f4f1e8;text-align:center;padding:80px 24px}
 .contato h2{color:#f4f1e8}
@@ -69,12 +72,7 @@ footer a{text-decoration:underline}
       <path d="M90 80 H300 M90 80 V140"/>
       <text x="36" y="48">PLANTA BAIXA · 1:50</text>
     </svg>
-    <div class="jardim">
-      <div class="solo"></div><div class="gram"></div>
-      <div class="arv" style="left:20%"></div>
-      <div class="arv" style="left:52%;width:170px;height:170px;bottom:44%"></div>
-      <div class="arv" style="left:74%;width:100px;height:100px"></div>
-    </div>
+    <div class="obra"></div><div class="veu"></div>
     <div class="titulo">
       <h1>Do <em>projeto</em> ao jardim pronto</h1>
       <p style="margin-top:14px;color:var(--suave)">Role para ver o desenho virar jardim.</p>
@@ -90,7 +88,7 @@ footer a{text-decoration:underline}
     <div><h3>2. Projeto</h3><p>Planta baixa com plantas, caminhos e iluminação, para você aprovar antes da obra.</p></div>
     <div><h3>3. Implantação</h3><p>Terreno preparado, gramado, plantio e pedras, e depois a manutenção mensal.</p></div>
   </div>
-  <div class="foto-pendente">Foto de um projeto executado (em breve)</div>
+  <div class="fotos"><img src="../fotos/obras/obra-05-palmeira-gramado.jpg" alt="Palmeira e gramado"><img src="../fotos/obras/obra-07-arvore-gramado.jpg" alt="Árvore grande em gramado"><img src="../fotos/obras/obra-04-cipreste-fachada.jpg" alt="Fachada com cipreste"></div>
 </section>
 
 <section class="contato" id="contato">

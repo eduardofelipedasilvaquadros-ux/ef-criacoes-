@@ -23,11 +23,10 @@ nav{position:fixed;top:0;left:0;right:0;z-index:40;display:flex;align-items:cent
 .palco{position:sticky;top:0;height:100svh;overflow:hidden}
 .lado{position:absolute;inset:0}
 /* antes: terreno sem cuidado */
-.antes{background:linear-gradient(#c9c2b1 0%,#b49d7c 55%,#8f7455 100%)}
-.antes::after{content:"";position:absolute;left:0;right:0;bottom:0;height:22%;background:repeating-linear-gradient(90deg,#9b8a6a 0 14px,#8c7a5c 14px 30px);opacity:.6}
+.antes{background:url('../fotos/obras/obra-03-pata-elefante.jpg') center/cover}
+.depois{background:url('../fotos/obras/obra-02-fachada-buxinhos.jpg') center/cover}
 /* depois: jardim pronto */
-.depois{background:linear-gradient(#cfe3e8 0%,#eef2e4 45%,#4f8a4e 46%,#2f5d3a 100%);clip-path:inset(0 0 0 calc(var(--p)*100%))}
-.depois .arv{position:absolute;bottom:40%;width:180px;height:180px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#6aa86a,#2f5d3a)}
+.depois{clip-path:inset(0 0 0 calc(var(--p)*100%))}
 .divisor{position:absolute;top:0;bottom:0;left:calc(var(--p)*100%);width:3px;background:#fff;box-shadow:0 0 14px rgba(0,0,0,.25)}
 .rotulo{position:absolute;top:110px;padding:8px 16px;border-radius:999px;background:rgba(29,58,38,.82);color:#f4f1e8;font-size:14px;letter-spacing:2px}
 .rotulo.l{left:24px}.rotulo.r{right:24px}
@@ -40,6 +39,7 @@ nav{position:fixed;top:0;left:0;right:0;z-index:40;display:flex;align-items:cent
 .servicos div{background:#fff;border:1px solid var(--linha);border-radius:14px;padding:26px}
 .servicos h3{font-size:24px;margin-bottom:8px}
 .servicos p{color:var(--suave);font-size:15px}
+.fotos{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:24px}.fotos img{width:100%;height:240px;object-fit:cover;border-radius:14px}@media (max-width:900px){.fotos{grid-template-columns:1fr}}
 .foto-pendente{margin-top:24px;height:240px;border-radius:14px;background:repeating-linear-gradient(45deg,#e8e4d6,#e8e4d6 12px,#dfdac9 12px,#dfdac9 24px);display:flex;align-items:center;justify-content:center;color:var(--suave);font-size:14px}
 .contato{background:var(--escuro);color:#f4f1e8;text-align:center;padding:80px 24px}
 .contato h2{color:#f4f1e8}
@@ -59,13 +59,13 @@ footer a{text-decoration:underline}
 <div class="stage" id="stage">
   <div class="palco">
     <div class="lado antes"></div>
-    <div class="lado depois"><div class="arv" style="left:18%"></div><div class="arv" style="left:56%;width:120px;height:120px;bottom:40%"></div></div>
+    <div class="lado depois"></div>
     <div class="divisor"></div>
-    <span class="rotulo l">ANTES</span>
-    <span class="rotulo r">DEPOIS</span>
+    <span class="rotulo l">JARDIM 1</span>
+    <span class="rotulo r">JARDIM 2</span>
     <div class="titulo">
-      <h1>Do terreno abandonado ao jardim que você quer</h1>
-      <p>Role para comparar a transformação.</p>
+      <h1>Dois jardins da Dayok, lado a lado</h1>
+      <p>Role para mover a linha e comparar.</p>
     </div>
   </div>
 </div>
@@ -77,7 +77,7 @@ footer a{text-decoration:underline}
     <div><h3>Implantação</h3><p>Gramado, plantio, pedras e acabamento, do terreno ao jardim pronto.</p></div>
     <div><h3>Manutenção</h3><p>Poda, adubação e cuidado mensal para o jardim sempre bonito.</p></div>
   </div>
-  <div class="foto-pendente">Fotos reais de antes e depois (em breve)</div>
+  <div class="fotos"><img src="../fotos/obras/obra-08-cipreste-banco.jpg" alt="Casa com cipreste e banco"><img src="../fotos/obras/obra-09-arvores-sebe.jpg" alt="Casa com árvores e sebes"><img src="../fotos/obras/obra-01-gramado-pedra.jpg" alt="Gramado com caminho de pedra"></div>
 </section>
 
 <section class="contato" id="contato">
