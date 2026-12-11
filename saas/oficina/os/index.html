@@ -17,8 +17,9 @@
 <script src="../../barbearia/config.js?v=20261208k"></script>
 <script src="../../barbearia/vendor/supabase-2.119.2.js?v=20261208k"></script>
 <script src="../../barbearia/modelos.js?v=20261208k"></script>
-<script src="../../demo/demo.js?v=20261211pr"></script>
-<script src="../../barbearia/nucleo.js?v=20261211cv"></script>
+<!-- modo demonstração: o demo.js só baixa quando o endereço tem ?demo= (cliente de verdade não paga esse peso) -->
+<script>if(/[?&]demo=/.test(location.search))document.write('<script src="../../demo/demo.js?v=20261211pr"><\/script>')</script>
+<script src="../../barbearia/nucleo.js?v=20261211vel"></script>
 <style>
 body{min-height:100vh}
 .wrap{max-width:560px;margin:0 auto;padding:18px 16px 40px;display:grid;gap:14px}

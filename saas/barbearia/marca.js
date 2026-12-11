@@ -511,17 +511,20 @@ background:#fff;background-image:conic-gradient(#d9d9de 25%,#fff 0 50%,#d9d9de 0
     return cv;
   }
   function blob(cv, tipo, q) { return new Promise(ok => cv.toBlob(b => ok(b), tipo || "image/png", q)); }
-  async function arquivo(cv, nome) {
-    let b = await blob(cv, "image/png");
-    if (b.size > 950 * 1024) b = await blob(cv, "image/webp", .9);
+  // leve=true (capas): tenta WEBP com transparência, que fica bem menor que PNG e abre mais rápido no
+  // link do cliente; o navegador que não gera WEBP (alguns iPhones) devolve PNG e segue como antes
+  async function arquivo(cv, nome, leve) {
+    let b = null;
+    if (leve) { const w = await blob(cv, "image/webp", .86); if (w && w.type === "image/webp") b = w; }
+    if (!b) { b = await blob(cv, "image/png"); if (b.size > 950 * 1024) b = await blob(cv, "image/webp", .9); }
     return new File([b], nome + (b.type === "image/webp" ? ".webp" : ".png"), { type: b.type });
   }
   // tudo de uma vez: ícone + arte nas duas versões
   async function arquivos(img, a, tema) {
     return {
       icone: await arquivo(icone(img, a, tema, 512), "logo"),
-      arteEscuro: await arquivo(arteParaModo(img, a, "escuro"), "arte-escuro"),
-      arteClaro: await arquivo(arteParaModo(img, a, "claro"), "arte-claro")
+      arteEscuro: await arquivo(arteParaModo(img, a, "escuro"), "arte-escuro", true),
+      arteClaro: await arquivo(arteParaModo(img, a, "claro"), "arte-claro", true)
     };
   }
   // versão pequena embutida no link da demo (quando ainda não há banco)
