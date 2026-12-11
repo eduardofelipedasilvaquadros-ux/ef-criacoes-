@@ -133,3 +133,26 @@ main#telaApp{max-width:1240px;margin:0 auto;padding:22px 20px 48px}
 .val-box textarea{min-height:90px}
 @media(max-width:800px){.val-grid{grid-template-columns:1fr}.val-adic-linha{grid-template-columns:minmax(0,1fr) 100px auto}}
 .val-link{color:inherit;text-decoration:underline dotted;text-underline-offset:3px}
+
+/* ===== Novo visual (EF Clientes) ===== */
+.ef-tit{display:flex;align-items:center;gap:10px}
+.ef-tit::before{content:"";width:4px;height:20px;border-radius:4px;background:var(--accent);flex:0 0 auto}
+.pend-g{border-radius:18px;box-shadow:0 8px 26px rgba(0,0,0,.18)}
+.pend-g>h3{background:linear-gradient(90deg,color-mix(in srgb,var(--accent) 10%,transparent),transparent 70%)}
+.pend-i{transition:background .15s}
+.pend-i:hover{background:color-mix(in srgb,var(--accent) 5%,transparent)}
+.logo-mini{border-radius:10px;box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 30%,transparent)}
+.sit{letter-spacing:.2px;box-shadow:inset 0 0 0 1px currentColor}
+.ef-filtros input{border-radius:12px}
+.ef-filtros input:focus{outline:0;box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 30%,transparent);border-color:var(--accent)}
+.menu-pop{border-radius:16px;backdrop-filter:blur(10px);animation:ef-pop .16s ease-out}
+.menu-pop button{border-radius:10px}
+.menu-pop button:hover{background:color-mix(in srgb,var(--accent) 12%,transparent)}
+@keyframes ef-pop{from{opacity:0;transform:translateY(-4px) scale(.98)}to{opacity:1;transform:none}}
+.ef-como{border-radius:16px}
+.passos i{box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 18%,transparent)}
+.drop{border-radius:16px;transition:border-color .15s,background .15s}
+@media (max-width:760px){
+  .cc{border-radius:18px;box-shadow:0 6px 20px rgba(0,0,0,.18);border-left:3px solid var(--accent)}
+}
+@media (prefers-reduced-motion:reduce){.menu-pop{animation:none}.pend-i{transition:none}}
