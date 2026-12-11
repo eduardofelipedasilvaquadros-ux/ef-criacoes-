@@ -17,21 +17,23 @@
 <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@600;700;800&family=Oswald:wght@500;600;700&display=swap" onload="this.onload=null;this.rel='stylesheet'">
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@600;700;800&family=Oswald:wght@500;600;700&display=swap"></noscript>
 <link rel="stylesheet" href="../tema.css?v=20261208k">
-<link rel="stylesheet" href="painel.css?v=20261208k">
+<link rel="stylesheet" href="painel.css?v=20261211a">
 <!-- scripts com defer: o esqueleto aparece enquanto eles baixam -->
 <script defer src="../config.js?v=20261208ck"></script>
 <script defer src="../vendor/supabase-2.119.2.js?v=20261208k"></script>
 <script defer src="../modelos.js?v=20261208k"></script>
-<script defer src="../../demo/demo.js?v=20261208dzu"></script>
-<script defer src="../nucleo.js?v=20261208svt"></script>
+<script defer src="../../demo/demo.js?v=20261211a"></script>
+<script defer src="../nucleo.js?v=20261211a"></script>
 <script defer src="../marca.js?v=20261208k"></script>
 <script defer src="../pix.js?v=20261208k"></script>
 <script defer src="sinal.js?v=20261208sv"></script>
-<script defer src="painel.js?v=20261208tl"></script>
+<script defer src="barbeiro.js?v=20261211a"></script>
+<script defer src="painel.js?v=20261211a"></script>
 <script defer src="assinaturas.js?v=X"></script>
 <script defer src="fidelidade.js?v=20261208k"></script>
 <script defer src="push.js?v=20261208som"></script>
 <script defer src="divulgacao.js?v=20261208cartaz"></script>
+<script defer src="barra.js?v=20261211a"></script>
 </head>
 <body>
 
@@ -80,6 +82,9 @@
     <button class="btn ghost" id="btnSairLojas" style="margin-top:14px">Sair</button>
   </div>
 </div>
+
+<!-- LOGIN DO BARBEIRO: só a agenda dele e a comissão (painel/barbeiro.js, sql/041) -->
+<div id="telaBarbeiro" hidden></div>
 
 <div class="layout" id="telaApp" hidden>
   <aside>

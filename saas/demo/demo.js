@@ -22,7 +22,10 @@
   const dentroDaDemo = (() => { try { return window.parent !== window && /\/demo\/(index\.html)?$/.test(window.parent.location.pathname); } catch (e) { return false; } })();
   if (!ePaginaDemo && !dentroDaDemo) return;
   const hashD = new URLSearchParams(location.hash.slice(1)).get("d") || "";
-  const ehEF = false;   // modo treino da área EF removido: a área EF só abre com login
+  const ehEF = false;
+  // ?como=barbeiro no painel: mostra a tela do barbeiro (login do barbeiro, sql/041)
+  const comoBarbeiro = new URLSearchParams(location.search).get("como") === "barbeiro";
+  const ACESSOS = {};   // acessos dos barbeiros ao app na demonstração: loja -> [{barbeiro_id, email}]   // modo treino da área EF removido: a área EF só abre com login
   const REAL = window.EF_SAAS || {}, supabaseReal = window.supabase;
   const MOD = window.EF_MODELOS || {};
   const DIA = 864e5;
@@ -434,7 +437,7 @@
     exec() {
       const t = this.t;
       if (t === "ef_admins") return ehEF ? [{ user_id: "demo" }] : [];
-      if (t === "membros") { const l = lojaPrincipal(); return ehEF || !l ? [] : [{ papel: "dono", barbearias: { id: l.id, slug: l.slug, nome: l.nome, ativo: true, nicho: l.nicho } }]; }
+      if (t === "membros") { const l = lojaPrincipal(); return ehEF || comoBarbeiro || !l ? [] : [{ papel: "dono", barbearias: { id: l.id, slug: l.slug, nome: l.nome, ativo: true, nicho: l.nicho } }]; }
       if (t === "ocupacoes") return filtra2(ocupacoes(), this.f, this.o, this.rg);
       if (!T[t]) return [];
       if (this.op === "insert") return (Array.isArray(this.row) ? this.row : [this.row]).map(x => inserir(t, x));
@@ -806,6 +809,28 @@
     return n;
   }
   Object.assign(RPC, ASSIN_RPC);
+  // login do barbeiro (sql/041)
+  Object.assign(RPC, {
+    painel_barbeiro() {
+      if (!comoBarbeiro) return null;
+      const l = lojaPrincipal(); if (!l || l.nicho === "oficina") return null;
+      const b = l.barbeiros.find(x => x.ativo !== false); if (!b) return null;
+      const h = hoje(), ini = h.slice(0, 8) + "01", pct = (l.modulos || {}).comissao === false ? null : (b.comissao || 0);
+      const vs = T.movimentos.filter(m => m.barbearia_id === l.id && m.tipo === "entrada" && m.itens && m.barbeiro_id === b.id && m.data >= ini && m.data <= h)
+        .map(m => ({ data: m.data, serv: m.itens.filter(i => i.tipo === "servico").reduce((s, i) => s + i.preco * (i.qtd || 1), 0) - (m.desconto || 0) }));
+      const soma = l => l.reduce((s, x) => s + x.serv, 0), vh = vs.filter(x => x.data === h);
+      const ate = new Date(h + "T12:00:00"); ate.setDate(ate.getDate() + 6); const fim = ate.toISOString().slice(0, 10);
+      return { loja: { id: l.id, nome: l.nome, slug: l.slug, logo_url: l.logo_url, logo_arte_url: l.logo_arte_url, tema: l.tema },
+        barbeiro: { id: b.id, nome: b.nome, comissao: pct }, hoje: h,
+        agenda: T.agendamentos.filter(a => a.barbearia_id === l.id && a.barbeiro_id === b.id && a.data >= h && a.data <= fim && a.status !== "cancelado")
+          .sort((x, y) => (x.data + x.hora).localeCompare(y.data + y.hora))
+          .map(a => ({ id: a.id, data: a.data, hora: String(a.hora).slice(0, 5), duracao: a.duracao, cliente: a.cliente, servico: a.servico_nome, status: a.status, produtos: a.produtos || [] })),
+        comissao: { atendimentos_hoje: vh.length, atendimentos_mes: vs.length, servicos_hoje: r2(soma(vh)), servicos_mes: r2(soma(vs)),
+          hoje: pct == null ? null : r2(soma(vh) * pct / 100), mes: pct == null ? null : r2(soma(vs) * pct / 100) } };
+    },
+    acessos_barbeiros: ({ p_loja }) => cp(ACESSOS[p_loja] || []),
+    remover_acesso_barbeiro({ p_loja, p_barbeiro }) { ACESSOS[p_loja] = (ACESSOS[p_loja] || []).filter(x => x.barbeiro_id !== p_barbeiro); return true; }
+  });
   const FUNCOES = {
     "nota-fiscal": body => {
       let nota;
@@ -819,6 +844,11 @@
     },
     "ef-convite": body => {
       const l = T.barbearias.find(b => b.id === body.loja_id); if (!l) throw erro("SEM_PERMISSAO");
+      if (body.papel === "barbeiro") {
+        const b = l.barbeiros.find(x => x.id === body.barbeiro_id && x.ativo !== false); if (!b) throw erro("BARBEIRO_NAO_ENCONTRADO");
+        ACESSOS[l.id] = (ACESSOS[l.id] || []).filter(x => x.barbeiro_id !== b.id).concat([{ barbeiro_id: b.id, email: String(body.email || "").toLowerCase(), ultimo_login: null }]);
+        return { ok: true, link: new URL("../painel/?como=barbeiro", location.href).href, novo: true, existe: false };
+      }
       RPC.ef_vincular_dono({ p_barbearia: l.id, p_email: body.email });
       return { ok: true, link: new URL((l.nicho === "oficina" ? "../../oficina/painel/" : "../painel/") + "?demo=ef#type=invite", location.href).href, novo: true };
     }
