@@ -425,7 +425,7 @@ function caixa(){
   $("#main").innerHTML=html;
   $("#main").querySelectorAll("[data-cobrar]").forEach(b=>b.onclick=()=>abrirCobranca(b.dataset.cobrar));
   $("#main").querySelectorAll("[data-add]").forEach(b=>b.onclick=()=>{const [t,id]=b.dataset.add.split(":");const it=(t==="servico"?cfg.servicos():cfg.produtos()).find(x=>x.id===id);
-    const ex=comanda.itens.find(x=>x.id===id&&x.tipo===t); if(ex)ex.qtd++; else comanda.itens.push({tipo:t,id,nome:it.nome,preco:it.preco,qtd:1}); renderComanda();});
+    const ex=comanda.itens.find(x=>x.id===id&&x.tipo===t); if(ex)ex.qtd++; else comanda.itens.push({tipo:t,id,nome:it.nome,preco:t==="servico"?BB.precoServico(it,comanda.barbeiroId):it.preco,qtd:1}); renderComanda();});
   $("#btnSangria").onclick=()=>modalMov("saida","Sangria");
   $("#btnSupr").onclick=()=>modalMov("entrada","Suprimento");
   renderComanda();
@@ -544,8 +544,9 @@ function vendas(){
    EQUIPE e HORÁRIOS (salvam na hora; o link do cliente muda junto)
    ========================================================= */
 async function salvar(campos,msg){ await tentar(()=>BB.salvarLoja(campos),msg); postarPrevia(); }
+const precosAbertos=new Set();
 function equipe(){
-  const bs=BB.loja.barbeiros.filter(b=>b.ativo!==false), fs=cfg.folgas().filter(f=>f.data>=U.hoje()).sort((a,b)=>a.data.localeCompare(b.data));
+  const bs=BB.loja.barbeiros.filter(b=>b.ativo!==false), ss=cfg.servicos(), fs=cfg.folgas().filter(f=>f.data>=U.hoje()).sort((a,b)=>a.data.localeCompare(b.data));
   let html=topo("Equipe",`<button class="btn prim" id="btnAddB">+ Cadastrar barbeiro</button>`);
   html+=`<div class="cards">${bs.map((b,i)=>`<div class="card"><div style="display:flex;gap:10px;align-items:center;margin-bottom:12px"><div class="av">${esc(ini(b.nome))}</div>
     <div style="flex:1"><input value="${esc(b.nome)}" data-campo="${esc(b.id)}:nome" style="font-weight:700;padding:6px 8px" maxlength="40"><input value="${esc(b.especialidade||"")}" data-campo="${esc(b.id)}:especialidade" placeholder="Especialidade" style="margin-top:4px;padding:5px 8px;font-size:12.5px" maxlength="60"></div>
@@ -554,6 +555,12 @@ function equipe(){
     <div class="grid3"><div><label>Entra</label><input type="time" value="${esc(b.inicio||"")}" data-campo="${esc(b.id)}:inicio"></div><div><label>Sai</label><input type="time" value="${esc(b.fim||"")}" data-campo="${esc(b.id)}:fim"></div>
     ${M().comissao?`<div><label>Comissão %</label><input inputmode="numeric" value="${b.comissao||0}" data-campo="${esc(b.id)}:comissao"></div>`:""}</div>
     <p class="muted" style="font-size:12px;margin:8px 0 12px">Entrada e saída em branco seguem o horário da barbearia.</p>
+    ${ss.length>1?`<label>Serviços que faz</label><div class="chips" style="margin-bottom:6px">${ss.map(s=>`<button class="chip ${BB.fazServico(b,s.id)?"on":""}" data-sv="${esc(b.id)}:${esc(s.id)}">${esc(s.nome)}</button>`).join("")}</div>
+    <p class="muted" style="font-size:12px;margin:0 0 12px">${Array.isArray(b.servicos)&&b.servicos.length?"No link do cliente, "+esc(b.nome.split(" ")[0])+" só aparece para esses serviços.":"Faz todos os serviços, inclusive os que você cadastrar depois."}</p>`:""}
+    ${(()=>{const fz=ss.filter(s=>BB.fazServico(b,s.id)),n=fz.filter(s=>b.precos&&+b.precos[s.id]>0).length;
+      return `<details class="precos-b" data-det="${esc(b.id)}" ${precosAbertos.has(b.id)?"open":""}><summary>Preços de ${esc(b.nome.split(" ")[0])}${n?` · ${n} diferente${n>1?"s":""}`:""}</summary>
+      <div class="pl-b">${fz.map(s=>`<span>${esc(s.nome)}</span><label class="pin-b ${b.precos&&+b.precos[s.id]>0?"dif":""}">R$<input inputmode="decimal" data-pr="${esc(b.id)}:${esc(s.id)}" placeholder="${String(s.preco).replace(".",",")}" value="${b.precos&&+b.precos[s.id]>0?String(b.precos[s.id]).replace(".",","):""}" aria-label="Preço de ${esc(s.nome)} com ${esc(b.nome)}"></label>`).join("")}</div>
+      <p class="muted" style="font-size:12px;margin:6px 0 0">Em branco, ${esc(b.nome.split(" ")[0])} cobra o preço normal da barbearia.</p></details>`;})()}
     <div class="acesso-b" data-acesso="${esc(b.id)}"><span class="muted">📱 Acesso ao app: verificando…</span></div>
     <button class="btn mini bad" data-rem="${esc(b.id)}">Tirar da equipe</button></div>`).join("")}</div>
   <div class="card" style="margin-top:16px"><h3>Folgas e exceções por data</h3>
@@ -565,6 +572,18 @@ function equipe(){
   const salvarB=async(l,msg)=>{await salvar({barbeiros:l},msg);equipe();};
   const m=$("#main");
   m.querySelectorAll("[data-dia]").forEach(b=>b.onclick=()=>{const [id,d]=b.dataset.dia.split(":");const l=todos();const x=l.find(y=>y.id===id);const s=new Set(x.dias);s.has(+d)?s.delete(+d):s.add(+d);x.dias=[...s].sort();salvarB(l);});
+  m.querySelectorAll("[data-sv]").forEach(b=>b.onclick=()=>{const [id,sv]=b.dataset.sv.split(":");const l=todos();const x=l.find(y=>y.id===id);
+    const ids=ss.map(s=>s.id), on=new Set(Array.isArray(x.servicos)&&x.servicos.length?x.servicos.filter(v=>ids.includes(v)):ids);
+    on.has(sv)?on.delete(sv):on.add(sv);
+    if(!on.size){toast("Cada barbeiro precisa fazer pelo menos 1 serviço.");return;}
+    if(on.size===ids.length)delete x.servicos; else x.servicos=ids.filter(v=>on.has(v));
+    if(x.precos){Object.keys(x.precos).forEach(k=>{if(!on.has(k))delete x.precos[k];});if(!Object.keys(x.precos).length)delete x.precos;}
+    salvarB(l,"Serviços de "+x.nome.split(" ")[0]+" salvos. O link do cliente já mostra assim.");});
+  m.querySelectorAll("[data-det]").forEach(d=>d.ontoggle=()=>{d.open?precosAbertos.add(d.dataset.det):precosAbertos.delete(d.dataset.det);});
+  m.querySelectorAll("[data-pr]").forEach(inp=>inp.onchange=()=>{const [id,sv]=inp.dataset.pr.split(":");const l=todos();const x=l.find(y=>y.id===id);const s=ss.find(y=>y.id===sv);if(!x||!s)return;
+    const v=Math.round(Number(String(inp.value).replace(/[^\d,.]/g,"").replace(",","."))*100)/100;
+    x.precos=Object.assign({},x.precos); if(v>0&&v!==+s.preco)x.precos[sv]=v; else delete x.precos[sv]; if(!Object.keys(x.precos).length)delete x.precos;
+    salvarB(l,x.precos&&x.precos[sv]?s.nome+" com "+x.nome.split(" ")[0]+": "+U.brl(v)+". O link do cliente já mostra.":x.nome.split(" ")[0]+" volta a cobrar o preço normal em "+s.nome.toLowerCase()+".");});
   m.querySelectorAll("[data-campo]").forEach(inp=>inp.onchange=()=>{const [id,c]=inp.dataset.campo.split(":");const l=todos();const x=l.find(y=>y.id===id);x[c]=c==="comissao"?Math.max(0,Math.min(100,+inp.value||0)):inp.value.trim();salvar({barbeiros:l},"Salvo.");});
   m.querySelectorAll("[data-up],[data-down]").forEach(b=>b.onclick=()=>{const i=+(b.dataset.up??b.dataset.down),j=b.dataset.up!=null?i-1:i+1;const l=todos(), at=l.filter(x=>x.ativo!==false);
     const a=l.indexOf(l.find(x=>x.id===at[i].id)), z=l.indexOf(l.find(x=>x.id===at[j].id));[l[a],l[z]]=[l[z],l[a]];salvarB(l);});
