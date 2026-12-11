@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dayok Paisagismo · Escolha o seu site</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--verde:#2f5d3a;--escuro:#1d3a26;--fundo:#f4f1e8;--suave:#6f7a6c;--linha:#dcd6c6}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Inter,system-ui,sans-serif;background:var(--fundo);color:var(--escuro);min-height:100vh}
+.topo{position:relative;padding:70px 24px 40px;text-align:center;background:linear-gradient(#cfe3e8 0%,#f4f1e8 70%)}
+.topo::after{content:"";position:absolute;left:0;right:0;bottom:0;height:90px;background:linear-gradient(transparent,#2f5d3a33)}
+.topo h1{font-family:'Cormorant Garamond',Georgia,serif;font-weight:500;font-size:clamp(40px,6vw,64px);line-height:1.05}
+.topo p{margin-top:12px;color:var(--suave)}
+.marca{font-size:12px;letter-spacing:4px;color:var(--suave);margin-bottom:14px}
+.grade{max-width:1100px;margin:-10px auto 0;padding:0 24px 60px;display:grid;grid-template-columns:repeat(3,1fr);gap:22px;position:relative}
+.card{display:block;background:#fff;border:1px solid var(--linha);border-radius:18px;overflow:hidden;transition:transform .2s,box-shadow .2s}
+.card:hover{transform:translateY(-4px);box-shadow:0 18px 36px rgba(29,58,38,.12)}
+.foto{height:190px;position:relative}
+.foto.a{background:url('fotos/obras/obra-01-gramado-pedra.jpg') center 70%/cover}
+.foto.b{background:url('fotos/obras/obra-02-fachada-buxinhos.jpg') center/cover}
+.foto.c{background:url('fotos/obras/obra-03-pata-elefante.jpg') center/cover}
+.corpo{padding:22px}
+.corpo h2{font-family:'Cormorant Garamond',Georgia,serif;font-weight:500;font-size:28px}
+.corpo p{color:var(--suave);font-size:15px;margin-top:6px}
+.corpo span{display:inline-block;margin-top:14px;color:var(--verde);font-weight:600;font-size:14px}
+footer{text-align:center;padding:0 24px 40px;font-size:13px;color:var(--suave)}
+footer a{text-decoration:underline}
+@media (max-width:900px){.grade{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header class="topo">
+  <div class="marca">DAYOK · PAISAGISMO · PONTA GROSSA</div>
+  <h1>Escolha o seu site</h1>
+  <p>Três prévias da mesma empresa, cada uma com um jeito de contar o trabalho.</p>
+</header>
+
+<main class="grade">
+  <a class="card" href="a/">
+    <div class="foto a"></div>
+    <div class="corpo"><h2>Jardim que cresce</h2><p>Ao rolar, o gramado, as plantas e as pedras aparecem até o jardim ficar pronto.</p><span>Ver prévia →</span></div>
+  </a>
+  <a class="card" href="b/">
+    <div class="foto b"></div>
+    <div class="corpo"><h2>Do projeto ao jardim</h2><p>O desenho técnico da planta baixa vira um jardim real, passo a passo.</p><span>Ver prévia →</span></div>
+  </a>
+  <a class="card" href="c/">
+    <div class="foto c"></div>
+    <div class="corpo"><h2>Antes e depois</h2><p>Um terreno sem cuidado se transforma, com a comparação lado a lado.</p><span>Ver prévia →</span></div>
+  </a>
+</main>
+
+<footer><a href="creditos.html">Créditos das fotos</a></footer>
+</body>
+</html>

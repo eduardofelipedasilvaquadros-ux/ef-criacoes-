@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dayok Paisagismo · Antes e depois</title>
+<meta name="description" content="Paisagismo, jardins e manutenção em Ponta Grossa. Peça um orçamento pelo WhatsApp.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--fundo:#f4f1e8;--verde:#2f5d3a;--escuro:#1d3a26;--terra:#7a5a3c;--texto:#2b2f2a;--suave:#6f7a6c;--linha:#dcd6c6;--wa:#25d366;--p:0}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:Inter,system-ui,sans-serif;background:var(--fundo);color:var(--texto);line-height:1.6;overflow-x:hidden}
+a{color:inherit;text-decoration:none}
+h1,h2,h3{font-family:'Cormorant Garamond',Georgia,serif;font-weight:500;color:var(--escuro)}
+nav{position:fixed;top:0;left:0;right:0;z-index:40;display:flex;align-items:center;justify-content:space-between;padding:16px 36px;background:rgba(244,241,232,.88);backdrop-filter:blur(8px);border-bottom:1px solid var(--linha)}
+.logo{font-family:'Cormorant Garamond';font-size:26px;font-weight:600;color:var(--escuro);line-height:1}
+.logo small{display:block;font-family:Inter;font-size:9px;letter-spacing:4px;color:var(--suave);font-weight:500;margin-top:3px}
+.links{display:flex;gap:28px;font-size:15px}
+.btn{display:inline-block;padding:13px 24px;border-radius:999px;font-weight:600;font-size:15px;background:var(--wa);color:#fff}
+.stage{position:relative;height:300vh}
+.palco{position:sticky;top:0;height:100svh;overflow:hidden}
+.lado{position:absolute;inset:0}
+/* antes: terreno sem cuidado */
+.antes{background:url('../fotos/obras/obra-03-pata-elefante.jpg') center/cover}
+.depois{background:url('../fotos/obras/obra-02-fachada-buxinhos.jpg') center/cover}
+/* depois: jardim pronto */
+.depois{clip-path:inset(0 0 0 calc(var(--p)*100%))}
+.divisor{position:absolute;top:0;bottom:0;left:calc(var(--p)*100%);width:3px;background:#fff;box-shadow:0 0 14px rgba(0,0,0,.25)}
+.rotulo{position:absolute;top:110px;padding:8px 16px;border-radius:999px;background:rgba(29,58,38,.82);color:#f4f1e8;font-size:14px;letter-spacing:2px}
+.rotulo.l{left:24px}.rotulo.r{right:24px}
+.titulo{position:absolute;left:0;right:0;bottom:12%;text-align:center;color:#fff;text-shadow:0 2px 18px rgba(0,0,0,.35);padding:0 24px}
+.titulo h1{color:#fff;font-size:clamp(38px,5.5vw,64px);line-height:1.05}
+.titulo p{margin-top:10px;opacity:.9}
+.sec{padding:90px 24px;max-width:1100px;margin:0 auto}
+.sec h2{font-size:clamp(32px,4vw,46px);margin-bottom:18px}
+.servicos{display:grid;grid-template-columns:repeat(3,1fr);gap:22px;margin-top:34px}
+.servicos div{background:#fff;border:1px solid var(--linha);border-radius:14px;padding:26px}
+.servicos h3{font-size:24px;margin-bottom:8px}
+.servicos p{color:var(--suave);font-size:15px}
+.fotos{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:24px}.fotos img{width:100%;height:240px;object-fit:cover;border-radius:14px}@media (max-width:900px){.fotos{grid-template-columns:1fr}}
+.foto-pendente{margin-top:24px;height:240px;border-radius:14px;background:repeating-linear-gradient(45deg,#e8e4d6,#e8e4d6 12px,#dfdac9 12px,#dfdac9 24px);display:flex;align-items:center;justify-content:center;color:var(--suave);font-size:14px}
+.contato{background:var(--escuro);color:#f4f1e8;text-align:center;padding:80px 24px}
+.contato h2{color:#f4f1e8}
+.contato p{opacity:.8;margin:12px 0 26px}
+footer{padding:26px;text-align:center;font-size:13px;color:var(--suave)}
+footer a{text-decoration:underline}
+@media (max-width:900px){.links{display:none}.servicos{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<nav>
+  <div class="logo">Dayok<small>PAISAGISMO · PONTA GROSSA</small></div>
+  <div class="links"><a href="#servicos">Serviços</a><a href="#contato">Contato</a></div>
+  <a class="btn" data-whats href="https://wa.me/5542999999999?text=Ol%C3%A1%2C%20quero%20um%20or%C3%A7amento%20de%20paisagismo">Orçamento pelo WhatsApp</a>
+</nav>
+
+<div class="stage" id="stage">
+  <div class="palco">
+    <div class="lado antes"></div>
+    <div class="lado depois"></div>
+    <div class="divisor"></div>
+    <span class="rotulo l">JARDIM 1</span>
+    <span class="rotulo r">JARDIM 2</span>
+    <div class="titulo">
+      <h1>Dois jardins da Dayok, lado a lado</h1>
+      <p>Role para mover a linha e comparar.</p>
+    </div>
+  </div>
+</div>
+
+<section class="sec" id="servicos">
+  <h2>O que fazemos</h2>
+  <div class="servicos">
+    <div><h3>Projeto paisagístico</h3><p>Desenho do espaço com plantas, caminhos e iluminação.</p></div>
+    <div><h3>Implantação</h3><p>Gramado, plantio, pedras e acabamento, do terreno ao jardim pronto.</p></div>
+    <div><h3>Manutenção</h3><p>Poda, adubação e cuidado mensal para o jardim sempre bonito.</p></div>
+  </div>
+  <div class="fotos"><img src="../fotos/obras/obra-08-cipreste-banco.jpg" alt="Casa com cipreste e banco"><img src="../fotos/obras/obra-09-arvores-sebe.jpg" alt="Casa com árvores e sebes"><img src="../fotos/obras/obra-01-gramado-pedra.jpg" alt="Gramado com caminho de pedra"></div>
+</section>
+
+<section class="contato" id="contato">
+  <h2>Quer ver o seu terreno assim?</h2>
+  <p>Mande uma foto do espaço e receba um orçamento sem compromisso.</p>
+  <a class="btn" data-whats href="https://wa.me/5542999999999?text=Ol%C3%A1%2C%20quero%20um%20or%C3%A7amento%20de%20paisagismo">Chamar no WhatsApp</a>
+</section>
+
+<footer>Dayok Paisagismo · Ponta Grossa/PR · <a href="../creditos.html">Créditos das fotos</a> · <a href="../">Voltar à escolha</a></footer>
+
+<script>
+(function(){
+  var stage=document.getElementById('stage');
+  function quadro(){
+    var r=stage.getBoundingClientRect();
+    var total=stage.offsetHeight-innerHeight;
+    var p=Math.min(1,Math.max(0,-r.top/total));
+    document.documentElement.style.setProperty('--p',p.toFixed(4));
+  }
+  addEventListener('scroll',quadro,{passive:true});addEventListener('resize',quadro);quadro();
+})();
+</script>
+</body>
+</html>
