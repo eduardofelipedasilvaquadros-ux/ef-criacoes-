@@ -21,6 +21,8 @@
     if (!barra) {
       barra = document.createElement("nav"); barra.className = "barra-cel"; barra.setAttribute("aria-label", "Menu");
       app.appendChild(barra); document.body.classList.add("tem-barra-cel");
+      // animação: um fundo desliza até o botão tocado (anima.js)
+      if (window.EFA) window.EFA.marcador(barra, "button.on", { pilula: [54, 31], topo: 2 });
     }
     const todos = navs(), princ = PRINC.map(v => todos.find(b => b.dataset.v === v)).filter(visivel);
     const resto = todos.filter(b => !princ.includes(b) && visivel(b));

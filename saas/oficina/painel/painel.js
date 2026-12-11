@@ -115,6 +115,8 @@ document.querySelectorAll("aside .nav").forEach(b=>b.onclick=()=>{
   view=b.dataset.v; osAtual=null; osSujo=false; render(); window.scrollTo(0,0);
 });
 const VIEWS={inicio,balcao,os:editorOS,clientes,caixa,financeiro,notas,config};
+// animações (anima.js): listas, números e barra de andamento a cada vez que a tela redesenha
+if(window.EFA)EFA.observar($("#main"),()=>view==="os"?"os:"+(osAtual&&osAtual.id||"nova"):view);
 function render(){
   const v=view==="os"?"balcao":view;
   document.querySelectorAll("aside .nav").forEach(b=>b.classList.toggle("on",b.dataset.v===v));
@@ -181,10 +183,10 @@ function inicio(){
   const rec=aReceber().reduce((s,o)=>s+saldo(o),0);
   const gs=pendencias().filter(g=>g.itens.length);
   let h=topo("Início",`<button class="btn prim" id="btnNovaOS">+ Nova OS</button>`);
-  h+=`<div class="kpis"><div class="kpi"><small>OS abertas</small><b>${abertas}</b><span>no balcão agora</span></div>
-   <div class="kpi"><small>Prontos para retirar</small><b>${prontas}</b><span>carros na oficina</span></div>
-   <div class="kpi"><small>Recebido hoje</small><b>${brl(fat)}</b><span>no caixa</span></div>
-   <div class="kpi"><small>A receber</small><b>${brl(rec)}</b><span>${aReceber().length} OS com saldo</span></div></div>`;
+  h+=`<div class="kpis"><div class="kpi"><small>OS abertas</small><b data-conta="i-abertas" data-fmt="n" data-v="${abertas}">${abertas}</b><span>no balcão agora</span></div>
+   <div class="kpi"><small>Prontos para retirar</small><b data-conta="i-prontas" data-fmt="n" data-v="${prontas}">${prontas}</b><span>carros na oficina</span></div>
+   <div class="kpi"><small>Recebido hoje</small><b data-conta="i-hoje" data-v="${fat}">${brl(fat)}</b><span>no caixa</span></div>
+   <div class="kpi"><small>A receber</small><b data-conta="i-receber" data-v="${rec}">${brl(rec)}</b><span>${aReceber().length} OS com saldo</span></div></div>`;
   h+=gs.length?`<div class="pends">${gs.map(g=>`<div class="pend-g"><h3>${esc(g.tit)} <span class="n">${g.itens.length}</span><small>${esc(g.dica)}</small></h3>
     ${g.itens.slice(0,30).map(o=>itemPend(g.k,o)).join("")}</div>`).join("")}</div>`
    :`<div class="card tudo-ok"><h3>Tudo em dia</h3><p class="muted" style="margin:0">Nenhuma pendência agora. As novidades aparecem aqui sozinhas.</p></div>`;
@@ -204,7 +206,7 @@ function itemPend(k,o){
     receber:`<button class="btn mini ok" data-receber="${o.id}">Receber ${brl(saldo(o))}</button>`
   }[k];
   const extra=k==="recus"&&o.motivo_recusa?` · “${esc(o.motivo_recusa)}”`:k==="atraso"?` · previsão ${U.dataCurta(o.previsao)}`:"";
-  return `<div class="pend-i"><div class="txt"><b>OS ${o.numero} · ${esc(o.placa||"sem placa")}</b> ${pill(o.status)}<div class="muted">${esc(o.cliente_nome||"Cliente")} · ${esc(o.veiculo_desc||"")} · ${brl(o.total)}${extra}</div></div>
+  return `<div class="pend-i" data-k="p-${k}-${o.id}"><div class="txt"><b>OS ${o.numero} · ${esc(o.placa||"sem placa")}</b> ${pill(o.status)}<div class="muted">${esc(o.cliente_nome||"Cliente")} · ${esc(o.veiculo_desc||"")} · ${brl(o.total)}${extra}</div></div>
     <div class="acts">${b}${k!=="atraso"&&k!=="recus"?`<button class="btn mini ghost" data-abre="${o.id}">Abrir</button>`:""}</div></div>`;
 }
 function ligarAcoes(raiz){
@@ -222,7 +224,7 @@ const COLUNAS=[["orcamento","Orçamento",["orcamento","recusada"]],["aguardando"
   ["em_servico","Em serviço",["em_servico"]],["aguardando_peca","Aguardando peça",["aguardando_peca"]],["pronto","Pronto",["pronto"]]];
 const bate=o=>{if(!busca)return true;const q=busca.toLowerCase(), qp=normPlaca(busca);return (qp&&o.placa.includes(qp))||String(o.numero)===busca.trim()||(o.cliente_nome||"").toLowerCase().includes(q)||(o.veiculo_desc||"").toLowerCase().includes(q);};
 function cardOS(o){
-  return `<div class="oscard st-${o.status} ${destaque.has(o.id)?"novo":""}" data-abre="${o.id}"><div class="l1"><b>#${o.numero}</b><span class="pl">${esc(o.placa||"—")}</span><span class="vl">${brl(o.total)}</span></div>
+  return `<div class="oscard st-${o.status} ${destaque.has(o.id)?"novo":""}" data-abre="${o.id}" data-k="os-${o.id}"><div class="l1"><b>#${o.numero}</b><span class="pl">${esc(o.placa||"—")}</span><span class="vl">${brl(o.total)}</span></div>
     <div>${esc(o.veiculo_desc||"Veículo")}</div><div class="mt">${esc(o.cliente_nome||"")}${o.mecanico?" · "+esc(o.mecanico):""}</div>
     ${o.status==="recusada"?`<div>${pill("recusada")}</div>`:""}${o.reaprovar?`<div><span class="selo-ofi amarelo">Falta nova aprovação</span></div>`:(o.itens_recusados||[]).length&&o.status!=="recusada"?`<div class="mt">${o.itens_recusados.length} item(ns) recusado(s)</div>`:""}${o.previsao?`<div class="mt">Previsão ${U.dataCurta(o.previsao)}${o.previsao<U.hoje()&&o.status!=="pronto"?' <b class="neg">atrasada</b>':""}</div>`:""}
     ${o.status==="pronto"&&saldo(o)>0.009?`<div class="mt">A receber ${brl(saldo(o))}</div>`:""}</div>`;
@@ -235,7 +237,7 @@ function balcao(){
   const fech=os.filter(o=>["entregue","cancelada"].includes(o.status)).sort((a,b)=>b.atualizado_em.localeCompare(a.atualizado_em));
   h+=`<div class="card" style="margin-top:16px"><div style="display:flex;align-items:center;gap:10px"><h3 style="margin:0">Entregues e canceladas</h3><button class="btn mini ghost" id="btnFech" style="margin-left:auto">${verFechadas?"Esconder":"Mostrar ("+fech.length+")"}</button></div>
     ${verFechadas?`<div class="scroll-x"><table class="t pilha" style="margin-top:10px"><thead><tr><th>OS</th><th>Placa</th><th>Veículo</th><th>Cliente</th><th>Situação</th><th>Entregue</th><th class="num">Total</th><th class="num">Saldo</th></tr></thead><tbody>
-    ${fech.slice(0,200).map(o=>`<tr class="click" data-abre="${o.id}"><td>#${o.numero}</td><td>${esc(o.placa)}</td><td>${esc(o.veiculo_desc)}</td><td>${esc(o.cliente_nome)}</td><td>${pill(o.status)}</td><td>${o.entregue_em?dataHora(o.entregue_em):""}</td><td class="num">${brl(o.total)}</td><td class="num ${saldo(o)>0.009&&o.status==="entregue"?"neg":""}">${o.status==="entregue"?brl(saldo(o)):""}</td></tr>`).join("")}</tbody></table></div>`:""}</div>`;
+    ${fech.slice(0,200).map(o=>`<tr class="click" data-abre="${o.id}" data-k="f-${o.id}"><td>#${o.numero}</td><td>${esc(o.placa)}</td><td>${esc(o.veiculo_desc)}</td><td>${esc(o.cliente_nome)}</td><td>${pill(o.status)}</td><td>${o.entregue_em?dataHora(o.entregue_em):""}</td><td class="num">${brl(o.total)}</td><td class="num ${saldo(o)>0.009&&o.status==="entregue"?"neg":""}">${o.status==="entregue"?brl(saldo(o)):""}</td></tr>`).join("")}</tbody></table></div>`:""}</div>`;
   $("#main").innerHTML=h;
   const ib=$("#inBusca"); ib.oninput=()=>{busca=ib.value;const pos=ib.selectionStart;balcao();const n=$("#inBusca");n.focus();n.setSelectionRange(pos,pos);};
   $("#btnNovaOS").onclick=()=>abrirOS(null);
@@ -300,6 +302,7 @@ function editorOS(){
     <div><label>Mecânico responsável</label><input data-f="mecanico" value="${esc(o.mecanico)}" maxlength="60"></div>
     <div><label>Previsão de entrega</label><input data-f="previsao" type="date" value="${o.previsao||""}"></div>
     <div><label>Garantia (dias)</label><input data-f="garantia_dias" value="${o.garantia_dias}" inputmode="numeric"></div></div>
+    ${salvo?trilhaOS(o):""}
     ${salvo?`<label style="margin-top:14px">Etapa (o cliente vê no link na hora)</label><div class="etapas">${etapas.map(s=>`<button data-etapa="${s}" class="${o.status===s?"on":""}">${OF.STATUS[s]}</button>`).join("")}<button data-etapa="cancelada" class="${o.status==="cancelada"?"on":""}">Cancelada</button></div>`:""}
     ${seloAprovacao(o)}
     ${o.respondido_em&&!(o.aprovacoes||[]).length?`<p class="muted" style="margin:10px 0 0;font-size:13px">${o.status==="recusada"?"Recusado":"Respondido"} pelo cliente (${esc(o.respondido_por)}) em ${dataHora(o.respondido_em)}${o.motivo_recusa?": “"+esc(o.motivo_recusa)+"”":""}.</p>`:""}</div>
@@ -320,6 +323,15 @@ function editorOS(){
   ${salvo?`<p class="muted" style="font-size:12px;margin:0">Criada em ${dataHora(o.criado_em)}${o.enviado_em?" · orçamento enviado "+dataHora(o.enviado_em):""}${o.pronto_em?" · pronta "+dataHora(o.pronto_em):""}${o.entregue_em?" · entregue "+dataHora(o.entregue_em):""}</p>`:""}</div></div>`;
   $("#main").innerHTML=h+impressaoOS(o,t);
   ligarEditor();
+}
+// barra que avança de orçamento até entregue (anima.js anima a mudança)
+function trilhaOS(o){
+  const NV={orcamento:0,aguardando:0,recusada:0,aprovada:1,em_servico:2,aguardando_peca:2,pronto:3,entregue:4,cancelada:4};
+  const ROT=["Orçamento","Aprovada","Em serviço","Pronto","Entregue"], nv=NV[o.status]??0;
+  const p=o.status==="cancelada"?1:o.status==="aguardando"?.2:o.status==="aguardando_peca"?.62:(nv+.5)/5+(nv===4?.1:0);
+  const cor=["cancelada","recusada"].includes(o.status)?"bad":["pronto","entregue"].includes(o.status)?"ok":"";
+  return `<div style="margin-top:14px"><label>Andamento</label><div class="efa-trilha ${cor}" data-prog="os-${o.id}" data-p="${Math.min(1,p)}"><i style="width:${Math.min(1,p)*100}%"></i></div>
+    <div class="efa-trilha-rot">${ROT.map((r,i)=>`<span class="${o.status!=="cancelada"&&i<=nv?"on":""}">${r}</span>`).join("")}</div></div>`;
 }
 // selo da última resposta do cliente (verde) ou aviso de que a oficina mudou depois do sim (amarelo)
 function seloAprovacao(o){
@@ -446,9 +458,10 @@ function modalReceber(id){
     $("#mOk").onclick=async()=>{const v=dinheiro($("#mVal").value);if(!(v>0)){toast("Valor inválido.");return;}
       if(v>saldo(o)+0.009&&!confirm("Valor maior que o saldo ("+brl(saldo(o))+"). Lançar assim mesmo?"))return;
       $("#mOk").disabled=true;
-      const ok=await tentar(()=>OF.addMovimento({data:U.hoje(),hora:U.hhmm(U.agoraMin()),tipo:"entrada",categoria:"Ordem de serviço",descricao:"OS #"+o.numero+" · "+o.placa,cliente:o.cliente_nome,valor:v,forma,osId:o.id}),"Recebido "+brl(v)+".");
+      const ok=await tentar(()=>OF.addMovimento({data:U.hoje(),hora:U.hhmm(U.agoraMin()),tipo:"entrada",categoria:"Ordem de serviço",descricao:"OS #"+o.numero+" · "+o.placa,cliente:o.cliente_nome,valor:v,forma,osId:o.id}),window.EFA?"":"Recebido "+brl(v)+".");
       if(ok&&$("#mEntregue").checked)await tentar(()=>OF.salvarOS(o.id,{status:"entregue"}));
-      fecharModal(); if(view==="os")abrirOS(o.id); else render();};
+      fecharModal(); if(view==="os")abrirOS(o.id); else render();
+      if(ok&&window.EFA)EFA.feito("Recebido "+brl(v),"OS #"+o.numero+(o.placa?" · "+o.placa:""));};
   });
 }
 
@@ -531,20 +544,20 @@ function caixa(){
   const din=mv.filter(m=>m.forma==="dinheiro").reduce((s,m)=>s+(m.tipo==="entrada"?m.valor:-m.valor),0);
   const rec=aReceber();
   let h=topo("Caixa de hoje",`<button class="btn" data-mov="entrada">+ Entrada</button><button class="btn" data-mov="saida">+ Saída</button>`);
-  h+=`<div class="kpis"><div class="kpi"><small>Entradas</small><b class="pos">${brl(ent)}</b><span>${mv.filter(m=>m.tipo==="entrada").length} lançamentos</span></div>
-    <div class="kpi"><small>Saídas</small><b class="neg">${brl(sai)}</b><span>despesas e sangrias</span></div>
-    <div class="kpi"><small>Saldo do dia</small><b>${brl(ent-sai)}</b><span>entradas − saídas</span></div>
-    <div class="kpi"><small>Dinheiro na gaveta</small><b>${brl(din)}</b><span>só espécie, de hoje</span></div></div>
+  h+=`<div class="kpis"><div class="kpi"><small>Entradas</small><b class="pos" data-conta="c-ent" data-v="${ent}">${brl(ent)}</b><span>${mv.filter(m=>m.tipo==="entrada").length} lançamentos</span></div>
+    <div class="kpi"><small>Saídas</small><b class="neg" data-conta="c-sai" data-v="${sai}">${brl(sai)}</b><span>despesas e sangrias</span></div>
+    <div class="kpi"><small>Saldo do dia</small><b data-conta="c-saldo" data-v="${ent-sai}">${brl(ent-sai)}</b><span>entradas − saídas</span></div>
+    <div class="kpi"><small>Dinheiro na gaveta</small><b data-conta="c-din" data-v="${din}">${brl(din)}</b><span>só espécie, de hoje</span></div></div>
   <div class="cards" style="grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);align-items:start">
   <div class="card scroll-x"><h3>Lançamentos de hoje</h3><table class="t pilha"><thead><tr><th>Hora</th><th>Descrição</th><th>Forma</th><th class="num">Valor</th><th></th></tr></thead><tbody>
-    ${mv.map(m=>`<tr><td>${m.hora}</td><td><b>${esc(m.categoria)}</b><div class="muted" style="font-size:12.5px">${esc(m.descricao)}${m.cliente?" · "+esc(m.cliente):""}</div></td><td>${FORMAS[m.forma]||esc(m.forma)}</td>
+    ${mv.map(m=>`<tr data-k="m-${m.id}"><td>${m.hora}</td><td><b>${esc(m.categoria)}</b><div class="muted" style="font-size:12.5px">${esc(m.descricao)}${m.cliente?" · "+esc(m.cliente):""}</div></td><td>${FORMAS[m.forma]||esc(m.forma)}</td>
       <td class="num ${m.tipo==="entrada"?"pos":"neg"}">${m.tipo==="entrada"?"":"− "}${brl(m.valor)}</td><td class="num">${ehDono()?`<button class="btn mini ghost" data-delmv="${m.id}">✕</button>`:""}</td></tr>`).join("")||'<tr><td colspan="5" class="muted">Nada lançado hoje.</td></tr>'}</tbody></table>
     <h3 style="margin-top:16px">Por forma de pagamento</h3><div class="chips">${Object.keys(FORMAS).map(f=>{const v=mv.filter(m=>m.tipo==="entrada"&&!m.interno&&m.forma===f).reduce((s,m)=>s+m.valor,0);return v?`<span class="chip on">${FORMAS[f]} ${brl(v)}</span>`:"";}).join("")||'<span class="muted">—</span>'}</div></div>
-  <div class="card"><h3>A receber (${rec.length})</h3>${rec.map(o=>`<div class="pend-i" style="padding:9px 0"><div class="txt"><b>OS ${o.numero} · ${esc(o.placa)}</b> ${pill(o.status)}<div class="muted">${esc(o.cliente_nome)} · saldo ${brl(saldo(o))}</div></div><div class="acts"><button class="btn mini ok" data-receber="${o.id}">Receber</button></div></div>`).join("")||'<p class="muted" style="margin:0">Nada pendente.</p>'}</div></div>`;
+  <div class="card"><h3>A receber (${rec.length})</h3>${rec.map(o=>`<div class="pend-i" style="padding:9px 0" data-k="r-${o.id}"><div class="txt"><b>OS ${o.numero} · ${esc(o.placa)}</b> ${pill(o.status)}<div class="muted">${esc(o.cliente_nome)} · saldo ${brl(saldo(o))}</div></div><div class="acts"><button class="btn mini ok" data-receber="${o.id}">Receber</button></div></div>`).join("")||'<p class="muted" style="margin:0">Nada pendente.</p>'}</div></div>`;
   $("#main").innerHTML=h;
   ligarAcoes($("#main"));
   $("#main").querySelectorAll("[data-mov]").forEach(b=>b.onclick=()=>modalMov(b.dataset.mov));
-  $("#main").querySelectorAll("[data-delmv]").forEach(b=>b.onclick=async()=>{if(!confirm("Apagar este lançamento?"))return;await tentar(()=>OF.delMovimento(b.dataset.delmv),"Lançamento apagado.");render();});
+  $("#main").querySelectorAll("[data-delmv]").forEach(b=>b.onclick=async()=>{if(!confirm("Apagar este lançamento?"))return;if(window.EFA)await EFA.sair(b.closest("tr"));await tentar(()=>OF.delMovimento(b.dataset.delmv),"Lançamento apagado.");render();});
 }
 const CAT_SAIDA=["Peças (fornecedor)","Aluguel","Energia","Água","Internet/telefone","Salários","Impostos","Ferramentas","Combustível","Sangria","Outros"];
 const CAT_ENTRADA=["Ordem de serviço","Venda de peça","Suprimento","Outros"];
@@ -557,8 +570,8 @@ function modalMov(tipo){
     <div><label>Data</label><input id="mData" type="date" value="${U.hoje()}" max="${U.hoje()}"></div></div>
     <div class="fim"><button class="btn ghost" data-fechar>Voltar</button><button class="btn prim" id="mOk">Lançar</button></div>`,()=>{
     $("#mOk").onclick=async()=>{const v=dinheiro($("#mVal").value);if(!(v>0)){toast("Valor inválido.");return;}const c=$("#mCat").value;
-      const r=await tentar(()=>OF.addMovimento({manual:true,data:$("#mData").value||U.hoje(),hora:U.hhmm(U.agoraMin()),tipo,categoria:c,descricao:$("#mDesc").value.trim()||c,valor:v,forma:$("#mForma").value,interno:c==="Suprimento"}),"Lançado.");
-      if(r){fecharModal();render();}};
+      const r=await tentar(()=>OF.addMovimento({manual:true,data:$("#mData").value||U.hoje(),hora:U.hhmm(U.agoraMin()),tipo,categoria:c,descricao:$("#mDesc").value.trim()||c,valor:v,forma:$("#mForma").value,interno:c==="Suprimento"}),window.EFA?"":"Lançado.");
+      if(r){fecharModal();render();if(window.EFA)EFA.feito(tipo==="entrada"?"Entrada lançada":"Saída lançada",brl(v)+" · "+c);}};
   });
 }
 function noPeriodo(d){const h=U.hoje();if(periodo==="ano")return d.slice(0,4)===h.slice(0,4)&&d<=h;if(periodo==="hoje")return d===h;if(periodo==="7")return d>U.addDias(h,-7)&&d<=h;if(periodo==="mes")return d.slice(0,7)===h.slice(0,7)&&d<=h;if(periodo==="mesant"){const a=U.addDias(h.slice(0,8)+"01",-1);return d.slice(0,7)===a.slice(0,7);}return d>U.addDias(h,-90)&&d<=h;}
@@ -760,7 +773,7 @@ function ligarFichaEF(){
 function modal(html,depois){fecharModal();const d=document.createElement("div");d.className="modal-bg";d.id="modal";d.innerHTML=`<div class="modal">${html}</div>`;
   d.onclick=e=>{if(e.target===d||e.target.closest("[data-fechar]"))fecharModal();};document.body.appendChild(d);depois&&depois();const f=d.querySelector("input");f&&f.focus();}
 function fecharModal(){const m=$("#modal");m&&m.remove();}
-function toast(t){document.querySelectorAll(".toast").forEach(x=>x.remove());const d=document.createElement("div");d.className="toast";d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),4200);}
+function toast(t){if(window.EFA)return EFA.toast(t,4200);document.querySelectorAll(".toast").forEach(x=>x.remove());const d=document.createElement("div");d.className="toast";d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),4200);}
 function bip(){try{const a=new (window.AudioContext||window.webkitAudioContext)();const o=a.createOscillator(),g=a.createGain();o.connect(g);g.connect(a.destination);o.frequency.value=880;g.gain.setValueAtTime(.12,a.currentTime);g.gain.exponentialRampToValueAtTime(.001,a.currentTime+.5);o.start();o.stop(a.currentTime+.5);}catch(e){}}
 
 /* =========================================================

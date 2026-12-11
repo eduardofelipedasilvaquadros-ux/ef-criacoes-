@@ -13,6 +13,7 @@
 <link rel="stylesheet" href="../../barbearia/tema.css?v=20261208k">
 <link rel="stylesheet" href="../../barbearia/painel/painel.css?v=20261211pr">
 <link rel="stylesheet" href="oficina.css?v=20261211a">
+<link rel="stylesheet" href="../../barbearia/anima.css?v=20261211an">
 <script src="../../barbearia/config.js?v=20261208k"></script>
 <script src="../../barbearia/vendor/supabase-2.119.2.js?v=20261208k"></script>
 <script src="../../barbearia/modelos.js?v=20261208k"></script>
@@ -23,7 +24,12 @@
 </head>
 <body>
 
-<div class="carregando" id="telaCarregando">Carregando…</div>
+<div class="layout" id="telaCarregando" aria-busy="true" aria-label="Carregando">
+  <aside><div class="sk" style="height:44px;margin-bottom:12px"></div><div class="sk" style="height:34px;margin-top:6px"></div><div class="sk" style="height:34px;margin-top:6px"></div><div class="sk" style="height:34px;margin-top:6px"></div><div class="sk" style="height:34px;margin-top:6px"></div><div class="sk" style="height:34px;margin-top:6px"></div><div class="sk" style="height:34px;margin-top:6px"></div><div class="sk" style="height:34px;margin-top:6px"></div></aside>
+  <main style="padding:22px"><div class="sk" style="height:30px;width:220px;margin-bottom:20px"></div>
+    <div class="kpis"><div class="sk" style="height:84px"></div><div class="sk" style="height:84px"></div><div class="sk" style="height:84px"></div><div class="sk" style="height:84px"></div></div>
+    <div class="sk" style="height:260px"></div></main>
+</div>
 
 <!-- LOGIN (conta criada pela EF Criações; não existe cadastro aberto) -->
 <div class="login" id="telaLogin" hidden>
@@ -80,6 +86,7 @@
   <main id="main"></main>
 </div>
 
-<script src="painel.js?v=20261211b"></script>
+<script src="../../barbearia/anima.js?v=20261211an"></script>
+<script src="painel.js?v=20261211an"></script>
 </body>
 </html>
