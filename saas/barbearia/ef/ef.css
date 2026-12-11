@@ -286,7 +286,9 @@ main#telaApp{max-width:1240px;margin:0 auto;padding:22px 20px 48px}
 .rec6 .r i{display:block;height:8px;border-radius:99px;background:linear-gradient(90deg,var(--accent2),var(--accent));min-width:2px}
 .rec6 .r b{text-align:right}
 .av-lista{display:grid;gap:8px;margin:0 0 12px}
-.av{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid var(--line);border-radius:12px;cursor:pointer}
-.av input{margin-top:3px;accent-color:var(--accent)}.av b{display:block;font-size:14px}.av small{display:block;color:var(--muted);font-size:12.5px}
+/* .avc (não .av: .av já é a bolinha de inicial no painel.css) */
+.avc{display:flex;gap:12px;align-items:flex-start;width:auto;height:auto;padding:12px 14px;border:1px solid var(--line);border-radius:12px;cursor:pointer;font-family:inherit;line-height:1.35;margin:0}
+.avc input{flex:none;width:20px;height:20px;margin:1px 0 0;padding:0;border-radius:4px;accent-color:var(--accent)}
+.avc span{flex:1;min-width:0}.avc b{display:block;font-size:14.5px;font-weight:600;font-family:inherit;color:var(--text)}.avc small{display:block;margin-top:2px;color:var(--muted);font-size:12.5px;line-height:1.4}
 #ajAviso .bts{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}
 @media (max-width:560px){.pg-2{grid-template-columns:1fr}.pag{grid-template-columns:54px 80px 1fr}.pag .btn{grid-column:1/-1;justify-self:start}}
