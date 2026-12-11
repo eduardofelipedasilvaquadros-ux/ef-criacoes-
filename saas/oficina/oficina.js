@@ -17,7 +17,8 @@
     msg_pronto: "Olá, {cliente}! Seu {veiculo} ({placa}) está pronto para retirar na {loja}. Total: {total}. Acompanhe a OS: {link}",
     msg_aprovado: "Olá, {cliente}! Recebemos a aprovação do orçamento da OS {numero}. Já vamos começar o serviço no seu {veiculo}.",
     msg_reaprovar: "Olá, {cliente}! Precisamos mudar o orçamento do seu {veiculo} ({placa}). O novo total é {total}. Veja o que mudou e aprove por aqui: {link}",
-    msg_cliente_avisa: "Olá! Sobre a OS {numero} do {veiculo} ({placa})."
+    msg_cliente_avisa: "Olá! Sobre a OS {numero} do {veiculo} ({placa}).",
+    msg_revisao: "Olá, {cliente}! Aqui é da {loja}. Já está na hora da revisão do seu {veiculo} ({placa}): o último serviço aqui foi em {data_servico}. Quer agendar? É só responder esta mensagem."
   };
   const MODULOS_PADRAO = { caixa: true, financeiro: true, notas: true, link_os: true, notas_incluidas: 100, preco_nota_extra: 0.25 };
   const PRESETS = [
@@ -226,7 +227,8 @@
   const linkOS = o => RAIZ + "os/?t=" + encodeURIComponent(o.link_token);
   function preencher(modelo, o) {
     const v = { cliente: o ? String(o.cliente_nome || "").split(" ")[0] : "", loja: L ? L.nome : "", placa: o ? o.placa : "",
-      veiculo: o ? (o.veiculo_desc || "carro") : "", numero: o ? String(o.numero) : "", total: o ? U.brl(o.total) : "", link: o ? linkOS(o) : "" };
+      veiculo: o ? (o.veiculo_desc || "carro") : "", numero: o ? String(o.numero) : "", total: o ? U.brl(o.total) : "", link: o ? linkOS(o) : "",
+      data_servico: o && (o.entregue_em || o.pronto_em) ? U.dataCurta(String(o.entregue_em || o.pronto_em).slice(0, 10)) : "" };
     return String(modelo || "").replace(/\{(\w+)\}/g, (m, k) => v[k] != null ? v[k] : m);
   }
 

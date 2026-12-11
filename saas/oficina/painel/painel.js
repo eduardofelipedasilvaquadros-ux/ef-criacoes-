@@ -153,6 +153,17 @@ function pedirReaprovacao(o,janela){
   if(!mandarZap(janela,o,T().msg_reaprovar||T().msg_orcamento))return;
   toast("Link enviado. A OS #"+o.numero+" fica marcada até o cliente aprovar as mudanças.");
 }
+// revisão: carro entregue há N meses (padrão 6), última OS daquela placa, ainda não chamado (sql/012)
+const MESES_REVISAO=6;
+function paraRevisao(){
+  const lim=U.addDias(U.hoje(),-Math.round(MESES_REVISAO*30.4)), os=OF.D.os;
+  return os.filter(o=>o.status==="entregue"&&o.placa&&o.entregue_em&&String(o.entregue_em).slice(0,10)<=lim&&!o.revisao_lembrada_em
+    &&!os.some(x=>x.id!==o.id&&x.placa===o.placa&&x.status!=="cancelada"&&x.criado_em>o.criado_em));
+}
+async function lembrarRevisao(o,janela){
+  if(!mandarZap(janela,o,T().msg_revisao))return;
+  await tentar(()=>OF.salvarOS(o.id,{revisao_lembrada_em:new Date().toISOString()}),"Lembrete de revisão enviado."); render();
+}
 async function avisarPronto(o,janela){
   if(!mandarZap(janela,o,T().msg_pronto))return;
   const mud={avisado_pronto_em:new Date().toISOString()}; if(o.status!=="pronto"&&o.status!=="entregue")mud.status="pronto";
@@ -173,7 +184,8 @@ function pendencias(){
     {k:"cobrar",tit:"Sem resposta há mais de 1 dia",dica:"lembre o cliente",itens:os.filter(o=>o.status==="aguardando"&&o.enviado_em&&agora-Date.parse(o.enviado_em)>864e5)},
     {k:"pronto",tit:"Carro pronto, cliente não avisado",dica:"avise no WhatsApp",itens:os.filter(o=>o.status==="pronto"&&!o.avisado_pronto_em)},
     {k:"atraso",tit:"Previsão de entrega vencida",dica:"",itens:os.filter(o=>["aprovada","em_servico","aguardando_peca"].includes(o.status)&&o.previsao&&o.previsao<hj)},
-    {k:"receber",tit:"A receber",dica:"pronto ou entregue com saldo",itens:aReceber()}
+    {k:"receber",tit:"A receber",dica:"pronto ou entregue com saldo",itens:aReceber()},
+    {k:"revisao",tit:"Hora de chamar para a revisão",dica:"entregues há "+MESES_REVISAO+" meses ou mais",itens:paraRevisao()}
   ];
 }
 function inicio(){
@@ -203,9 +215,10 @@ function itemPend(k,o){
     cobrar:`<button class="btn mini zap" data-zap="orcamento:${o.id}">Lembrar cliente</button>`,
     pronto:`<button class="btn mini zap" data-zap="pronto:${o.id}">Avisar carro pronto</button>`,
     atraso:`<button class="btn mini" data-abre="${o.id}">Abrir</button>`,
-    receber:`<button class="btn mini ok" data-receber="${o.id}">Receber ${brl(saldo(o))}</button>`
+    receber:`<button class="btn mini ok" data-receber="${o.id}">Receber ${brl(saldo(o))}</button>`,
+    revisao:`<button class="btn mini zap" data-zap="revisao:${o.id}">Chamar para revisão</button>`
   }[k];
-  const extra=k==="recus"&&o.motivo_recusa?` · “${esc(o.motivo_recusa)}”`:k==="atraso"?` · previsão ${U.dataCurta(o.previsao)}`:"";
+  const extra=k==="recus"&&o.motivo_recusa?` · “${esc(o.motivo_recusa)}”`:k==="atraso"?` · previsão ${U.dataCurta(o.previsao)}`:k==="revisao"?` · entregue ${U.dataCurta(String(o.entregue_em).slice(0,10))}`:"";
   return `<div class="pend-i" data-k="p-${k}-${o.id}"><div class="txt"><b>OS ${o.numero} · ${esc(o.placa||"sem placa")}</b> ${pill(o.status)}<div class="muted">${esc(o.cliente_nome||"Cliente")} · ${esc(o.veiculo_desc||"")} · ${brl(o.total)}${extra}</div></div>
     <div class="acts">${b}${k!=="atraso"&&k!=="recus"?`<button class="btn mini ghost" data-abre="${o.id}">Abrir</button>`:""}</div></div>`;
 }
@@ -213,7 +226,7 @@ function ligarAcoes(raiz){
   raiz.querySelectorAll("[data-abre]").forEach(b=>b.onclick=e=>{e.stopPropagation();abrirOS(b.dataset.abre);});
   raiz.querySelectorAll("[data-st]").forEach(b=>b.onclick=async e=>{e.stopPropagation();const [id,st]=b.dataset.st.split(":");await tentar(()=>OF.salvarOS(id,{status:st}),"OS em “"+OF.STATUS[st]+"”.");render();});
   raiz.querySelectorAll("[data-zap]").forEach(b=>b.onclick=e=>{e.stopPropagation();const [tp,id]=b.dataset.zap.split(":");const o=OF.D.os.find(x=>x.id===id);if(!o)return;const j=abrirZapJanela();
-    if(tp==="orcamento")enviarOrcamento(o,j); else if(tp==="pronto")avisarPronto(o,j); else if(tp==="reaprovar")pedirReaprovacao(o,j); else mandarZap(j,o,T().msg_aprovado);});
+    if(tp==="orcamento")enviarOrcamento(o,j); else if(tp==="pronto")avisarPronto(o,j); else if(tp==="reaprovar")pedirReaprovacao(o,j); else if(tp==="revisao")lembrarRevisao(o,j); else mandarZap(j,o,T().msg_aprovado);});
   raiz.querySelectorAll("[data-receber]").forEach(b=>b.onclick=e=>{e.stopPropagation();modalReceber(b.dataset.receber);});
 }
 
@@ -315,6 +328,7 @@ function editorOS(){
     ${salvo&&M().link_os&&["orcamento","aguardando","recusada"].includes(o.status)?`<button class="btn zap" id="btnZapOrc">Enviar orçamento no WhatsApp</button>`:""}
     ${salvo&&M().link_os&&o.reaprovar?`<button class="btn zap" id="btnZapReaprovar">Pedir nova aprovação no WhatsApp</button>`:""}
     ${salvo&&["aprovada","em_servico","aguardando_peca","pronto"].includes(o.status)?`<button class="btn zap" id="btnZapPronto">Avisar “carro pronto”</button>`:""}
+    ${salvo&&o.status==="entregue"?`<button class="btn zap" id="btnZapRevisao">Lembrete de revisão no WhatsApp${o.revisao_lembrada_em?" ✓":""}</button>`:""}
     ${salvo&&M().caixa&&saldo(o)>0.009?`<button class="btn ok" id="btnReceber">Receber pagamento</button>`:""}
     ${salvo&&M().notas?(nota&&nota.status!=="erro"&&nota.status!=="cancelada"?`<button class="btn" id="btnVerNota">Nota ${esc(nota.status)}${nota.numero?" nº "+esc(nota.numero):""}</button>`:`<button class="btn" id="btnNota">Emitir nota de serviço</button>`):""}
     ${salvo&&M().link_os?`<div class="linkbox"><input id="lnkOS" readonly value="${esc(OF.linkOS(o))}"><button class="btn" id="btnCopiarOS">Copiar</button></div>`:""}
@@ -383,6 +397,7 @@ function ligarEditor(){
   $("#btnSalvarOS").onclick=()=>salvarOS();
   const bz=$("#btnZapOrc"); if(bz)bz.onclick=async()=>{const j=abrirZapJanela();const ok=await salvarOS(true);if(!ok){j&&j.close();return;}enviarOrcamento(OF.D.os.find(x=>x.id===o.id),j);};
   const brp=$("#btnZapReaprovar"); if(brp)brp.onclick=async()=>{const j=abrirZapJanela();if(osSujo){const ok=await salvarOS(true);if(!ok){j&&j.close();return;}}pedirReaprovacao(OF.D.os.find(x=>x.id===o.id),j);};
+  const brv=$("#btnZapRevisao"); if(brv)brv.onclick=()=>{const j=abrirZapJanela();lembrarRevisao(OF.D.os.find(x=>x.id===o.id),j);};
   const bp=$("#btnZapPronto"); if(bp)bp.onclick=async()=>{const j=abrirZapJanela();const ok=await salvarOS(true);if(!ok){j&&j.close();return;}avisarPronto(OF.D.os.find(x=>x.id===o.id),j);};
   const br=$("#btnReceber"); if(br)br.onclick=async()=>{if(osSujo&&!(await salvarOS(true)))return;modalReceber(o.id);};
   const bn=$("#btnNota"); if(bn)bn.onclick=async()=>{if(osSujo&&!(await salvarOS(true)))return;emitirNota(o.id);};
@@ -685,8 +700,8 @@ function config(){
 
   <div class="card"><h3>Textos do link da OS e mensagens do WhatsApp</h3><div class="campo-linha">
     ${texto("titulo_os","Título do documento")}${texto("aviso_os","Aviso no link do cliente")}${texto("rodape","Rodapé")}</div>
-    <div style="display:grid;gap:12px;margin-top:12px">${texto("msg_orcamento","Mensagem do orçamento",1)}${texto("msg_aprovado","Mensagem de orçamento aprovado",1)}${texto("msg_reaprovar","Mensagem pedindo nova aprovação (orçamento mudou)",1)}${texto("msg_pronto","Mensagem de carro pronto",1)}${texto("msg_cliente_avisa","Mensagem que o cliente manda para a oficina",1)}</div>
-    <p class="muted" style="font-size:12.5px;margin:8px 0 0">Use {cliente}, {veiculo}, {placa}, {numero}, {total}, {link} e {loja}: o sistema troca pelos dados de cada OS.</p></div>
+    <div style="display:grid;gap:12px;margin-top:12px">${texto("msg_orcamento","Mensagem do orçamento",1)}${texto("msg_aprovado","Mensagem de orçamento aprovado",1)}${texto("msg_reaprovar","Mensagem pedindo nova aprovação (orçamento mudou)",1)}${texto("msg_pronto","Mensagem de carro pronto",1)}${texto("msg_revisao","Mensagem de lembrete de revisão",1)}${texto("msg_cliente_avisa","Mensagem que o cliente manda para a oficina",1)}</div>
+    <p class="muted" style="font-size:12.5px;margin:8px 0 0">Use {cliente}, {veiculo}, {placa}, {numero}, {total}, {link}, {data_servico} e {loja}: o sistema troca pelos dados de cada OS.</p></div>
 
   <div class="cards" style="grid-template-columns:repeat(auto-fill,minmax(380px,1fr))"><div class="card scroll-x"><h3>Catálogo de serviços (mão de obra)</h3>${tabela("servicos",l.servicos)}</div>
     <div class="card scroll-x"><h3>Catálogo de peças</h3>${tabela("produtos",l.produtos)}</div></div>

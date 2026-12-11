@@ -152,7 +152,9 @@ function linkConfirmar(a){
   const u=new URL(linkCliente()); u.searchParams.set("c",a.linkCodigo); return u.href;
 }
 function msgZap(a,tipo){
-  const T=cfg.textos(), modelo=tipo==="lembrete"?T.msg_lembrete:T.msg_confirmacao, link=tipo==="lembrete"?linkConfirmar(a):"";
+  const T=cfg.textos();
+  if(tipo==="cancelamento")return BB.preencher(T.msg_cancelamento||"",a,{link:M().app_cliente?linkCliente():""});
+  const modelo=tipo==="lembrete"?T.msg_lembrete:T.msg_confirmacao, link=tipo==="lembrete"?linkConfirmar(a):"";
   let t=BB.preencher(modelo,a,{link});
   if(link&&!/\{link\}/.test(modelo))t+="\nConfirme sua presença (ou remarque) por aqui: "+link;   // modelo antigo, sem {link}
   return t;
@@ -161,6 +163,7 @@ function abrirZap(a,tipo){
   if(!a.telefone){toast("Esse cliente não tem WhatsApp cadastrado.");return;}
   if(tipo==="fiado"){window.open(BB.linkZap(a.telefone,textoFiado(a)),"_blank","noopener");return;}
   window.open(BB.linkZap(a.telefone,msgZap(a,tipo)),"_blank","noopener");
+  if(tipo==="cancelamento")return;
   BB.atualizarAgendamento(a.id,tipo==="lembrete"?{lembreteEm:new Date().toISOString()}:{confirmadoEm:new Date().toISOString()}).then(()=>render()).catch(()=>{});
 }
 
@@ -344,7 +347,10 @@ function cardAt(a){
   else if(a.status==="aguardando_sinal"&&SN)ac=SN.acoes(a);
   else if(a.status==="cancelado"&&SN&&SN.acoes(a))ac=SN.acoes(a);
   else if(a.status==="falta"||a.status==="cancelado")ac=`<button class="btn mini ghost" data-acao="agendado" data-id="${a.id}">Desfazer</button>`;
-  if(a.telefone&&a.status==="agendado"&&M().lembretes)ac+=`<button class="btn mini zap" data-zap="${a.data===U.addDias(U.hoje(),1)?"lembrete":"confirmacao"}" data-id="${a.id}" title="Abre o WhatsApp com a mensagem pronta">WhatsApp${a.confirmadoEm||a.lembreteEm?" ✓":""}</button>`;
+  // WhatsApp da própria loja: cada botão abre a conversa com a mensagem pronta (nada é enviado sozinho)
+  if(a.telefone&&a.status==="agendado"&&M().lembretes)ac+=`<button class="btn mini zap" data-zap="confirmacao" data-id="${a.id}" title="Abre o WhatsApp com a confirmação pronta">Confirmar${a.confirmadoEm?" ✓":""}</button><button class="btn mini zap" data-zap="lembrete" data-id="${a.id}" title="Abre o WhatsApp com o lembrete pronto">Lembrete${a.lembreteEm?" ✓":""}</button>`;
+  if(a.status==="agendado")ac+=`<button class="btn mini ghost" data-acao="cancelar" data-id="${a.id}" title="Cancela o horário e abre o WhatsApp com o aviso pronto">Cancelar</button>`;
+  if(a.telefone&&a.status==="cancelado"&&!a.canceladoPeloCliente)ac+=`<button class="btn mini zap" data-zap="cancelamento" data-id="${a.id}" title="Abre o WhatsApp com o aviso de cancelamento pronto">Avisar cancelamento</button>`;
   return `<div class="at ${a.status} ${destaque.has(a.id)?"novo":""}" data-k="at-${a.id}"><div class="l1"><span class="h">${a.hora}</span><span class="st ${a.status}">${NOME_ST[a.status]}${a.canceladoPeloCliente&&a.status==="cancelado"?" pelo cliente":""}</span></div>
     <div class="cli">${esc(a.cliente)}</div><div class="sv">${esc(a.servicoNome)} · ${a.assinaturaId?"no plano":U.brl(a.preco)}</div>
     ${prodsAg(a).length?`<div class="sv prods-ag">🛍 ${esc(txtProds(a))} · ${U.brl(totalAg(a)-a.preco)}</div>`:""}
@@ -359,6 +365,11 @@ async function acao(id,ac){
   if(ac==="recebido"){abrirRecebido(id);return;}
   if(ac==="dispensar"){await tentar(()=>BB.atualizarAgendamento(id,{confirmadoEm:new Date().toISOString()}));render();return;}
   if(ac==="semlembrete"){await tentar(()=>BB.atualizarAgendamento(id,{lembreteEm:new Date().toISOString()}));render();return;}
+  if(ac==="cancelar"){
+    const a=BB.agendamentos().find(x=>x.id===id); if(!a)return;
+    if(!confirm(`Cancelar o horário de ${a.cliente} (${U.dataCurta(a.data)} às ${a.hora})?`+(a.telefone?"\nO WhatsApp abre com o aviso pronto para você mandar.":"")))return;
+    if(a.telefone)window.open(BB.linkZap(a.telefone,msgZap(a,"cancelamento")),"_blank","noopener");   // abre antes do await: o navegador não bloqueia
+    await tentar(()=>BB.atualizarAgendamento(id,{status:"cancelado"}),"Horário cancelado."); render(); return;}
   const r=await tentar(()=>BB.atualizarAgendamento(id,{status:ac}));
   if(!r)return;
   if(ac==="concluido"&&M().caixa){
@@ -803,8 +814,8 @@ function config(){
   <div class="card"><h3>Textos do link e mensagens do WhatsApp</h3><div class="campo-linha">
     ${texto("hero_titulo","Título da capa")}${texto("botao_agendar","Texto do botão")}${texto("aviso_topo","Faixa de aviso no topo (vazio = sem faixa)")}
     ${texto("titulo_servicos","Título da lista de serviços")}${texto("titulo_equipe","Título da equipe")}${texto("rodape","Rodapé")}</div>
-    <div style="display:grid;gap:12px;margin-top:12px">${texto("msg_confirmacao","Mensagem de confirmação",1)}${texto("msg_lembrete","Mensagem de lembrete (dia anterior)",1)}${texto("msg_cliente_avisa","Mensagem que o cliente manda para a barbearia",1)}</div>
-    <p class="muted" style="font-size:12.5px;margin:8px 0 0">Use {cliente}, {servico}, {barbeiro}, {data}, {hora}, {valor} e {loja}: o sistema troca pelos dados de cada agendamento. No lembrete, {link} vira o link para o cliente confirmar.</p></div>
+    <div style="display:grid;gap:12px;margin-top:12px">${texto("msg_confirmacao","Mensagem de confirmação",1)}${texto("msg_lembrete","Mensagem de lembrete (dia anterior)",1)}${texto("msg_cancelamento","Mensagem de cancelamento (quando a barbearia cancela)",1)}${texto("msg_cliente_avisa","Mensagem que o cliente manda para a barbearia",1)}</div>
+    <p class="muted" style="font-size:12.5px;margin:8px 0 0">Use {cliente}, {servico}, {barbeiro}, {data}, {hora}, {valor} e {loja}: o sistema troca pelos dados de cada agendamento. No lembrete, {link} vira o link para o cliente confirmar. No cancelamento, {link} vira o link para escolher outro horário.</p></div>
 
   ${M().lembretes?`<div class="card"><h3>Lembrete do dia anterior</h3>
     <div style="display:grid;gap:10px">
