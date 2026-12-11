@@ -72,6 +72,28 @@ s.velho{color:var(--muted);font-weight:400;margin-right:6px}
 .mudanca b{color:var(--warn);font-size:16px}
 .mudanca .val{font-size:20px;font-weight:800}
 .dica{font-size:13px;color:var(--muted);margin:0}
+/* ===== Novo visual (dez/2026) ===== */
+.topo{padding:14px;border-radius:20px;background:linear-gradient(135deg,var(--accent-soft),transparent 70%);border:1px solid var(--line)}
+.topo img{width:58px;height:58px;border-radius:16px;box-shadow:0 0 0 2px var(--bg),0 0 0 3.5px var(--accent2)}
+.card{border-radius:18px;animation:ef-sobe .35s ease both}
+.wrap>.card:nth-child(3){animation-delay:.05s}.wrap>.card:nth-child(4){animation-delay:.1s}.wrap>.card:nth-child(5){animation-delay:.15s}
+.card h2{display:flex;align-items:center;gap:8px}
+.card h2::before{content:"";width:4px;height:17px;border-radius:2px;background:var(--accent);flex:none}
+.linha{gap:5px}.linha i{height:7px;transition:background .3s}
+.linha i.on{box-shadow:0 0 8px var(--accent-soft)}
+.etapa{font-size:20px;letter-spacing:-.01em}
+.placa{box-shadow:0 2px 6px rgba(0,0,0,.25)}
+td{padding:10px 0}
+tr.it:not(.fora) .desc{font-weight:600}
+.tot.big{padding-top:12px;border-top:1px dashed var(--line);font-size:23px}
+.tot.big span:last-child{color:var(--accent)}
+.acoes{border-color:var(--accent2)}
+#btnAprovar:not(:disabled){box-shadow:0 8px 22px var(--accent-soft)}
+.btn.big{border-radius:14px}
+.selo,.mudanca{border-radius:18px;animation:ef-sobe .35s ease both}
+.selo b::first-letter{font-size:1.1em}
+@keyframes ef-sobe{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.card,.selo,.mudanca{animation:none}}
 </style>
 </head>
 <body>
