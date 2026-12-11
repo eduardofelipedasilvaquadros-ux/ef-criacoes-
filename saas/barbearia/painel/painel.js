@@ -10,7 +10,7 @@ if (window.top !== window.self && !(window.EF_DEMO && EF_DEMO.quadroPermitido())
 const {C,cfg,util:U}=BB;
 const sb=BB.sb;
 const $=s=>document.querySelector(s), esc=U.esc;
-const TELAS=["Carregando","Login","Senha","Lojas","App"];
+const TELAS=["Carregando","Login","Senha","Lojas","App","Barbeiro"];
 const mostrar=t=>TELAS.forEach(x=>$("#tela"+x).hidden=x!==t);
 const NOME_ST={aguardando_sinal:"Aguardando sinal",agendado:"Agendado",chegou:"Chegou",atendendo:"Em atendimento",concluido:"Concluído",falta:"Faltou",cancelado:"Cancelado"};
 const FORMAS={pix:"Pix",dinheiro:"Dinheiro",debito:"Débito",credito:"Crédito"};
@@ -57,7 +57,11 @@ async function roteiro(sessao){
   if(BB.loja&&!$("#telaApp").hidden)return;
   try{ conta=await BB.minhasLojas(); }catch(e){ console.error(e); mostrar("Login"); $("#loginMsg").textContent="Não foi possível carregar sua conta. Tente de novo."; return; }
   const ativas=conta.lojas;
-  if(!ativas.length){ await sb.auth.signOut(); mostrar("Login"); $("#loginMsg").textContent="Esta conta ainda não tem barbearia vinculada. Fale com a EF Criações."; return; }
+  if(!ativas.length){
+    // login do barbeiro (sql/041): só a agenda dele e a comissão
+    let pb=null; try{ pb=await BB.painelBarbeiro(qs.get("loja")); }catch(e){ console.error(e); }
+    if(pb&&window.EFBarbeiro){ EFBarbeiro.abrir(pb); mostrar("Barbeiro"); return; }
+    await sb.auth.signOut(); mostrar("Login"); $("#loginMsg").textContent="Esta conta ainda não tem barbearia vinculada. Fale com a EF Criações."; return; }
   const pedida=qs.get("loja")||localStorage.getItem("ef_painel_loja");
   const achou=ativas.find(l=>l.id===pedida||l.slug===pedida);
   if(achou) return abrirLoja(achou.id);
@@ -550,6 +554,7 @@ function equipe(){
     <div class="grid3"><div><label>Entra</label><input type="time" value="${esc(b.inicio||"")}" data-campo="${esc(b.id)}:inicio"></div><div><label>Sai</label><input type="time" value="${esc(b.fim||"")}" data-campo="${esc(b.id)}:fim"></div>
     ${M().comissao?`<div><label>Comissão %</label><input inputmode="numeric" value="${b.comissao||0}" data-campo="${esc(b.id)}:comissao"></div>`:""}</div>
     <p class="muted" style="font-size:12px;margin:8px 0 12px">Entrada e saída em branco seguem o horário da barbearia.</p>
+    <div class="acesso-b" data-acesso="${esc(b.id)}"><span class="muted">📱 Acesso ao app: verificando…</span></div>
     <button class="btn mini bad" data-rem="${esc(b.id)}">Tirar da equipe</button></div>`).join("")}</div>
   <div class="card" style="margin-top:16px"><h3>Folgas e exceções por data</h3>
    <div class="grid3" style="grid-template-columns:1fr 1fr 2fr auto;align-items:end;gap:10px"><div><label>Barbeiro</label><select id="fgB">${bs.map(b=>`<option value="${esc(b.id)}">${esc(b.nome)}</option>`).join("")}</select></div>
@@ -568,11 +573,53 @@ function equipe(){
   $("#fgOk").onclick=()=>{const f=clone(cfg.folgas()).filter(x=>x.data>=U.addDias(U.hoje(),-60));f.push({id:U.uid(),barbeiroId:$("#fgB").value,data:$("#fgD").value,motivo:$("#fgM").value.trim()});
     salvar({folgas:f},"Folga adicionada. Os horários dele somem do link do cliente nesse dia.").then(equipe);};
   m.querySelectorAll("[data-delf]").forEach(b=>b.onclick=()=>salvar({folgas:cfg.folgas().filter(f=>f.id!==b.dataset.delf)}).then(equipe));
+  acessosEquipe(bs);
   $("#btnAddB").onclick=()=>modal(`<h2>Cadastrar barbeiro</h2><div class="campos"><div><label>Nome</label><input id="nbN" maxlength="40"></div><div><label>Especialidade</label><input id="nbE" placeholder="Ex.: degradê, barba" maxlength="60"></div>
     ${M().comissao?`<div><label>Comissão %</label><input id="nbC" value="50" inputmode="numeric"></div>`:""}</div><div class="fim"><button class="btn ghost" data-fechar>Cancelar</button><button class="btn prim" id="nbOk">Cadastrar</button></div>`,()=>{
     $("#nbOk").onclick=()=>{const n=$("#nbN").value.trim();if(!n)return;const l=todos();
       l.push({id:"b"+U.uid(),nome:n,especialidade:$("#nbE").value.trim(),dias:[2,3,4,5,6],inicio:"",fim:"",comissao:$("#nbC")?(+$("#nbC").value||0):0});
       fecharModal();salvarB(l,n+" entrou na equipe e já aparece no link do cliente.");};});
+}
+/* acesso do barbeiro ao app (sql/041 + função ef-convite): ele entra com e-mail e senha
+   e vê só a agenda dele e a comissão do dia e do mês */
+async function acessosEquipe(bs){
+  const lista=await BB.acessosBarbeiros().catch(()=>[]);
+  bs.forEach(b=>{
+    const el=document.querySelector(`[data-acesso="${CSS.escape(b.id)}"]`); if(!el)return;
+    const a=lista.find(x=>x.barbeiro_id===b.id);
+    el.innerHTML=a?`<span>📱 Entra no app com <b>${esc(a.email)}</b></span><button class="btn mini ghost" data-tira="${esc(b.id)}">Tirar acesso</button>`
+      :`<span class="muted">📱 Ainda não entra no app</span><button class="btn mini" data-da="${esc(b.id)}">Dar acesso ao app</button>`;
+  });
+  $("#main").querySelectorAll("[data-tira]").forEach(x=>x.onclick=async()=>{const b=bs.find(y=>y.id===x.dataset.tira);
+    if(!confirm("Tirar o acesso de "+b.nome+" ao app? Ele deixa de ver a agenda na hora."))return;
+    await tentar(()=>BB.removerAcessoBarbeiro(b.id),"Acesso de "+b.nome+" removido."); acessosEquipe(bs);});
+  $("#main").querySelectorAll("[data-da]").forEach(x=>x.onclick=()=>modalAcesso(bs.find(y=>y.id===x.dataset.da),bs));
+}
+function modalAcesso(b,bs){
+  const painel=location.origin+location.pathname;
+  modal(`<h2>Acesso de ${esc(b.nome)} ao app</h2>
+    <p class="muted" style="font-size:13.5px;margin-top:0">${esc(b.nome)} vai ver só a agenda dele${M().comissao?" e a comissão do dia e do mês":""}. Não vê o caixa, o financeiro, os clientes nem as configurações.</p>
+    <div class="campos"><div><label>E-mail de ${esc(b.nome)}</label><input id="acE" type="email" inputmode="email" autocomplete="off" placeholder="nome@gmail.com"></div></div>
+    <p class="neg" id="acErro" style="font-size:13.5px" hidden></p>
+    <div class="fim"><button class="btn ghost" data-fechar>Cancelar</button><button class="btn prim" id="acOk">Criar acesso</button></div>`,()=>{
+    $("#acOk").onclick=async()=>{
+      const email=$("#acE").value.trim().toLowerCase(), erro=$("#acErro");
+      if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){erro.textContent="Confira o e-mail.";erro.hidden=false;return;}
+      $("#acOk").disabled=true; erro.hidden=true;
+      let r; try{ r=await BB.darAcessoBarbeiro(b.id,email,painel); }
+      catch(e){ $("#acOk").disabled=false;
+        const M2={EMAIL_DO_DONO:"Esse é o seu e-mail. Use o e-mail do barbeiro.",JA_E_DA_LOJA:"Esse e-mail já é de quem cuida do painel da loja.",BARBEIRO_NAO_ENCONTRADO:"Esse barbeiro não está mais na equipe.",SEM_PERMISSAO:"Só o dono da barbearia pode dar acesso."};
+        erro.textContent=M2[e.message]||"Não deu para criar o acesso agora. Tente de novo em instantes."; erro.hidden=false; return; }
+      let link=r.link||"";
+      try{ if(link){const u=new URL(link),th=u.searchParams.get("token"),tp=u.searchParams.get("type"); if(th)link=painel+"?convite="+encodeURIComponent(th)+"&tipo="+encodeURIComponent(tp||"invite");} }catch(e){}
+      const txt=link?`Oi, ${b.nome}! Agora você vê a sua agenda da ${C.nome} no celular. Toque no link, crie sua senha e depois entre com o e-mail ${email}:\n${link}`
+        :`Oi, ${b.nome}! Agora você vê a sua agenda da ${C.nome} no celular. Entre em ${painel} com o e-mail ${email} e a senha que você já usa.`;
+      $("#modal .modal").innerHTML=`<h2>Acesso pronto</h2><p class="muted" style="font-size:13.5px">Mande para ${esc(b.nome)}:</p>
+        <textarea readonly style="min-height:130px;font-size:13.5px">${esc(txt)}</textarea>
+        <div class="fim"><button class="btn ghost" id="acCopiar">Copiar</button><a class="btn zap" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(txt)}" data-fechar>Enviar no WhatsApp</a></div>`;
+      $("#acCopiar").onclick=()=>{navigator.clipboard&&navigator.clipboard.writeText(txt).then(()=>toast("Copiado."));};
+      acessosEquipe(bs);
+    };});
 }
 function horarios(){
   const ex=cfg.expediente(), es=cfg.especiais().slice().sort((a,b)=>a.data.localeCompare(b.data));

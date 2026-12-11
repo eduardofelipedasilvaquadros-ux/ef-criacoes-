@@ -505,12 +505,35 @@
     const ef = await sb.from("ef_admins").select("user_id").eq("user_id", s.user.id).maybeSingle();
     const efAdmin = !!(ef.data);
     const { data, error } = efAdmin ? await sb.from("barbearias").select("id,slug,nome,ativo,nicho").order("nome")
-      : await sb.from("membros").select("papel,barbearias(id,slug,nome,ativo,nicho)").eq("user_id", s.user.id);
+      : await sb.from("membros").select("papel,barbearias(id,slug,nome,ativo,nicho)").eq("user_id", s.user.id).neq("papel", "barbeiro");
     if (error) throw error;
     const nicho = window.EF_NICHO || "barbearia";        // o painel da oficina define EF_NICHO = "oficina"
     const lojas = (efAdmin ? data.map(b => Object.assign({ papel: "ef" }, b)) : data.filter(m => m.barbearias).map(m => Object.assign({ papel: m.papel }, m.barbearias)))
       .filter(l => (l.nicho || "barbearia") === nicho);
     return { lojas, efAdmin, email: s.user.email };
+  }
+  // login do barbeiro (sql/041): só a agenda dele e a comissão
+  async function painelBarbeiro(lojaId) {
+    const { data, error } = await sb.rpc("painel_barbeiro", { p_loja: lojaId || null });
+    if (error) { if (/painel_barbeiro/.test(error.message || "")) return null; throw error; }
+    return data || null;
+  }
+  async function acessosBarbeiros() {
+    if (!L) return [];
+    const { data, error } = await sb.rpc("acessos_barbeiros", { p_loja: L.id });
+    return error ? [] : (data || []);
+  }
+  async function darAcessoBarbeiro(barbeiroId, email, redirect) {
+    const { data, error } = await sb.functions.invoke("ef-convite", { body: { loja_id: L.id, email, redirect, papel: "barbeiro", barbeiro_id: barbeiroId } });
+    if (error) {
+      let cod = ""; try { cod = (await error.context.json()).erro; } catch (e) {}
+      throw new Error(cod || error.message || "CONVITE_FALHOU");
+    }
+    return data;
+  }
+  async function removerAcessoBarbeiro(barbeiroId) {
+    const { error } = await sb.rpc("remover_acesso_barbeiro", { p_loja: L.id, p_barbeiro: barbeiroId });
+    if (error) throw error;
   }
   async function iniciarPainel(lojaId) {
     modo = "painel";
@@ -613,7 +636,7 @@
     // cliente
     iniciarCliente, lojaEmCache, recarregarLojaPublica, reservar, liberarReserva, confirmar, meus, cancelarMeu, pelLink, responderLink, manifestoDinamico, token, lembreteConfig, lembreteAtivar,
     // painel
-    sessao, minhasLojas, iniciarPainel, recarregar, salvarLoja, criarAgendamentoBalcao, atualizarAgendamento, addMovimento, delMovimento, enviarLogo, reduzirFoto, enviarFotoProduto, avisarClientes,
+    sessao, minhasLojas, painelBarbeiro, acessosBarbeiros, darAcessoBarbeiro, removerAcessoBarbeiro, iniciarPainel, recarregar, salvarLoja, criarAgendamentoBalcao, atualizarAgendamento, addMovimento, delMovimento, enviarLogo, reduzirFoto, enviarFotoProduto, avisarClientes,
     // whatsapp
     preencher, linkZap, foneZap,
     util: U
