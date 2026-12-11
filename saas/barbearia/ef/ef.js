@@ -24,7 +24,7 @@ const brl = v => U.brl(+v || 0);
 const toast = t => { document.querySelectorAll(".toast").forEach(x => x.remove()); const d = document.createElement("div"); d.className = "toast"; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 4000); };
 const SIT = { lead: "Lead", demo: "Demo", teste: "Teste grátis", pagante: "Pagante", suspenso: "Suspenso", cancelado: "Cancelado" };
 const ORDEM_SIT = ["todos", "lead", "demo", "teste", "pagante", "suspenso", "cancelado"];
-let clientes = [], conta = { email: "" }, filtroSit = "todos", filtroNicho = "todos", busca = "";
+let clientes = [], conta = { email: "" }, filtroSit = "todos", filtroNicho = "todos", busca = "", ordem = "urgente", verTodas = false, fichaId = null;
 // valor mensal de um cliente = mensalidade + adicionais por mês - desconto (valores da tabela ef_valores)
 const totalMes = v => Math.max(0, (+v.mensalidade || 0) + (v.adicionais || []).reduce((s, a) => s + (+a.valor || 0), 0) - (+v.desconto || 0));
 
@@ -136,90 +136,136 @@ const MSG = {
   parado: "Olá, {dono}! Aqui é o Eduardo, da EF Criações. Vi que o sistema da {loja} ainda está paradinho. Quer que eu te ajude a começar? Em 10 minutos por chamada eu te mostro tudo.",
   geral: "Olá, {dono}! Aqui é o Eduardo, da EF Criações. "
 };
+// mensagens prontas editáveis (Ajustes › Mensagens prontas): o texto editado fica salvo neste aparelho
+const MSG_NOMES = { cobrar: "Cobrança", teste_fim: "Fim do teste", demo_aberta: "Demo aberta", demo_lembrar: "Lembrar a demo", parado: "Cliente parado", geral: "Conversa geral" };
+let msgsProprias = {}; try { msgsProprias = JSON.parse(localStorage.getItem("ef_msgs") || "{}") || {}; } catch (e) {}
+const msg = k => typeof msgsProprias[k] === "string" && msgsProprias[k].trim() ? msgsProprias[k] : MSG[k];
+// saúde do cliente pelo uso dos últimos 30 dias (agendamentos na barbearia, OS na oficina)
+const SAUDE = { ok: "Usando bem", meio: "Uso baixo", ruim: "Não está usando", novo: "Começando agora" };
+function saude(c) {
+  if (!["teste", "pagante"].includes(c.situacao)) return "";
+  const u = uso(c), [bom, pouco] = ofi(c) ? [8, 2] : [30, 5];
+  if (u >= bom) return "ok"; if (u >= pouco) return "meio";
+  return Date.now() - Date.parse(c.criado_em) < 7 * 864e5 ? "novo" : "ruim";
+}
+const bolinha = c => { const k = saude(c); return k ? `<span class="saude s-${k}" title="${SAUDE[k]}"></span>` : ""; };
 // WhatsApp da EF (config.js › EF_WHATSAPP): "Enviar para mim" para checar os links antes do dono ver
 const zapEF = () => String((window.EF_SAAS || {}).EF_WHATSAPP || "").replace(/\D/g, "");
 const zapMim = txt => "https://wa.me/" + (zapEF() ? BB.foneZap(zapEF()) : "") + "?text=" + encodeURIComponent(txt);
 const zapHref = (c, txt) => "https://wa.me/" + (zapDe(c) ? BB.foneZap(zapDe(c)) : "") + "?text=" + encodeURIComponent(txt);
 
 /* ---------------- tela ---------------- */
-function tudo() { kpis(); pendencias(); filtros(); lista(); }
+function tudo() { kpis(); pendencias(); filtros(); lista(); if (fichaId) pintarFicha(); }
 function kpis() {
+  const cont = k => clientes.filter(c => c.situacao === k).length;
   const pag = clientes.filter(c => c.situacao === "pagante"), teste = clientes.filter(c => c.situacao === "teste");
-  const mrr = pag.reduce((s, c) => s + (+c.mensalidade || 0), 0);
-  const vencendo = teste.filter(c => c.vencimento && diasAte(c.vencimento) <= 3).length;
-  const funil = clientes.filter(c => ["lead", "demo"].includes(c.situacao));
-  const atras = pag.filter(c => c.vencimento && diasAte(c.vencimento) < 0);
-  const tempos = clientes.filter(c => c.onboarding && c.onboarding.segundos > 0).sort((a, b) => String(b.onboarding.fim).localeCompare(String(a.onboarding.fim))).slice(0, 10).map(c => c.onboarding.segundos);
-  const media = tempos.length ? tempos.reduce((a, b) => a + b, 0) / tempos.length : 0;
+  const mrr = pag.reduce((s, c) => s + (+c.mensalidade || 0), 0), prev = teste.reduce((s, c) => s + (+c.mensalidade || 0), 0), tot = mrr + prev;
+  const atras = pag.filter(c => c.vencimento && diasAte(c.vencimento) < 0), aReceber = atras.reduce((s, c) => s + (+c.mensalidade || 0), 0);
   const ofis = clientes.filter(ofi), exced = ofis.reduce((s, c) => s + Math.max(0, (c.notas_mes || 0) - (c.notas_incluidas || 100)), 0);
-  $("#kpis").innerHTML = `
-   <div class="kpi"><small>Receita mensal</small><b>${brl(mrr)}</b><span>${pag.length} pagante${pag.length === 1 ? "" : "s"}${exced ? " · +" + brl(exced * .25) + " notas extras" : ""}</span></div>
-   <div class="kpi"><small>Em teste grátis</small><b>${teste.length}</b><span>${vencendo ? vencendo + " acabam em até 3 dias" : "nenhum acabando"}</span></div>
-   <div class="kpi"><small>No funil</small><b>${funil.length}</b><span>${funil.filter(c => c.situacao === "demo").length} com demo · ${funil.filter(c => c.demo_visto_em).length} abriram</span></div>
-   <div class="kpi"><small>Pagamento atrasado</small><b class="${atras.length ? "neg" : ""}">${atras.length}</b><span>${atras.length ? brl(atras.reduce((s, c) => s + (+c.mensalidade || 0), 0)) + " a receber" : "tudo em dia"}</span></div>
-   <div class="kpi ${media ? (media <= 300 ? "meta-ok" : "meta-ruim") : ""}"><small>Tempo por cadastro</small><b>${media ? fmtTempo(media) : "—"}</b><span>média dos últimos ${tempos.length || 0} · meta 5:00</span></div>
-   <div class="kpi"><small>Usando o sistema</small><b>${clientes.filter(c => ["teste", "pagante"].includes(c.situacao) && uso(c) > 0).length}/${pag.length + teste.length}</b><span>com agendamento ou OS em 30 dias</span></div>`;
+  const pct = v => (tot ? v / tot * 100 : 0).toFixed(1) + "%";
+  $("#kpis").innerHTML = `<div class="card ef-rec"><small>Receita mensal</small>
+    <div class="val">${brl(mrr)}<span> por mês · ${pag.length} pagante${pag.length === 1 ? "" : "s"}</span></div>
+    ${tot ? `<div class="meta" title="Pagantes e testes grátis"><b style="width:${pct(mrr)}"></b><i style="width:${pct(prev)}"></i></div>` : ""}
+    <div class="leg"><span>${prev ? `Se ${teste.length === 1 ? "o teste fechar" : "os " + teste.length + " testes fecharem"}: <em>${brl(tot)}</em>` : "Nenhum teste grátis agora"}</span>
+      <span class="${atras.length ? "neg" : ""}">${atras.length ? brl(aReceber) + " atrasado" + (atras.length > 1 ? " (" + atras.length + ")" : "") : "tudo em dia"}</span></div>
+    ${exced ? `<div class="leg"><span>+ ${brl(exced * .25)} de notas extras neste mês</span></div>` : ""}</div>
+  <div class="funil">${["lead", "demo", "teste", "pagante"].map(k => `<button data-funil="${k}" class="${filtroSit === k ? "on" : ""} ${k === "pagante" ? "ok" : ""}" title="Mostrar só ${SIT[k]}"><b>${cont(k)}</b><small>${k === "teste" ? "Teste" : SIT[k]}</small></button>`).join("")}</div>`;
 }
+// funil: um toque filtra a lista (outro toque no mesmo volta para Todos)
+$("#kpis").onclick = e => { const b = e.target.closest("[data-funil]"); if (!b) return; filtroSit = filtroSit === b.dataset.funil ? "todos" : b.dataset.funil; kpis(); filtros(); lista();
+  const f = document.querySelector(".ef-filtros"); if (f && f.scrollIntoView) f.scrollIntoView({ behavior: "smooth", block: "start" }); };
 
 function pendencias() {
-  const G = [], btn = (cls, txt, attrs) => `<button class="btn mini ${cls}" ${attrs}>${txt}</button>`;
-  const zap = (c, k, txt) => `<a class="btn mini zap" target="_blank" rel="noopener" data-contato="${c.id}" href="${esc(zapHref(c, preencher(MSG[k], c)))}">${txt}</a>`;
-  const linha = (c, det, acts) => `<div class="pend-i"><img class="logo-mini" src="${esc(BB.urlArq(c.logo_url) || "../exemplo/favicon.png")}" alt=""><div class="txt"><b>${esc(c.nome)}</b><div>${det}</div></div><div class="acts">${acts}</div></div>`;
+  const P = [], btn = (cls, txt, attrs) => `<button class="btn mini ${cls}" ${attrs}>${txt}</button>`;
+  const zap = (c, k, txt) => `<a class="btn mini zap" target="_blank" rel="noopener" data-contato="${c.id}" href="${esc(zapHref(c, preencher(msg(k), c)))}">${txt}</a>`;
+  const fichaBt = c => btn("ghost", "Abrir", `data-ficha="${c.id}"`);
   const hj = hoje(), contatoRecente = c => c.ultimo_contato && Date.now() - Date.parse(c.ultimo_contato) < 2 * 864e5;
-  const add = (tit, dica, itens) => { if (itens.length) G.push(`<div class="pend-g"><h3>${tit} <span class="n">${itens.length}</span><small>${dica}</small></h3>${itens.join("")}</div>`); };
-
-  add("Pagamento vencido", "cobre e dê baixa quando pagar", clientes.filter(c => c.situacao === "pagante" && c.vencimento && c.vencimento < hj).map(c =>
-    linha(c, `venceu ${U.dataCurta(c.vencimento)} (${-diasAte(c.vencimento)} dias) · ${brl(c.mensalidade)}${contatoRecente(c) ? " · cobrado " + quando(c.ultimo_contato) : ""}`,
-      zap(c, "cobrar", "Cobrar") + btn("ok", "Pagou (+30 dias)", `data-acao="renovar" data-id="${c.id}"`) + btn("bad", "Suspender", `data-acao="suspender" data-id="${c.id}"`))));
-  add("Teste grátis acabando", "hora de fechar", clientes.filter(c => c.situacao === "teste" && c.vencimento && diasAte(c.vencimento) <= 3).map(c =>
-    linha(c, `${diasAte(c.vencimento) < 0 ? "acabou há " + -diasAte(c.vencimento) + " dias" : diasAte(c.vencimento) === 0 ? "acaba hoje" : "acaba em " + diasAte(c.vencimento) + " dias"} · uso: ${uso(c)} ${ofi(c) ? "OS" : "agendamentos"}`,
-      zap(c, "teste_fim", "Chamar para fechar") + btn("ok", "Virou pagante", `data-acao="renovar" data-id="${c.id}"`) + btn("ghost", "+7 dias", `data-acao="estender_teste" data-id="${c.id}"`))));
-  add("Abriu a demonstração", "chame enquanto está quente", clientes.filter(c => ["lead", "demo"].includes(c.situacao) && c.demo_visto_em && Date.now() - Date.parse(c.demo_visto_em) < 3 * 864e5
-    && !(c.ultimo_contato && c.ultimo_contato > c.demo_visto_em)).map(c =>
-    linha(c, `abriu ${quando(c.demo_visto_em)} · ${c.demo_visitas || 1} visita${(c.demo_visitas || 1) > 1 ? "s" : ""}`,
-      zap(c, "demo_aberta", "Chamar agora") + btn("prim", "Fechou: teste grátis", `data-acao="virar_teste" data-id="${c.id}"`) + btn("ghost", "Já falei", `data-acao="contato" data-id="${c.id}"`))));
-  add("Demo sem retorno", "mais de 2 dias sem conversa", clientes.filter(c => c.situacao === "demo" && !c.demo_visto_em && Date.now() - Date.parse(c.criado_em) > 2 * 864e5 && !contatoRecente(c)).map(c =>
-    linha(c, `demo criada ${quando(c.criado_em)} · ainda não abriu`, zap(c, "demo_lembrar", "Lembrar") + btn("ghost", "Já falei", `data-acao="contato" data-id="${c.id}"`))));
-  add("Sem dono com acesso", "mande o convite", clientes.filter(c => ["teste", "pagante"].includes(c.situacao) && !(c.donos || []).length).map(c =>
-    linha(c, "ninguém entra no painel ainda", btn("prim", "Gerar convite", `data-convite="${c.id}"`))));
-  add("Parado", "teste ou pagante sem uso em 7 dias", clientes.filter(c => ["teste", "pagante"].includes(c.situacao) && Date.now() - Date.parse(c.criado_em) > 7 * 864e5 && uso(c) === 0
-    && (!c.ultimo_uso || Date.now() - Date.parse(c.ultimo_uso) > 7 * 864e5) && !contatoRecente(c)).map(c =>
-    linha(c, `último uso: ${quando(c.ultimo_uso)} · último acesso: ${quando(c.ultimo_login)}`, zap(c, "parado", "Oferecer ajuda") + btn("ghost", "Já falei", `data-acao="contato" data-id="${c.id}"`))));
-  $("#pends").innerHTML = G.join("") || `<div class="card tudo-ok">Nada pendente. Bom momento para prospectar: “+ Demo para prospect”.</div>`;
+  // ordem: dinheiro e urgência (quem deve > quem abriu a demo > teste acabando > acesso > demo parada > cliente parado)
+  const add = (rank, peso, cls, c, motivo, det, acts) => P.push({ id: c.id, rank, peso, html: `<div class="pc ${cls}"><img class="logo-mini" src="${esc(BB.urlArq(c.logo_url) || "../exemplo/favicon.png")}" alt="">
+    <div class="pc-txt"><div class="q">${motivo}</div><h3>${esc(c.nome)}</h3><p>${det}</p></div><div class="bts">${acts}</div></div>` });
+  clientes.filter(c => c.situacao === "pagante" && c.vencimento && c.vencimento < hj).forEach(c => { const d = -diasAte(c.vencimento);
+    add(0, -(+c.mensalidade || 1) * d, "bad", c, `<b>Pagamento vencido</b> há ${d} dia${d > 1 ? "s" : ""}`, `${brl(c.mensalidade)} · venceu ${U.dataCurta(c.vencimento)}${contatoRecente(c) ? " · cobrado " + quando(c.ultimo_contato) : ""}`,
+      zap(c, "cobrar", "Cobrar") + btn("ok", "Pagou (+30 dias)", `data-acao="renovar" data-id="${c.id}"`) + fichaBt(c)); });
+  clientes.filter(c => ["lead", "demo"].includes(c.situacao) && c.demo_visto_em && Date.now() - Date.parse(c.demo_visto_em) < 3 * 864e5
+    && !(c.ultimo_contato && c.ultimo_contato > c.demo_visto_em)).forEach(c =>
+    add(1, -Date.parse(c.demo_visto_em), "quente", c, `<b>Abriu a demonstração</b> ${quando(c.demo_visto_em)}`, `${c.demo_visitas || 1} visita${(c.demo_visitas || 1) > 1 ? "s" : ""} · chame enquanto está quente`,
+      zap(c, "demo_aberta", "Chamar agora") + btn("prim", "Fechou: teste grátis", `data-acao="virar_teste" data-id="${c.id}"`) + btn("ghost", "Já falei", `data-acao="contato" data-id="${c.id}"`)));
+  clientes.filter(c => c.situacao === "teste" && c.vencimento && diasAte(c.vencimento) <= 3).forEach(c => { const d = diasAte(c.vencimento);
+    add(2, d, "quente", c, `<b>Teste grátis</b> ${d < 0 ? "acabou há " + -d + " dia" + (d < -1 ? "s" : "") : d === 0 ? "acaba hoje" : "acaba em " + d + " dia" + (d > 1 ? "s" : "")}`,
+      `${bolinha(c)}uso: ${uso(c)} ${ofi(c) ? "OS" : "agendamentos"} em 30 dias · hora de fechar`,
+      zap(c, "teste_fim", "Chamar para fechar") + btn("ok", "Virou pagante", `data-acao="renovar" data-id="${c.id}"`) + btn("ghost", "+7 dias", `data-acao="estender_teste" data-id="${c.id}"`)); });
+  clientes.filter(c => ["teste", "pagante"].includes(c.situacao) && !(c.donos || []).length).forEach(c =>
+    add(3, Date.parse(c.criado_em) || 0, "info", c, "<b>Sem dono com acesso</b>", "ninguém entra no painel ainda: mande o convite", btn("prim", "Gerar convite", `data-convite="${c.id}"`) + fichaBt(c)));
+  clientes.filter(c => c.situacao === "demo" && !c.demo_visto_em && Date.now() - Date.parse(c.criado_em) > 2 * 864e5 && !contatoRecente(c)).forEach(c =>
+    add(4, Date.parse(c.criado_em) || 0, "info", c, "<b>Demo sem retorno</b>", `demo criada ${quando(c.criado_em)} e ainda não aberta`, zap(c, "demo_lembrar", "Lembrar") + btn("ghost", "Já falei", `data-acao="contato" data-id="${c.id}"`)));
+  clientes.filter(c => ["teste", "pagante"].includes(c.situacao) && Date.now() - Date.parse(c.criado_em) > 7 * 864e5 && uso(c) === 0
+    && (!c.ultimo_uso || Date.now() - Date.parse(c.ultimo_uso) > 7 * 864e5) && !contatoRecente(c)).forEach(c =>
+    add(5, -(+c.mensalidade || 0), "info", c, "<b>Parado</b> há mais de 7 dias", `último uso: ${quando(c.ultimo_uso)} · último acesso: ${quando(c.ultimo_login)}`, zap(c, "parado", "Oferecer ajuda") + btn("ghost", "Já falei", `data-acao="contato" data-id="${c.id}"`)));
+  P.sort((a, b) => a.rank - b.rank || a.peso - b.peso);
+  // um cartão por cliente: fica o motivo mais urgente
+  const vistos = new Set();
+  const unicos = P.filter(x => !vistos.has(x.id) && vistos.add(x.id)); P.length = 0; P.push(...unicos);
+  const LIM = 6, mostra = verTodas ? P : P.slice(0, LIM);
+  $("#nPend").textContent = P.length || "";
+  $("#pends").innerHTML = P.length ? mostra.map(x => x.html).join("") + (P.length > LIM ? `<button class="btn ghost ver-mais" id="verMais">${verTodas ? "Mostrar menos" : "Ver mais " + (P.length - LIM)}</button>` : "")
+    : `<div class="card tudo-ok">Nada pendente. Bom momento para prospectar: “+ Demo para prospect”.</div>`;
+  const vm = $("#verMais"); if (vm) vm.onclick = () => { verTodas = !verTodas; pendencias(); };
 }
 
 function filtros() {
   const cont = k => clientes.filter(c => k === "todos" ? c.situacao !== "cancelado" : c.situacao === k).length;   // "Todos" esconde os cancelados
   $("#segSit").innerHTML = ORDEM_SIT.filter(k => k === "todos" || cont(k)).map(k => `<button data-s="${k}" class="${filtroSit === k ? "on" : ""}">${k === "todos" ? "Todos" : SIT[k]}<span class="c">${cont(k)}</span></button>`).join("");
 }
-$("#segSit").onclick = e => { const b = e.target.closest("[data-s]"); if (!b) return; filtroSit = b.dataset.s; filtros(); lista(); };
+$("#segSit").onclick = e => { const b = e.target.closest("[data-s]"); if (!b) return; filtroSit = b.dataset.s; kpis(); filtros(); lista(); };
 $("#segNicho").onclick = e => { const b = e.target.closest("[data-n]"); if (!b) return; filtroNicho = b.dataset.n; document.querySelectorAll("#segNicho button").forEach(x => x.classList.toggle("on", x === b)); lista(); };
 $("#busca").oninput = e => { busca = e.target.value.trim().toLowerCase(); lista(); };
+$("#ordem").onchange = e => { ordem = e.target.value; lista(); };
 
 function venc(c) {
   if (!c.vencimento || !["teste", "pagante"].includes(c.situacao)) return "—";
   const d = diasAte(c.vencimento), cls = d < 0 ? "atraso" : d <= 3 ? "logo" : "";
   return `<span class="venc ${cls}">${U.dataCurta(c.vencimento)}<small>${d < 0 ? "vencido há " + -d + " d" : d === 0 ? "hoje" : "em " + d + " d"}</small></span>`;
 }
+// urgência para ordenar: vencido > demo aberta > teste acabando > resto por vencimento > prospects
+function urgencia(c) {
+  const d = c.vencimento ? diasAte(c.vencimento) : null, ativo = ["teste", "pagante"].includes(c.situacao);
+  if (ativo && d != null && d < 0) return -10000 + d;
+  if (["lead", "demo"].includes(c.situacao) && c.demo_visto_em && Date.now() - Date.parse(c.demo_visto_em) < 3 * 864e5) return -5000;
+  if (ativo && d != null) return d;
+  return ["lead", "demo"].includes(c.situacao) ? 50000 : 90000;
+}
+const ORDENS = {
+  urgente: (a, b) => urgencia(a) - urgencia(b),
+  venc: (a, b) => (a.vencimento || "9999") < (b.vencimento || "9999") ? -1 : (a.vencimento || "9999") > (b.vencimento || "9999") ? 1 : 0,
+  nome: (a, b) => String(a.nome).localeCompare(String(b.nome), "pt-BR"),
+  uso: (a, b) => { const k = c => ["teste", "pagante"].includes(c.situacao) ? uso(c) : 1e9; return k(a) - k(b); }
+};
+function achou(c) {
+  if (!busca) return true;
+  const txt = [c.nome, c.slug, c.cidade, (c.contato || {}).responsavel, (c.contato || {}).email].join(" ").toLowerCase();
+  if (txt.includes(busca)) return true;
+  const dig = busca.replace(/\D/g, ""); return dig.length >= 3 && zapDe(c).includes(dig);
+}
 function lista() {
-  const l = clientes.filter(c => (filtroSit === "todos" ? c.situacao !== "cancelado" : c.situacao === filtroSit) && (filtroNicho === "todos" || (c.nicho || "barbearia") === filtroNicho)
-    && (!busca || [c.nome, c.slug, c.cidade, (c.contato || {}).responsavel].join(" ").toLowerCase().includes(busca)));
+  const l = clientes.filter(c => (filtroSit === "todos" ? c.situacao !== "cancelado" : c.situacao === filtroSit) && (filtroNicho === "todos" || (c.nicho || "barbearia") === filtroNicho) && achou(c))
+    .sort((a, b) => ORDENS[ordem](a, b) || String(a.nome).localeCompare(String(b.nome), "pt-BR"));
+  const usoTx = c => ["lead", "demo"].includes(c.situacao) ? (c.demo_visitas ? c.demo_visitas + " visita(s) na demo" : "—") : bolinha(c) + uso(c) + (ofi(c) ? " OS" : " agend.");
   $("#lista").innerHTML = l.map(c => `<tr><td><img class="logo-mini" src="${esc(BB.urlArq(c.logo_url) || "../exemplo/favicon.png")}" alt=""></td>
-    <td><b>${esc(c.nome)}</b><div class="muted" style="font-size:12px">${ofi(c) ? "Oficina" : "Barbearia"}${c.cidade ? " · " + esc(c.cidade) : ""}${(c.contato || {}).responsavel ? " · " + esc(c.contato.responsavel) : ""}</div></td>
+    <td><button class="nome-bt" data-ficha="${c.id}"><b>${esc(c.nome)}</b></button><div class="muted" style="font-size:12px">${ofi(c) ? "Oficina" : "Barbearia"}${c.cidade ? " · " + esc(c.cidade) : ""}${(c.contato || {}).responsavel ? " · " + esc(c.contato.responsavel) : ""}</div></td>
     <td><span class="sit ${c.situacao}">${SIT[c.situacao] || c.situacao}</span></td><td>${venc(c)}</td>
     <td class="num"><a class="val-link" href="${esc(linkValores(c))}" title="Valores e cobrança">${c.mensalidade ? brl(c.mensalidade) : "—"}</a></td>
-    <td class="num">${["lead", "demo"].includes(c.situacao) ? (c.demo_visitas ? c.demo_visitas + " visita(s) na demo" : "—") : uso(c) + (ofi(c) ? " OS" : " agend.")}${ofi(c) && c.notas_mes ? `<div class="muted" style="font-size:11.5px">${c.notas_mes}/${c.notas_incluidas || 100} notas</div>` : ""}</td>
+    <td class="num"${saude(c) ? ` title="${SAUDE[saude(c)]}"` : ""}>${usoTx(c)}${ofi(c) && c.notas_mes ? `<div class="muted" style="font-size:11.5px">${c.notas_mes}/${c.notas_incluidas || 100} notas</div>` : ""}</td>
     <td style="font-size:13px">${["lead", "demo"].includes(c.situacao) ? (c.demo_visto_em ? "demo " + quando(c.demo_visto_em) : "—") : (c.donos || []).length ? quando(c.ultimo_login) : '<span class="neg">sem dono</span>'}</td>
-    <td><div class="acts"><a class="btn mini zap" target="_blank" rel="noopener" data-contato="${c.id}" href="${esc(zapHref(c, preencher(MSG.geral, c)))}" title="Abrir conversa no WhatsApp">WhatsApp</a>
-      <a class="btn mini" href="${esc(linkFicha(c))}">Ficha</a><button class="btn mini ghost" data-menu="${c.id}" title="Mais ações">⋯</button></div></td></tr>`).join("")
+    <td><div class="acts"><a class="btn mini zap" target="_blank" rel="noopener" data-contato="${c.id}" href="${esc(zapHref(c, preencher(msg("geral"), c)))}" title="Abrir conversa no WhatsApp">WhatsApp</a>
+      <button class="btn mini" data-ficha="${c.id}">Abrir</button></div></td></tr>`).join("")
     || `<tr><td colspan="8" class="livre">Nenhum cliente aqui. Toque em “+ Cliente novo” ou “+ Demo para prospect”.</td></tr>`;
-  // no celular: cartões no lugar da tabela
-  $("#cartoes").innerHTML = l.map(c => `<div class="cc"><div class="cc-top"><img class="logo-mini" src="${esc(BB.urlArq(c.logo_url) || "../exemplo/favicon.png")}" alt="">
+  // no celular: cartões no lugar da tabela (o cartão todo abre a ficha)
+  $("#cartoes").innerHTML = l.map(c => `<div class="cc"><div class="cc-top" data-ficha="${c.id}" role="button" tabindex="0"><img class="logo-mini" src="${esc(BB.urlArq(c.logo_url) || "../exemplo/favicon.png")}" alt="">
       <div class="cc-nome"><b>${esc(c.nome)}</b><small>${ofi(c) ? "Oficina" : "Barbearia"}${c.cidade ? " · " + esc(c.cidade) : ""}</small></div><span class="sit ${c.situacao}">${SIT[c.situacao] || c.situacao}</span></div>
     <div class="cc-info"><span>Vence ${venc(c)}</span><span><a class="val-link" href="${esc(linkValores(c))}">${c.mensalidade ? brl(c.mensalidade) : "—"}/mês</a></span>
-      <span>${["lead", "demo"].includes(c.situacao) ? (c.demo_visto_em ? "abriu a demo " + quando(c.demo_visto_em) : "demo não aberta") : uso(c) + (ofi(c) ? " OS" : " agend.") + " em 30 dias"}</span></div>
-    <div class="cc-acts"><a class="btn mini zap" target="_blank" rel="noopener" data-contato="${c.id}" href="${esc(zapHref(c, preencher(MSG.geral, c)))}">WhatsApp</a>
-      <a class="btn mini" href="${esc(linkFicha(c))}">Ficha</a><button class="btn mini ghost" data-menu="${c.id}">Mais ações</button></div></div>`).join("")
+      <span>${["lead", "demo"].includes(c.situacao) ? (c.demo_visto_em ? "abriu a demo " + quando(c.demo_visto_em) : "demo não aberta") : bolinha(c) + uso(c) + (ofi(c) ? " OS" : " agend.") + " em 30 dias"}</span></div>
+    <div class="cc-acts"><a class="btn mini zap" target="_blank" rel="noopener" data-contato="${c.id}" href="${esc(zapHref(c, preencher(msg("geral"), c)))}">WhatsApp</a>
+      <button class="btn mini" data-ficha="${c.id}">Abrir ficha</button></div></div>`).join("")
     || `<div class="card livre">Nenhum cliente aqui. Toque em “+ Cliente novo”.</div>`;
 }
 
@@ -234,44 +280,117 @@ async function acao(id, a, dias) {
 // escuta antes de tudo (fase de captura na janela), para valer também no modo treino
 window.addEventListener("click", async e => {
   if (!e.target.closest) return;
-  const z = e.target.closest("[data-contato]"); if (z) { sb.rpc("ef_acao_cliente", { p_id: z.dataset.contato, p_acao: "contato" }).then(() => carregar().then(tudo)); return; }
-  const a = e.target.closest("[data-acao]"); if (a) { a.disabled = true; await acao(a.dataset.id, a.dataset.acao); return; }
+  // WhatsApp: só abre a conversa; o contato fica registrado quando você confirma que mandou (pergunta “Mandou?” na volta)
+  const z = e.target.closest("[data-contato]"); if (z) { const c = clientes.find(x => x.id === z.dataset.contato); if (c) esperarVolta(c); return; }
+  const a = e.target.closest("[data-acao]"); if (a) { a.disabled = true; await acao(a.dataset.id, a.dataset.acao, +a.dataset.dias || undefined); return; }
+  const f = e.target.closest("[data-ficha]"); if (f && !e.target.closest("a,input")) { ficha(f.dataset.ficha); return; }
   const cv = e.target.closest("[data-convite]"); if (cv) { convite(clientes.find(c => c.id === cv.dataset.convite)); return; }
-  const m = e.target.closest("[data-menu]"); if (m) { menu(m, clientes.find(c => c.id === m.dataset.menu)); return; }
-  if (!e.target.closest(".menu-pop")) fecharMenu();
 }, true);
-function fecharMenu() { document.querySelectorAll(".menu-pop").forEach(x => x.remove()); }
+document.addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && e.target.matches && e.target.matches(".cc-top[data-ficha]")) { e.preventDefault(); ficha(e.target.dataset.ficha); } });
+
+/* ---------------- “Mandou?” depois do WhatsApp ---------------- */
+let pendZap = null;
+function esperarVolta(c) {
+  if (pendZap) clearTimeout(pendZap.timer);
+  // se o navegador não sair da tela (WhatsApp de computador), pergunta depois de alguns segundos
+  pendZap = { id: c.id, nome: c.nome, t: Date.now(), timer: setTimeout(() => perguntarMandou(true), 9000) };
+}
+function perguntarMandou(forcar) {
+  if (!pendZap || (!forcar && Date.now() - pendZap.t < 1200)) return;
+  const p = pendZap; pendZap = null; clearTimeout(p.timer);
+  document.querySelectorAll(".mandou").forEach(x => x.remove());
+  const d = document.createElement("div"); d.className = "mandou"; d.setAttribute("role", "dialog");
+  d.innerHTML = `<span>Mandou a mensagem para <b>${esc(p.nome)}</b>?</span><div><button class="btn mini ok" data-m="1">Sim, mandei</button><button class="btn mini ghost" data-m="0">Não</button></div>`;
+  d.onclick = e => { const b = e.target.closest("[data-m]"); if (!b) return; d.remove(); if (b.dataset.m === "1") acao(p.id, "contato"); };
+  document.body.appendChild(d); setTimeout(() => d.remove(), 120000);
+}
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") setTimeout(() => perguntarMandou(), 300); });
+window.addEventListener("focus", () => setTimeout(() => perguntarMandou(), 300));
 function copiar(t, msg) { navigator.clipboard.writeText(t).then(() => toast(msg || "Copiado."), () => prompt("Copie:", t)); }
-function menu(el, c) {
-  fecharMenu();
-  const d = document.createElement("div"); d.className = "menu-pop";
-  const it = [];
-  if (["lead", "demo"].includes(c.situacao)) it.push(["Copiar link da demo", () => copiar(DEMO ? DEMO.marcarUrl(linkDemoSlug(c)) : linkDemoSlug(c), "Link da demonstração copiado.")]);
-  else if (linkCliente(c)) it.push(["Copiar link do cliente", () => copiar(linkCliente(c), "Link do cliente copiado.")]);
-  it.push(["Copiar link do painel", () => copiar(linkPainel(c), "Link do painel copiado.")]);
-  if (["lead", "demo", "teste"].includes(c.situacao)) it.push(["Copiar link só do celular do cliente", () => copiar(linkAppDemo(c), "Link do celular do cliente copiado.")],
-    ["Mandar o celular do cliente no WhatsApp", () => window.open(zapHref(c, preencher(MOD.demoApp[c.nicho] || MOD.demoApp.barbearia, c, { link_app: linkAppDemo(c) })), "_blank")]);
-  if (["lead", "demo", "teste"].includes(c.situacao)) it.push(["Mandar os 2 links para mim (checar)", () => window.open(zapMim("Checar antes de mandar · " + c.nome + "\nDemonstração (painel + celular):\n" + (DEMO ? DEMO.marcarUrl(linkDemoSlug(c)) : linkDemoSlug(c)) + "\n\nSó o celular do cliente:\n" + linkAppDemo(c)), "_blank")]);
-  if (["lead", "demo", "teste"].includes(c.situacao)) it.push(["Abrir a demonstração", () => window.open(DEMO ? DEMO.marcarUrl(linkDemoSlug(c)) : linkDemoSlug(c), "_blank")], ["Mandar a demo no WhatsApp", () => window.open(zapHref(c, preencher(MOD.demo[c.nicho] || MOD.demo.barbearia, c)), "_blank")]);
-  if (["teste", "pagante"].includes(c.situacao)) it.push(["Gerar convite do dono", () => convite(c)]);
-  it.push(null);
-  if (["lead", "demo", "teste"].includes(c.situacao)) it.push(["Zerar esta demo neste aparelho", () => zerarDemo(c)]);
-  it.push(["Limpar dados de teste desta barbearia", () => limparTeste(c)]);
-  if (["lead", "demo"].includes(c.situacao)) it.push(["Virou cliente (teste grátis 30 dias)", () => acao(c.id, "virar_teste", 30)]);
-  if (["teste", "pagante", "suspenso"].includes(c.situacao)) it.push(["Pagou: +30 dias", () => acao(c.id, "renovar", 30)], ["Pagou o ano: +365 dias", () => acao(c.id, "renovar", 365)]);
-  if (c.situacao === "teste") it.push(["Estender teste: +7 dias", () => acao(c.id, "estender_teste", 7)]);
-  if (c.situacao === "demo" || c.situacao === "lead") it.push(["Marcar contato feito", () => acao(c.id, "contato")]);
-  it.push(["Valores e cobrança", () => { location.href = linkValores(c); }]);
-  it.push(null);
-  if (["suspenso", "cancelado"].includes(c.situacao)) it.push(["Reativar", () => acao(c.id, "reativar")]);
-  else if (["teste", "pagante"].includes(c.situacao)) it.push(["Suspender (para link e painel)", () => acao(c.id, "suspender"), "perigo"]);
-  const prospect = ["lead", "demo"].includes(c.situacao);
-  if (c.situacao !== "cancelado") it.push([prospect ? "Cancelar link (não vai seguir)" : "Cancelar cliente", () => {
+/* ---------------- ficha do cliente (no lugar do menu ⋯) ---------------- */
+const dataBr = iso => { const d = new Date(iso); return isNaN(d) ? "" : d.toLocaleDateString("pt-BR", { day: "numeric", month: "short" }).replace(".", ""); };
+function grupos(c) {
+  const prospect = ["lead", "demo"].includes(c.situacao), comDemo = ["lead", "demo", "teste"].includes(c.situacao), ativo = ["teste", "pagante", "suspenso"].includes(c.situacao);
+  const linkDemo = () => DEMO ? DEMO.marcarUrl(linkDemoSlug(c)) : linkDemoSlug(c);
+  const G = { Links: [], Acesso: [], Cobrança: [], Conta: [] };
+  if (prospect) G.Links.push(["Copiar link da demo", () => copiar(linkDemo(), "Link da demonstração copiado.")]);
+  else if (linkCliente(c)) G.Links.push(["Copiar link do cliente", () => copiar(linkCliente(c), "Link do cliente copiado."), "", "agendamento"]);
+  G.Links.push(["Copiar link do painel", () => copiar(linkPainel(c), "Link do painel copiado.")]);
+  if (comDemo) G.Links.push(["Abrir a demonstração", () => window.open(linkDemo(), "_blank")],
+    ["Mandar a demo no WhatsApp", () => { esperarVolta(c); window.open(zapHref(c, preencher(MOD.demo[c.nicho] || MOD.demo.barbearia, c)), "_blank"); }],
+    ["Copiar link só do celular do cliente", () => copiar(linkAppDemo(c), "Link do celular do cliente copiado.")],
+    ["Mandar o celular do cliente no WhatsApp", () => { esperarVolta(c); window.open(zapHref(c, preencher(MOD.demoApp[c.nicho] || MOD.demoApp.barbearia, c, { link_app: linkAppDemo(c) })), "_blank"); }],
+    ["Mandar os 2 links para mim (checar)", () => window.open(zapMim("Checar antes de mandar · " + c.nome + "\nDemonstração (painel + celular):\n" + linkDemo() + "\n\nSó o celular do cliente:\n" + linkAppDemo(c)), "_blank")]);
+  if (["teste", "pagante"].includes(c.situacao)) G.Acesso.push(["Gerar convite do dono", () => convite(c), "", (c.donos || []).length ? (c.donos.length === 1 ? "1 pessoa já entra" : c.donos.length + " pessoas já entram") : "ninguém entra ainda"]);
+  G.Acesso.push(["Configurar a loja", () => irPara(linkFicha(c)), "", "serviços, preços, equipe e horários"]);
+  if (ativo) G.Cobrança.push(["Pagou: +30 dias", () => acao(c.id, "renovar", 30)], ["Pagou o ano: +365 dias", () => acao(c.id, "renovar", 365)]);
+  if (c.situacao === "teste") G.Cobrança.push(["Estender teste: +7 dias", () => acao(c.id, "estender_teste", 7)]);
+  if (prospect) G.Cobrança.push(["Virou cliente (teste grátis 30 dias)", () => acao(c.id, "virar_teste", 30)]);
+  G.Cobrança.push(["Valores e cobrança", () => { location.href = linkValores(c); }, "", "mensalidade, adicionais e desconto"]);
+  if (prospect) G.Conta.push(["Marcar contato feito", () => acao(c.id, "contato")]);
+  if (comDemo) G.Conta.push(["Zerar esta demo neste aparelho", () => zerarDemo(c)]);
+  G.Conta.push(["Limpar dados de teste desta loja", () => limparTeste(c), "", "pede para digitar o nome antes"]);
+  if (["suspenso", "cancelado"].includes(c.situacao)) G.Conta.push(["Reativar", () => acao(c.id, "reativar")]);
+  else if (["teste", "pagante"].includes(c.situacao)) G.Conta.push(["Suspender (para link e painel)", () => { if (confirm("Suspender " + c.nome + "? O link e o painel param até reativar.")) acao(c.id, "suspender"); }, "perigo"]);
+  if (c.situacao !== "cancelado") G.Conta.push([prospect ? "Cancelar link (não vai seguir)" : "Cancelar cliente", () => {
     if (confirm("Cancelar " + c.nome + "? " + (prospect ? "O link da demo para de abrir e sai da lista (fica em Cancelado)." : "O link e o painel param.") + " Dá para reativar depois.")) acao(c.id, "cancelar"); }, "perigo"]);
-  if (prospect || c.situacao === "cancelado") it.push(["Excluir de vez", () => excluir(c), "perigo"]);
-  it.forEach(x => { if (!x) { d.appendChild(document.createElement("hr")); return; } const b = document.createElement("button"); b.textContent = x[0]; if (x[2]) b.className = x[2]; b.onclick = () => { fecharMenu(); x[1](); }; d.appendChild(b); });
-  document.body.appendChild(d);
-  const r = el.getBoundingClientRect(); d.style.top = Math.min(innerHeight - d.offsetHeight - 8, r.bottom + 6) + "px"; d.style.left = Math.max(8, r.right - d.offsetWidth) + "px";
+  if (prospect || c.situacao === "cancelado") G.Conta.push(["Excluir de vez", () => excluir(c), "perigo"]);
+  return G;
+}
+function historico(c) {
+  const ev = [], add = (iso, t, sub) => { if (iso && !isNaN(Date.parse(iso))) ev.push([Date.parse(iso), t, sub || ""]); };
+  add(c.criado_em, "Cadastrado", "");
+  const ob = c.onboarding || {}; if (ob.fim && ob.segundos) add(ob.fim, (ob.tipo === "demo" ? "Demo montada" : "Cliente montado") + " em " + fmtTempo(ob.segundos), ob.com_logo ? "com a logo dele" : "sem logo (monograma)");
+  add(c.demo_visto_em, "Abriu a demonstração", (c.demo_visitas || 1) + " visita" + ((c.demo_visitas || 1) > 1 ? "s" : "") + " no total");
+  add(c.ultimo_contato, "Contato registrado", "");
+  add(c.ultimo_login, "Dono entrou no painel", "");
+  add(c.ultimo_uso, "Movimento no caixa", "o mais recente");
+  if (c.vencimento && ["teste", "pagante", "suspenso"].includes(c.situacao)) { const d = diasAte(c.vencimento);
+    add(c.vencimento + "T12:00:00", (c.situacao === "teste" ? "Teste " : "Mensalidade ") + (d < 0 ? "venceu" : d === 0 ? "vence hoje" : "vence"), brl(c.mensalidade)); }
+  ev.sort((a, b) => b[0] - a[0]);
+  return ev.map(([t, tit, sub]) => `<li><b>${esc(tit)}</b><small>${dataBr(t)}${t <= Date.now() ? " · " + quando(new Date(t).toISOString()) : ""}${sub ? " · " + esc(sub) : ""}</small></li>`).join("");
+}
+let fichaAcoes = [];
+function ficha(id) {
+  if (!clientes.some(c => c.id === id)) return;
+  modal(`<div class="fl" id="fl"></div>`, () => {
+    fichaId = id; $("#modal")._parar = () => { fichaId = null; };
+    $("#fl").addEventListener("click", e => { const b = e.target.closest("[data-fa]"); if (!b) return; const f = fichaAcoes[+b.dataset.fa]; if (f) f(); });
+    pintarFicha();
+  }, "folha");
+}
+function pintarFicha() {
+  const el = $("#fl"), c = clientes.find(x => x.id === fichaId); if (!el) return; if (!c) { fecharModal(); return; }
+  const abertos = [...el.querySelectorAll("details[open]")].map(d => d.dataset.g);
+  const prospect = ["lead", "demo"].includes(c.situacao), ativo = ["teste", "pagante", "suspenso"].includes(c.situacao), sd = saude(c);
+  const d = c.vencimento ? diasAte(c.vencimento) : null, vencido = ativo && d != null && d < 0;
+  const linkPrin = prospect ? (DEMO ? DEMO.marcarUrl(linkDemoSlug(c)) : linkDemoSlug(c)) : linkCliente(c);
+  fichaAcoes = []; const fa = f => { fichaAcoes.push(f); return fichaAcoes.length - 1; };
+  const G = grupos(c);
+  const bloco = ativo ? `<div class="card fl-cob"><div class="cob"><div><b>${c.mensalidade ? brl(c.mensalidade) : "—"}</b><small>por mês</small></div>
+      <div><b class="${vencido ? "neg" : ""}">${c.vencimento ? U.dataCurta(c.vencimento) : "—"}</b><small>${d == null ? "sem vencimento" : d < 0 ? "vencido há " + -d + " d" : d === 0 ? "vence hoje" : "vence em " + d + " d"}</small></div>
+      <div><b>${uso(c)}</b><small>${ofi(c) ? "OS" : "agend."} em 30 dias</small></div></div>
+      <div class="bts">${vencido ? `<a class="btn zap" target="_blank" rel="noopener" data-contato="${c.id}" href="${esc(zapHref(c, preencher(msg("cobrar"), c)))}">Cobrar</a>` : ""}
+        ${c.situacao === "teste" ? `<a class="btn zap" target="_blank" rel="noopener" data-contato="${c.id}" href="${esc(zapHref(c, preencher(msg("teste_fim"), c)))}">Chamar para fechar</a>` : ""}
+        <button class="btn ok" data-acao="renovar" data-dias="30" data-id="${c.id}">${c.situacao === "teste" ? "Virou pagante (+30 dias)" : "Pagou (+30 dias)"}</button>
+        <button class="btn ghost" data-acao="renovar" data-dias="365" data-id="${c.id}">Pagou o ano</button></div></div>`
+    : prospect ? `<div class="card fl-cob"><b>${c.demo_visto_em ? "Abriu a demonstração " + quando(c.demo_visto_em) : "Ainda não abriu a demonstração"}</b>
+      <p class="muted">${c.demo_visto_em ? (c.demo_visitas || 1) + " visita" + ((c.demo_visitas || 1) > 1 ? "s" : "") + " no link da demo." : "Mande a demo com a marca dele."}</p>
+      <div class="bts"><button class="btn prim" data-acao="virar_teste" data-dias="30" data-id="${c.id}">Fechou: teste grátis</button>
+        <a class="btn zap" target="_blank" rel="noopener" data-contato="${c.id}" href="${esc(zapHref(c, preencher(msg(c.demo_visto_em ? "demo_aberta" : "demo_lembrar"), c)))}">${c.demo_visto_em ? "Chamar agora" : "Lembrar"}</a></div></div>` : "";
+  el.innerHTML = `<div class="pega"></div><div class="fl-top"><img class="logo-mini" src="${esc(BB.urlArq(c.logo_url) || "../exemplo/favicon.png")}" alt="">
+    <div><h2>${esc(c.nome)}</h2><small>${ofi(c) ? "Oficina" : "Barbearia"}${c.cidade ? " · " + esc(c.cidade) : ""}${(c.contato || {}).responsavel ? " · " + esc(c.contato.responsavel) : ""}</small>
+      <div class="fl-sit"><span class="sit ${c.situacao}">${SIT[c.situacao] || c.situacao}</span>${sd ? `<small>${bolinha(c)}${SAUDE[sd]}</small>` : ""}</div></div>
+    <button class="btn ghost fl-x" data-fechar aria-label="Fechar">✕</button></div>
+  <div class="atal"><a class="zapb" target="_blank" rel="noopener" data-contato="${c.id}" href="${esc(zapHref(c, preencher(msg("geral"), c)))}"><i>✆</i>WhatsApp</a>
+    <button data-fa="${fa(() => irPara(linkFicha(c)))}"><i>⚙</i>Configurar</button>
+    ${linkPrin ? `<button data-fa="${fa(() => copiar(linkPrin, prospect ? "Link da demonstração copiado." : "Link do cliente copiado."))}"><i>⧉</i>${prospect ? "Link da demo" : "Link"}</button>` : ""}
+    <button data-fa="${fa(() => { location.href = linkValores(c); })}"><i>$</i>Valores</button></div>
+  ${bloco}
+  <h3 class="fl-tit">Histórico</h3><ul class="lt">${historico(c)}</ul>
+  <p class="muted fl-nota">Os pagamentos ainda não ficam guardados um a um: “Pagou” só move o vencimento.</p>
+  ${Object.keys(G).filter(g => G[g].length).map(g => `<details class="grupo" data-g="${g}"${abertos.includes(g) ? " open" : ""}><summary>${g}<small>${G[g].length}</small></summary><div class="it">
+    ${G[g].map(x => `<button class="${x[2] || ""}" data-fa="${fa(x[1])}">${esc(x[0])}${x[3] ? `<small>${esc(x[3])}</small>` : ""}</button>`).join("")}</div></details>`).join("")}`;
 }
 
 async function excluir(c) {
@@ -306,7 +425,7 @@ function convite(c) {
       $("#cvOk").disabled = true; const r = await convidar(c, email);
       const acesso = r.link ? preencher(MOD.boasVindas.acesso_convite, c, { link_convite: r.link }) : r.vinculado ? preencher(MOD.boasVindas.acesso_email, c, { email }) : null;
       if (!acesso) { $("#cvOk").disabled = false; toast("Não deu. Publique a função ef-convite ou convide o e-mail no Supabase (Authentication › Users › Invite)."); return; }
-      const txt = preencher(MSG.geral, c) + "Seu acesso ao painel da " + c.nome + ": " + linkPainel(c) + "\n" + acesso;
+      const txt = preencher(msg("geral"), c) + "Seu acesso ao painel da " + c.nome + ": " + linkPainel(c) + "\n" + acesso;
       // botão de verdade (o Safari do iPhone bloqueia abrir o WhatsApp sozinho depois de esperar o servidor)
       $("#modal .modal").innerHTML = `<h2>Convite pronto</h2><p class="muted" style="font-size:13.5px">Mande para ${esc(c.contato && c.contato.responsavel || "o dono")}:</p>
         <textarea readonly style="min-height:150px;font-size:13.5px">${esc(txt)}</textarea>
@@ -328,12 +447,52 @@ function fecharModal() { const m = $("#modal"); if (m) { if (m._parar) m._parar(
    ========================================================= */
 $("#btnNovo").onclick = () => assistente("cliente");
 $("#btnDemo").onclick = () => assistente("demo");
-// zera as demos de teste deste aparelho (o mesmo navegador): a próxima abertura começa do zero
-$("#btnResetDemo").onclick = () => {
-  if (!confirm("Zerar as demos de teste deste aparelho? As alterações feitas nelas somem.")) return;
-  try { Object.keys(localStorage).filter(k => k.startsWith("ef-demo:")).forEach(k => localStorage.removeItem(k)); toast("Demos zeradas. Ao abrir de novo, começam do zero."); }
-  catch (e) { toast("Não consegui zerar neste navegador."); }
-};
+$("#btnAjustes").onclick = () => ajustes();
+// zera as demos de teste deste aparelho (o mesmo navegador): a próxima abertura começa do zero. Pede para digitar LIMPAR.
+function zerarDemos() {
+  modal(`<h2>Zerar demos de teste</h2><p class="muted" style="font-size:13.5px">As alterações feitas nas demos <b>deste aparelho</b> somem e elas começam do zero. Clientes e dados reais não são tocados.</p>
+    <label>Para confirmar, digite <b>LIMPAR</b></label><input id="zdConf" autocomplete="off" placeholder="LIMPAR" style="width:100%">
+    <div class="fim"><button class="btn ghost" data-fechar>Cancelar</button><button class="btn bad" id="zdGo" disabled>Zerar demos</button></div>`, () => {
+    const i = $("#zdConf"), b = $("#zdGo"), ok = () => i.value.trim().toUpperCase() === "LIMPAR";
+    i.oninput = () => { b.disabled = !ok(); }; setTimeout(() => i.focus(), 50);
+    b.onclick = () => { if (!ok()) return; fecharModal();
+      try { Object.keys(localStorage).filter(k => k.startsWith("ef-demo:")).forEach(k => localStorage.removeItem(k)); toast("Demos zeradas. Ao abrir de novo, começam do zero."); }
+      catch (e) { toast("Não consegui zerar neste navegador."); } };
+  });
+}
+/* ---------------- Ajustes: mensagens prontas, relatório e área de testes ---------------- */
+function ajustes() {
+  const feitos = clientes.filter(c => c.onboarding && c.onboarding.segundos > 0).sort((a, b) => String(b.onboarding.fim).localeCompare(String(a.onboarding.fim))).slice(0, 10).map(c => c.onboarding.segundos);
+  const media = feitos.length ? feitos.reduce((a, b) => a + b, 0) / feitos.length : 0;
+  const ativos = clientes.filter(c => ["teste", "pagante"].includes(c.situacao)), usando = ativos.filter(c => uso(c) > 0).length;
+  const demos = clientes.filter(c => c.situacao === "demo"), abertas = demos.filter(c => c.demo_visto_em).length;
+  const mes = hoje().slice(0, 7), novosMes = clientes.filter(c => String(c.criado_em || "").slice(0, 7) === mes).length;
+  const chaves = Object.keys(MSG_NOMES);
+  modal(`<h2>Ajustes</h2>
+    <section class="aj"><h3>Mensagens prontas</h3><p class="muted">Campos que se preenchem sozinhos: {dono} {loja} {valor} {vencimento} {link_demo} {link_cliente} {link_painel}. O texto editado fica salvo neste aparelho.</p>
+      <div class="seg2" id="ajTabs">${chaves.map((k, i) => `<button data-k="${k}" class="${i ? "" : "on"}">${MSG_NOMES[k]}${msgsProprias[k] ? " •" : ""}</button>`).join("")}</div>
+      <textarea id="ajMsg" rows="5"></textarea>
+      <div class="fim"><button class="btn ghost" id="ajPadrao">Voltar ao texto padrão</button><button class="btn prim" id="ajSalvar">Salvar mensagem</button></div></section>
+    <section class="aj"><h3>Relatório</h3><div class="peq">
+      <div class="card ${media ? (media <= 300 ? "meta-ok" : "meta-ruim") : ""}"><b>${media ? fmtTempo(media) : "—"}</b><small>tempo médio por cadastro (últimos ${feitos.length || 0}) · meta 5:00</small></div>
+      <div class="card"><b>${usando} de ${ativos.length}</b><small>clientes usando o sistema (30 dias)</small></div>
+      <div class="card"><b>${abertas} de ${demos.length}</b><small>demos já abertas pelo prospect</small></div>
+      <div class="card"><b>${novosMes}</b><small>cadastros neste mês</small></div></div></section>
+    <section class="aj zona"><h3>Área de testes</h3><p class="muted">Limpa só dados de teste. Cada botão pede para digitar a confirmação antes.</p>
+      <div class="bts"><button class="btn ghost" id="ajZerar">Zerar demos deste aparelho</button><button class="btn bad" id="ajLimpar">Limpar dados de teste (todas)</button></div></section>
+    <div class="fim"><button class="btn ghost" data-fechar>Fechar</button></div>`, () => {
+    let atual = chaves[0];
+    const mostra = () => { $("#ajMsg").value = msg(atual); document.querySelectorAll("#ajTabs button").forEach(b => b.classList.toggle("on", b.dataset.k === atual)); };
+    const gravar = () => { try { localStorage.setItem("ef_msgs", JSON.stringify(msgsProprias)); return true; } catch (e) { toast("Não consegui salvar neste navegador."); return false; } };
+    const marcar = () => document.querySelectorAll("#ajTabs button").forEach(b => { b.textContent = MSG_NOMES[b.dataset.k] + (msgsProprias[b.dataset.k] ? " •" : ""); });
+    $("#ajTabs").onclick = e => { const b = e.target.closest("[data-k]"); if (b) { atual = b.dataset.k; mostra(); } };
+    $("#ajSalvar").onclick = () => { const t = $("#ajMsg").value; if (t.trim() && t !== MSG[atual]) msgsProprias[atual] = t; else delete msgsProprias[atual];
+      if (gravar()) { marcar(); toast("Mensagem salva."); tudo(); } };
+    $("#ajPadrao").onclick = () => { delete msgsProprias[atual]; if (gravar()) { marcar(); mostra(); toast("Voltou ao texto padrão."); tudo(); } };
+    $("#ajZerar").onclick = zerarDemos; $("#ajLimpar").onclick = limparTudo;
+    mostra();
+  }, "aj-modal");
+}
 // LIMPEZA DE DADOS DE TESTE (sql/037): prévia sem apagar nada, depois confirmação digitada e um segundo toque
 const ROTULO_LIMPEZA = { fidelidade_eventos: "Fidelidade (histórico)", assinatura_pagamentos: "Pagamentos de assinatura", assinaturas: "Assinaturas", ocupacoes: "Horários ocupados", reservas: "Reservas (5 min)", agendamentos: "Agendamentos", movimentos: "Caixa (movimentos)", ofi_os: "Ordens de serviço", ofi_veiculos: "Veículos", ofi_clientes: "Clientes da oficina", clientes: "Clientes da barbearia" };
 async function limparTeste(c) {
@@ -367,7 +526,6 @@ function mostrarLimpeza(previa, id, nome) {
     };
   });
 }
-$("#btnLimpar").onclick = () => limparTudo();
 // zera só a demo desta loja neste aparelho (a demo começa de novo com os dados de exemplo)
 function zerarDemo(c) {
   if (!confirm("Zerar a demo de " + c.nome + " neste aparelho? As alterações feitas nela somem. Os clientes e dados reais não são tocados.")) return;
@@ -404,7 +562,7 @@ function assistente(tipo) {
   let vendeMexido = false;
   const ehDemo = () => tipo === "demo";
   modal(`<div class="wiz"><div>
-    <h2><span id="wTit"></span><span class="cron" id="wCron">0:00</span><button type="button" class="btn ghost wfechar" id="wFechar" aria-label="Fechar" title="Fechar">✕</button></h2>
+    <h2><span id="wTit"></span><span class="anel" id="wAnel" title="Meta: 5 minutos"><svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="19" class="fundo"/><circle cx="22" cy="22" r="19" class="arco" id="wArco"/></svg><b class="cron" id="wCron">0:00</b></span><button type="button" class="btn ghost wfechar" id="wFechar" aria-label="Fechar" title="Fechar">✕</button></h2>
     <div id="wForm" class="campos">
       <div class="seg" id="wTipo" style="width:100%"><button data-t="cliente" style="flex:1">Cliente novo (teste grátis)</button><button data-t="demo" style="flex:1">Demo para prospect</button></div>
       <div class="seg" id="wNicho" style="width:100%"><button data-n="barbearia" class="on" style="flex:1">Barbearia</button><button data-n="oficina" style="flex:1">Oficina</button></div>
@@ -423,6 +581,13 @@ function assistente(tipo) {
           <div class="grid2"><div><label>Mensalidade</label><input id="wMens" inputmode="decimal"></div><div><label>Dias de teste</label><input id="wDias" inputmode="numeric"></div></div></div>
         <div><label>Origem</label><select id="wOrig"><option>Indicação</option><option>Instagram</option><option>Visita</option><option>Escola/parceiro</option><option>Google</option><option>Outro</option></select></div>
       </div></details>
+      <details class="wajuda"><summary>Passo a passo (fluxo padrão)</summary><ol>
+        <li><b>Demo (venda):</b> “Demo para prospect” com nome, WhatsApp e a logo (pode ser print do Instagram). Sai o link com a marca dele e a mensagem pronta. Em “Faça agora” você vê quando ele abrir.</li>
+        <li><b>Fechou:</b> na ficha dele (Abrir), “Fechou: teste grátis”. Se for direto, “Cliente novo”.</li>
+        <li><b>Cliente novo:</b> nicho, nome, WhatsApp e logo. O sistema cria com a base do nicho, monta o visual pela logo, convida o dono e escreve a mensagem com os links. Você só aperta “Enviar no WhatsApp”.</li>
+        <li><b>Ajuste fino:</b> na ficha, “Configurar” para preços, equipe e horários. Pode ser o próprio dono, pelo painel dele.</li>
+        <li><b>Cobrança:</b> quando pagar, “Pagou (+30 dias)”. Vencido aparece primeiro em “Faça agora” com a mensagem de cobrança pronta.</li></ol>
+        <p class="muted">Meta: menos de 5 minutos. O anel fica verde até 4, amarelo perto de 5 e vermelho depois.</p></details>
       <div class="fim" style="margin-top:4px"><button class="btn ghost" data-fechar>Cancelar</button><button class="btn prim" id="wOk"></button></div>
     </div>
     <div id="wProc" hidden><div class="passos" id="wPassos"></div></div>
@@ -434,7 +599,7 @@ function assistente(tipo) {
     // começa a contar no primeiro toque/digitação no formulário (o ✕ não conta)
     ["pointerdown", "input", "keydown"].forEach(ev => $("#wForm").addEventListener(ev, comecar, { passive: true }));
     $("#wFechar").onclick = () => { if (!criado && t0 != null && ($("#wNome").value.trim() || logo) && !confirm("Fechar e descartar este cadastro?")) return; fecharModal(); };
-    timer = setInterval(() => { const s = decorrido(); const c = $("#wCron"); if (!c) return; c.textContent = fmtTempo(s); c.title = t0 == null ? "Começa quando você tocar ou digitar" : ""; c.classList.toggle("passou", s > 300); }, 500);
+    timer = setInterval(() => { const s = decorrido(); const c = $("#wCron"); if (!c) return; c.textContent = fmtTempo(s); c.title = t0 == null ? "Começa quando você tocar ou digitar" : ""; c.classList.toggle("passou", s > 300); pintarAnel(s); }, 500);
     const setTipo = t => { tipo = t; document.querySelectorAll("#wTipo button").forEach(b => b.classList.toggle("on", b.dataset.t === t));
       $("#wTit").textContent = ehDemo() ? "Demo para prospect" : "Cliente novo"; $("#wOk").textContent = ehDemo() ? "Gerar demo e mensagem" : "Criar e montar a mensagem";
       $("#wSoCliente").hidden = ehDemo();
@@ -474,6 +639,10 @@ function assistente(tipo) {
     marcarModo(); setTipo(tipo); setNicho("barbearia"); setTimeout(() => $("#wNome").focus(), 50);
   }, "wiz-modal");
 
+  // anel: verde até 4 min, amarelo perto da meta de 5, vermelho depois
+  function pintarAnel(s) { const a = $("#wAnel"), arco = $("#wArco"); if (!a || !arco) return;
+    const C = 2 * Math.PI * 19; arco.style.strokeDasharray = C.toFixed(2); arco.style.strokeDashoffset = (C * (1 - Math.min(s / 300, 1))).toFixed(2);
+    a.classList.toggle("perto", s > 240 && s <= 300); a.classList.toggle("passou", s > 300); }
   // a logo chega como veio (print do Instagram, JPG com fundo): limpa sozinho; "Ajustar" abre recorte/apagar com prévia
   async function usarLogo(f) {
     if (f.size > 15 * 1024 * 1024) { toast("Imagem muito grande."); return; }
@@ -638,7 +807,7 @@ function assistente(tipo) {
     await sb.rpc("ef_salvar_barbearia", { p: { id: criado.id, onboarding, ultimo_contato: new Date().toISOString() } });
     const ok = s <= 300;
     $("#wTempo").innerHTML = `<div class="pronto-tempo ${ok ? "" : "ruim"}">${ok ? "✓" : "!"} ${ehDemo() ? "Demo pronta" : "Cliente no ar"} em ${fmtTempo(s)} ${ok ? "(dentro da meta de 5 min)" : "(passou da meta de 5 min)"}</div>`;
-    const c = $("#wCron"); if (c) { c.textContent = fmtTempo(s); c.classList.toggle("passou", !ok); }
+    const c = $("#wCron"); if (c) { c.textContent = fmtTempo(s); c.classList.toggle("passou", !ok); } pintarAnel(s);
     await carregar(); tudo();
   }
 }
