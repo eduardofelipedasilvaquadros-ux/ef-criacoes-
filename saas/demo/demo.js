@@ -81,6 +81,18 @@
       fidelidade: Object.assign({ meta: 10, premios: ["Corte grátis", "Barba grátis", "Cerveja"], servicos: [] }, (x && x.fidelidade) || {}, { ativo: true })
     });
   }
+  // cliente do banco real: só para abrir a demo e marcar o que o prospect fez nela
+  let _real = null;
+  const clienteReal = () => _real || (_real = supabaseReal.createClient(String(REAL.SUPABASE_URL).replace(/\/+$/, ""), REAL.SUPABASE_CHAVE_PUBLICA, { auth: { persistSession: false } }));
+  const souEF = (() => { try { return localStorage.getItem("ef_aparelho_ef") === "1"; } catch (e) { return false; } })();
+  // marcos da demo (SQL 043): agendou / aprovou / quero. Uma vez por aparelho; o banco também só aceita uma vez.
+  // A EF recebe aviso no celular. Demo por link #d= (sem cadastro) e aparelho da EF não marcam.
+  function marco(m) {
+    if (hashD || souEF || !supabaseReal || !REAL.SUPABASE_URL || !REAL.SUPABASE_CHAVE_PUBLICA) return;
+    const k = K + ":marco:" + m;
+    try { if (LS && LS.getItem(k)) return; LS && LS.setItem(k, "1"); } catch (e) {}
+    try { Promise.resolve(clienteReal().rpc("demo_marco", { p_slug: chave, p_marco: m })).catch(() => {}); } catch (e) {}
+  }
   async function lojaDaDemo() {
     if (hashD) {
       const b = await decodificar(hashD);
@@ -92,8 +104,10 @@
         produtos: Array.isArray(b.p) && b.p.length ? b.p.map((x, i) => ({ id: "p" + i, nome: String(x[0] || ""), preco: +x[1] || 0, desc: String(x[2] || ""), foto: "", situacao: x[3] || "" })) : cp((MOD[nicho] || {}).produtos || []) });
     }
     if (!supabaseReal || !REAL.SUPABASE_URL || !REAL.SUPABASE_CHAVE_PUBLICA) throw new Error("DEMO_SEM_BANCO");
-    const c = supabaseReal.createClient(String(REAL.SUPABASE_URL).replace(/\/+$/, ""), REAL.SUPABASE_CHAVE_PUBLICA, { auth: { persistSession: false } });
-    const { data, error } = await c.rpc("demo_publica", { p_slug: chave });
+    const c = clienteReal();
+    // aparelho da EF (marcado ao entrar em EF Clientes): a demo não conta visita nem avisa (SQL 043)
+    let { data, error } = await c.rpc("demo_publica", souEF ? { p_slug: chave, p_sou_ef: true } : { p_slug: chave });
+    if (error && souEF) ({ data, error } = await c.rpc("demo_publica", { p_slug: chave }));   // banco ainda sem o 043
     if (error || !data) throw new Error("DEMO_NAO_ENCONTRADA");
     const nicho = data.nicho === "oficina" ? "oficina" : "barbearia";
     const l = lojaBase(nicho, data);
@@ -676,6 +690,7 @@
       apagar("reservas", [r.id]);
       const a = inserir("agendamentos", Object.assign({ barbearia_id: l.id, cliente: String(p_nome).trim().slice(0, 80), telefone: String(p_telefone).trim().slice(0, 25), servico_id: s.id, servico_nome: s.nome,
         duracao: r.duracao, preco, barbeiro_id: r.barbeiro_id, data: r.data, hora: r.hora, origem: "app", token_hash: r.token, produtos: itens }, extra));
+      marco("agendou");
       return { id: a.id, servico_nome: a.servico_nome, barbeiro_id: a.barbeiro_id, data: a.data, hora: a.hora.slice(0, 5), preco: a.preco, status: a.status, produtos: cp(itens) };
     },
     meus_agendamentos: ({ p_token }) => T.agendamentos.filter(a => a.token_hash === tkHash(p_token)).sort((a, b) => (b.data + b.hora).localeCompare(a.data + a.hora))
@@ -718,6 +733,7 @@
           aprovacoes: (o.aprovacoes || []).concat([registroAprov(Object.assign({}, o, { total: 0 }), p_aprovar, por, em, nova, aprov)]) });
         o.aprovacoes[o.aprovacoes.length - 1].total = p_aprovar ? o.total : 0;
       } finally { modoCliente = false; }
+      if (p_aprovar) marco("aprovou");
       return osPublica(o);
     },
     ofi_uso_notas({ p_loja }) {
@@ -925,7 +941,8 @@
   const zapLivre = ehEF && /\/ef\//.test(location.pathname);
   document.addEventListener("click", e => {
     const a = e.target.closest && e.target.closest("a[href]"); if (!a) return;
-    if (ehZap(a.href) && !zapLivre) { e.preventDefault(); e.stopPropagation(); abrirZap(a.href); return; }
+    // data-zap-ef: o botão "Quero no meu negócio" fala com a EF de verdade, não é simulação
+    if (ehZap(a.href) && !zapLivre && !a.hasAttribute("data-zap-ef")) { e.preventDefault(); e.stopPropagation(); abrirZap(a.href); return; }
     const n = marcarUrl(a.getAttribute("href")); if (n !== a.getAttribute("href")) a.setAttribute("href", n);
   }, true);
   const abrirOrig = window.open;
@@ -953,7 +970,7 @@
   function recomecar() { try { LS && LS.removeItem(K); } catch (e) {} location.reload(); }
   faixa();
 
-  window.EF_DEMO = { chave, ehEF, espaco: ESPACO, pronto: PRONTO, recomecar, marcarUrl, marcarTexto, loja: () => T && lojaPrincipal(), dados: () => T, sufixo,
+  window.EF_DEMO = { chave, ehEF, espaco: ESPACO, pronto: PRONTO, recomecar, marcarUrl, marcarTexto, marco, loja: () => T && lojaPrincipal(), dados: () => T, sufixo,
     // a página da demo (demo/index.html) pode pôr painel e celular lado a lado
     quadroPermitido: () => { try { return window.top.location.origin === location.origin; } catch (e) { return false; } } };
 })();

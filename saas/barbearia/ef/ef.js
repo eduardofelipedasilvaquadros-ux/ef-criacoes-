@@ -22,9 +22,11 @@ if (BB.configErro) {
 const irPara = u => { location.href = DEMO ? DEMO.marcarUrl(u) : u; };
 const brl = v => U.brl(+v || 0);
 const toast = t => { document.querySelectorAll(".toast").forEach(x => x.remove()); const d = document.createElement("div"); d.className = "toast"; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 4000); };
+const MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
+const FORMAS = { pix: "Pix", dinheiro: "Dinheiro", cartao: "Cartão", transferencia: "Transferência", boleto: "Boleto", outro: "Outro" };
 const SIT = { lead: "Lead", demo: "Demo", teste: "Teste grátis", pagante: "Pagante", suspenso: "Suspenso", cancelado: "Cancelado" };
 const ORDEM_SIT = ["todos", "lead", "demo", "teste", "pagante", "suspenso", "cancelado"];
-let clientes = [], conta = { email: "" }, filtroSit = "todos", filtroNicho = "todos", busca = "", ordem = "urgente", verTodas = false, fichaId = null;
+let clientes = [], pagamentos = null, conta = { email: "" }, filtroSit = "todos", filtroNicho = "todos", busca = "", ordem = "urgente", verTodas = false, fichaId = null;
 // valor mensal de um cliente = mensalidade + adicionais por mês - desconto (valores da tabela ef_valores)
 const totalMes = v => Math.max(0, (+v.mensalidade || 0) + (v.adicionais || []).reduce((s, a) => s + (+a.valor || 0), 0) - (+v.desconto || 0));
 
@@ -34,6 +36,15 @@ async function carregar() {
   if (error || data === null) throw error || new Error("SEM_PERMISSAO");
   clientes = data.map(c => { const o = Object.assign({ situacao: c.ativo ? "pagante" : "suspenso", contato: {}, onboarding: {}, mensalidade: 0 }, c);
     if (o.valores) o.mensalidade = totalMes(o.valores); return o; });
+  await carregarPagamentos();
+}
+// pagamentos guardados um a um (SQL 043). Sem a tabela ainda: pagamentos = null e a tela usa o "Pagou" antigo
+async function carregarPagamentos() {
+  const desde = U.addDias ? U.addDias(hoje(), -400) : new Date(Date.now() - 400 * 864e5).toISOString().slice(0, 10);
+  try {
+    const { data, error } = await sb.from("ef_pagamentos").select("id,barbearia_id,valor,dias,forma,pago_em,obs,criado_em").gte("pago_em", desde).order("pago_em", { ascending: false }).order("criado_em", { ascending: false });
+    pagamentos = error ? null : (data || []);
+  } catch (e) { pagamentos = null; }
 }
 const hashUrl = new URLSearchParams(location.hash.slice(1));
 let modoSenha = ["invite", "recovery"].includes(hashUrl.get("type"));
@@ -44,6 +55,9 @@ async function roteiro(s) {
   try { await carregar(); }
   catch (e) { console.error(e); await sb.auth.signOut(); mostrar("Login"); $("#loginMsg").textContent = "Esta conta não é administradora da EF."; return; }
   conta.email = s.user.email; $("#quem").textContent = s.user.email; mostrar("App"); tudo(); tempoReal();
+  // este aparelho é da EF: as demos abertas aqui não contam visita nem mandam aviso (SQL 043)
+  try { localStorage.setItem("ef_aparelho_ef", "1"); } catch (e) {}
+  abrirDoAviso();
 }
 sb.auth.onAuthStateChange((ev, s) => { if (ev === "PASSWORD_RECOVERY") modoSenha = true; setTimeout(() => roteiro(s), 0); });
 const erroLogin = t => { $("#loginErro").textContent = t; $("#loginErro").hidden = !t; };
@@ -105,6 +119,14 @@ function quando(iso) {
   const m = Math.round((Date.now() - Date.parse(iso)) / 60000);
   if (m < 2) return "agora"; if (m < 60) return "há " + m + " min"; const h = Math.round(m / 60); if (h < 24) return "há " + h + " h";
   const d = Math.round(h / 24); return d === 1 ? "ontem" : "há " + d + " dias";
+}
+// marcos da demo (SQL 043): quando o prospect agendou / aprovou um orçamento / tocou em "Quero"
+const marcoDe = (c, m) => { const t = (c.demo_marcos || {})[m]; return t && !isNaN(Date.parse(t)) ? t : null; };
+const ultimoSinal = c => [c.demo_visto_em, marcoDe(c, "agendou"), marcoDe(c, "aprovou"), marcoDe(c, "quero")].filter(Boolean).sort().pop() || c.demo_visto_em;
+function marcosTxt(c, semQuero) {
+  const t = []; const a = marcoDe(c, "agendou"), o = marcoDe(c, "aprovou"), q = marcoDe(c, "quero");
+  if (a) t.push("agendou " + quando(a)); if (o) t.push("aprovou um orçamento " + quando(o)); if (q && !semQuero) t.push("tocou em “Quero” " + quando(q));
+  return t.join(" · ");
 }
 function linkCliente(c) {
   if (ofi(c)) return null;
@@ -168,7 +190,9 @@ function kpis() {
     ${tot ? `<div class="meta" title="Pagantes e testes grátis"><b style="width:${pct(mrr)}"></b><i style="width:${pct(prev)}"></i></div>` : ""}
     <div class="leg"><span>${prev ? `Se ${teste.length === 1 ? "o teste fechar" : "os " + teste.length + " testes fecharem"}: <em>${brl(tot)}</em>` : "Nenhum teste grátis agora"}</span>
       <span class="${atras.length ? "neg" : ""}">${atras.length ? brl(aReceber) + " atrasado" + (atras.length > 1 ? " (" + atras.length + ")" : "") : "tudo em dia"}</span></div>
-    ${exced ? `<div class="leg"><span>+ ${brl(exced * .25)} de notas extras neste mês</span></div>` : ""}</div>
+    ${exced ? `<div class="leg"><span>+ ${brl(exced * .25)} de notas extras neste mês</span></div>` : ""}
+    ${pagamentos ? (() => { const m = hoje().slice(0, 7), doMes = pagamentos.filter(p => String(p.pago_em).slice(0, 7) === m), soma = doMes.reduce((t, p) => t + (+p.valor || 0), 0);
+      return `<div class="leg rec-mes"><span>Recebido em ${MESES[+m.slice(5, 7) - 1]}: <em>${brl(soma)}</em>${doMes.length ? " · " + doMes.length + " pagamento" + (doMes.length > 1 ? "s" : "") : ""}</span></div>`; })() : ""}</div>
   <div class="funil">${["lead", "demo", "teste", "pagante"].map(k => `<button data-funil="${k}" class="${filtroSit === k ? "on" : ""} ${k === "pagante" ? "ok" : ""}" title="Mostrar só ${SIT[k]}"><b>${cont(k)}</b><small>${k === "teste" ? "Teste" : SIT[k]}</small></button>`).join("")}</div>`;
 }
 // funil: um toque filtra a lista (outro toque no mesmo volta para Todos)
@@ -185,15 +209,16 @@ function pendencias() {
     <div class="pc-txt"><div class="q">${motivo}</div><h3>${esc(c.nome)}</h3><p>${det}</p></div><div class="bts">${acts}</div></div>` });
   clientes.filter(c => c.situacao === "pagante" && c.vencimento && c.vencimento < hj).forEach(c => { const d = -diasAte(c.vencimento);
     add(0, -(+c.mensalidade || 1) * d, "bad", c, `<b>Pagamento vencido</b> há ${d} dia${d > 1 ? "s" : ""}`, `${brl(c.mensalidade)} · venceu ${U.dataCurta(c.vencimento)}${contatoRecente(c) ? " · cobrado " + quando(c.ultimo_contato) : ""}`,
-      zap(c, "cobrar", "Cobrar") + btn("ok", "Pagou (+30 dias)", `data-acao="renovar" data-id="${c.id}"`) + fichaBt(c)); });
+      zap(c, "cobrar", "Cobrar") + btn("ok", "Pagou", `data-pagar="${c.id}" data-dias="30"`) + fichaBt(c)); });
   clientes.filter(c => ["lead", "demo"].includes(c.situacao) && c.demo_visto_em && Date.now() - Date.parse(c.demo_visto_em) < 3 * 864e5
-    && !(c.ultimo_contato && c.ultimo_contato > c.demo_visto_em)).forEach(c =>
-    add(1, -Date.parse(c.demo_visto_em), "quente", c, `<b>Abriu a demonstração</b> ${quando(c.demo_visto_em)}`, `${c.demo_visitas || 1} visita${(c.demo_visitas || 1) > 1 ? "s" : ""} · chame enquanto está quente`,
-      zap(c, "demo_aberta", "Chamar agora") + btn("prim", "Fechou: teste grátis", `data-acao="virar_teste" data-id="${c.id}"`) + btn("ghost", "Já falei", `data-acao="contato" data-id="${c.id}"`)));
+    && !(c.ultimo_contato && c.ultimo_contato > ultimoSinal(c))).forEach(c => { const mq = marcoDe(c, "quero"), ma = marcoDe(c, "agendou") || marcoDe(c, "aprovou");
+    add(mq ? .5 : 1, -Date.parse(ultimoSinal(c)), "quente", c, mq ? `<b>Tocou em “Quero no meu negócio”</b> ${quando(mq)}` : ma ? `<b>${marcoDe(c, "aprovou") ? "Aprovou um orçamento" : "Agendou"} na demo</b> ${quando(ma)}` : `<b>Abriu a demonstração</b> ${quando(c.demo_visto_em)}`,
+      `${c.demo_visitas || 1} visita${(c.demo_visitas || 1) > 1 ? "s" : ""}${ma && mq ? " · também " + (marcoDe(c, "aprovou") ? "aprovou um orçamento" : "agendou") : ""} · chame enquanto está quente`,
+      zap(c, "demo_aberta", "Chamar agora") + btn("prim", "Fechou: teste grátis", `data-acao="virar_teste" data-id="${c.id}"`) + btn("ghost", "Já falei", `data-acao="contato" data-id="${c.id}"`)); });
   clientes.filter(c => c.situacao === "teste" && c.vencimento && diasAte(c.vencimento) <= 3).forEach(c => { const d = diasAte(c.vencimento);
     add(2, d, "quente", c, `<b>Teste grátis</b> ${d < 0 ? "acabou há " + -d + " dia" + (d < -1 ? "s" : "") : d === 0 ? "acaba hoje" : "acaba em " + d + " dia" + (d > 1 ? "s" : "")}`,
       `${bolinha(c)}uso: ${uso(c)} ${ofi(c) ? "OS" : "agendamentos"} em 30 dias · hora de fechar`,
-      zap(c, "teste_fim", "Chamar para fechar") + btn("ok", "Virou pagante", `data-acao="renovar" data-id="${c.id}"`) + btn("ghost", "+7 dias", `data-acao="estender_teste" data-id="${c.id}"`)); });
+      zap(c, "teste_fim", "Chamar para fechar") + btn("ok", "Virou pagante", `data-pagar="${c.id}" data-dias="30"`) + btn("ghost", "+7 dias", `data-acao="estender_teste" data-id="${c.id}"`)); });
   clientes.filter(c => ["teste", "pagante"].includes(c.situacao) && !(c.donos || []).length).forEach(c =>
     add(3, Date.parse(c.criado_em) || 0, "info", c, "<b>Sem dono com acesso</b>", "ninguém entra no painel ainda: mande o convite", btn("prim", "Gerar convite", `data-convite="${c.id}"`) + fichaBt(c)));
   clientes.filter(c => c.situacao === "demo" && !c.demo_visto_em && Date.now() - Date.parse(c.criado_em) > 2 * 864e5 && !contatoRecente(c)).forEach(c =>
@@ -249,7 +274,7 @@ function achou(c) {
 function lista() {
   const l = clientes.filter(c => (filtroSit === "todos" ? c.situacao !== "cancelado" : c.situacao === filtroSit) && (filtroNicho === "todos" || (c.nicho || "barbearia") === filtroNicho) && achou(c))
     .sort((a, b) => ORDENS[ordem](a, b) || String(a.nome).localeCompare(String(b.nome), "pt-BR"));
-  const usoTx = c => ["lead", "demo"].includes(c.situacao) ? (c.demo_visitas ? c.demo_visitas + " visita(s) na demo" : "—") : bolinha(c) + uso(c) + (ofi(c) ? " OS" : " agend.");
+  const usoTx = c => ["lead", "demo"].includes(c.situacao) ? (c.demo_visitas ? c.demo_visitas + " visita(s) na demo" + (marcoDe(c, "quero") ? " · quer" : marcoDe(c, "agendou") || marcoDe(c, "aprovou") ? " · testou" : "") : "—") : bolinha(c) + uso(c) + (ofi(c) ? " OS" : " agend.");
   $("#lista").innerHTML = l.map(c => `<tr><td><img class="logo-mini" src="${esc(BB.urlArq(c.logo_url) || "../exemplo/favicon.png")}" alt=""></td>
     <td><button class="nome-bt" data-ficha="${c.id}"><b>${esc(c.nome)}</b></button><div class="muted" style="font-size:12px">${ofi(c) ? "Oficina" : "Barbearia"}${c.cidade ? " · " + esc(c.cidade) : ""}${(c.contato || {}).responsavel ? " · " + esc(c.contato.responsavel) : ""}</div></td>
     <td><span class="sit ${c.situacao}">${SIT[c.situacao] || c.situacao}</span></td><td>${venc(c)}</td>
@@ -282,6 +307,8 @@ window.addEventListener("click", async e => {
   if (!e.target.closest) return;
   // WhatsApp: só abre a conversa; o contato fica registrado quando você confirma que mandou (pergunta “Mandou?” na volta)
   const z = e.target.closest("[data-contato]"); if (z) { const c = clientes.find(x => x.id === z.dataset.contato); if (c) esperarVolta(c); return; }
+  const dz = e.target.closest("[data-desfaz]"); if (dz) { desfazerPag(dz.dataset.desfaz); return; }
+  const pg = e.target.closest("[data-pagar]"); if (pg) { const c = clientes.find(x => x.id === pg.dataset.pagar); if (c) pagar(c, +pg.dataset.dias || 30); return; }
   const a = e.target.closest("[data-acao]"); if (a) { a.disabled = true; await acao(a.dataset.id, a.dataset.acao, +a.dataset.dias || undefined); return; }
   const f = e.target.closest("[data-ficha]"); if (f && !e.target.closest("a,input")) { ficha(f.dataset.ficha); return; }
   const cv = e.target.closest("[data-convite]"); if (cv) { convite(clientes.find(c => c.id === cv.dataset.convite)); return; }
@@ -323,7 +350,7 @@ function grupos(c) {
     ["Mandar os 2 links para mim (checar)", () => window.open(zapMim("Checar antes de mandar · " + c.nome + "\nDemonstração (painel + celular):\n" + linkDemo() + "\n\nSó o celular do cliente:\n" + linkAppDemo(c)), "_blank")]);
   if (["teste", "pagante"].includes(c.situacao)) G.Acesso.push(["Gerar convite do dono", () => convite(c), "", (c.donos || []).length ? (c.donos.length === 1 ? "1 pessoa já entra" : c.donos.length + " pessoas já entram") : "ninguém entra ainda"]);
   G.Acesso.push(["Configurar a loja", () => irPara(linkFicha(c)), "", "serviços, preços, equipe e horários"]);
-  if (ativo) G.Cobrança.push(["Pagou: +30 dias", () => acao(c.id, "renovar", 30)], ["Pagou o ano: +365 dias", () => acao(c.id, "renovar", 365)]);
+  if (ativo) G.Cobrança.push(["Registrar pagamento", () => pagar(c, 30), "", "valor, forma e período"], ["Pagou o ano", () => pagar(c, 365)]);
   if (c.situacao === "teste") G.Cobrança.push(["Estender teste: +7 dias", () => acao(c.id, "estender_teste", 7)]);
   if (prospect) G.Cobrança.push(["Virou cliente (teste grátis 30 dias)", () => acao(c.id, "virar_teste", 30)]);
   G.Cobrança.push(["Valores e cobrança", () => { location.href = linkValores(c); }, "", "mensalidade, adicionais e desconto"]);
@@ -343,6 +370,8 @@ function historico(c) {
   const ob = c.onboarding || {}; if (ob.fim && ob.segundos) add(ob.fim, (ob.tipo === "demo" ? "Demo montada" : "Cliente montado") + " em " + fmtTempo(ob.segundos), ob.com_logo ? "com a logo dele" : "sem logo (monograma)");
   add(c.demo_visto_em, "Abriu a demonstração", (c.demo_visitas || 1) + " visita" + ((c.demo_visitas || 1) > 1 ? "s" : "") + " no total");
   add(c.ultimo_contato, "Contato registrado", "");
+  [["agendou", "Agendou na demo"], ["aprovou", "Aprovou um orçamento na demo"], ["quero", "Tocou em “Quero no meu negócio”"]].forEach(([m, t]) => add(marcoDe(c, m), t, ""));
+  (pagamentos || []).filter(p => p.barbearia_id === c.id).slice(0, 6).forEach(p => add(p.pago_em + "T12:00:00", "Pagamento recebido", brl(p.valor) + " · " + (FORMAS[p.forma] || p.forma)));
   add(c.ultimo_login, "Dono entrou no painel", "");
   add(c.ultimo_uso, "Movimento no caixa", "o mais recente");
   if (c.vencimento && ["teste", "pagante", "suspenso"].includes(c.situacao)) { const d = diasAte(c.vencimento);
@@ -372,10 +401,10 @@ function pintarFicha() {
       <div><b>${uso(c)}</b><small>${ofi(c) ? "OS" : "agend."} em 30 dias</small></div></div>
       <div class="bts">${vencido ? `<a class="btn zap" target="_blank" rel="noopener" data-contato="${c.id}" href="${esc(zapHref(c, preencher(msg("cobrar"), c)))}">Cobrar</a>` : ""}
         ${c.situacao === "teste" ? `<a class="btn zap" target="_blank" rel="noopener" data-contato="${c.id}" href="${esc(zapHref(c, preencher(msg("teste_fim"), c)))}">Chamar para fechar</a>` : ""}
-        <button class="btn ok" data-acao="renovar" data-dias="30" data-id="${c.id}">${c.situacao === "teste" ? "Virou pagante (+30 dias)" : "Pagou (+30 dias)"}</button>
-        <button class="btn ghost" data-acao="renovar" data-dias="365" data-id="${c.id}">Pagou o ano</button></div></div>`
-    : prospect ? `<div class="card fl-cob"><b>${c.demo_visto_em ? "Abriu a demonstração " + quando(c.demo_visto_em) : "Ainda não abriu a demonstração"}</b>
-      <p class="muted">${c.demo_visto_em ? (c.demo_visitas || 1) + " visita" + ((c.demo_visitas || 1) > 1 ? "s" : "") + " no link da demo." : "Mande a demo com a marca dele."}</p>
+        <button class="btn ok" data-pagar="${c.id}" data-dias="30">${c.situacao === "teste" ? "Virou pagante" : "Registrar pagamento"}</button>
+        <button class="btn ghost" data-pagar="${c.id}" data-dias="365">Pagou o ano</button></div>${listaPag(c)}</div>`
+    : prospect ? `<div class="card fl-cob"><b>${marcoDe(c, "quero") ? "Tocou em “Quero no meu negócio” " + quando(marcoDe(c, "quero")) : c.demo_visto_em ? "Abriu a demonstração " + quando(c.demo_visto_em) : "Ainda não abriu a demonstração"}</b>
+      <p class="muted">${c.demo_visto_em ? (c.demo_visitas || 1) + " visita" + ((c.demo_visitas || 1) > 1 ? "s" : "") + " no link da demo" + (marcosTxt(c, true) ? " · " + marcosTxt(c, true) : "") + "." : "Mande a demo com a marca dele."}</p>
       <div class="bts"><button class="btn prim" data-acao="virar_teste" data-dias="30" data-id="${c.id}">Fechou: teste grátis</button>
         <a class="btn zap" target="_blank" rel="noopener" data-contato="${c.id}" href="${esc(zapHref(c, preencher(msg(c.demo_visto_em ? "demo_aberta" : "demo_lembrar"), c)))}">${c.demo_visto_em ? "Chamar agora" : "Lembrar"}</a></div></div>` : "";
   el.innerHTML = `<div class="pega"></div><div class="fl-top"><img class="logo-mini" src="${esc(BB.urlArq(c.logo_url) || "../exemplo/favicon.png")}" alt="">
@@ -388,10 +417,133 @@ function pintarFicha() {
     <button data-fa="${fa(() => { location.href = linkValores(c); })}"><i>$</i>Valores</button></div>
   ${bloco}
   <h3 class="fl-tit">Histórico</h3><ul class="lt">${historico(c)}</ul>
-  <p class="muted fl-nota">Os pagamentos ainda não ficam guardados um a um: “Pagou” só move o vencimento.</p>
+  ${pagamentos ? "" : `<p class="muted fl-nota">Os pagamentos ainda não ficam guardados um a um: “Pagou” só move o vencimento.</p>`}
   ${Object.keys(G).filter(g => G[g].length).map(g => `<details class="grupo" data-g="${g}"${abertos.includes(g) ? " open" : ""}><summary>${g}<small>${G[g].length}</small></summary><div class="it">
     ${G[g].map(x => `<button class="${x[2] || ""}" data-fa="${fa(x[1])}">${esc(x[0])}${x[3] ? `<small>${esc(x[3])}</small>` : ""}</button>`).join("")}</div></details>`).join("")}`;
 }
+
+/* ---------------- pagamentos (SQL 043) ---------------- */
+const PERIODOS = [[30, "1 mês"], [90, "3 meses"], [180, "6 meses"], [365, "1 ano"], [0, "Não muda o vencimento"]];
+function listaPag(c) {
+  if (!pagamentos) return "";
+  const l = pagamentos.filter(p => p.barbearia_id === c.id);
+  if (!l.length) return `<p class="muted pag-vazio">Nenhum pagamento registrado ainda.</p>`;
+  const ano = hoje().slice(0, 4), noAno = l.filter(p => String(p.pago_em).slice(0, 4) === ano).reduce((t, p) => t + (+p.valor || 0), 0);
+  return `<div class="pags"><div class="pags-tit"><b>Pagamentos</b><small>${brl(noAno)} em ${ano}</small></div>
+    ${l.slice(0, 8).map((p, i) => `<div class="pag"><span class="d">${dataBr(p.pago_em + "T12:00:00")}</span><span class="v">${brl(p.valor)}</span>
+      <span class="f">${esc(FORMAS[p.forma] || p.forma)}${p.dias ? " · +" + (p.dias % 30 === 0 && p.dias < 360 ? p.dias / 30 + (p.dias === 30 ? " mês" : " meses") : p.dias >= 365 ? "1 ano" : p.dias + " dias") : ""}${p.obs ? " · " + esc(p.obs) : ""}</span>
+      ${i === 0 ? `<button class="btn mini ghost" data-desfaz="${p.id}" title="Apagar este pagamento">Desfazer</button>` : ""}</div>`).join("")}
+    ${l.length > 8 ? `<small class="muted">e mais ${l.length - 8} antes</small>` : ""}</div>`;
+}
+function pagar(c, dias) {
+  if (!pagamentos) { acao(c.id, "renovar", dias); return; }   // banco ainda sem o 043: só move o vencimento, como antes
+  const voltaFicha = fichaId === c.id;   // o formulário fecha a ficha; ela volta depois de salvar
+  const base0 = c.vencimento && c.vencimento > hoje() ? c.vencimento : hoje();
+  const mens = +c.mensalidade || 0;
+  let per = PERIODOS.some(x => x[0] === dias) ? dias : 30, forma = "pix", mexeu = false;
+  const sugerido = d => d ? Math.round(mens * (d >= 365 ? 12 : d / 30) * 100) / 100 : 0;
+  modal(`<h2>Registrar pagamento</h2><p class="muted" style="font-size:13.5px;margin-top:-4px">${esc(c.nome)}${mens ? " · " + brl(mens) + " por mês" : ""}</p>
+    <div class="campos pg-form">
+      <div><label for="pgValor">Valor recebido</label><input id="pgValor" inputmode="decimal" autocomplete="off"></div>
+      <div><label>Período pago</label><div class="seg2" id="pgPer">${PERIODOS.map(x => `<button type="button" data-d="${x[0]}">${x[1]}</button>`).join("")}</div></div>
+      <div><label>Forma</label><div class="seg2" id="pgForma">${["pix", "dinheiro", "cartao", "transferencia", "boleto"].map(k => `<button type="button" data-f="${k}">${FORMAS[k]}</button>`).join("")}</div></div>
+      <div class="pg-2"><div><label for="pgData">Data do pagamento</label><input id="pgData" type="date" max="${hoje()}" value="${hoje()}"></div>
+        <div><label for="pgObs">Observação</label><input id="pgObs" maxlength="200" placeholder="opcional"></div></div>
+      <p class="pg-venc" id="pgVenc"></p></div>
+    <div class="fim"><button class="btn ghost" data-fechar>Cancelar</button><button class="btn ok" id="pgOk">Salvar pagamento</button></div>`, () => {
+    const v = $("#pgValor");
+    const pinta = () => {
+      document.querySelectorAll("#pgPer button").forEach(b => b.classList.toggle("on", +b.dataset.d === per));
+      document.querySelectorAll("#pgForma button").forEach(b => b.classList.toggle("on", b.dataset.f === forma));
+      if (!mexeu) v.value = sugerido(per) ? String(sugerido(per).toFixed(2)).replace(".", ",") : "";
+      const novo = per ? U.addDias(base0, per) : c.vencimento;
+      $("#pgVenc").innerHTML = per ? `Vencimento: ${c.vencimento ? U.dataCurta(c.vencimento) : "sem data"} <b>›</b> <b>${U.dataCurta(novo)}</b>${c.situacao !== "pagante" ? " · vira pagante" : ""}`
+        : `O vencimento fica ${c.vencimento ? "em " + U.dataCurta(c.vencimento) : "como está"} (ex.: nota extra, ajuste).`;
+    };
+    v.oninput = () => { mexeu = true; };
+    $("#pgPer").onclick = e => { const b = e.target.closest("[data-d]"); if (b) { per = +b.dataset.d; pinta(); } };
+    $("#pgForma").onclick = e => { const b = e.target.closest("[data-f]"); if (b) { forma = b.dataset.f; pinta(); } };
+    pinta(); setTimeout(() => v.focus(), 50);
+    $("#pgOk").onclick = async () => {
+      const valor = +String(v.value).replace(/\./g, "").replace(",", ".");
+      if (!(valor >= 0) || String(v.value).trim() === "") { toast("Confira o valor."); v.focus(); return; }
+      const ok = $("#pgOk"); ok.disabled = true;
+      const { error } = await sb.rpc("ef_registrar_pagamento", { p_id: c.id, p_valor: valor, p_dias: per, p_forma: forma, p_pago_em: $("#pgData").value || null, p_obs: $("#pgObs").value.trim() });
+      if (error) { ok.disabled = false; toast(BB.erroAmigavel(error)); return; }
+      fecharModal();
+      toast("Pagamento de " + brl(valor) + " registrado" + (per ? "." : " (vencimento igual)."));
+      await carregar(); tudo(); if (voltaFicha) ficha(c.id);
+    };
+  });
+}
+async function desfazerPag(id) {
+  const p = (pagamentos || []).find(x => x.id === id); if (!p) return;
+  if (!confirm("Apagar o pagamento de " + brl(p.valor) + " de " + dataBr(p.pago_em + "T12:00:00") + "? " + (p.dias ? "O vencimento volta para a data de antes." : ""))) return;
+  const { data, error } = await sb.rpc("ef_desfazer_pagamento", { p_pagamento: id });
+  if (error) { toast(BB.erroAmigavel(error)); return; }
+  toast(data && data.vencimento_voltou ? "Pagamento apagado e vencimento voltou." : "Pagamento apagado. O vencimento não mudou (já tinha outro lançamento depois).");
+  await carregar(); tudo();
+}
+
+/* ---------------- aviso no celular da EF (SQL 043 + função ef-aviso) ---------------- */
+const PushEF = (() => {
+  const VAPID = (window.EF_SAAS && window.EF_SAAS.VAPID_PUBLIC_KEY) || "";
+  const iphone = /iPhone|iPad|iPod/.test(navigator.userAgent);
+  const instalado = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+  const suportado = () => "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+  const u8 = b => { const pad = "=".repeat((4 - (b.length % 4)) % 4), raw = atob((b + pad).replace(/-/g, "+").replace(/_/g, "/")); return Uint8Array.from(raw, c => c.charCodeAt(0)); };
+  const registrar = async () => { await navigator.serviceWorker.register("sw.js", { scope: "./" }); return navigator.serviceWorker.ready; };
+  const AVISOS = [["abriu", "Abriu a demo", "primeira vez, ou de novo depois de 6 horas"], ["agendou", "Testou na demo", "fez um agendamento ou aprovou um orçamento"], ["quero", "Tocou em “Quero no meu negócio”", ""]];
+  async function situacao() {
+    if (!VAPID) return { nivel: "desligado", msg: "Falta a chave do aviso (config.js)." };
+    if (!suportado()) return { nivel: "nao", msg: "Este aparelho ou navegador não aceita aviso no celular." };
+    if (iphone && !instalado()) return { nivel: "instalar", msg: "No iPhone: adicione o EF Clientes à Tela de Início (Compartilhar › Adicionar à Tela de Início), abra por esse ícone e volte aqui." };
+    if (Notification.permission === "denied") return { nivel: "negado", msg: "Notificações bloqueadas neste aparelho. Libere nos ajustes do aparelho e tente de novo." };
+    const reg = await navigator.serviceWorker.getRegistration("./"), sub = reg && (await reg.pushManager.getSubscription());
+    if (!sub) return { nivel: "inativo", msg: "Receba um aviso quando um prospect mexer na demonstração." };
+    const { data, error } = await sb.from("ef_push_inscricoes").select("id,avisos").eq("endpoint", sub.endpoint).maybeSingle();
+    if (error) return { nivel: "sembanco", msg: "Falta rodar o 043 no banco para guardar este aparelho." };
+    return data ? { nivel: "ativo", msg: "Este aparelho recebe os avisos marcados abaixo.", sub, linha: data } : { nivel: "inativo", msg: "Receba um aviso quando um prospect mexer na demonstração." };
+  }
+  async function ativar() {
+    if ((await Notification.requestPermission()) !== "granted") throw new Error("Permissão não liberada para notificações.");
+    const reg = await registrar(), antiga = await reg.pushManager.getSubscription(); if (antiga) { try { await antiga.unsubscribe(); } catch (_) {} }
+    const j = (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: u8(VAPID) })).toJSON();
+    const { error } = await sb.from("ef_push_inscricoes").upsert({ endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth, aparelho: (navigator.userAgent || "").slice(0, 120) }, { onConflict: "endpoint" });
+    if (error) throw error;
+  }
+  async function desenhar(el) {
+    let s; try { s = await situacao(); } catch (e) { s = { nivel: "nao", msg: "Não deu para ver o aviso neste aparelho." }; }
+    const av = (s.linha && s.linha.avisos) || {};
+    el.innerHTML = `<h3>Aviso no celular</h3><p class="muted">${esc(s.msg)}</p>
+      ${s.nivel === "ativo" ? `<div class="av-lista">${AVISOS.map(([k, t, sub]) => `<label class="av"><input type="checkbox" data-av="${k}"${av[k] === false ? "" : " checked"}><span><b>${t}</b>${sub ? `<small>${sub}</small>` : ""}</span></label>`).join("")}</div>` : ""}
+      <div class="bts">${s.nivel === "inativo" ? `<button class="btn prim" id="avAtivar">Ativar neste aparelho</button>` : ""}
+        ${s.nivel === "ativo" ? `<button class="btn ghost" id="avTestar">Testar aviso</button><button class="btn ghost" id="avDesligar">Desligar neste aparelho</button>` : ""}</div>
+      <p class="muted" style="font-size:12.5px">Ative em cada aparelho que deve avisar. As demos que você abre num aparelho com o EF Clientes não avisam nem contam visita.</p>`;
+    const q = x => el.querySelector(x);
+    if (q("#avAtivar")) q("#avAtivar").onclick = async e => { e.target.disabled = true; try { await ativar(); toast("Aviso ativado neste aparelho."); } catch (er) { console.error(er); toast(er.message || "Não deu para ativar o aviso."); } desenhar(el); };
+    if (q("#avDesligar")) q("#avDesligar").onclick = async e => { e.target.disabled = true; try { await sb.from("ef_push_inscricoes").delete().eq("endpoint", s.sub.endpoint); await s.sub.unsubscribe(); toast("Aviso desligado neste aparelho."); } catch (er) { console.error(er); toast("Não deu para desligar agora."); } desenhar(el); };
+    if (q("#avTestar")) q("#avTestar").onclick = async e => { e.target.disabled = true;
+      try { const reg = await navigator.serviceWorker.getRegistration("./"); if (reg) await reg.showNotification("Demo aberta agora", { body: "Barbearia Exemplo · Ponta Grossa · 2ª visita. Bom momento para chamar.", tag: "teste-ef", icon: "icones/ef-192.png", vibrate: [200, 100, 200] }); toast("Teste enviado. Se não apareceu, veja as permissões de notificação."); }
+      catch (er) { toast("Não deu para mandar o teste neste aparelho."); } e.target.disabled = false; };
+    el.querySelectorAll("[data-av]").forEach(cb => cb.onchange = async () => {
+      const novo = Object.assign({ abriu: true, agendou: true, quero: true }, av); el.querySelectorAll("[data-av]").forEach(x => { novo[x.dataset.av] = x.checked; });
+      const { error } = await sb.from("ef_push_inscricoes").update({ avisos: novo }).eq("id", s.linha.id);
+      if (error) { toast(BB.erroAmigavel(error)); cb.checked = !cb.checked; } else { Object.assign(av, novo); toast("Aviso salvo."); }
+    });
+  }
+  // o service worker precisa existir mesmo com a tela fechada
+  if (VAPID && suportado() && (!iphone || instalado())) registrar().catch(() => {});
+  return { desenhar };
+})();
+// tocou no aviso: abre a ficha do cliente (?c=id na abertura, ou recado do service worker com o app já aberto)
+function abrirDoAviso(id) {
+  const c = id || new URLSearchParams(location.search).get("c");
+  if (!c || !clientes.some(x => x.id === c)) return;
+  if (!id) history.replaceState(null, "", location.pathname);
+  ficha(c);
+}
+if ("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("message", e => { if (e.data && e.data.ficha) abrirDoAviso(String(e.data.ficha)); });
 
 async function excluir(c) {
   if (!confirm("Excluir " + c.nome + " de vez? Apaga o cadastro e tudo dele. Não tem volta.")) return;
@@ -477,7 +629,11 @@ function ajustes() {
       <div class="card ${media ? (media <= 300 ? "meta-ok" : "meta-ruim") : ""}"><b>${media ? fmtTempo(media) : "—"}</b><small>tempo médio por cadastro (últimos ${feitos.length || 0}) · meta 5:00</small></div>
       <div class="card"><b>${usando} de ${ativos.length}</b><small>clientes usando o sistema (30 dias)</small></div>
       <div class="card"><b>${abertas} de ${demos.length}</b><small>demos já abertas pelo prospect</small></div>
-      <div class="card"><b>${novosMes}</b><small>cadastros neste mês</small></div></div></section>
+      <div class="card"><b>${novosMes}</b><small>cadastros neste mês</small></div></div>
+      ${pagamentos ? (() => { const meses = []; for (let i = 5; i >= 0; i--) { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - i); meses.push(d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0")); }
+        const tot = meses.map(m => pagamentos.filter(p => String(p.pago_em).slice(0, 7) === m).reduce((t, p) => t + (+p.valor || 0), 0)), max = Math.max(1, ...tot);
+        return `<div class="rec6"><small class="muted">Recebido nos últimos 6 meses</small>${meses.map((m, i) => `<div class="r"><span>${MESES[+m.slice(5, 7) - 1].slice(0, 3)}</span><i style="width:${(tot[i] / max * 100).toFixed(1)}%"></i><b>${brl(tot[i])}</b></div>`).join("")}</div>`; })() : ""}</section>
+    <section class="aj" id="ajAviso"><h3>Aviso no celular</h3><p class="muted">Carregando…</p></section>
     <section class="aj zona"><h3>Área de testes</h3><p class="muted">Limpa só dados de teste. Cada botão pede para digitar a confirmação antes.</p>
       <div class="bts"><button class="btn ghost" id="ajZerar">Zerar demos deste aparelho</button><button class="btn bad" id="ajLimpar">Limpar dados de teste (todas)</button></div></section>
     <div class="fim"><button class="btn ghost" data-fechar>Fechar</button></div>`, () => {
@@ -490,6 +646,7 @@ function ajustes() {
       if (gravar()) { marcar(); toast("Mensagem salva."); tudo(); } };
     $("#ajPadrao").onclick = () => { delete msgsProprias[atual]; if (gravar()) { marcar(); mostra(); toast("Voltou ao texto padrão."); tudo(); } };
     $("#ajZerar").onclick = zerarDemos; $("#ajLimpar").onclick = limparTudo;
+    PushEF.desenhar($("#ajAviso"));
     mostra();
   }, "aj-modal");
 }
