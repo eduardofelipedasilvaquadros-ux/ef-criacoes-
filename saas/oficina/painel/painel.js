@@ -44,7 +44,11 @@ async function roteiro(sessao){
   if(OF.loja&&!$("#telaApp").hidden)return;
   try{ conta=await BB.minhasLojas(); }catch(e){ console.error(e); mostrar("Login"); $("#loginMsg").textContent="Não foi possível carregar sua conta. Tente de novo."; return; }
   const ativas=conta.lojas;
-  if(!ativas.length){ await sb.auth.signOut(); mostrar("Login"); $("#loginMsg").textContent="Esta conta ainda não tem oficina vinculada. Fale com a EF Criações."; return; }
+  if(!ativas.length){
+    // o SIGNED_OUT recarrega a página: guarda o aviso para ele aparecer depois do recarregamento
+    const aviso=conta.efAdmin?"Ainda não há nenhuma oficina cadastrada. Cadastre uma na área da EF, em Cliente novo › Oficina.":"Esta conta ainda não tem oficina vinculada. Fale com a EF Criações.";
+    try{sessionStorage.setItem("ef_aviso_login_oficina",aviso)}catch(e){}
+    await sb.auth.signOut(); mostrar("Login"); $("#loginMsg").textContent=aviso; return; }
   const pedida=qs.get("loja")||localStorage.getItem("ef_painel_oficina");
   const achou=ativas.find(l=>l.id===pedida||l.slug===pedida);
   if(achou) return abrirLoja(achou.id);
@@ -68,6 +72,7 @@ sb.auth.onAuthStateChange((ev,s)=>{
   setTimeout(()=>roteiro(s),0);
 });
 {const m=BBErroLink(); if(m){ modoSenha=false; $("#loginMsg").textContent=m; }}
+{let a=null;try{a=sessionStorage.getItem("ef_aviso_login_oficina");sessionStorage.removeItem("ef_aviso_login_oficina")}catch(e){} if(a){ $("#loginMsg").textContent=a; }}
 $("#formLogin").onsubmit=async e=>{
   e.preventDefault(); const err=$("#loginErro"); err.hidden=true;
   const {error}=await sb.auth.signInWithPassword({email:$("#lEmail").value.trim(),password:$("#lSenha").value});
