@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Demonstração C&amp;M Autopeças</title>
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#061430;--bg2:#0a2154;--ink:#eef3fb;--muted:#9fb0cf;--azul:#3d8bff;--linha:#1d3566}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Inter,system-ui,sans-serif;display:flex;flex-direction:column;height:100dvh;overflow:hidden}
+header{display:flex;align-items:center;gap:14px;padding:10px 16px;background:linear-gradient(90deg,#030b1d,var(--bg2));border-bottom:1px solid var(--linha);flex-wrap:wrap}
+header img{height:40px;width:auto;display:block}
+header .tit{display:grid;line-height:1.25}
+header .tit b{font-size:16px}
+header .tit small{color:var(--muted);font-size:12.5px}
+nav{display:flex;gap:6px;margin-left:auto;background:rgba(255,255,255,.06);padding:4px;border-radius:12px}
+nav button{all:unset;cursor:pointer;padding:9px 14px;border-radius:9px;font-weight:700;font-size:14px;color:var(--muted);min-height:26px;display:flex;align-items:center}
+nav button[aria-selected=true]{background:var(--azul);color:#fff}
+nav button:focus-visible{outline:2px solid #fff}
+.aviso{font-size:12.5px;color:var(--muted);background:#030b1d;padding:6px 16px;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.aviso button{all:unset;cursor:pointer;color:#fff;text-decoration:underline}
+main{flex:1;position:relative;min-height:0}
+.quadro{position:absolute;inset:0;display:none}
+.quadro.on{display:block}
+.quadro iframe{width:100%;height:100%;border:0;display:block;background:#080D16}
+#qCel{background:radial-gradient(circle at 50% 30%,#0d2a66,var(--bg) 70%);overflow:auto}
+#qCel.on{display:grid;place-items:center;padding:20px}
+.tel{width:380px;height:min(760px,calc(100% - 10px));border:10px solid #111;border-radius:44px;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.5);background:#000}
+.cel-txt{max-width:380px;text-align:center;color:var(--muted);font-size:13.5px;margin:0 0 12px}
+.carregando{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted)}
+@media(max-width:700px){
+  header{padding:8px 12px;gap:10px}header img{height:30px}header .tit small{display:none}
+  nav{margin-left:0;width:100%}nav button{flex:1;justify-content:center;padding:9px 8px}
+  #qCel.on{display:block;padding:0}.tel{width:100%;height:100%;border:0;border-radius:0;box-shadow:none}.cel-txt{display:none}
+}
+</style>
+</head>
+<body>
+<header>
+  <img id="logo" alt="C&amp;M Autopeças">
+  <div class="tit"><b>Sistema da C&amp;M Autopeças</b><small>Demonstração · balcão, caixa e oficina</small></div>
+  <nav role="tablist">
+    <button role="tab" id="tPai" aria-selected="true" aria-controls="qPai">Balcão e caixa</button>
+    <button role="tab" id="tCel" aria-selected="false" aria-controls="qCel">Celular do cliente</button>
+  </nav>
+</header>
+<div class="aviso"><span>Peças, fotos e preços do catálogo da C&amp;M. Clientes, caminhões, estoque e mão de obra são de exemplo. Nada é salvo de verdade.</span><button type="button" id="recomecar">Recomeçar</button></div>
+<main>
+  <div class="carregando" id="carregando">Montando a demonstração…</div>
+  <div class="quadro on" id="qPai" role="tabpanel"></div>
+  <div class="quadro" id="qCel" role="tabpanel"><div><p class="cel-txt">O orçamento da oficina chega pelo WhatsApp com este link. O cliente aprova pelo celular e o painel muda na hora.</p><div class="tel" id="telCel"></div></div></div>
+</main>
+<script src="saas/barbearia/config.js"></script>
+<script src="saas/barbearia/modelos.js"></script>
+<script src="saas/demo/cm-logos.js"></script>
+<script src="saas/demo/cm-dados.js?v=cm2"></script>
+<script src="saas/demo/demo.js?v=cm2"></script>
+<script>
+{
+  const $=s=>document.querySelector(s), D=window.EF_DEMO;
+  $("#logo").src=(window.CM_LOGOS||{}).arteBranca||"";
+  const quadro=(alvo,src)=>{const f=document.createElement("iframe");f.src=src;f.title=alvo==="#qPai"?"Painel da C&M":"Celular do cliente";(alvo==="#qPai"?$("#qPai"):$("#telCel")).appendChild(f);};
+  const aba=qual=>{const pai=qual==="pai";$("#tPai").setAttribute("aria-selected",pai);$("#tCel").setAttribute("aria-selected",!pai);$("#qPai").classList.toggle("on",pai);$("#qCel").classList.toggle("on",!pai);};
+  $("#tPai").onclick=()=>aba("pai"); $("#tCel").onclick=()=>aba("cel");
+  $("#recomecar").onclick=()=>{try{localStorage.removeItem("ef-demo:s-cm-autopecas:cm2");}catch(e){}location.reload();};
+  if(!D){$("#carregando").textContent="Não deu para abrir a demonstração.";}
+  else D.pronto.then(()=>{
+    const T=D.dados(), os=(T.ofi_os||[]).filter(o=>o.status==="aguardando").sort((a,b)=>a.numero-b.numero)[0]||{};
+    quadro("#qPai","saas/oficina/painel/index.html?demo=cm-autopecas#catalogo");
+    quadro("#qCel","saas/oficina/os/index.html?demo=cm-autopecas&t="+encodeURIComponent(os.link_token||""));
+    $("#carregando").hidden=true;
+  }).catch(e=>{console.error(e);$("#carregando").textContent="Não deu para abrir a demonstração.";});
+}
+</script>
+</body>
+</html>

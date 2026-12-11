@@ -1,0 +1,84 @@
+/* =========================================================
+   EF Criações · Animações dos apps (painel da oficina, painel da
+   barbearia e link da OS do cliente). Tudo some sozinho para quem
+   ligou "reduzir movimento" no celular ou no computador.
+   ========================================================= */
+
+/* 8 · avisos (toast): sobem de baixo e somem suaves */
+.toast{animation:efa-toast-in .34s cubic-bezier(.2,.9,.3,1.15) both}
+.toast.sai{animation:efa-toast-out .24s ease-in both}
+@keyframes efa-toast-in{from{opacity:0;translate:0 18px;scale:.97}to{opacity:1;translate:0 0;scale:1}}
+@keyframes efa-toast-out{to{opacity:0;translate:0 12px}}
+
+/* 4 · listas: item novo entra deslizando */
+.efa-entra{animation:efa-entra .34s cubic-bezier(.2,.8,.2,1) both}
+@keyframes efa-entra{from{opacity:0;translate:0 10px;scale:.985}to{opacity:1;translate:0 0;scale:1}}
+.efa-novo{animation:efa-entra .34s cubic-bezier(.2,.8,.2,1) both,efa-brilho 1.6s ease .2s 1}
+/* item marcado como novo pelo app: entra e depois pisca como já piscava */
+.novo.efa-novo{animation:efa-entra .34s cubic-bezier(.2,.8,.2,1) both,pisca 1.2s ease .34s 3}
+@keyframes efa-brilho{0%{box-shadow:0 0 0 0 var(--accent-soft)}30%{box-shadow:0 0 0 5px var(--accent-soft)}100%{box-shadow:0 0 0 0 transparent}}
+.efa-fantasma{position:absolute!important;margin:0!important;pointer-events:none;z-index:30;box-sizing:border-box}
+
+/* 2 · barra de progresso da OS */
+.efa-trilha{position:relative;height:8px;border-radius:99px;background:var(--card2);overflow:hidden;margin:8px 0 10px}
+.efa-trilha>i{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:inherit;background:var(--accent);transition:width .8s cubic-bezier(.2,.8,.2,1),background .3s}
+.efa-trilha.ok>i{background:var(--ok)}
+.efa-trilha.bad>i{background:var(--bad)}
+.efa-trilha-rot{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-top:-4px}
+.efa-trilha-rot span.on{color:var(--text);font-weight:600}
+/* link do cliente: os pedaços da linha enchem um depois do outro */
+.linha.efa-segs i{position:relative;overflow:hidden;background:var(--card2)!important}
+.linha.efa-segs i::after{content:"";position:absolute;inset:0;background:var(--accent);border-radius:inherit;transform:scaleX(0);transform-origin:left;transition:transform .45s cubic-bezier(.2,.8,.2,1);transition-delay:var(--d,0s)}
+.linha.efa-segs i.cheio::after{transform:scaleX(1)}
+
+/* 1 e 3 · check que se desenha */
+.efa-check svg{display:block;overflow:visible}
+.efa-check .c{fill:none;stroke:var(--ok);stroke-width:4;stroke-linecap:round;stroke-dasharray:302;stroke-dashoffset:302;transform:rotate(-90deg);transform-origin:50% 50%;
+  animation:efa-traco .5s cubic-bezier(.3,.7,.2,1) forwards}
+.efa-check .v{fill:none;stroke:var(--ok);stroke-width:5;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:70;stroke-dashoffset:70;
+  animation:efa-traco .3s cubic-bezier(.3,.7,.3,1) .5s forwards}
+.efa-check .fundo{fill:rgba(76,195,138,.10);opacity:0;animation:efa-aparece .3s ease .55s forwards}
+@keyframes efa-traco{to{stroke-dashoffset:0}}
+@keyframes efa-aparece{to{opacity:1}}
+.efa-check .txt{opacity:0;translate:0 8px;animation:efa-sobe .35s cubic-bezier(.2,.8,.2,1) .8s forwards}
+@keyframes efa-sobe{to{opacity:1;translate:0 0}}
+
+/* 1 · cartão "lançado" do caixa */
+.efa-feito{position:fixed;left:50%;top:42%;z-index:120;translate:-50% -50%;background:var(--card2);border:1px solid var(--line);border-radius:18px;
+  box-shadow:0 18px 50px rgba(0,0,0,.45);padding:20px 26px 18px;display:grid;justify-items:center;gap:10px;min-width:210px;max-width:calc(100% - 40px);text-align:center;
+  animation:efa-pop .28s cubic-bezier(.2,.9,.3,1.2) both;pointer-events:none}
+.efa-feito svg{width:64px;height:64px}
+.efa-feito .txt b{display:block;font-size:16px}
+.efa-feito .txt span{display:block;font-size:13.5px;color:var(--muted);margin-top:2px}
+.efa-feito.sai{animation:efa-some .25s ease-in both}
+@keyframes efa-pop{from{opacity:0;scale:.9}to{opacity:1;scale:1}}
+@keyframes efa-some{to{opacity:0;scale:.96}}
+
+/* 3 · tela "Orçamento aprovado" do cliente */
+.efa-aprovado{position:fixed;inset:0;z-index:200;display:grid;place-items:center;padding:24px;text-align:center;
+  background:var(--bg);background:color-mix(in srgb,var(--bg) 90%,transparent);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);animation:efa-aparece .2s ease both;cursor:pointer}
+.efa-aprovado>div{display:grid;justify-items:center;gap:16px}
+.efa-aprovado svg{width:112px;height:112px}
+.efa-aprovado .txt b{display:block;font-family:var(--font-display);font-size:26px;color:var(--text)}
+.efa-aprovado .txt span{display:block;color:var(--muted);font-size:15px;margin-top:4px}
+.efa-aprovado.sai{animation:efa-some-fundo .35s ease-in both}
+@keyframes efa-some-fundo{to{opacity:0}}
+
+/* 5 · marcador que desliza até a aba escolhida */
+.efa-marca{position:absolute;z-index:0;border-radius:10px;background:var(--accent-soft);pointer-events:none;
+  transition:left .32s cubic-bezier(.2,.8,.2,1),top .32s cubic-bezier(.2,.8,.2,1),width .32s cubic-bezier(.2,.8,.2,1),height .32s cubic-bezier(.2,.8,.2,1)}
+.efa-marca.sem-anim{transition:none}
+.efa-com-marca>button,.efa-com-marca>a,.efa-com-marca>div{position:relative;z-index:1}
+aside.efa-com-marca button.nav.on{background:transparent}
+.barra-cel.efa-com-marca .efa-marca{border-radius:99px}
+
+/* 6 · carregando: o painel já aparece com a forma das telas */
+.efa-sk-os{max-width:560px;margin:0 auto;padding:18px 16px;display:grid;gap:14px}
+.efa-so-leitor{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+@media (prefers-reduced-motion:reduce){
+  .toast,.toast.sai,.efa-entra,.efa-novo,.novo.efa-novo,.efa-feito,.efa-feito.sai{animation:none}
+  .efa-trilha>i,.linha.efa-segs i::after,.efa-marca{transition:none}
+  .efa-check .c,.efa-check .v{animation:none;stroke-dashoffset:0}
+  .efa-check .fundo,.efa-check .txt{animation:none;opacity:1;translate:none}
+}
