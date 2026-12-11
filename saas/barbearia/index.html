@@ -466,6 +466,7 @@ function marca(){
   const T=cfg.textos(), M=cfg.modulos();
   document.title=C.nome+" · Agendamento";
   $("#logoTop").src=C.logo; $("#logoArte").src=C.logoArte; $("#logoArte").alt=C.nome;
+  const palco=document.querySelector(".palco"); if(palco){palco.hidden=!C.logoArte; $("#logoArte").onerror=()=>{palco.hidden=true;};}
   $("#nomeTop").textContent=C.nome; $("#cidadeTop").textContent=C.cidade; $("#slogan").textContent=C.slogan;
   $("#heroTitulo").textContent=T.hero_titulo; $("#heroBotao").textContent=T.botao_agendar;
   $("#titServicos").textContent=T.titulo_servicos; $("#titEquipe").textContent=T.titulo_equipe; $("#rodape").textContent=T.rodape;
