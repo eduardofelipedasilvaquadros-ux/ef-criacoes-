@@ -127,6 +127,8 @@ function marca(){
 }
 document.querySelectorAll("aside .nav").forEach(b=>b.onclick=()=>{view=b.dataset.v;render();window.scrollTo(0,0);});
 const VIEWS={inicio,agenda,caixa,financeiro,vendas,produtos,equipe,horarios,config};
+// animações (anima.js): listas, números e entradas a cada vez que a tela redesenha
+if(window.EFA)EFA.observar($("#main"),()=>view==="agenda"?"agenda:"+dia+":"+modoAgenda:view);
 function render(){
   document.querySelectorAll("aside .nav").forEach(b=>b.classList.toggle("on",b.dataset.v===view));
   badges(); VIEWS[view]();
@@ -197,10 +199,10 @@ function inicio(){
   let html=topo("Início",`<button class="btn prim" id="btnNovoAt">+ Atendimento sem agendamento</button>`);
   if(!BB.loja.whatsapp)html+=`<div class="alerta">Falta o WhatsApp da barbearia: sem ele, os botões de WhatsApp somem no app do cliente. Preencha em Configurações › WhatsApp.</div>`;
   html+=`<div class="kpis">
-    <div class="kpi"><small>Agenda de hoje</small><b>${doDia.filter(a=>a.status!=="falta").length}</b><span>${doDia.filter(a=>a.origem==="app").length} pelo link do cliente</span></div>
+    <div class="kpi"><small>Agenda de hoje</small><b data-conta="i-ag" data-fmt="n" data-v="${doDia.filter(a=>a.status!=="falta").length}">${doDia.filter(a=>a.status!=="falta").length}</b><span>${doDia.filter(a=>a.origem==="app").length} pelo link do cliente</span></div>
     <div class="kpi"><small>Próximo cliente</small><b style="font-size:19px">${prox?prox.hora+" · "+esc(prox.cliente.split(" ")[0]):"—"}</b><span>${prox?esc(prox.servicoNome)+" com "+esc(nomeB(prox.barbeiroId)):"ninguém na fila"}</span></div>
-    <div class="kpi"><small>Concluídos</small><b>${doDia.filter(a=>a.status==="concluido").length}</b><span>${fila.length} ainda na fila</span></div>
-    <div class="kpi"><small>Faturamento de hoje</small><b>${U.brl(fat)}</b><span>previsto ${U.brl(doDia.filter(a=>a.status!=="falta").reduce((s,a)=>s+totalAg(a),0))}</span></div></div>`;
+    <div class="kpi"><small>Concluídos</small><b data-conta="i-conc" data-fmt="n" data-v="${doDia.filter(a=>a.status==="concluido").length}">${doDia.filter(a=>a.status==="concluido").length}</b><span>${fila.length} ainda na fila</span></div>
+    <div class="kpi"><small>Faturamento de hoje</small><b data-conta="i-fat" data-v="${fat}">${U.brl(fat)}</b><span>previsto ${U.brl(doDia.filter(a=>a.status!=="falta").reduce((s,a)=>s+totalAg(a),0))}</span></div></div>`;
   html+=`<h2 class="serif" style="font-size:21px;margin:6px 0 12px">O que precisa de você</h2>`;
   const assinPend=window.EFAssin?EFAssin.blocoInicio():"";   // assinaturas (painel/assinaturas.js)
   html+=grupos.length||assinPend?`<div class="pends">${assinPend}${grupos.map(g=>`<div class="pend-g"><h3>${g.tit} <span class="n">${g.itens.length}</span><small>${g.dica}</small>${g.id==="lembrete"&&g.itens.length>1?`<button class="btn mini zap" data-todos="1">Enviar todos (${g.itens.length})</button>`:""}</h3>
@@ -271,7 +273,7 @@ function filaLembretes(){
   passo();
 }
 function itemPend(g,a){
-  if(g==="fiado")return `<div class="pend-i"><div class="av">${esc(ini(a.cliente))}</div><div class="txt"><b>${esc(a.cliente)}</b><div>Atendimento de ${U.dataCurta(a.data)} · ${esc(a.servicoNome)} · há ${diasDe(a.data)} ${diasDe(a.data)===1?"dia":"dias"}</div></div><div class="acts"><b>${U.brl(restaAg(a))}</b>${a.telefone?`<button class="btn mini zap" data-zap="fiado" data-id="${a.id}">Cobrar no WhatsApp</button>`:""}<button class="btn mini prim" data-acao="recebido" data-id="${a.id}">Recebido</button></div></div>`;
+  if(g==="fiado")return `<div class="pend-i" data-k="p-fiado-${a.id}"><div class="av">${esc(ini(a.cliente))}</div><div class="txt"><b>${esc(a.cliente)}</b><div>Atendimento de ${U.dataCurta(a.data)} · ${esc(a.servicoNome)} · há ${diasDe(a.data)} ${diasDe(a.data)===1?"dia":"dias"}</div></div><div class="acts"><b>${U.brl(restaAg(a))}</b>${a.telefone?`<button class="btn mini zap" data-zap="fiado" data-id="${a.id}">Cobrar no WhatsApp</button>`:""}<button class="btn mini prim" data-acao="recebido" data-id="${a.id}">Recebido</button></div></div>`;
   const quando=(a.data===U.hoje()?"Hoje":U.dataLonga(a.data))+" às "+a.hora;
   let acts="";
   if(g==="novos")acts=`<button class="btn mini zap" data-zap="confirmacao" data-id="${a.id}">Enviar confirmação</button><button class="btn mini ghost" data-acao="dispensar" data-id="${a.id}">Já avisei</button>`;
@@ -301,7 +303,7 @@ function agenda(){
     <div class="kpi"><small>Atendimentos ${dia===U.hoje()?"hoje":"no dia"}</small><b>${ativos.filter(a=>a.status!=="falta").length}</b><span>${hj.filter(a=>a.origem==="app").length} pelo link do cliente</span></div>
     <div class="kpi"><small>Concluídos</small><b>${hj.filter(a=>a.status==="concluido").length}</b><span>${hj.filter(a=>["agendado","chegou","atendendo"].includes(a.status)).length} ainda na fila</span></div>
     <div class="kpi"><small>Faltas</small><b>${hj.filter(a=>a.status==="falta").length}</b><span>${hj.filter(a=>a.status==="cancelado").length} cancelados</span></div>
-    <div class="kpi"><small>Faturamento do dia</small><b>${U.brl(fat)}</b><span>previsto ${U.brl(ativos.filter(a=>a.status!=="falta").reduce((s,a)=>s+totalAg(a),0))}</span></div></div>`;
+    <div class="kpi"><small>Faturamento do dia</small><b data-conta="a-fat-${dia}" data-v="${fat}">${U.brl(fat)}</b><span>previsto ${U.brl(ativos.filter(a=>a.status!=="falta").reduce((s,a)=>s+totalAg(a),0))}</span></div></div>`;
   html+=`<div class="barra"><div class="seg"><button data-modo="dia" class="${modoAgenda==="dia"?"on":""}">Dia</button><button data-modo="31" class="${modoAgenda==="31"?"on":""}">Próximos 31 dias</button></div>`;
   if(modoAgenda==="dia") html+=`<div class="data-nav"><button data-mv="-1" aria-label="Dia anterior">‹</button><input type="date" id="inDia" value="${dia}"><button data-mv="1" aria-label="Próximo dia">›</button></div>
     <button class="btn" id="btnHoje">Hoje</button><button class="btn" id="btnProx">Próxima data com agendamentos ›</button><span class="data-tit">${U.dataLonga(dia)}${h.aberto?` · ${esc(h.abre)}–${esc(h.fecha)}${h.especial?" ("+esc(h.especial)+")":""}`:` · <span class="neg">${esc(h.motivo)}</span>`}</span>`;
@@ -343,7 +345,7 @@ function cardAt(a){
   else if(a.status==="cancelado"&&SN&&SN.acoes(a))ac=SN.acoes(a);
   else if(a.status==="falta"||a.status==="cancelado")ac=`<button class="btn mini ghost" data-acao="agendado" data-id="${a.id}">Desfazer</button>`;
   if(a.telefone&&a.status==="agendado"&&M().lembretes)ac+=`<button class="btn mini zap" data-zap="${a.data===U.addDias(U.hoje(),1)?"lembrete":"confirmacao"}" data-id="${a.id}" title="Abre o WhatsApp com a mensagem pronta">WhatsApp${a.confirmadoEm||a.lembreteEm?" ✓":""}</button>`;
-  return `<div class="at ${a.status} ${destaque.has(a.id)?"novo":""}"><div class="l1"><span class="h">${a.hora}</span><span class="st ${a.status}">${NOME_ST[a.status]}${a.canceladoPeloCliente&&a.status==="cancelado"?" pelo cliente":""}</span></div>
+  return `<div class="at ${a.status} ${destaque.has(a.id)?"novo":""}" data-k="at-${a.id}"><div class="l1"><span class="h">${a.hora}</span><span class="st ${a.status}">${NOME_ST[a.status]}${a.canceladoPeloCliente&&a.status==="cancelado"?" pelo cliente":""}</span></div>
     <div class="cli">${esc(a.cliente)}</div><div class="sv">${esc(a.servicoNome)} · ${a.assinaturaId?"no plano":U.brl(a.preco)}</div>
     ${prodsAg(a).length?`<div class="sv prods-ag">🛍 ${esc(txtProds(a))} · ${U.brl(totalAg(a)-a.preco)}</div>`:""}
     <div class="origem">${a.origem==="app"?"Agendado pelo link":"Balcão"}${a.telefone?" · "+esc(a.telefone):""} ${pago}</div>
@@ -480,9 +482,9 @@ function modalMov(tipo,cat){
    <div><label>Forma</label><select id="mForma">${Object.entries(FORMAS).map(([k,v])=>`<option value="${k}" ${k==="dinheiro"?"selected":""}>${v}</option>`).join("")}</select></div></div>
    </div><div class="fim"><button class="btn ghost" data-fechar>Cancelar</button><button class="btn prim" id="mOk">Lançar</button></div>`,()=>{
     $("#mOk").onclick=async()=>{const v=parseFloat($("#mVal").value.replace(",","."));if(!v||v<0){toast("Informe o valor.");return;}
-      const c=$("#mCat").value; $("#mOk").disabled=true;
+      const c=$("#mCat").value, tp=$("#mTipo").value; $("#mOk").disabled=true;
       const r=await tentar(()=>BB.addMovimento({manual:true,data:U.hoje(),hora:U.hhmm(U.agoraMin()),tipo:$("#mTipo").value,categoria:c,descricao:$("#mDesc").value.trim()||c,valor:v,forma:$("#mForma").value,interno:c==="Suprimento"}));
-      if(r){fecharModal();toast("Lançamento registrado.");render();} else $("#mOk").disabled=false;};
+      if(r){fecharModal();render();if(window.EFA)EFA.feito(tp==="saida"?"Saída lançada":"Entrada lançada",U.brl(v)+" · "+c);else toast("Lançamento registrado.");} else $("#mOk").disabled=false;};
   });
 }
 
@@ -500,18 +502,18 @@ function financeiro(){
   const dono=conta.efAdmin||(conta.lojas.find(l=>l.id===C.uuid)||{}).papel==="dono";
   let html=topo("Financeiro",`<button class="btn prim" id="btnLanc">+ Lançamento manual</button>`);
   html+=`<div class="barra">${segPeriodo()}</div>
-  <div class="kpis"><div class="kpi"><small>Entradas</small><b class="pos">${U.brl(ent)}</b></div><div class="kpi"><small>Saídas</small><b class="neg">${U.brl(sai)}</b></div>
-  <div class="kpi"><small>Saldo</small><b>${U.brl(ent-sai)}</b></div><div class="kpi"><small>Dinheiro em caixa (hoje)</small><b>${U.brl(din)}</b></div></div>
+  <div class="kpis"><div class="kpi"><small>Entradas</small><b class="pos" data-conta="f-ent" data-v="${ent}">${U.brl(ent)}</b></div><div class="kpi"><small>Saídas</small><b class="neg" data-conta="f-sai" data-v="${sai}">${U.brl(sai)}</b></div>
+  <div class="kpi"><small>Saldo</small><b data-conta="f-saldo" data-v="${ent-sai}">${U.brl(ent-sai)}</b></div><div class="kpi"><small>Dinheiro em caixa (hoje)</small><b data-conta="f-din" data-v="${din}">${U.brl(din)}</b></div></div>
   <div class="card" style="margin-bottom:16px"><h3>Faturamento dos últimos 7 dias</h3>
    <div style="display:flex;align-items:flex-end;gap:10px;height:150px;padding-top:10px">${dias.map(([d,v])=>`<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;height:100%;justify-content:flex-end">
    <span style="font-size:11.5px;color:var(--muted)">${v?Math.round(v):""}</span><div title="${U.brl(v)}" style="width:100%;max-width:46px;height:${Math.max(2,v/mx*100)}%;background:${d===U.hoje()?"var(--accent)":"var(--accent2)"};border-radius:6px 6px 2px 2px;opacity:${d===U.hoje()?1:.75}"></div>
    <span style="font-size:12px;color:var(--muted)">${U.DIAS_C[U.parse(d).getDay()]}</span></div>`).join("")}</div></div>
   <div class="card scroll-x"><h3>Lançamentos (${ms.length})</h3><table class="t"><thead><tr><th>Data</th><th>Descrição</th><th>Categoria</th><th>Forma</th><th class="num">Valor</th><th></th></tr></thead><tbody>
-  ${ms.slice(0,200).map(m=>`<tr><td>${U.dataCurta(m.data)} ${m.hora}</td><td>${esc(m.descricao)}</td><td>${esc(m.categoria)}</td><td>${FORMAS[m.forma]||""}</td>
+  ${ms.slice(0,200).map(m=>`<tr data-k="m-${m.id}"><td>${U.dataCurta(m.data)} ${m.hora}</td><td>${esc(m.descricao)}</td><td>${esc(m.categoria)}</td><td>${FORMAS[m.forma]||""}</td>
    <td class="num ${m.tipo==="entrada"?"pos":"neg"}">${m.tipo==="entrada"?"+":"−"} ${U.brl(m.valor)}</td><td>${m.manual&&dono?`<button class="btn mini ghost" data-del="${m.id}">Excluir</button>`:""}</td></tr>`).join("")||`<tr><td colspan="6" class="livre">Sem lançamentos no período.</td></tr>`}</tbody></table></div>`;
   $("#main").innerHTML=html;
   $("#main").querySelectorAll("[data-p]").forEach(b=>b.onclick=()=>{periodo=b.dataset.p;financeiro();});
-  $("#main").querySelectorAll("[data-del]").forEach(b=>b.onclick=async()=>{if(confirm("Excluir este lançamento?")){await tentar(()=>BB.delMovimento(b.dataset.del));financeiro();}});
+  $("#main").querySelectorAll("[data-del]").forEach(b=>b.onclick=async()=>{if(confirm("Excluir este lançamento?")){if(window.EFA)await EFA.sair(b.closest("tr"));await tentar(()=>BB.delMovimento(b.dataset.del));financeiro();}});
   $("#btnLanc").onclick=()=>modalMov("saida","Compras");
 }
 let filtroBarb="todos";
@@ -927,7 +929,7 @@ function modal(html,depois){fecharModal();const d=document.createElement("div");
   d.onclick=e=>{if(e.target===d||e.target.closest("[data-fechar]"))fecharModal();};document.body.appendChild(d);depois&&depois();const f=d.querySelector("input");f&&f.focus();}
 let renderPendente=false;   // chegou mudança do banco com janela aberta: redesenha ao fechar
 function fecharModal(){const m=$("#modal");m&&m.remove();if(m&&renderPendente)setTimeout(()=>{if(!$("#modal")&&renderPendente){renderPendente=false;render();}},0);}
-function toast(t){document.querySelectorAll(".toast").forEach(x=>x.remove());const d=document.createElement("div");d.className="toast";d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),3800);}
+function toast(t){if(window.EFA)return EFA.toast(t,3800);document.querySelectorAll(".toast").forEach(x=>x.remove());const d=document.createElement("div");d.className="toast";d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),3800);}
 // som do aviso: um só contexto de áudio, liberado no primeiro toque (o navegador bloqueia som sem toque)
 let SOM=null;
 function somAtivo(){ try{ const AC=window.AudioContext||window.webkitAudioContext; if(!AC)return null; if(!SOM)SOM=new AC(); if(SOM.state==="suspended")SOM.resume().catch(()=>{}); return SOM; }catch(e){ return null; } }

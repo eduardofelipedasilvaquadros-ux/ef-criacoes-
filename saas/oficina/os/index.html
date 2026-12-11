@@ -12,6 +12,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@600;700;800&family=Oswald:wght@500;600;700&display=swap">
 <link rel="stylesheet" href="../../barbearia/tema.css?v=20261208k">
+<link rel="stylesheet" href="../../barbearia/anima.css?v=20261211an">
+<script src="../../barbearia/anima.js?v=20261211an"></script>
 <script src="../../barbearia/config.js?v=20261208k"></script>
 <script src="../../barbearia/vendor/supabase-2.119.2.js?v=20261208k"></script>
 <script src="../../barbearia/modelos.js?v=20261208k"></script>
@@ -97,7 +99,7 @@ tr.it:not(.fora) .desc{font-weight:600}
 </style>
 </head>
 <body>
-<div id="app"><div class="centro muted">Carregando…</div></div>
+<div id="app"><div class="efa-sk-os" aria-busy="true"><span class="efa-so-leitor">Carregando…</span><div class="sk" style="height:46px;width:60%;margin:0 auto"></div><div class="sk" style="height:120px"></div><div class="sk" style="height:220px"></div><div class="sk" style="height:96px"></div></div></div>
 <script>
 (function(){
 "use strict";
@@ -185,7 +187,7 @@ function render(){
     <div class="topo">${logo?`<img src="${esc(logo)}" alt="">`:""}<div><h1>${esc(l.nome)}</h1><small>${esc(l.cidade||l.slogan||"")}</small></div></div>
     <div class="card"><div class="muted" style="font-size:13px">${esc(T.titulo_os)} #${o.numero}${o.cliente?" · "+esc(o.cliente):""}</div>
       <div class="carro" style="margin:8px 0">${o.placa?`<span class="placa">${esc(o.placa.slice(0,3)+"-"+o.placa.slice(3))}</span>`:""}<b>${esc(o.veiculo||"")}</b>${o.km!=null?`<span class="muted">${Number(o.km).toLocaleString("pt-BR")} km</span>`:""}</div>
-      ${nv>=0?`<div class="linha">${ETAPAS.map((e,i)=>`<i class="${i<=nv?"on":""}"></i>`).join("")}</div><div class="muted" style="display:flex;justify-content:space-between;font-size:11px">${ETAPAS.map(e=>`<span>${e[1]}</span>`).join("")}</div>`:""}
+      ${nv>=0?`<div class="linha${window.EFA?" efa-segs":""}" data-prog="seg" data-n="${nv+1}">${ETAPAS.map((e,i)=>`<i class="${i<=nv?"on":""}"></i>`).join("")}</div><div class="muted" style="display:flex;justify-content:space-between;font-size:11px">${ETAPAS.map(e=>`<span>${e[1]}</span>`).join("")}</div>`:""}
       <div class="etapa ${cls}" style="margin-top:10px">${esc(fr)}</div>
       ${o.previsao&&nv>=1&&nv<3?`<div class="muted" style="font-size:13.5px">Previsão de entrega: ${U.dataLonga(o.previsao).toLowerCase()}</div>`:""}
       ${!PREVIA?`<div class="vivo" style="margin-top:8px"><i></i>atualiza sozinho</div>`:""}</div>
@@ -205,6 +207,7 @@ function render(){
     ${o.status==="pronto"?`<div class="card"><b>Pode vir buscar!</b>${l.endereco?`<p class="muted" style="margin:6px 0 0">${esc(l.endereco)}${l.cidade?" · "+esc(l.cidade):""}</p>`:""}${l.mapa?`<a class="btn" style="margin-top:10px;width:100%" href="${esc(l.mapa)}" target="_blank" rel="noopener">Abrir no mapa</a>`:""}</div>`:""}
     ${l.whatsapp?`<a class="btn zap big" target="_blank" rel="noopener" href="${esc(BB.linkZap(l.whatsapp,zapMsg))}">Falar com a oficina no WhatsApp</a>`:""}
     <div class="rodape">${esc(T.rodape||"")}</div></div>`;
+  if(window.EFA)EFA.progresso($("#app"));   // a linha de etapas enche até onde o carro está
   const ba=$("#btnAprovar");
   if(ba){
     ba.onclick=()=>responder(true); const br=$("#btnRecusar"); if(br)br.onclick=()=>responder(false);
@@ -237,6 +240,8 @@ async function responder(aprovar){
     er.textContent=m.includes("OS_JA_RESPONDIDA")?"Este orçamento já foi respondido.":m.includes("NADA_APROVADO")?"Marque ao menos um item.":"Não deu certo. Confira a internet e tente de novo."; er.hidden=false;
     document.querySelectorAll(".acoes .btn").forEach(b=>b.disabled=false); if(m.includes("OS_JA_RESPONDIDA"))carregar(); return; }
   D=data; ultimo=JSON.stringify(D); sel=null; render(); window.scrollTo(0,0);
+  // check que se desenha (anima.js); some sozinho ou com um toque
+  if(aprovar&&window.EFA)EFA.aprovado(modo==="nova"?"Mudanças aprovadas":"Orçamento aprovado","A oficina já recebeu sua resposta.");
 }
 async function carregar(){
   if(enviando||(document.activeElement&&document.activeElement.id==="nome"))return;
