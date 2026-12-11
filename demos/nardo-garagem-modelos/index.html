@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Modelos da página inicial · Nardo Garagem</title>
+<meta name="robots" content="noindex">
+<meta name="description" content="Três propostas visuais para a página inicial do site da Nardo Garagem.">
+<link rel="icon" href="logo.jpg" type="image/jpeg">
+<style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,400..900;1,62..125,400..900&family=Barlow:wght@400;500;600;700&family=Permanent+Marker&family=Kaushan+Script&family=JetBrains+Mono:wght@500;600&display=swap">
+<style>
+/* Layout: barra de escolha fixa no topo + três versões completas da Home, uma por vez, cada uma com seu próprio mundo visual tirado do folder */
+:root{
+  --black:#070807; --coal:#111312; --steel:#1b1e1c; --line:#2b302d;
+  --lime:#9be22b; --lime-hi:#c6ff5a; --silver:#d7dcd9; --silver-dk:#8b928e; --white:#f4f6f4;
+  --ph:#ffcf5c;
+  --f-wide:"Archivo",system-ui,sans-serif; --f-body:"Barlow",system-ui,sans-serif;
+  --f-brush:"Permanent Marker","Comic Sans MS",cursive; --f-script:"Kaushan Script",cursive; --f-mono:"JetBrains Mono",ui-monospace,monospace;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{background:var(--black);color:var(--white);font:16px/1.55 var(--f-body)}
+a{color:inherit}
+.gut{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.in{max-width:1180px;margin:0 auto}
+.ph{color:var(--ph);font-family:var(--f-mono);font-size:.85em}
+:focus-visible{outline:2px solid var(--lime-hi);outline-offset:3px}
+
+/* barra de escolha */
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:#000}
+.picker{position:sticky;top:env(safe-area-inset-top,0px);z-index:9;background:#000;border-bottom:1px solid var(--line)}
+.picker .in{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;padding-block:10px}
+.picker .lbl{font:600 11px/1 var(--f-mono);letter-spacing:.14em;text-transform:uppercase;color:var(--silver-dk)}
+.picker nav{display:flex;flex-wrap:wrap;gap:6px}
+.picker a{font:600 13px/1 var(--f-body);text-decoration:none;color:var(--silver);border:1px solid var(--line);padding:9px 12px;border-radius:999px;white-space:nowrap}
+.picker a[aria-current="true"]{background:var(--lime);border-color:var(--lime);color:#000}
+.picker .desc{flex-basis:100%;margin:0;color:var(--silver-dk);font-size:14px}
+
+/* comparador antes/depois (compartilhado) */
+.ba{position:relative;aspect-ratio:845/810;max-width:100%;overflow:hidden;user-select:none;--p:50%}
+.ba img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.ba .before{filter:grayscale(.75) brightness(.55) contrast(.75) sepia(.35) blur(.6px)}
+.ba .after{clip-path:inset(0 0 0 var(--p))}
+.ba .bar{position:absolute;top:0;bottom:0;left:var(--p);width:2px;background:var(--lime);box-shadow:0 0 14px var(--lime);pointer-events:none}
+.ba .bar::after{content:"⇆";position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:38px;height:38px;border-radius:50%;background:var(--lime);color:#000;display:grid;place-items:center;font-weight:700}
+.ba input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:ew-resize;margin:0}
+.ba .tagb,.ba .taga{position:absolute;top:12px;font:600 11px/1 var(--f-mono);letter-spacing:.1em;text-transform:uppercase;padding:6px 8px;background:rgba(0,0,0,.7)}
+.ba .tagb{left:12px}.ba .taga{right:12px;color:var(--lime)}
+.ba-note{font:12px var(--f-mono);color:var(--silver-dk);margin-top:8px}
+
+/* ícones de serviço */
+.ico{width:28px;height:28px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+
+/* ===== MODELO A · Garagem Neon ===== */
+.model{overflow-x:clip}
+.mA{background:var(--black)}
+.mA .nav{display:flex;align-items:center;gap:20px;padding-block:16px}
+.mA .nav img{height:46px;width:auto;mix-blend-mode:screen}
+.mA .nav ul{display:flex;gap:22px;list-style:none;margin:0 0 0 auto;padding:0;font:600 13px var(--f-wide);font-stretch:110%;text-transform:uppercase;letter-spacing:.06em;color:var(--silver)}
+.mA .btn{display:inline-flex;align-items:center;gap:8px;background:var(--lime);color:#000;font:800 14px/1 var(--f-wide);font-stretch:110%;text-transform:uppercase;letter-spacing:.04em;padding:14px 18px;border-radius:6px;text-decoration:none;box-shadow:0 0 24px rgba(155,226,43,.35)}
+.mA .btn.ghost{background:transparent;color:var(--white);border:1.5px solid var(--silver-dk);box-shadow:none}
+.mA .hero{position:relative;overflow:hidden;border-top:1px solid var(--line)}
+.mA .hero .in{display:grid;grid-template-columns:1fr 1.15fr;align-items:center;gap:24px;padding-block:40px 0}
+.mA .leds{position:absolute;inset:0;pointer-events:none;background:
+  linear-gradient(90deg,transparent 0 58%,rgba(155,226,43,.0) 58%),
+  radial-gradient(ellipse 40% 60% at 75% 40%,rgba(155,226,43,.10),transparent 70%)}
+.mA .kicker{font:700 clamp(16px,2vw,22px)/1 var(--f-wide);font-stretch:115%;text-transform:uppercase;letter-spacing:.04em;color:var(--white)}
+.mA h1{margin:.2em 0 .15em;font:400 clamp(52px,8.5vw,112px)/.88 var(--f-brush);transform:rotate(-3deg);transform-origin:left}
+.mA h1 .g{color:var(--lime);text-shadow:0 0 28px rgba(155,226,43,.45);display:block}
+.mA h1 .w{color:var(--white);display:block;padding-left:.4em}
+.mA .swoosh{height:6px;width:70%;background:var(--lime);border-radius:3px;transform:rotate(-3deg);margin:6px 0 22px;box-shadow:0 0 16px var(--lime)}
+.mA .lead{font:600 clamp(15px,1.6vw,18px)/1.4 var(--f-wide);text-transform:uppercase;letter-spacing:.03em;color:var(--silver);max-width:28ch}
+.mA .lead b{color:var(--lime)}
+.mA .row{display:flex;flex-wrap:wrap;gap:12px;margin-top:26px}
+.mA .carwrap{position:relative;align-self:end}
+.mA .carwrap img{display:block;width:100%;height:auto;-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 18%);mask-image:linear-gradient(90deg,transparent 0,#000 18%)}
+.mA .svc{padding-block:64px;background:linear-gradient(180deg,var(--black),var(--coal))}
+.mA .h2{font:800 clamp(28px,4vw,44px)/1 var(--f-wide);font-stretch:118%;text-transform:uppercase;margin:0 0 8px}
+.mA .h2 span{color:var(--lime)}
+.mA .svc-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:2px;margin-top:30px;background:var(--line);border:1px solid var(--line)}
+.mA .svc-grid article{background:var(--coal);padding:22px 20px;display:flex;flex-direction:column;gap:10px}
+.mA .ring{width:62px;height:62px;border-radius:50%;border:2px solid var(--lime);display:grid;place-items:center;color:var(--white);box-shadow:0 0 18px rgba(155,226,43,.3),inset 0 0 12px rgba(155,226,43,.15)}
+.mA .svc-grid h3{margin:4px 0 0;font:800 16px/1.15 var(--f-wide);font-stretch:112%;text-transform:uppercase}
+.mA .svc-grid h3 span{display:block;color:var(--lime)}
+.mA .svc-grid p{margin:0;color:var(--silver);font-size:15px}
+.mA .svc-grid .star{outline:1px solid var(--lime);outline-offset:-1px}
+.mA .badge{align-self:flex-start;font:700 11px/1 var(--f-mono);background:var(--lime);color:#000;padding:5px 7px;border-radius:3px}
+.mA .band{background:var(--lime);color:#000;padding-block:22px;transform:rotate(-1.5deg);margin:10px -10px;box-shadow:0 0 40px rgba(155,226,43,.25)}
+.mA .band p{margin:0;font:400 clamp(22px,3.6vw,40px)/1.05 var(--f-brush);text-align:center;text-wrap:balance}
+.mA .proof{padding-block:70px}
+.mA .proof .in{display:grid;grid-template-columns:1fr 1fr;gap:40px;align-items:center}
+.mA .cta3{border-top:1px solid var(--lime);border-bottom:1px solid var(--line)}
+.mA .cta3 .in{display:grid;grid-template-columns:repeat(3,1fr)}
+.mA .cta3 div{display:flex;gap:14px;padding:26px 18px;border-left:1px solid var(--line)}
+.mA .cta3 div:first-child{border-left:0}
+.mA .cta3 .ico{color:var(--lime);width:40px;height:40px;flex:none}
+.mA .cta3 h4{margin:0;font:800 14px/1.2 var(--f-wide);font-stretch:110%;text-transform:uppercase}
+.mA .cta3 h4 span{color:var(--lime);display:block}
+.mA .cta3 p{margin:6px 0 0;color:var(--silver);font-size:14px}
+.mA .foot{padding-block:34px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:16px}
+.mA .sig{font:400 clamp(30px,4.5vw,52px)/1 var(--f-script);color:var(--white)}
+.mA .sig b{color:var(--lime);font-weight:400}
+
+/* ===== MODELO B · Showroom Prata ===== */
+.mB{background:#0a0b0b;color:var(--white)}
+.mB .nav{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-block:22px}
+.mB .wm{font:800 15px/1 var(--f-wide);font-stretch:125%;letter-spacing:.22em;text-transform:uppercase;background:linear-gradient(180deg,#fff,#9aa29e 60%,#e8ecea);-webkit-background-clip:text;background-clip:text;color:transparent}
+.mB .wm small{display:block;font-size:9px;letter-spacing:.42em;margin-top:5px}
+.mB .nav ul{display:flex;gap:28px;list-style:none;margin:0;padding:0;font:500 13px var(--f-body);letter-spacing:.12em;text-transform:uppercase;color:var(--silver-dk)}
+.mB .link{font:600 13px/1 var(--f-body);letter-spacing:.12em;text-transform:uppercase;color:var(--lime);text-decoration:none;border-bottom:1px solid var(--lime);padding-bottom:4px}
+.mB .hero{position:relative;min-height:0;overflow:hidden}
+.mB .hero img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:60% 55%;opacity:.75}
+.mB .hero::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#0a0b0b 0%,rgba(10,11,11,.85) 32%,rgba(10,11,11,.1) 70%),linear-gradient(0deg,#0a0b0b,transparent 35%)}
+.mB .hero .in{position:relative;z-index:1;padding-block:clamp(80px,14vw,170px) clamp(60px,9vw,110px)}
+.mB .over{font:600 12px/1 var(--f-mono);letter-spacing:.2em;text-transform:uppercase;color:var(--silver-dk)}
+.mB h1{margin:.5em 0 .35em;font:300 clamp(40px,6.6vw,86px)/.95 var(--f-wide);font-stretch:125%;letter-spacing:-.01em;text-transform:uppercase;max-width:11ch}
+.mB h1 strong{font-weight:900;background:linear-gradient(180deg,#fff 10%,#a8b0ac 55%,#eef1ef 90%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.mB .hero p{max-width:40ch;color:var(--silver);font-size:18px;margin:0 0 30px}
+.mB .btn{display:inline-block;background:var(--lime);color:#000;font:700 14px/1 var(--f-body);letter-spacing:.12em;text-transform:uppercase;padding:17px 26px;text-decoration:none}
+.mB .spec{border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.mB .spec .in{display:grid;grid-template-columns:repeat(4,1fr)}
+.mB .spec div{padding:22px 18px;border-left:1px solid var(--line)}
+.mB .spec div:first-child{border-left:0;padding-left:0}
+.mB .spec b{display:block;font:800 30px/1 var(--f-wide);font-stretch:120%;font-variant-numeric:tabular-nums}
+.mB .spec span{font-size:13px;color:var(--silver-dk);letter-spacing:.06em;text-transform:uppercase}
+.mB .sec{padding-block:80px}
+.mB .h2{font:300 clamp(28px,4vw,46px)/1 var(--f-wide);font-stretch:122%;text-transform:uppercase;margin:0 0 40px;max-width:18ch}
+.mB .h2 strong{font-weight:900}
+.mB .list{border-top:1px solid var(--line)}
+.mB .item{display:grid;grid-template-columns:44px 1.1fr 1.6fr auto;gap:20px;align-items:center;padding:24px 0;border-bottom:1px solid var(--line)}
+.mB .item .ico{color:var(--silver);width:30px;height:30px}
+.mB .item h3{margin:0;font:800 19px/1.1 var(--f-wide);font-stretch:115%;text-transform:uppercase}
+.mB .item p{margin:0;color:var(--silver-dk)}
+.mB .item .price{font:500 13px var(--f-mono);color:var(--silver);white-space:nowrap}
+.mB .item.hl h3{color:var(--lime)}
+.mB .vit{background:linear-gradient(135deg,#151817,#0c0d0d);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.mB .vit .in{display:grid;grid-template-columns:1fr 1fr;gap:48px;align-items:center}
+.mB .timeline{display:grid;grid-template-columns:repeat(4,1fr);margin-top:24px;position:relative}
+.mB .timeline::before{content:"";position:absolute;left:0;right:0;top:9px;height:2px;background:linear-gradient(90deg,var(--lime),rgba(155,226,43,.15))}
+.mB .timeline div{position:relative;padding-top:28px;font-size:14px;color:var(--silver-dk)}
+.mB .timeline div::before{content:"";position:absolute;top:2px;left:0;width:16px;height:16px;border-radius:50%;background:#0a0b0b;border:2px solid var(--lime)}
+.mB .timeline b{display:block;color:var(--white);font:700 15px var(--f-wide);font-stretch:110%}
+.mB .quote{display:grid;grid-template-columns:repeat(3,1fr);gap:28px}
+.mB .quote blockquote{margin:0;border-top:2px solid var(--silver-dk);padding-top:18px}
+.mB .quote p{margin:0 0 14px;font-size:17px;color:var(--silver)}
+.mB .quote cite{font:500 12px var(--f-mono);font-style:normal;color:var(--silver-dk);letter-spacing:.05em}
+.mB .end{text-align:left;border-top:1px solid var(--line)}
+.mB .end .in{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:24px;padding-block:70px 40px}
+.mB .end h2{margin:0;font:300 clamp(30px,5vw,60px)/1 var(--f-wide);font-stretch:125%;text-transform:uppercase}
+.mB .end h2 strong{font-weight:900;color:var(--lime)}
+.mB .fine{padding-block:22px 40px;color:var(--silver-dk);font-size:13px;display:flex;flex-wrap:wrap;gap:8px 28px}
+
+/* ===== MODELO C · Pincel Urbano ===== */
+.mC{background:var(--black)}
+.mC .strip{background:var(--lime);color:#000;font:800 12px/1 var(--f-wide);font-stretch:115%;text-transform:uppercase;letter-spacing:.1em;overflow:hidden;white-space:nowrap}
+.mC .strip .track{display:inline-flex;gap:28px;padding-block:10px;animation:mq 28s linear infinite}
+.mC .strip span::after{content:"/";margin-left:28px;opacity:.5}
+@keyframes mq{to{transform:translateX(-50%)}}
+@media (prefers-reduced-motion:reduce){.mC .strip .track{animation:none}}
+.mC .nav{display:flex;align-items:center;gap:16px;padding-block:14px}
+.mC .nav img{height:52px;width:auto;mix-blend-mode:screen}
+.mC .nav .wa{margin-left:auto}
+.mC .btn{display:inline-flex;align-items:center;gap:10px;background:var(--lime);color:#000;font:400 20px/1 var(--f-brush);padding:14px 22px;text-decoration:none;clip-path:polygon(3% 0,100% 6%,97% 100%,0 92%)}
+.mC .btn.dark{background:#000;color:var(--lime)}
+.mC .btn svg{width:20px;height:20px}
+.mC .hero{position:relative;background:var(--lime);color:#000;clip-path:polygon(0 0,100% 0,100% 88%,0 100%);overflow:hidden}
+.mC .hero .in{display:grid;grid-template-columns:1.05fr 1fr;gap:20px;align-items:center;padding-block:44px 90px}
+.mC .hero h1{margin:0;font:400 clamp(50px,8.6vw,118px)/.86 var(--f-brush);transform:rotate(-4deg);transform-origin:left;text-wrap:balance}
+.mC .hero h1 .o{-webkit-text-stroke:2px #000;color:transparent;display:block}
+.mC .hero p{font:700 clamp(16px,1.8vw,20px)/1.35 var(--f-wide);font-stretch:108%;text-transform:uppercase;margin:28px 0 24px;max-width:30ch}
+.mC .photo{position:relative;transform:rotate(3deg);border:8px solid #000;box-shadow:12px 12px 0 #000}
+.mC .photo img{display:block;width:100%;height:auto}
+.mC .sticker{position:absolute;right:-14px;top:-18px;width:112px;height:112px;border-radius:50%;background:#000;color:var(--lime);display:grid;place-items:center;text-align:center;font:400 17px/1 var(--f-brush);transform:rotate(12deg);border:3px dashed var(--lime)}
+.mC .svc{padding-block:40px 70px}
+.mC .h2{font:400 clamp(34px,5.4vw,64px)/1 var(--f-brush);margin:0 0 30px;color:var(--white);text-wrap:balance}
+.mC .h2 em{font-style:normal;color:var(--lime)}
+.mC .stack{display:flex;flex-direction:column}
+.mC .stack a{display:grid;grid-template-columns:auto 1fr auto;gap:22px;align-items:center;padding:22px 6px;border-top:2px solid #222;text-decoration:none;transition:background .15s}
+.mC .stack a:last-child{border-bottom:2px solid #222}
+.mC .stack a:hover,.mC .stack a:focus-visible{background:#121512}
+.mC .stack .ico{color:var(--lime);width:36px;height:36px}
+.mC .stack h3{margin:0;font:900 clamp(22px,3.4vw,40px)/1 var(--f-wide);font-stretch:120%;text-transform:uppercase;font-style:italic}
+.mC .stack p{margin:4px 0 0;color:var(--silver-dk)}
+.mC .stack .go{font:400 18px var(--f-brush);color:var(--lime);white-space:nowrap}
+.mC .ba-sec{background:#0f110f;padding-block:70px;clip-path:polygon(0 4%,100% 0,100% 100%,0 100%)}
+.mC .ba-sec .in{display:grid;grid-template-columns:1.2fr 1fr;gap:40px;align-items:center}
+.mC .ba{border:6px solid var(--lime)}
+.mC .ig{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:22px}
+.mC .ig div{aspect-ratio:1;max-width:100%;background:repeating-linear-gradient(45deg,#161916 0 10px,#1c201c 10px 20px);display:grid;place-items:center;color:var(--silver-dk);font:11px var(--f-mono)}
+.mC .how{padding-block:70px}
+.mC .how ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,1fr);gap:14px;counter-reset:s}
+.mC .how li{counter-increment:s;background:#121512;padding:20px;border-top:4px solid var(--lime)}
+.mC .how li::before{content:counter(s);font:400 46px/1 var(--f-brush);color:var(--lime);display:block;margin-bottom:8px}
+.mC .how b{display:block;font:800 16px var(--f-wide);font-stretch:110%;text-transform:uppercase}
+.mC .how span{color:var(--silver-dk);font-size:14px}
+.mC .final{background:var(--lime);color:#000;clip-path:polygon(0 12%,100% 0,100% 100%,0 100%)}
+.mC .final .in{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:20px;padding-block:80px 50px}
+.mC .final h2{margin:0;font:400 clamp(36px,6vw,74px)/.95 var(--f-script)}
+.mC .final small{display:block;font:700 14px var(--f-body);margin-top:14px}
+
+/* responsivo */
+@media (max-width:860px){
+  .mA .nav ul,.mB .nav ul{display:none}
+  .mA .hero .in,.mA .proof .in,.mB .vit .in,.mC .hero .in,.mC .ba-sec .in{grid-template-columns:1fr}
+  .mA .cta3 .in{grid-template-columns:1fr}
+  .mA .cta3 div{border-left:0;border-top:1px solid var(--line)}
+  .mB .spec .in{grid-template-columns:1fr 1fr}
+  .mB .spec div{border-left:0;padding-left:0}
+  .mB .item{grid-template-columns:36px 1fr;gap:6px 14px}
+  .mB .item p,.mB .item .price{grid-column:2}
+  .mB .quote{grid-template-columns:1fr}
+  .mC .how ol{grid-template-columns:1fr 1fr}
+  .mC .stack a{grid-template-columns:auto 1fr}
+  .mC .stack .go{display:none}
+  .mC .photo{margin:0 10px}
+}
+@media (max-width:480px){.mA .btn{font-size:13px;padding:12px 14px}.mC .how ol{grid-template-columns:1fr}.mB .timeline{grid-template-columns:1fr 1fr;row-gap:16px}.mB .timeline::before{display:none}}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-car" viewBox="0 0 32 32"><path d="M5 19l2.5-6.5A3 3 0 0 1 10.3 10.5h11.4a3 3 0 0 1 2.8 2L27 19"/><rect x="4" y="19" width="24" height="6" rx="2"/><path d="M7 25v2M25 25v2"/><circle cx="9" cy="22" r="1"/><circle cx="23" cy="22" r="1"/><path d="M24 4l.8 1.7L26.5 6.5 24.8 7.3 24 9l-.8-1.7L21.5 6.5l1.7-.8z"/></symbol>
+  <symbol id="i-pol" viewBox="0 0 32 32"><rect x="6" y="18" width="18" height="8" rx="3"/><path d="M12 18v-5h6v5M15 13V8"/><circle cx="15" cy="6.5" r="1.5"/><path d="M25 8l.7 1.5 1.5.7-1.5.7L25 12.4l-.7-1.5-1.5-.7 1.5-.7z"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 32 32"><path d="M16 4l10 4v7c0 6.5-4.3 11-10 13-5.7-2-10-6.5-10-13V8z"/><path d="M11.5 16l3.2 3.2 6-6.4"/></symbol>
+  <symbol id="i-gem" viewBox="0 0 32 32"><path d="M9 6h14l5 7-12 14L4 13z"/><path d="M4 13h24M12.5 6L16 13l3.5-7M16 13v14M10 13l6 14 6-14"/></symbol>
+  <symbol id="i-wheel" viewBox="0 0 32 32"><circle cx="16" cy="16" r="11"/><circle cx="16" cy="16" r="3"/><path d="M16 5v8M16 19v8M5 16h8M19 16h8M8.2 8.2l5.7 5.7M18.1 18.1l5.7 5.7M23.8 8.2l-5.7 5.7M13.9 18.1l-5.7 5.7"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 32 32"><rect x="5" y="7" width="22" height="20" rx="2"/><path d="M5 12h22M11 4v6M21 4v6M10 17h2M15 17h2M20 17h2M10 22l2 2 4-4"/></symbol>
+  <symbol id="i-wa" viewBox="0 0 32 32"><path d="M6 26l1.6-5A10.5 10.5 0 1 1 11.5 25z"/><path d="M12.5 11.5c0 4.5 3.5 8 8 8l1.5-2-2.5-1.5-1.2 1c-1.6-.6-2.7-1.7-3.3-3.3l1-1.2L14.5 10z"/></symbol>
+  <symbol id="i-ig" viewBox="0 0 32 32"><rect x="5" y="5" width="22" height="22" rx="6"/><circle cx="16" cy="16" r="5"/><circle cx="22.5" cy="9.5" r="1"/></symbol>
+</svg>
+
+<div class="picker gut"><div class="in">
+  <span class="lbl">Home · 3 direções</span>
+  <nav aria-label="Modelos">
+    <a href="#modelo-a" data-m="a">A · Garagem Neon</a>
+    <a href="#modelo-b" data-m="b">B · Showroom Prata</a>
+    <a href="#modelo-c" data-m="c">C · Pincel Urbano</a>
+  </nav>
+  <p class="desc" id="desc"></p>
+</div></div>
+
+<!-- ================= MODELO A ================= -->
+<main class="model mA" id="m-a" data-desc="Fiel ao folder: fundo preto, luz de led verde, título em pincel e a foto do carro dominando. É a versão que o cliente reconhece de cara.">
+  <div class="gut"><div class="in nav">
+    <img src="logo.jpg" alt="Nardo Garagem">
+    <ul><li>Serviços</li><li>Antes e depois</li><li>A garagem</li><li>Contato</li></ul>
+    <a class="btn" href="#modelo-a"><svg class="ico" style="width:18px;height:18px"><use href="#i-wa"/></svg>Agendar</a>
+  </div></div>
+
+  <section class="hero gut"><div class="leds"></div><div class="in">
+    <div>
+      <div class="kicker">Seu carro merece</div>
+      <h1><span class="g">O melhor</span><span class="w">cuidado!</span></h1>
+      <div class="swoosh"></div>
+      <p class="lead">Mais <b>brilho</b>, <b>proteção</b> e <b>valorização</b> para o seu veículo.</p>
+      <div class="row"><a class="btn" href="#modelo-a">Garanta seu horário</a><a class="btn ghost" href="#modelo-a">Ver serviços</a></div>
+    </div>
+    <div class="carwrap"><img src="car.jpg" alt="Golf GTI preto brilhando dentro da Nardo Garagem"></div>
+  </div></section>
+
+  <section class="svc gut"><div class="in">
+    <h2 class="h2">Nossos <span>serviços</span></h2>
+    <p style="color:var(--silver);margin:0">Detalhamento, polimento e vitrificação com atendimento de hora marcada.</p>
+    <div class="svc-grid">
+      <article><div class="ring"><svg class="ico"><use href="#i-car"/></svg></div><h3>Lavagem <span>detalhada</span></h3><p>Seu carro limpo como você nunca viu.</p></article>
+      <article><div class="ring"><svg class="ico"><use href="#i-pol"/></svg></div><h3>Polimento <span>técnico</span></h3><p>Remove riscos e devolve o brilho original.</p></article>
+      <article><div class="ring"><svg class="ico"><use href="#i-shield"/></svg></div><h3>Proteção <span>de pintura</span></h3><p>Mais resistência contra raios UV, chuva e sujeira.</p></article>
+      <article class="star"><div class="ring"><svg class="ico"><use href="#i-gem"/></svg></div><h3>Vitrificação <span>de pintura</span></h3><p>Proteção de até 3 anos com brilho intenso.</p><span class="badge">ATÉ 3 ANOS</span></article>
+      <article><div class="ring"><svg class="ico"><use href="#i-wheel"/></svg></div><h3>Higienização <span>completa</span></h3><p>Interna e externa. Sem aquele cheiro de carro velho.</p></article>
+    </div>
+  </div></section>
+
+  <div class="band gut"><p>Qualidade, cuidado e resultado de verdade!</p></div>
+
+  <section class="proof gut"><div class="in">
+    <div>
+      <h2 class="h2">Antes e <span>depois</span></h2>
+      <p style="color:var(--silver);max-width:40ch">Arraste para comparar. Cada caso mostra o carro, o serviço feito e quanto tempo levou.</p>
+      <p style="color:var(--silver-dk);font-size:14px">Golf GTI · polimento técnico + vitrificação · <span class="ph">[tempo do serviço]</span></p>
+      <div class="row"><a class="btn ghost" href="#modelo-a">Ver galeria completa</a></div>
+    </div>
+    <div><div class="ba"><img class="before" src="car.jpg" alt="Antes"><img class="after" src="car.jpg" alt="Depois"><div class="bar"></div><span class="tagb">Antes</span><span class="taga">Depois</span><input type="range" min="0" max="100" value="50" aria-label="Comparar antes e depois" id="baA"></div>
+    <div class="ba-note">Simulação com a foto do folder. Trocar por fotos reais do cliente.</div></div>
+  </div></section>
+
+  <section class="cta3 gut"><div class="in">
+    <div><svg class="ico"><use href="#i-cal"/></svg><div><h4>Atendimento <span>com hora marcada</span></h4><p>Mais praticidade para você.</p></div></div>
+    <div><svg class="ico"><use href="#i-wa"/></svg><div><h4>Garanta já <span>o seu horário!</span></h4><p>Atendimento rápido e personalizado. <span class="ph">(00) 00000-0000</span></p></div></div>
+    <div><svg class="ico"><use href="#i-ig"/></svg><div><h4>Siga nosso perfil <span>e veja mais resultados!</span></h4><p>Antes e depois que comprovam a diferença. <span class="ph">@nardogaragem</span></p></div></div>
+  </div></section>
+
+  <footer class="gut"><div class="in foot">
+    <div><div class="sig">Seu carro em boas mãos. <b>Nardo</b></div><p style="color:var(--silver-dk);margin:8px 0 0;font-size:14px">Atendemos em <span class="ph">[bairro, cidade]</span> · <span class="ph">[seg a sáb, 8h às 18h]</span></p></div>
+    <a class="btn" href="#modelo-a">Chamar no WhatsApp</a>
+  </div></footer>
+</main>
+
+<!-- ================= MODELO B ================= -->
+<main class="model mB" id="m-b" hidden data-desc="Mais sóbria e cara: prata metálico, letras largas e muito espaço. O verde aparece só nos botões. Conversa melhor com quem procura vitrificação e carro de valor.">
+  <div class="gut"><div class="in nav">
+    <div class="wm">Nardo Garagem<small>Detalhamento · Polimento · Vitrificação</small></div>
+    <ul><li>Serviços</li><li>Resultados</li><li>A garagem</li><li>Contato</li></ul>
+    <a class="link" href="#modelo-b">Agendar horário</a>
+  </div></div>
+
+  <section class="hero"><img src="car.jpg" alt="Golf GTI preto brilhando dentro da Nardo Garagem"><div class="gut"><div class="in">
+    <div class="over">Estética automotiva · hora marcada</div>
+    <h1>Brilho que <strong>protege.</strong></h1>
+    <p>Polimento técnico e vitrificação de pintura com proteção de até 3 anos. Seu carro recebe atenção exclusiva no horário marcado.</p>
+    <a class="btn" href="#modelo-b">Agendar pelo WhatsApp</a>
+  </div></div></section>
+
+  <div class="spec gut"><div class="in">
+    <div><b>3 anos</b><span>de proteção na vitrificação</span></div>
+    <div><b>5</b><span>serviços especializados</span></div>
+    <div><b><span class="ph" style="font-size:22px;letter-spacing:0;text-transform:none">[000]</span></b><span>carros atendidos</span></div>
+    <div><b>1</b><span>carro por vez, com hora marcada</span></div>
+  </div></div>
+
+  <section class="sec gut"><div class="in">
+    <h2 class="h2">Cinco serviços, <strong>um padrão.</strong></h2>
+    <div class="list">
+      <div class="item"><svg class="ico"><use href="#i-car"/></svg><h3>Lavagem detalhada</h3><p>Seu carro limpo como você nunca viu.</p><span class="price">a partir de <span class="ph">R$ —</span></span></div>
+      <div class="item"><svg class="ico"><use href="#i-pol"/></svg><h3>Polimento técnico</h3><p>Remove riscos e devolve o brilho original.</p><span class="price">a partir de <span class="ph">R$ —</span></span></div>
+      <div class="item"><svg class="ico"><use href="#i-shield"/></svg><h3>Proteção de pintura</h3><p>Mais resistência contra raios UV, chuva e sujeira.</p><span class="price">a partir de <span class="ph">R$ —</span></span></div>
+      <div class="item hl"><svg class="ico"><use href="#i-gem"/></svg><h3>Vitrificação de pintura</h3><p>Proteção de até 3 anos com brilho intenso.</p><span class="price">a partir de <span class="ph">R$ —</span></span></div>
+      <div class="item"><svg class="ico"><use href="#i-wheel"/></svg><h3>Higienização completa</h3><p>Interna e externa. Sem aquele cheiro de carro velho.</p><span class="price">a partir de <span class="ph">R$ —</span></span></div>
+    </div>
+  </div></section>
+
+  <section class="vit sec gut"><div class="in">
+    <div>
+      <div class="over">Vitrificação de pintura</div>
+      <h2 class="h2" style="margin:14px 0 16px">Três anos de <strong>brilho intenso.</strong></h2>
+      <p style="color:var(--silver);max-width:44ch;margin:0">A camada vitrificada protege contra raios UV, chuva ácida e sujeira, e deixa a lavagem do dia a dia muito mais fácil.</p>
+      <div class="timeline"><div><b>Dia 1</b>polimento e aplicação</div><div><b>6 meses</b>revisão</div><div><b>1 ano</b>manutenção</div><div><b>3 anos</b>proteção total</div></div>
+    </div>
+    <div><div class="ba"><img class="before" src="car.jpg" alt="Antes"><img class="after" src="car.jpg" alt="Depois"><div class="bar"></div><span class="tagb">Antes</span><span class="taga">Depois</span><input type="range" min="0" max="100" value="50" aria-label="Comparar antes e depois" id="baB"></div>
+    <div class="ba-note">Simulação com a foto do folder. Trocar por fotos reais do cliente.</div></div>
+  </div></section>
+
+  <section class="sec gut"><div class="in">
+    <h2 class="h2">Quem já <strong>deixou o carro aqui.</strong></h2>
+    <div class="quote">
+      <blockquote><p><span class="ph">[Depoimento real do Google sobre polimento]</span></p><cite>NOME · CARRO · POLIMENTO</cite></blockquote>
+      <blockquote><p><span class="ph">[Depoimento real do Google sobre vitrificação]</span></p><cite>NOME · CARRO · VITRIFICAÇÃO</cite></blockquote>
+      <blockquote><p><span class="ph">[Depoimento real do Google sobre higienização]</span></p><cite>NOME · CARRO · HIGIENIZAÇÃO</cite></blockquote>
+    </div>
+  </div></section>
+
+  <section class="end gut"><div class="in">
+    <h2>Agende o <strong>seu horário.</strong></h2>
+    <a class="btn" href="#modelo-b">Chamar no WhatsApp</a>
+  </div>
+  <div class="in fine"><span>WhatsApp <span class="ph">(00) 00000-0000</span></span><span>Instagram <span class="ph">@nardogaragem</span></span><span><span class="ph">[Endereço, bairro, cidade]</span></span><span><span class="ph">[Seg a sáb, 8h às 18h]</span></span></div></section>
+</main>
+
+<!-- ================= MODELO C ================= -->
+<main class="model mC" id="m-c" hidden data-desc="Jovem e cheia de energia: o verde vira fundo, cortes na diagonal e muita letra de pincel. Parece com o feed do Instagram e puxa direto para o WhatsApp.">
+  <div class="strip" aria-hidden="true"><div class="track">
+    <span>Lavagem detalhada</span><span>Polimento técnico</span><span>Proteção de pintura</span><span>Vitrificação até 3 anos</span><span>Higienização completa</span>
+    <span>Lavagem detalhada</span><span>Polimento técnico</span><span>Proteção de pintura</span><span>Vitrificação até 3 anos</span><span>Higienização completa</span>
+  </div></div>
+  <div class="gut"><div class="in nav">
+    <img src="logo.jpg" alt="Nardo Garagem">
+    <a class="btn wa" href="#modelo-c"><svg class="ico"><use href="#i-wa"/></svg>Chama no zap</a>
+  </div></div>
+
+  <section class="hero gut"><div class="in">
+    <div>
+      <h1>O melhor <span class="o">cuidado</span> pro seu carro!</h1>
+      <p>Mais brilho, proteção e valorização. Com hora marcada, sem fila.</p>
+      <a class="btn dark" href="#modelo-c">Garanta seu horário</a>
+    </div>
+    <div class="photo"><img src="car.jpg" alt="Golf GTI preto brilhando dentro da Nardo Garagem"><div class="sticker">até 3 anos de proteção</div></div>
+  </div></section>
+
+  <section class="svc gut"><div class="in">
+    <h2 class="h2">O que a gente <em>faz</em></h2>
+    <div class="stack">
+      <a href="#modelo-c"><svg class="ico"><use href="#i-car"/></svg><div><h3>Lavagem detalhada</h3><p>Seu carro limpo como você nunca viu.</p></div><span class="go">ver mais →</span></a>
+      <a href="#modelo-c"><svg class="ico"><use href="#i-pol"/></svg><div><h3>Polimento técnico</h3><p>Remove riscos e devolve o brilho original.</p></div><span class="go">ver mais →</span></a>
+      <a href="#modelo-c"><svg class="ico"><use href="#i-shield"/></svg><div><h3>Proteção de pintura</h3><p>Mais resistência contra raios UV, chuva e sujeira.</p></div><span class="go">ver mais →</span></a>
+      <a href="#modelo-c"><svg class="ico"><use href="#i-gem"/></svg><div><h3>Vitrificação</h3><p>Proteção de até 3 anos com brilho intenso.</p></div><span class="go">ver mais →</span></a>
+      <a href="#modelo-c"><svg class="ico"><use href="#i-wheel"/></svg><div><h3>Higienização</h3><p>Interna e externa. Sem aquele cheiro de carro velho.</p></div><span class="go">ver mais →</span></a>
+    </div>
+  </div></section>
+
+  <section class="ba-sec gut"><div class="in">
+    <div><div class="ba"><img class="before" src="car.jpg" alt="Antes"><img class="after" src="car.jpg" alt="Depois"><div class="bar"></div><span class="tagb">Antes</span><span class="taga">Depois</span><input type="range" min="0" max="100" value="50" aria-label="Comparar antes e depois" id="baC"></div>
+    <div class="ba-note">Simulação com a foto do folder. Trocar por fotos reais do cliente.</div></div>
+    <div>
+      <h2 class="h2">Resultado de <em>verdade!</em></h2>
+      <p style="color:var(--silver);margin:0">Arrasta pro lado e vê a diferença. Tem muito mais no Instagram.</p>
+      <div class="ig"><div>post</div><div>post</div><div>post</div><div>post</div><div>post</div><div>post</div></div>
+      <p style="margin:16px 0 0"><span class="ph">@nardogaragem</span></p>
+    </div>
+  </div></section>
+
+  <section class="how gut"><div class="in">
+    <h2 class="h2">Como <em>marcar</em></h2>
+    <ol>
+      <li><b>Escolhe</b><span>o serviço que o carro precisa.</span></li>
+      <li><b>Chama no zap</b><span>e combina dia e horário.</span></li>
+      <li><b>Traz o carro</b><span>na hora marcada, sem espera.</span></li>
+      <li><b>Retira brilhando</b><span>e posta o antes e depois.</span></li>
+    </ol>
+  </div></section>
+
+  <section class="final gut"><div class="in">
+    <div><h2>Seu carro em boas mãos.</h2><small>Atendemos em <span class="ph" style="color:#000">[bairro, cidade]</span> · <span class="ph" style="color:#000">(00) 00000-0000</span></small></div>
+    <a class="btn dark" href="#modelo-c"><svg class="ico"><use href="#i-wa"/></svg>Agendar agora</a>
+  </div></section>
+</main>
+
+<script>
+(function(){
+  var ids={a:'m-a',b:'m-b',c:'m-c'};
+  function show(){
+    var k=(location.hash||'').replace('#modelo-','');
+    if(!ids[k]) k='a';
+    Object.keys(ids).forEach(function(m){document.getElementById(ids[m]).hidden=(m!==k)});
+    document.querySelectorAll('.picker a').forEach(function(a){a.setAttribute('aria-current',a.dataset.m===k?'true':'false')});
+    document.getElementById('desc').textContent=document.getElementById(ids[k]).dataset.desc;
+  }
+  window.addEventListener('hashchange',function(){show();window.scrollTo(0,0)});
+  show();
+  document.querySelectorAll('.ba input').forEach(function(r){
+    r.addEventListener('input',function(){r.parentNode.style.setProperty('--p',r.value+'%')});
+  });
+})();
+</script>
+
+</body></html>
