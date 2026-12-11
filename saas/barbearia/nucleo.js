@@ -56,7 +56,9 @@
   // o próprio barbeiro liga/desliga no painel (Configurações › Lembrete do dia anterior)
   const AVISOS_PADRAO = {
     lembrete: true,          // lista "Amanhã" com o botão Enviar lembrete no Início
-    link_confirmacao: true   // a mensagem leva o link para o cliente confirmar, remarcar ou cancelar
+    link_confirmacao: true,  // a mensagem leva o link para o cliente confirmar, remarcar ou cancelar
+    lembrete_auto: false,    // o app oferece ao cliente um lembrete no celular (sql/040)
+    lembrete_horas: 2        // quantas horas antes do horário o lembrete automático chega
   };
   const PRESETS = [
     ["preto-prata", "Preto e prata", "#D4D7DE", "#0C0C0D"],
@@ -271,7 +273,7 @@
     id: r.id, cliente: r.cliente, telefone: r.telefone || "", servicoId: r.servico_id, servicoNome: r.servico_nome,
     duracao: r.duracao, preco: Number(r.preco), barbeiroId: r.barbeiro_id, data: r.data, hora: hm(r.hora), status: r.status,
     origem: r.origem, pago: r.pago, forma: r.forma, fiadoEm: r.fiado_em || null, confirmadoEm: r.confirmado_em, lembreteEm: r.lembrete_em,
-    canceladoPeloCliente: r.cancelado_pelo_cliente, clienteConfirmouEm: r.cliente_confirmou_em || null, linkCodigo: r.link_codigo || "", criadoEm: Date.parse(r.criado_em) || Date.now(),
+    canceladoPeloCliente: r.cancelado_pelo_cliente, clienteConfirmouEm: r.cliente_confirmou_em || null, linkCodigo: r.link_codigo || "", lembreteAuto: !!r.lembrete_auto, criadoEm: Date.parse(r.criado_em) || Date.now(),
     assinaturaId: r.assinatura_id || null,                     // horário pelo plano de assinatura (sql/025)
     // sinal por Pix (sql/023): valor, situação (aguardando/avisado/pago/expirado/recusado) e prazos
     sinalValor: r.sinal_valor == null ? null : Number(r.sinal_valor), sinalSituacao: r.sinal_situacao || null,
@@ -442,6 +444,20 @@
     if (!minhaReserva) return; minhaReserva = null;
     try { await sb.rpc("liberar_reserva", { p_token: token() }); } catch (e) {}
   }
+  // lembrete automático no celular do cliente (sql/040)
+  async function lembreteConfig() {
+    if (!L) return { ativo: false, horas: 2 };
+    const { data, error } = await sb.rpc("lembrete_config", { p_loja: L.id });
+    if (error || !data) return { ativo: false, horas: 2 };
+    return { ativo: !!data.ativo, horas: +data.horas || 2 };
+  }
+  async function lembreteAtivar(agendamentoId, inscricao, url) {
+    const j = inscricao.toJSON ? inscricao.toJSON() : inscricao;
+    const { error } = await sb.rpc("lembrete_ativar", { p_id: agendamentoId, p_token: token(), p_endpoint: j.endpoint,
+      p_p256dh: j.keys && j.keys.p256dh, p_auth: j.keys && j.keys.auth, p_url: url || "" });
+    if (error) throw error;
+    return true;
+  }
   async function confirmar(nome, telefone, produtos) {
     if (!minhaReserva) throw new Error("RESERVA_EXPIRADA");
     const args = { p_reserva: minhaReserva.reserva_id, p_token: token(), p_nome: nome, p_telefone: telefone };
@@ -595,7 +611,7 @@
     servico, barbeiro, horarioDoDia, barbeiroTrabalha, horariosLivres, sinalVencido,
     agendamentos: () => D.agendamentos, movimentos: () => D.movimentos,
     // cliente
-    iniciarCliente, lojaEmCache, recarregarLojaPublica, reservar, liberarReserva, confirmar, meus, cancelarMeu, pelLink, responderLink, manifestoDinamico, token,
+    iniciarCliente, lojaEmCache, recarregarLojaPublica, reservar, liberarReserva, confirmar, meus, cancelarMeu, pelLink, responderLink, manifestoDinamico, token, lembreteConfig, lembreteAtivar,
     // painel
     sessao, minhasLojas, iniciarPainel, recarregar, salvarLoja, criarAgendamentoBalcao, atualizarAgendamento, addMovimento, delMovimento, enviarLogo, reduzirFoto, enviarFotoProduto, avisarClientes,
     // whatsapp

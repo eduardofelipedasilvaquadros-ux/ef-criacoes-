@@ -208,10 +208,12 @@
         veiculo_desc: [v.marca, v.modelo, v.ano].join(" "), km: v.km, defeito: def[0], diagnostico: st === "orcamento" ? "" : def[1], obs_interna: "", itens: itensOS(l, r, def),
         desconto: 0, total_servicos: 0, total_pecas: 0, total: 0, status: st, mecanico: pick(r, ["Zé", "Marcão", "Júnior"]), previsao: addDias(hj, st === "entregue" ? dias + 1 : 1),
         garantia_dias: 90, link_token: hex64(), enviado_em: null, respondido_em: null, respondido_por: "", motivo_recusa: st === "recusada" ? "Vou fazer mais pra frente" : "",
-        pronto_em: null, avisado_pronto_em: null, entregue_em: null, pago_valor: 0, criado_por: null, criado_em: criado, atualizado_em: criado };
+        pronto_em: null, avisado_pronto_em: null, entregue_em: null, pago_valor: 0, criado_por: null, criado_em: criado, atualizado_em: criado,
+        itens_recusados: [], aprovacoes: [], reaprovar: false, reaprovar_desde: null };
       calcOS(o, null);
       if (!["orcamento"].includes(o.status)) o.enviado_em = criado;
-      if (["aprovada", "em_servico", "aguardando_peca", "pronto", "entregue", "recusada"].includes(st)) { o.respondido_em = criado; o.respondido_por = c.nome.split(" ")[0]; }
+      if (["aprovada", "em_servico", "aguardando_peca", "pronto", "entregue", "recusada"].includes(st)) { o.respondido_em = criado; o.respondido_por = c.nome.split(" ")[0];
+        o.aprovacoes = [registroAprov(o, st !== "recusada", o.respondido_por, criado, false, o.itens.map((x, k) => chaveIt(x, k)))]; }
       if (st === "pronto" || st === "entregue") o.pronto_em = criado;
       if (st === "entregue") o.entregue_em = new Date(Date.parse(criado) + DIA).toISOString();
       T.ofi_os.push(o);
@@ -228,9 +230,21 @@
     });
     despesas(T, l, r, [["Peças (fornecedor)", 2400, "Compra de peças"], ["Aluguel", 2200, "Aluguel do barracão"], ["Energia", 480, "Energia elétrica"], ["Ferramentas", 350, "Ferramentas e insumos"]]);
   }
+  // aprovação item a item (SQL 011): chave = id do item, ou a posição para itens antigos
+  function chaveIt(i, k) { return i.id || ("#" + (k + 1)); }
+  function baseIt(it) { return JSON.stringify((it || []).map((i, k) => [chaveIt(i, k), i.tipo === "peca" ? "peca" : "servico", String(i.descricao || ""), +i.qtd || 1, +i.valor || 0])); }
+  function registroAprov(o, aprovou, por, em, nova, aprovados) {
+    return { por, em, aprovou, nova, total: aprovou ? o.total : 0, desconto: o.desconto,
+      itens: o.itens.map((i, k) => ({ id: chaveIt(i, k), tipo: i.tipo, descricao: i.descricao, qtd: +i.qtd, valor: +i.valor, aprovado: aprovados.includes(chaveIt(i, k)) })) };
+  }
+  var modoCliente = false;
   function calcOS(n, velho) {
     let s = 0, p = 0;
-    (n.itens || []).forEach(i => { const t = (+i.qtd || 0) * (+i.valor || 0); if (i.tipo === "peca") p += t; else s += t; });
+    if (!Array.isArray(n.itens_recusados)) n.itens_recusados = []; if (!Array.isArray(n.aprovacoes)) n.aprovacoes = []; n.reaprovar = !!n.reaprovar;
+    if (velho && !modoCliente) { n.aprovacoes = velho.aprovacoes || []; n.itens_recusados = velho.itens_recusados || []; n.reaprovar = !!velho.reaprovar; n.reaprovar_desde = velho.reaprovar_desde || null; }
+    const chaves = (n.itens || []).map(chaveIt);
+    n.itens_recusados = n.itens_recusados.filter(k => chaves.includes(k));
+    (n.itens || []).forEach((i, k) => { if (n.itens_recusados.includes(chaveIt(i, k))) return; const t = (+i.qtd || 0) * (+i.valor || 0); if (i.tipo === "peca") p += t; else s += t; });
     n.total_servicos = r2(s); n.total_pecas = r2(p); n.desconto = Math.min(+n.desconto || 0, s + p); n.total = r2(s + p - n.desconto);
     n.placa = String(n.placa || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
     if (velho && velho.status !== n.status) {
@@ -238,6 +252,9 @@
       if (n.status === "pronto" && !n.pronto_em) n.pronto_em = agora();
       if (n.status === "entregue") { n.entregue_em = n.entregue_em || agora(); n.pronto_em = n.pronto_em || agora(); }
     }
+    if (velho && !modoCliente && (velho.aprovacoes || []).length && ["aprovada", "em_servico", "aguardando_peca", "pronto"].includes(n.status)
+        && (baseIt(n.itens) !== baseIt(velho.itens) || +n.desconto !== +velho.desconto)) { n.reaprovar = true; n.reaprovar_desde = n.reaprovar_desde || agora(); }
+    if (["orcamento", "aguardando", "recusada", "cancelada", "entregue"].includes(n.status)) { n.reaprovar = false; n.reaprovar_desde = null; }
     n.atualizado_em = agora();
     return n;
   }
@@ -355,7 +372,7 @@
   function inserir(t, row) {
     const n = Object.assign({ id: uuid(), criado_em: agora() }, cp(row));
     if (t === "agendamentos") {
-      Object.assign(n, Object.assign({ telefone: "", status: "agendado", origem: "app", pago: false, forma: null, token_hash: null, cancelado_pelo_cliente: false, confirmado_em: null, lembrete_em: null, cliente_confirmou_em: null, link_codigo: hex64().slice(0, 20) }, n));
+      Object.assign(n, Object.assign({ telefone: "", status: "agendado", origem: "app", pago: false, forma: null, token_hash: null, cancelado_pelo_cliente: false, confirmado_em: null, lembrete_em: null, cliente_confirmou_em: null, lembrete_auto: false, link_codigo: hex64().slice(0, 20) }, n));
       if (String(n.hora).length === 5) n.hora += ":00";
       assinNoAgendamento(n);                      // plano de assinatura (sql/025)
       if (conflito(n)) throw erro("conflicting key value violates exclusion constraint \"sem_horario_duplo\"", "23P01");
@@ -363,7 +380,8 @@
     if (t === "ofi_os") {
       const ult = Math.max(0, ...T.ofi_os.filter(o => o.barbearia_id === n.barbearia_id).map(o => o.numero));
       Object.assign(n, { numero: ult + 1, link_token: hex64(), pago_valor: 0, respondido_por: "", motivo_recusa: "", obs_interna: n.obs_interna || "", itens: n.itens || [],
-        desconto: n.desconto || 0, garantia_dias: n.garantia_dias ?? 90, status: n.status || "orcamento", criado_por: "demo", enviado_em: null, respondido_em: null, pronto_em: null, entregue_em: null });
+        desconto: n.desconto || 0, garantia_dias: n.garantia_dias ?? 90, status: n.status || "orcamento", criado_por: "demo", enviado_em: null, respondido_em: null, pronto_em: null, entregue_em: null,
+        itens_recusados: [], aprovacoes: [], reaprovar: false, reaprovar_desde: null });
       calcOS(n, null);
     }
     if (t === "ofi_clientes") Object.assign(n, { documento: n.documento || "", email: n.email || "", obs: n.obs || "", telefone: n.telefone || "", endereco: n.endereco || {} });
@@ -450,9 +468,10 @@
   function osPublica(o) {
     const l = T.barbearias.find(b => b.id === o.barbearia_id);
     return { loja: cp(l), os: { numero: o.numero, status: o.status, cliente: o.cliente_nome.split(" ")[0], placa: o.placa, veiculo: o.veiculo_desc, km: o.km, defeito: o.defeito,
-      diagnostico: o.diagnostico, itens: o.itens.map(i => ({ tipo: i.tipo, descricao: i.descricao, qtd: +i.qtd, valor: +i.valor })), desconto: o.desconto,
+      diagnostico: o.diagnostico, itens: o.itens.map((i, k) => ({ id: chaveIt(i, k), tipo: i.tipo, descricao: i.descricao, qtd: +i.qtd, valor: +i.valor, recusado: (o.itens_recusados || []).includes(chaveIt(i, k)) })), desconto: o.desconto,
       total_servicos: o.total_servicos, total_pecas: o.total_pecas, total: o.total, previsao: o.previsao, garantia_dias: o.garantia_dias, criado_em: o.criado_em,
-      enviado_em: o.enviado_em, respondido_em: o.respondido_em, pronto_em: o.pronto_em, entregue_em: o.entregue_em, atualizado_em: o.atualizado_em, pago: o.pago_valor >= o.total && o.total > 0 } };
+      enviado_em: o.enviado_em, respondido_em: o.respondido_em, pronto_em: o.pronto_em, entregue_em: o.entregue_em, atualizado_em: o.atualizado_em, pago: o.pago_valor >= o.total && o.total > 0,
+      reaprovar: !!o.reaprovar, aprovacao: (o.aprovacoes || []).length ? cp(o.aprovacoes[o.aprovacoes.length - 1]) : null } };
   }
   const tkHash = t => "h" + h32(String(t || ""));
   function linkPublico(a) {
@@ -668,12 +687,31 @@
       atualizar("agendamentos", a, p_acao === "confirmar" ? { cliente_confirmou_em: a.cliente_confirmou_em || agora() } : { status: "cancelado", cancelado_pelo_cliente: true });
       return linkPublico(a);
     },
+    // lembrete automático no celular (SQL 040): na demo vem sempre ligado e não manda aviso de verdade
+    lembrete_config: ({ p_loja }) => { const l = T.barbearias.find(b => b.id === p_loja); const av = (l && l.avisos) || {};
+      return { ativo: av.lembrete_auto !== false, horas: Math.max(1, Math.min(24, +av.lembrete_horas || 2)) }; },
+    lembrete_ativar({ p_id, p_token }) {
+      const a = T.agendamentos.find(x => x.id === p_id && x.token_hash === tkHash(p_token)); if (!a) throw erro("HORARIO_NAO_ENCONTRADO");
+      atualizar("agendamentos", a, { lembrete_auto: true }); return true;
+    },
     os_publica: ({ p_token }) => { const o = T.ofi_os.find(x => x.link_token === p_token); return o ? osPublica(o) : null; },
-    os_responder({ p_token, p_aprovar, p_nome, p_motivo }) {
+    os_responder({ p_token, p_aprovar, p_nome, p_motivo, p_itens }) {
       if (String(p_nome || "").trim().length < 2) throw erro("NOME_INVALIDO");
       const o = T.ofi_os.find(x => x.link_token === p_token); if (!o) throw erro("OS_NAO_ENCONTRADA");
-      if (!["orcamento", "aguardando"].includes(o.status)) throw erro("OS_JA_RESPONDIDA");
-      atualizar("ofi_os", o, { status: p_aprovar ? "aprovada" : "recusada", respondido_em: agora(), respondido_por: String(p_nome).trim().slice(0, 100), motivo_recusa: p_aprovar ? "" : String(p_motivo || "").slice(0, 500) });
+      const nova = !!o.reaprovar && ["aprovada", "em_servico", "aguardando_peca", "pronto"].includes(o.status);
+      if (!["orcamento", "aguardando"].includes(o.status) && !nova) throw erro("OS_JA_RESPONDIDA");
+      if (nova && !p_aprovar) throw erro("MARQUE_OS_ITENS");
+      const chaves = o.itens.map(chaveIt); if (!chaves.length) throw erro("ORCAMENTO_VAZIO");
+      const aprov = p_aprovar ? (Array.isArray(p_itens) ? chaves.filter(k => p_itens.includes(k)) : chaves) : [];
+      if (p_aprovar && !aprov.length) throw erro("NADA_APROVADO");
+      const por = String(p_nome).trim().slice(0, 100), em = agora();
+      modoCliente = true;
+      try {
+        atualizar("ofi_os", o, { itens_recusados: p_aprovar ? chaves.filter(k => !aprov.includes(k)) : [], status: nova ? o.status : p_aprovar ? "aprovada" : "recusada",
+          reaprovar: false, reaprovar_desde: null, respondido_em: em, respondido_por: por, motivo_recusa: p_aprovar ? "" : String(p_motivo || "").slice(0, 500),
+          aprovacoes: (o.aprovacoes || []).concat([registroAprov(Object.assign({}, o, { total: 0 }), p_aprovar, por, em, nova, aprov)]) });
+        o.aprovacoes[o.aprovacoes.length - 1].total = p_aprovar ? o.total : 0;
+      } finally { modoCliente = false; }
       return osPublica(o);
     },
     ofi_uso_notas({ p_loja }) {

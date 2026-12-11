@@ -48,6 +48,30 @@ tr.grupo td{color:var(--muted);font-size:12px;font-weight:700;text-transform:upp
 .vivo{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)}
 .vivo i{width:8px;height:8px;border-radius:50%;background:var(--ok);animation:pul 2s infinite}
 @keyframes pul{50%{opacity:.3}}
+/* aprovação item a item */
+td.chk{width:44px;padding-right:6px}
+.sw{position:relative;display:inline-block;width:38px;height:22px;flex:none;cursor:pointer}
+.sw input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
+.sw i{position:absolute;inset:0;border-radius:99px;background:var(--card2);border:1px solid var(--line);transition:.15s}
+.sw i:after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:var(--muted);transition:.15s}
+.sw input:checked+i{background:var(--ok);border-color:var(--ok)}
+.sw input:checked+i:after{left:18px;background:#fff}
+.sw input:focus-visible+i{outline:2px solid var(--accent);outline-offset:2px}
+tr.fora td:not(.chk){color:var(--muted)}
+tr.fora .desc,tr.fora td.v{text-decoration:line-through}
+.tag{display:inline-block;font-size:10.5px;font-weight:800;text-transform:uppercase;letter-spacing:.5px;border-radius:6px;padding:1px 6px;margin-left:6px;vertical-align:1px;text-decoration:none}
+.tag.novo{background:var(--accent-soft);color:var(--accent);border:1px solid var(--accent)}
+.tag.mudou{background:rgba(234,179,8,.15);color:var(--warn);border:1px solid var(--warn)}
+.tag.nao{background:rgba(239,68,68,.12);color:var(--bad);border:1px solid var(--bad)}
+.tag.saiu{background:var(--card2);color:var(--muted);border:1px solid var(--line)}
+s.velho{color:var(--muted);font-weight:400;margin-right:6px}
+.selo{border:1.5px solid var(--ok);background:rgba(34,197,94,.1);border-radius:var(--r);padding:14px 16px;display:grid;gap:2px}
+.selo b{color:var(--ok);font-size:17px}
+.selo .val{font-size:20px;font-weight:800;margin-top:4px}
+.mudanca{border:1.5px solid var(--warn);background:rgba(234,179,8,.12);border-radius:var(--r);padding:14px 16px;display:grid;gap:6px}
+.mudanca b{color:var(--warn);font-size:16px}
+.mudanca .val{font-size:20px;font-weight:800}
+.dica{font-size:13px;color:var(--muted);margin:0}
 </style>
 </head>
 <body>
@@ -68,16 +92,73 @@ let D=null, enviando=false, ultimo="";
 const TXT_PADRAO={titulo_os:"Ordem de serviço",aviso_os:"Qualquer dúvida sobre o orçamento, chame a gente no WhatsApp.",rodape:"Sistema desenvolvido por EF Criações",msg_cliente_avisa:"Olá! Sobre a OS {numero} do {veiculo} ({placa})."};
 
 function erro(t){ $("#app").innerHTML=`<div class="centro"><div><h2 style="font-family:var(--font-display)">${esc(t)}</h2><p class="muted">Confira o link que a oficina mandou no WhatsApp.</p></div></div>`; }
+// ---------- aprovação item a item ----------
+// cada item tem uma chave: o id que o painel dá (itens antigos sem id usam a posição, igual ao banco)
+const chave=(i,n)=>i.id||("#"+(n+1));
+let sel=null, selVersao="", nomeDigitado="";
+function modoAprovar(o){
+  const nova=!!o.reaprovar&&["aprovada","em_servico","aguardando_peca","pronto"].includes(o.status);
+  const primeira=["orcamento","aguardando"].includes(o.status)&&o.itens.length>0&&(o.total_servicos+o.total_pecas+o.desconto)>0;
+  return nova?"nova":primeira?"primeira":"";
+}
+function totalSel(o){
+  let s=0; o.itens.forEach((i,n)=>{ if(sel.has(chave(i,n)))s+=i.qtd*i.valor; });
+  return Math.max(0,Math.round((s-Math.min(o.desconto||0,s))*100)/100);
+}
+function textoBotao(o,modo){
+  const n=sel.size, t=brl(totalSel(o));
+  if(!n)return "Marque ao menos um item";
+  if(modo==="nova")return "Aprovar mudanças · "+t;
+  if(n===o.itens.length)return "Aprovar tudo · "+t;
+  return "Aprovar "+n+(n===1?" item":" itens")+" · "+t;
+}
 function render(){
   const l=D.loja, o=D.os, T=Object.assign({},TXT_PADRAO,l.textos||{});
   BB.aplicarTema(Object.assign({preset:"grafite-laranja",modo:"escuro",fonte:"forte"},l.tema||{}));
   document.title=(T.titulo_os||"OS")+" #"+o.numero+" · "+l.nome;
   const logo=BB.urlArq(l.logo_url)||BB.urlArq(l.logo_arte_url);
-  const nv=NIVEL[o.status]??0, [fr,cls]=FRASE[o.status]||[o.status,""];
-  const pode=["orcamento","aguardando"].includes(o.status)&&o.total>0;
-  const serv=o.itens.filter(i=>i.tipo!=="peca"), pec=o.itens.filter(i=>i.tipo==="peca");
-  const linhas=(tit,l)=>l.length?`<tr class="grupo"><td colspan="2">${tit}</td></tr>`+l.map(i=>`<tr><td>${esc(i.descricao)}${+i.qtd!==1?` <span class="muted">× ${String(i.qtd).replace(".",",")}</span>`:""}</td><td class="v">${brl(i.qtd*i.valor)}</td></tr>`).join(""):"";
+  const nv=NIVEL[o.status]??0;
+  const modo=modoAprovar(o), ap=o.aprovacao||null;
+  let [fr,cls]=FRASE[o.status]||[o.status,""];
+  if(modo==="nova"){ fr="A oficina mudou o orçamento"; cls="st-warn"; }
+  // seleção: começa com tudo que não foi recusado; volta ao padrão quando a oficina muda a OS
+  const versao=o.status+"|"+(o.atualizado_em||"")+"|"+o.itens.length;
+  if(!sel||versao!==selVersao){ sel=new Set(o.itens.map((i,n)=>i.recusado?null:chave(i,n)).filter(Boolean)); selVersao=versao; }
+  // comparação com a última aprovação (só na nova aprovação)
+  const antes={}; if(modo==="nova"&&ap&&Array.isArray(ap.itens))ap.itens.forEach(i=>antes[i.id]=i);
+  const atuais=new Set(o.itens.map((i,n)=>chave(i,n)));
+  const saiu=modo==="nova"&&ap&&Array.isArray(ap.itens)?ap.itens.filter(i=>i.aprovado&&!atuais.has(i.id)):[];
+  const qtd=i=>+i.qtd!==1?` <span class="muted">× ${String(i.qtd).replace(".",",")}</span>`:"";
+  const linha=(i,n)=>{
+    const k=chave(i,n), v=i.qtd*i.valor;
+    let tag="", velho="";
+    if(modo==="nova"){
+      const a=antes[k];
+      if(!a)tag=`<span class="tag novo">novo</span>`;
+      else if(a.descricao!==i.descricao||+a.qtd!==+i.qtd||+a.valor!==+i.valor){ tag=`<span class="tag mudou">mudou</span>`; if(a.qtd*a.valor!==v)velho=`<s class="velho">${brl(a.qtd*a.valor)}</s>`; }
+    }
+    if(modo){
+      const on=sel.has(k);
+      return `<tr class="it${on?"":" fora"}" data-k="${esc(k)}"><td class="chk"><label class="sw"><input type="checkbox" ${on?"checked":""} aria-label="Aprovar ${esc(i.descricao)}"><i></i></label></td>
+        <td><span class="desc">${esc(i.descricao)}</span>${qtd(i)}${tag}</td><td class="v">${velho}${brl(v)}</td></tr>`;
+    }
+    return `<tr class="${i.recusado?"fora":""}"><td><span class="desc">${esc(i.descricao)}</span>${qtd(i)}${i.recusado?`<span class="tag nao">não aprovado</span>`:""}</td><td class="v">${brl(v)}</td></tr>`;
+  };
+  const cols=modo?3:2;
+  const grupo=(tit,tipo)=>{ const l=o.itens.map((i,n)=>[i,n]).filter(([i])=>tipo==="peca"?i.tipo==="peca":i.tipo!=="peca");
+    return l.length?`<tr class="grupo"><td colspan="${cols}">${tit}</td></tr>`+l.map(([i,n])=>linha(i,n)).join(""):""; };
+  const saiuHtml=saiu.length?`<tr class="grupo"><td colspan="${cols}">Saíram do orçamento</td></tr>`+saiu.map(i=>`<tr class="fora">${modo?`<td class="chk"></td>`:""}<td><span class="desc">${esc(i.descricao)}</span><span class="tag saiu">saiu</span></td><td class="v">${brl(i.qtd*i.valor)}</td></tr>`).join(""):"";
+  const totalTela=modo?totalSel(o):o.total;
+  const recusados=o.itens.filter(i=>i.recusado).length;
   const zapMsg=String(T.msg_cliente_avisa).replace(/\{(\w+)\}/g,(m,k)=>({numero:o.numero,veiculo:o.veiculo||"carro",placa:o.placa,cliente:o.cliente,loja:l.nome,total:brl(o.total)})[k]??m);
+  const quando=d=>{ const x=new Date(d); return x.toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit",year:"numeric"})+" às "+x.toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"}); };
+  // selo verde: última resposta foi um sim e não há mudança pendente
+  const selo=!modo&&ap&&ap.aprovou&&NIVEL[o.status]>=1?`<div class="selo" role="status"><b>✓ ${ap.nova?"Mudanças aprovadas":"Orçamento aprovado"}</b>
+      <span>por ${esc(ap.por)} em ${quando(ap.em)}</span><span class="val">${brl(ap.total)}</span>
+      <span class="muted" style="font-size:13px">${(()=>{const t=(ap.itens||[]).length,a=(ap.itens||[]).filter(i=>i.aprovado).length;return a===t?"Todos os "+t+" itens":a+" de "+t+" itens";})()}</span></div>`:"";
+  const mudanca=modo==="nova"?`<div class="mudanca" role="alert"><b>⚠ A oficina mudou o orçamento depois da sua aprovação</b>
+      <span>Confira os itens marcados como <b style="font-size:inherit">novo</b> ou <b style="font-size:inherit">mudou</b> e aprove de novo.</span>
+      <span class="val">${ap?`<s class="velho">${brl(ap.total)}</s>`:""}<span id="totMud">${brl(totalTela)}</span></span></div>`:"";
   $("#app").innerHTML=`<div class="wrap">
     <div class="topo">${logo?`<img src="${esc(logo)}" alt="">`:""}<div><h1>${esc(l.nome)}</h1><small>${esc(l.cidade||l.slogan||"")}</small></div></div>
     <div class="card"><div class="muted" style="font-size:13px">${esc(T.titulo_os)} #${o.numero}${o.cliente?" · "+esc(o.cliente):""}</div>
@@ -86,32 +167,54 @@ function render(){
       <div class="etapa ${cls}" style="margin-top:10px">${esc(fr)}</div>
       ${o.previsao&&nv>=1&&nv<3?`<div class="muted" style="font-size:13.5px">Previsão de entrega: ${U.dataLonga(o.previsao).toLowerCase()}</div>`:""}
       ${!PREVIA?`<div class="vivo" style="margin-top:8px"><i></i>atualiza sozinho</div>`:""}</div>
+    ${mudanca}${selo}
     ${o.defeito||o.diagnostico?`<div class="card">${o.defeito?`<div class="muted" style="font-size:12.5px">Você relatou</div><p style="margin:2px 0 10px">${esc(o.defeito)}</p>`:""}${o.diagnostico?`<div class="muted" style="font-size:12.5px">O que encontramos</div><p style="margin:2px 0 0;white-space:pre-line">${esc(o.diagnostico)}</p>`:""}</div>`:""}
-    <div class="card"><h2>Orçamento</h2>${o.itens.length?`<table>${linhas("Serviços",serv)}${linhas("Peças",pec)}</table>
-      ${o.desconto>0?`<div class="tot"><span>Desconto</span><span>− ${brl(o.desconto)}</span></div>`:""}<div class="tot big"><span>Total</span><span>${brl(o.total)}</span></div>
+    <div class="card"><h2>Orçamento</h2>${modo==="primeira"?`<p class="dica" style="margin:-4px 0 8px">Desmarque o que você não quer fazer agora. O total muda na hora.</p>`:""}
+      ${o.itens.length?`<table>${grupo("Serviços","servico")}${grupo("Peças","peca")}${saiuHtml}</table>
+      ${o.desconto>0?`<div class="tot"><span>Desconto</span><span>− ${brl(Math.min(o.desconto,totalTela+o.desconto))}</span></div>`:""}<div class="tot big"><span>Total${!modo&&recusados?" aprovado":""}</span><span id="totLinha">${brl(totalTela)}</span></div>
+      ${!modo&&recusados?`<div class="muted" style="font-size:12.5px;margin-top:4px">Os itens riscados você não aprovou e não serão feitos.</div>`:""}
       ${o.garantia_dias?`<div class="muted" style="font-size:12.5px;margin-top:6px">Garantia dos serviços: ${o.garantia_dias} dias.</div>`:""}`:`<p class="muted" style="margin:0">A oficina ainda está montando o orçamento.</p>`}</div>
-    ${pode?`<div class="card acoes"><div class="aviso">${esc(T.aviso_os)}</div>
-      <div><label for="nome">Seu nome</label><input id="nome" autocomplete="name" maxlength="100" placeholder="Para registrar quem aprovou"></div>
-      <button class="btn prim big" id="btnAprovar">Aprovar orçamento de ${brl(o.total)}</button>
-      <button class="btn ghost" id="btnRecusar">Não aprovar</button><p class="st-bad" id="msgErro" hidden style="margin:0"></p></div>`:""}
+    ${modo?`<div class="card acoes">${modo==="primeira"?`<div class="aviso">${esc(T.aviso_os)}</div>`:""}
+      <div><label for="nome">Seu nome</label><input id="nome" autocomplete="name" maxlength="100" placeholder="Para registrar quem aprovou" value="${esc(nomeDigitado)}"></div>
+      <button class="btn prim big" id="btnAprovar" ${sel.size?"":"disabled"}>${esc(textoBotao(o,modo))}</button>
+      ${modo==="primeira"?`<button class="btn ghost" id="btnRecusar">Não aprovar nada</button>`:`<p class="dica">Não concorda com a mudança? Fale com a oficina no WhatsApp antes de aprovar.</p>`}
+      <p class="st-bad" id="msgErro" hidden style="margin:0"></p></div>`:""}
     ${o.status==="recusada"?`<div class="card muted">Você não aprovou este orçamento. Se mudar de ideia ou quiser conversar sobre os valores, chame a oficina.</div>`:""}
     ${o.status==="pronto"?`<div class="card"><b>Pode vir buscar!</b>${l.endereco?`<p class="muted" style="margin:6px 0 0">${esc(l.endereco)}${l.cidade?" · "+esc(l.cidade):""}</p>`:""}${l.mapa?`<a class="btn" style="margin-top:10px;width:100%" href="${esc(l.mapa)}" target="_blank" rel="noopener">Abrir no mapa</a>`:""}</div>`:""}
     ${l.whatsapp?`<a class="btn zap big" target="_blank" rel="noopener" href="${esc(BB.linkZap(l.whatsapp,zapMsg))}">Falar com a oficina no WhatsApp</a>`:""}
     <div class="rodape">${esc(T.rodape||"")}</div></div>`;
-  const ba=$("#btnAprovar"); if(ba){ ba.onclick=()=>responder(true); $("#btnRecusar").onclick=()=>responder(false); }
+  const ba=$("#btnAprovar");
+  if(ba){
+    ba.onclick=()=>responder(true); const br=$("#btnRecusar"); if(br)br.onclick=()=>responder(false);
+    $("#nome").oninput=e=>{ nomeDigitado=e.target.value; };
+    document.querySelectorAll("tr.it input").forEach(cb=>cb.onchange=()=>{
+      const tr=cb.closest("tr"), k=tr.dataset.k;
+      if(cb.checked)sel.add(k); else sel.delete(k);
+      tr.classList.toggle("fora",!cb.checked);
+      const t=brl(totalSel(o)); $("#totLinha").textContent=t; const tm=$("#totMud"); if(tm)tm.textContent=t;
+      ba.textContent=textoBotao(o,modo); ba.disabled=!sel.size;
+    });
+  }
 }
 async function responder(aprovar){
   if(PREVIA||enviando)return;
+  const o=D.os, modo=modoAprovar(o);
   const nome=$("#nome").value.trim(), er=$("#msgErro"); er.hidden=true;
   if(nome.length<2){er.textContent="Digite seu nome.";er.hidden=false;$("#nome").focus();return;}
+  if(aprovar&&!sel.size){er.textContent="Marque ao menos um item.";er.hidden=false;return;}
   let motivo="";
-  if(!aprovar){ motivo=prompt("Quer contar o motivo? (opcional)")||""; if(!confirm("Confirmar que NÃO aprova o orçamento?"))return; }
+  if(!aprovar){ motivo=prompt("Quer contar o motivo? (opcional)")||""; if(!confirm("Confirmar que NÃO aprova nenhum item do orçamento?"))return; }
+  else if(modo==="primeira"&&sel.size<o.itens.length&&!confirm("Você vai aprovar "+sel.size+" de "+o.itens.length+" itens, no total de "+brl(totalSel(o))+". Os outros não serão feitos. Confirmar?"))return;
   enviando=true; document.querySelectorAll(".acoes .btn").forEach(b=>b.disabled=true);
-  const {data,error}=await sb.rpc("os_responder",{p_token:token,p_aprovar:aprovar,p_nome:nome,p_motivo:motivo});
+  const args={p_token:token,p_aprovar:aprovar,p_nome:nome,p_motivo:motivo};
+  // o banco novo manda o id de cada item; o antigo não, e aí só dá para aprovar tudo
+  if(aprovar&&o.itens.some(i=>i.id))args.p_itens=o.itens.map((i,n)=>chave(i,n)).filter(k=>sel.has(k));
+  const {data,error}=await sb.rpc("os_responder",args);
   enviando=false;
-  if(error){ const m=String(error.message||""); er.textContent=m.includes("OS_JA_RESPONDIDA")?"Este orçamento já foi respondido.":"Não deu certo. Confira a internet e tente de novo."; er.hidden=false;
+  if(error){ const m=String(error.message||"");
+    er.textContent=m.includes("OS_JA_RESPONDIDA")?"Este orçamento já foi respondido.":m.includes("NADA_APROVADO")?"Marque ao menos um item.":"Não deu certo. Confira a internet e tente de novo."; er.hidden=false;
     document.querySelectorAll(".acoes .btn").forEach(b=>b.disabled=false); if(m.includes("OS_JA_RESPONDIDA"))carregar(); return; }
-  D=data; ultimo=JSON.stringify(D); render(); window.scrollTo(0,0);
+  D=data; ultimo=JSON.stringify(D); sel=null; render(); window.scrollTo(0,0);
 }
 async function carregar(){
   if(enviando||(document.activeElement&&document.activeElement.id==="nome"))return;
@@ -128,9 +231,9 @@ if(PREVIA){
     const l=e.data.loja;
     D={loja:l,os:{numero:128,status:"aguardando",cliente:"Carlos",placa:"ABC1D23",veiculo:"VW Gol 1.6 2016",km:84250,defeito:"Barulho ao frear e luz da injeção acesa.",
       diagnostico:"Pastilhas dianteiras no limite e discos com desgaste. Sensor de oxigênio com defeito.",
-      itens:[{tipo:"servico",descricao:"Troca de pastilhas e discos dianteiros",qtd:1,valor:120},{tipo:"servico",descricao:"Diagnóstico eletrônico",qtd:1,valor:60},
-        {tipo:"peca",descricao:"Jogo de pastilhas dianteiras",qtd:1,valor:139.9},{tipo:"peca",descricao:"Disco de freio ventilado",qtd:2,valor:189},{tipo:"peca",descricao:"Sonda lambda",qtd:1,valor:248}],
-      desconto:20,total:925.9,garantia_dias:90,previsao:U.addDias(U.hoje(),1)}};
+      itens:[{id:"s1",tipo:"servico",descricao:"Troca de pastilhas e discos dianteiros",qtd:1,valor:120},{id:"s2",tipo:"servico",descricao:"Diagnóstico eletrônico",qtd:1,valor:60},
+        {id:"p1",tipo:"peca",descricao:"Jogo de pastilhas dianteiras",qtd:1,valor:139.9},{id:"p2",tipo:"peca",descricao:"Disco de freio ventilado",qtd:2,valor:189},{id:"p3",tipo:"peca",descricao:"Sonda lambda",qtd:1,valor:248}],
+      desconto:20,total_servicos:180,total_pecas:765.9,total:925.9,garantia_dias:90,previsao:U.addDias(U.hoje(),1)}};
     render();
   });
   parent.postMessage({tipo:"ef-previa-pronta"},location.origin);

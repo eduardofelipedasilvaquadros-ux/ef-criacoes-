@@ -119,3 +119,13 @@
   .kanban{grid-template-columns:repeat(6,82vw);scroll-snap-type:x mandatory;margin:0 -16px;padding:0 16px 8px;scroll-padding:0 16px}
   .kcol{scroll-snap-align:start}
 }
+
+/* aprovação item a item */
+tr.it-recusado input,tr.it-recusado select{text-decoration:line-through;opacity:.55}
+.tag-rec{font-size:10.5px;font-weight:800;text-transform:uppercase;letter-spacing:.4px;color:var(--bad);margin-top:3px;white-space:nowrap}
+.selo-ofi{display:inline-block;font-size:11.5px;font-weight:700;border-radius:7px;padding:2px 8px;border:1px solid}
+.selo-ofi.amarelo{color:var(--warn);border-color:var(--warn);background:rgba(234,179,8,.12)}
+.selo-ofi.verde{color:var(--ok);border-color:var(--ok);background:rgba(34,197,94,.1)}
+.selo-ofi.vermelho{color:var(--bad);border-color:var(--bad);background:rgba(239,68,68,.1)}
+.selo-ofi.bloco{display:grid;gap:3px;margin-top:14px;padding:10px 12px;font-size:13.5px;font-weight:400}
+.selo-ofi.bloco b{font-size:14px}
