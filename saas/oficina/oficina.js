@@ -16,6 +16,7 @@
     msg_orcamento: "Olá, {cliente}! Aqui é da {loja}. O orçamento do seu {veiculo} ({placa}) ficou em {total}. Veja os detalhes e aprove por aqui: {link}",
     msg_pronto: "Olá, {cliente}! Seu {veiculo} ({placa}) está pronto para retirar na {loja}. Total: {total}. Acompanhe a OS: {link}",
     msg_aprovado: "Olá, {cliente}! Recebemos a aprovação do orçamento da OS {numero}. Já vamos começar o serviço no seu {veiculo}.",
+    msg_reaprovar: "Olá, {cliente}! Precisamos mudar o orçamento do seu {veiculo} ({placa}). O novo total é {total}. Veja o que mudou e aprove por aqui: {link}",
     msg_cliente_avisa: "Olá! Sobre a OS {numero} do {veiculo} ({placa})."
   };
   const MODULOS_PADRAO = { caixa: true, financeiro: true, notas: true, link_os: true, notas_incluidas: 100, preco_nota_extra: 0.25 };

@@ -170,7 +170,7 @@ function listaPendencias(){
     g.push({id:"novos",tit:"Novos agendamentos pelo link",dica:"envie a confirmação no WhatsApp",
       itens:ag.filter(a=>a.origem==="app"&&a.status==="agendado"&&!a.confirmadoEm&&!(lemb&&a.data===am)&&(a.data>hj||(a.data===hj&&U.min(a.hora)>=agora-30))).sort(ordem)});
     if(lemb)g.push({id:"lembrete",tit:"Lembretes para amanhã",dica:"um toque e a mensagem sai pronta",
-      itens:ag.filter(a=>a.data===am&&a.status==="agendado"&&!a.lembreteEm&&a.telefone).sort(ordem)});
+      itens:ag.filter(a=>a.data===am&&a.status==="agendado"&&!a.lembreteEm&&!a.lembreteAuto&&a.telefone).sort(ordem)});
   }
   g.push({id:"baixa",tit:"Horários de hoje sem baixa",dica:"marque se veio ou faltou",
     itens:ag.filter(a=>a.data===hj&&["agendado","chegou"].includes(a.status)&&U.min(a.hora)+a.duracao<agora).sort(ordem)});
@@ -219,7 +219,8 @@ function sitConf(a){
   if(a.status==="cancelado")return["cancelou",a.canceladoPeloCliente?"Cancelou":"Cancelado"];
   if(a.status!=="agendado")return["ok",NOME_ST[a.status]];
   if(a.clienteConfirmouEm)return["confirmou","✓ Confirmou"];
-  if(a.lembreteEm)return["aguarda","Lembrete enviado · aguardando"];
+  if(a.lembreteEm)return["aguarda",a.lembreteAuto?"🔔 Lembrete no celular enviado":"Lembrete enviado · aguardando"];
+  if(a.lembreteAuto)return["aguarda","🔔 Lembrete automático"];
   if(!a.telefone)return["semfone","Sem WhatsApp"];
   return["pendente","Lembrete não enviado"];
 }
@@ -229,20 +230,20 @@ function cardAmanha(){
   const l=BB.agendamentos().filter(a=>a.data===am&&a.status!=="falta").sort(ordem);
   const ativos=l.filter(a=>a.status==="agendado");
   const conf=ativos.filter(a=>a.clienteConfirmouEm).length, agu=ativos.filter(a=>!a.clienteConfirmouEm&&a.lembreteEm).length,
-    falta=ativos.filter(a=>!a.lembreteEm&&a.telefone).length, canc=l.filter(a=>a.status==="cancelado").length;
+    falta=ativos.filter(a=>!a.lembreteEm&&!a.lembreteAuto&&a.telefone).length, canc=l.filter(a=>a.status==="cancelado").length;
   let h=`<div class="card amanha" id="cardAmanha"><div class="am-topo"><h3>Amanhã <span class="muted">· ${U.dataLonga(am)}</span></h3>
     <div class="am-bts">${falta?`<button class="btn mini zap" data-todos="1">Enviar lembretes (${falta})</button>`:""}<button class="btn mini" id="btnVerAmanha">Ver na agenda</button></div></div>`;
   if(!l.length)return h+`<div class="livre">Nenhum horário marcado para amanhã.</div></div>`;
   h+=`<div class="am-res"><span class="cf confirmou">${conf} confirmaram</span><span class="cf aguarda">${agu} aguardando</span><span class="cf pendente">${falta} sem lembrete</span>${canc?`<span class="cf cancelou">${canc} cancelaram</span>`:""}</div>`;
   h+=`<div class="am-lista">${l.map(a=>{const [k,t]=sitConf(a);
-    const bt=a.status==="agendado"&&a.telefone?`<button class="btn mini ${a.lembreteEm?"ghost":"zap"}" data-zap="lembrete" data-id="${a.id}">${a.lembreteEm?"Reenviar":"Enviar"}</button>`:"";
+    const bt=a.status==="agendado"&&a.telefone&&!(a.lembreteAuto&&!a.lembreteEm)?`<button class="btn mini ${a.lembreteEm?"ghost":"zap"}" data-zap="lembrete" data-id="${a.id}">${a.lembreteEm?"Reenviar":"Enviar"}</button>`:"";
     return `<div class="am-i ${destaque.has(a.id)?"novo":""}"><b class="h">${a.hora}</b><div class="txt"><b>${esc(a.cliente)}</b><div>${esc(a.servicoNome)} · ${esc(nomeB(a.barbeiroId))}</div></div><span class="cf ${k}">${esc(t)}</span>${bt}</div>`;}).join("")}</div>`;
   return h+`</div>`;
 }
 // "Enviar todos": um cliente por vez, mensagem editável, um toque abre o WhatsApp e já prepara o próximo
 function filaLembretes(){
   const am=U.addDias(U.hoje(),1);
-  const fila=BB.agendamentos().filter(a=>a.data===am&&a.status==="agendado"&&!a.lembreteEm&&a.telefone).sort(ordem).map(a=>a.id);
+  const fila=BB.agendamentos().filter(a=>a.data===am&&a.status==="agendado"&&!a.lembreteEm&&!a.lembreteAuto&&a.telefone).sort(ordem).map(a=>a.id);
   if(!fila.length){toast("Todos os lembretes de amanhã já foram enviados.");return;}
   let i=0, enviados=0;
   const passo=()=>{
@@ -741,7 +742,12 @@ function config(){
     <div style="display:grid;gap:10px">
       <label class="chk"><input type="checkbox" data-aviso="lembrete" ${L.avisos.lembrete?"checked":""}> Mostrar no Início os horários de amanhã com o botão “Enviar lembrete”</label>
       <label class="chk"><input type="checkbox" data-aviso="link_confirmacao" ${L.avisos.link_confirmacao?"checked":""}> Mandar junto o link para o cliente confirmar, remarcar ou cancelar (a resposta aparece aqui na hora)</label></div>
-    <p class="muted" style="font-size:12.5px;margin:10px 0 0">O texto da mensagem fica em “Mensagem de lembrete”, logo acima. O envio é pelo seu WhatsApp: um toque por cliente, sem custo.</p></div>`:""}
+    <p class="muted" style="font-size:12.5px;margin:10px 0 0">O texto da mensagem fica em “Mensagem de lembrete”, logo acima. O envio é pelo seu WhatsApp: um toque por cliente, sem custo.</p></div>
+  <div class="card"><h3>Lembretes automáticos</h3>
+    <label class="chave"><input type="checkbox" data-aviso="lembrete_auto" ${L.avisos.lembrete_auto?"checked":""}><i></i><span>Oferecer ao cliente um lembrete no celular dele</span></label>
+    <div style="display:flex;align-items:center;gap:10px;margin-top:12px;flex-wrap:wrap"><label for="fLembH" style="margin:0">Avisar</label>
+      <select id="fLembH" data-aviso-num="lembrete_horas" style="width:auto" ${L.avisos.lembrete_auto?"":"disabled"}>${[1,2,3,4,6,12,24].map(h=>`<option value="${h}" ${(+L.avisos.lembrete_horas||2)===h?"selected":""}>${h===1?"1 hora":h+" horas"} antes</option>`).join("")}</select></div>
+    <p class="muted" style="font-size:12.5px;margin:10px 0 0">Depois de agendar pelo link, o cliente vê “Quer um lembrete antes do horário?”. Quem tocar em Sim recebe o aviso sozinho, sem você mandar nada, e sai da lista “Lembretes para amanhã”. No iPhone, só funciona para quem adicionou o site à Tela de Início; os outros continuam na lista do WhatsApp.</p></div>`:""}
 
   <div class="cards" style="grid-template-columns:repeat(auto-fill,minmax(420px,1fr))"><div class="card scroll-x"><h3>Serviços e preços</h3>${tabela("servicos",L.servicos)}</div>
   ${M().produtos?`<div class="card"><h3>Produtos e bebidas</h3><p class="muted" style="font-size:13.5px;margin:0 0 12px">${L.produtos.length} cadastrado(s)${M().vende_produtos?", aparecem no botão Produtos do app":""}. Foto, preço, esgotado e remover ficam na tela Produtos.</p><button class="btn" id="btnIrProdutos">Abrir Produtos</button></div>`:""}</div>
@@ -781,7 +787,8 @@ function config(){
     if(k==="mapa"&&v&&!/^https:\/\//.test(v)){toast("O link do mapa precisa começar com https://");return;}
     if(k==="nome"&&v.length<2){toast("Nome muito curto.");return;}
     salvar({[k]:v},"Salvo.").then(()=>{if(k==="nome")marca();});});
-  m.querySelectorAll("[data-aviso]").forEach(c=>c.onchange=()=>{const n=Object.assign({},BB.loja.avisos,{[c.dataset.aviso]:c.checked});salvar({avisos:n},"Salvo.");});
+  m.querySelectorAll("[data-aviso]").forEach(c=>c.onchange=()=>{const n=Object.assign({},BB.loja.avisos,{[c.dataset.aviso]:c.checked});salvar({avisos:n},c.dataset.aviso==="lembrete_auto"?(c.checked?"Lembretes automáticos ligados.":"Lembretes automáticos desligados."):"Salvo.");});
+  m.querySelectorAll("[data-aviso-num]").forEach(c=>c.onchange=()=>{const n=Object.assign({},BB.loja.avisos,{[c.dataset.avisoNum]:Math.max(1,Math.min(24,parseInt(c.value,10)||2))});salvar({avisos:n},"Salvo.");});
   m.querySelectorAll("[data-texto]").forEach(i=>i.onchange=()=>{const n=Object.assign({},BB.loja.textos);n[i.dataset.texto]=i.value;
     const so={};Object.keys(n).forEach(k=>{if(n[k]!==BB.TEXTOS_PADRAO[k])so[k]=n[k];});salvar({textos:so},"Salvo.");});
   m.querySelectorAll("[data-ed]").forEach(i=>i.onchange=()=>{const [tp,k,c]=i.dataset.ed.split(":");const l=clone(BB.loja[tp]);

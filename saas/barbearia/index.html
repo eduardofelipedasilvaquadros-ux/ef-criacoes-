@@ -30,6 +30,7 @@ if(t&&t.tema){document.documentElement.setAttribute("data-tema",t.tema.preset||"
 <script defer src="nucleo.js?v=20261208cf"></script>
 <script defer src="pix.js?v=20261208k"></script>
 <script defer src="sinal.js?v=20261208sv"></script>
+<script defer src="lembrete-cliente.js?v=20261211l"></script>
 <script defer src="fidelidade.js?v=20261208seg"></script>
 <script defer src="assinatura-cliente.js?v=X"></script>
 <style>
@@ -327,6 +328,7 @@ body.fid-travado nav.tabs,body.fid-travado .carrinho{display:none}
       <p class="muted" id="okTxt">A barbearia já recebeu na agenda. Se precisar, cancele em “Meus horários”.</p>
       <div id="sinalPagar" hidden></div>
       <div class="ticket" id="ticket"></div>
+      <div id="lembreteBox" hidden></div>
       <a class="btn zap" id="btnZapOk" target="_blank" rel="noopener" style="width:100%;padding:14px">Avisar a barbearia no WhatsApp</a>
       <button class="btn ghost" data-ir="meus" style="width:100%;margin-top:10px;padding:13px">Ver meus horários</button>
     </div>
@@ -631,6 +633,7 @@ $("#btnConfirmar").onclick=async()=>{
   $("#btnZapOk").href=BB.linkZap(C.whatsapp,BB.preencher(cfg.textos().msg_cliente_avisa,ag)+(pa.length?"\nProdutos para retirar: "+pa.map(i=>i.qtd+"x "+i.nome).join(", ")+" ("+U.brl(somaItens(pa))+").":""));
   carrinho={}; gravarCarrinho();
   if(window.EFSinal)EFSinal.aposConfirmar(a);   // pediu sinal: mostra o Pix no lugar do "pronto"
+  if(window.EFLembrete)EFLembrete.aposConfirmar(Object.assign({},a,{id:a.id}));   // "Quer um lembrete antes do horário?" (sql/040)
   esc_hora=null; carregarMeus(); ir("ok");
 };
 
@@ -647,6 +650,7 @@ function desenharMeus(){
     ${fut?`<div class="acoes"><button class="btn bad" data-cancel="${a.id}">Cancelar</button><button class="btn" data-remarcar="${a.id}">Remarcar</button></div>`:""}</div>`}).join("")
     :`<div class="vazio">Você ainda não tem horários. <br><br><button class="btn prim" data-ir="agendar">Agendar agora</button></div>`;
   if(window.EFSinal)EFSinal.decorarMeus();
+  if(window.EFLembrete)EFLembrete.decorarMeus();
 }
 $("#listaMeus").onclick=async e=>{
   const c=e.target.closest("[data-cancel]"),r=e.target.closest("[data-remarcar]");
