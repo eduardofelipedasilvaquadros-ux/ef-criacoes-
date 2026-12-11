@@ -417,6 +417,9 @@
     if (configErro) throw new Error(configErro);
     const slug = lojaDoEndereco();
     if (!slug) throw new Error("LOJA_NAO_INFORMADA");
+    // quem já abriu o link antes tem o id da loja guardado: a agenda já começa a vir junto com a loja
+    const vista = lojaEmCache(), adiantada = vista && String(vista.slug).toLowerCase() === String(slug).toLowerCase() ? buscarOcupacoes(vista.id, vista.dias_agenda) : null;
+    if (adiantada) adiantada.catch(() => {});
     const { data, error } = await sb.rpc("barbearia_publica", { p_loja: slug });
     if (error) throw error;
     if (!data) {
@@ -432,19 +435,22 @@
     D._carregadoUmaVez = true;
     ligarTempoReal();
     const pedirOcupacoes = () => carregarOcupacoes().then(() => { ocupacoesProntas = true; emitir("recarregou"); });
-    pedirOcupacoes().catch(e => { console.error(e); setTimeout(() => pedirOcupacoes().catch(() => {}), 3000); });
+    const primeira = adiantada && vista.id === L.id && (vista.dias_agenda || 21) === (C.diasAgenda || 21)
+      ? adiantada.then(rows => { D.ocupacoes = rows; ocupacoesProntas = true; emitir("recarregou"); }, () => pedirOcupacoes())
+      : pedirOcupacoes();
+    primeira.catch(e => { console.error(e); setTimeout(() => pedirOcupacoes().catch(() => {}), 3000); });
     return L;
   }
   // última versão da loja vista neste aparelho: a tela abre na hora e o banco atualiza logo depois
   function lojaEmCache() {
     try { const s = lojaDoEndereco(); const r = s && JSON.parse(localStorage.getItem("ef_loja_cache_" + s) || "null"); return r && r.id && r.slug ? r : null; } catch (e) { return null; }
   }
-  async function carregarOcupacoes() {
-    const ate = addDias(hoje(), (C.diasAgenda || 21) + 1);
-    const rows = await todos(() => sb.from("ocupacoes").select("id,barbeiro_id,data,ini_min,fim_min,reserva_id,expira_em")
-      .eq("barbearia_id", L.id).gte("data", hoje()).lte("data", ate).order("data"));
-    D.ocupacoes = rows;
+  function buscarOcupacoes(lojaId, dias) {
+    const ate = addDias(hoje(), (dias || C.diasAgenda || 21) + 1);
+    return todos(() => sb.from("ocupacoes").select("id,barbeiro_id,data,ini_min,fim_min,reserva_id,expira_em")
+      .eq("barbearia_id", lojaId).gte("data", hoje()).lte("data", ate).order("data"));
   }
+  async function carregarOcupacoes() { D.ocupacoes = await buscarOcupacoes(L.id); }
   async function recarregarLojaPublica() {
     const { data } = await sb.rpc("barbearia_publica", { p_loja: L.slug });
     if (data) setLoja(data);
