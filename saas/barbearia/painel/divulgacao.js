@@ -221,18 +221,17 @@
       + svg + `</svg>`;
   }
 
-  /* ---------- modelos novos (aprovados em 11/12/2026): Noite, Noite neon, Linha do dia,
-     Linha do dia escura e Relógio do dia. Desenhados em 1080×1920; no feed a arte
+  /* ---------- modelos novos (aprovados em 11/12/2026): Noite, Noite neon, Linha do dia
+     e Linha do dia escura (o Relógio do dia saiu a pedido em 11/12). Desenhados em 1080×1920; no feed a arte
      inteira encolhe para caber em 1350 de altura, com o fundo do modelo nas laterais. ---------- */
   const MODELOS = [
     ["classico", "Clássico", "#ffffff"],
     ["noite", "Noite", "#0e0d0c"],
     ["neon", "Noite neon", "#07070a"],
     ["linha", "Linha do dia", "#ffffff"],
-    ["linhaEscura", "Linha do dia escura", "#0f0e0d"],
-    ["relogio", "Relógio do dia", "#0d0c0b"]
+    ["linhaEscura", "Linha do dia escura", "#0f0e0d"]
   ];
-  const ESCUROS = { noite: 1, neon: 1, linhaEscura: 1, relogio: 1 };
+  const ESCUROS = { noite: 1, neon: 1, linhaEscura: 1 };
   const MW = 1080, MH = 1920;
   const F = "Arial, Helvetica, sans-serif", FB = "'Arial Black', Arial, sans-serif", FS = "Georgia, 'Times New Roman', serif";
   const TX = (x, y, s, fs, w, fill, o = {}) => `<text x="${x}" y="${y}" text-anchor="${o.a || "middle"}" font-family="${o.f || F}" font-size="${fs}" font-weight="${w}" fill="${fill}"${o.ls ? ` letter-spacing="${o.ls}"` : ""}${o.extra || ""}>${esc(s)}</text>`;
@@ -377,52 +376,7 @@
     return s;
   }
 
-  /* 5. Relógio do dia: o expediente num mostrador, cada horário livre aceso, almoço tracejado */
-  function mRelogio(M) {
-    const cor = M.cor, cx = 540, cy = 980, r = 300, A0 = -135, A1 = 135;
-    const INI = M.abre, FIM = Math.max(INI + M.passo, M.slots.length ? toMin(M.slots[M.slots.length - 1]) + M.passo : M.fecha);
-    const ang = m => A0 + (m - INI) / (FIM - INI) * (A1 - A0);
-    const pt = (a, rr) => [cx + rr * Math.sin(a * Math.PI / 180), cy - rr * Math.cos(a * Math.PI / 180)];
-    const arco = (a0, a1, rr) => { const [x0, y0] = pt(a0, rr), [x1, y1] = pt(a1, rr); return `M${x0.toFixed(1)} ${y0.toFixed(1)} A${rr} ${rr} 0 ${a1 - a0 > 180 ? 1 : 0} 1 ${x1.toFixed(1)} ${y1.toFixed(1)}`; };
-    const claro = misturar(cor, BRANCO, .35), prox = M.todos[0];
-    let s = `<defs>${brilho("rl", cor, 16)}<radialGradient id="rg" cx="50%" cy="51%" r="45%"><stop offset="0" stop-color="${cor}" stop-opacity=".30"/><stop offset=".55" stop-color="${cor}" stop-opacity=".08"/><stop offset="1" stop-color="${cor}" stop-opacity="0"/></radialGradient>`
-      + `<radialGradient id="mio" cx="50%" cy="40%" r="60%"><stop offset="0" stop-color="#25221f"/><stop offset="1" stop-color="#121110"/></radialGradient></defs>`
-      + `<rect width="${MW}" height="${MH}" fill="#0d0c0b"/><rect width="${MW}" height="${MH}" fill="url(#rg)"/>`
-      + marcaM(M, 390, 60, 300, 230, true)
-      + TX(540, 380, M.amanha ? "Horários livres amanhã" : "Horários livres hoje", 66, 900, BRANCO) + TX(540, 438, M.diaSem + ", " + M.diaNum + " de " + M.mesLongo, 30, 600, "#bdb5aa")
-      + `<path d="${arco(A0 - 12, A1 + 12, r + 170)}" fill="none" stroke="${cor}" stroke-opacity=".22" stroke-width="2"/>`
-      + `<path d="${arco(A0 - 4, A1 + 4, r)}" fill="none" stroke="#1d1b19" stroke-width="92" stroke-linecap="round"/>`
-      + `<circle cx="${cx}" cy="${cy}" r="${r - 70}" fill="url(#mio)" stroke="#2c2926" stroke-width="2"/>`;
-    const horas = (FIM - INI) / 60, saltoH = horas > 10 ? 2 : 1;
-    for (let m = Math.ceil(INI / 30) * 30; m <= FIM; m += 30) {
-      const a = ang(m), hora = m % 60 === 0, [x0, y0] = pt(a, r + 56), [x1, y1] = pt(a, r + (hora ? 84 : 70));
-      s += `<line x1="${x0.toFixed(1)}" y1="${y0.toFixed(1)}" x2="${x1.toFixed(1)}" y2="${y1.toFixed(1)}" stroke="${hora ? "#8a8178" : "#4a4540"}" stroke-width="${hora ? 5 : 3}" stroke-linecap="round"/>`;
-      if (hora && (m / 60) % saltoH === 0) { const [x, y] = pt(a, r + 124); s += TX(x.toFixed(1), (y + 13).toFixed(1), (m / 60) + "h", 34, 800, "#9a9187"); }
-    }
-    if (M.pI != null && M.pF != null && M.pF > M.pI && M.pI > INI && M.pI < FIM) {
-      const a0 = ang(M.pI) + 1.6, a1 = ang(Math.min(M.pF, FIM)) - 1.6;
-      s += `<path d="${arco(a0, a1, r + 18)}" fill="none" stroke="#4a4540" stroke-width="6" stroke-dasharray="4 10" stroke-linecap="round"/>`;
-      if (a1 - a0 > 8) { const [x, y] = pt((a0 + a1) / 2, r - 20); s += TX(x.toFixed(1), (y + 8).toFixed(1), "almoço", 22, 700, "#7a7168"); }
-    }
-    const vao = Math.min(1.6, (ang(INI + M.passo) - ang(INI)) / 4);
-    M.slots.forEach(t => {
-      const m = toMin(t), a0 = ang(m) + vao, a1 = ang(m + M.passo) - vao, on = M.livres.has(t);
-      s += `<path d="${arco(a0, a1, r)}" fill="none" stroke="${on ? cor : "#2e2b28"}" stroke-width="64"${on ? ' filter="url(#rl)"' : ""}/>`;
-      if (on && t === prox) { const [x, y] = pt((a0 + a1) / 2, r); s += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="14" fill="#ffffff"/>`; }
-    });
-    s += TX(cx, cy - 30, String(M.todos.length), 190, 900, BRANCO, { f: FB }) + TX(cx, cy + 34, (M.todos.length === 1 ? "VAGA " : "VAGAS ") + (M.amanha ? "AMANHÃ" : "HOJE"), 34, 800, claro, { ls: 6 });
-    if (prox) s += `<rect x="${cx - 150}" y="${cy + 74}" width="300" height="70" rx="35" fill="${cor}"/>` + TX(cx, cy + 121, "Próxima: " + prox, 32, 900, sobre(cor));
-    let ty = 1350;
-    const turno = (lista, nome) => {
-      if (!lista.length) { const o = TX(540, ty + 30, nome + ": sem vagas", 28, 700, "#6f675f"); ty += 56; return o; }
-      const g = gradeM(lista, 540, ty + 22, 9, 106, 58, 10, 0, (t, x, yy) => `<rect x="${x}" y="${yy}" width="106" height="58" rx="29" fill="${cor}" fill-opacity=".16" stroke="${cor}" stroke-width="2"/>` + TX(x + 53, yy + 39, t, 27, 800, BRANCO));
-      const o = TX(540, ty + 6, nome, 22, 800, claro, { ls: 8 }) + g.s; ty += 22 + g.h + 26; return o;
-    };
-    const listas = turno(M.d.manha, "MANHÃ") + turno(M.d.tarde, "TARDE"), altT = ty - 1350, kT = Math.min(1, 240 / altT);
-    s += `<g transform="translate(540 1350) scale(${kT.toFixed(4)}) translate(-540 -1350)">${listas}</g>` + rodapeWpp(M, 1610, true);
-    return s;
-  }
-  const DESENHOS = { noite: mNoite, neon: mNeon, linha: mLinha, linhaEscura: mLinhaEscura, relogio: mRelogio };
+  const DESENHOS = { noite: mNoite, neon: mNeon, linha: mLinha, linhaEscura: mLinhaEscura };
   // arte de um modelo novo, no formato pedido (feed: encolhe e centraliza)
   function cartazModelo(chave, d, fmt, logoEsc, logoClaro) {
     const M = ctxModelo(d, corDeDestaque(), logoEsc, logoClaro), corpo = DESENHOS[chave](M);
