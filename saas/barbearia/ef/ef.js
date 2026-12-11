@@ -37,6 +37,29 @@ async function carregar() {
   clientes = data.map(c => { const o = Object.assign({ situacao: c.ativo ? "pagante" : "suspenso", contato: {}, onboarding: {}, mensalidade: 0 }, c);
     if (o.valores) o.mensalidade = totalMes(o.valores); return o; });
   await carregarPagamentos();
+  await carregarWpp();
+}
+// plano da barbearia (SQL 044): básico R$ 69,00 ou com WhatsApp automático R$ 109,90. Sem o SQL ainda: nada muda na tela
+const PLANOS = { basico: { nome: "Básico", valor: 69 }, whatsapp: { nome: "Com WhatsApp", valor: 109.9 } };
+const CUSTO_MSG = 0.035; // tabela da Meta para o Brasil (mensagem de utilidade), sem impostos
+async function carregarWpp() {
+  try { const { data, error } = await sb.rpc("ef_wpp_resumo"); if (error || !data) return; clientes.forEach(c => { if (data[c.id]) c.wpp = data[c.id]; }); }
+  catch (_) { /* SQL 044 ainda não aplicado */ }
+}
+const planoDe = c => (c.wpp && PLANOS[c.wpp.plano]) ? c.wpp.plano : "basico";
+async function mudarPlano(c) {
+  const novo = planoDe(c) === "whatsapp" ? "basico" : "whatsapp", P = PLANOS[novo];
+  if (!confirm(novo === "whatsapp"
+    ? `Ligar o WhatsApp automático para ${c.nome}?\nO plano passa a ser ${P.nome} (${brl(P.valor)} por mês). Os clientes que pedirem recebem confirmação e lembrete no WhatsApp.`
+    : `Voltar ${c.nome} para o plano ${P.nome} (${brl(P.valor)} por mês)?\nAs mensagens que ainda estão na fila deixam de sair.`)) return;
+  const { error } = await sb.rpc("ef_definir_plano", { p_id: c.id, p_plano: novo });
+  if (error) { toast(BB.erroAmigavel(error)); return; }
+  const base = c.valores ? +c.valores.mensalidade || 0 : 0;
+  if (base !== P.valor && confirm(`Plano mudado. Mudar também a mensalidade de ${brl(base)} para ${brl(P.valor)}?`)) {
+    const { error: e2 } = await sb.rpc("ef_salvar_valores", { p_id: c.id, p: { mensalidade: P.valor } });
+    toast(e2 ? (/DESCONTO_MAIOR/.test(e2.message || "") ? "Plano mudado, mas o desconto ficou maior que a mensalidade. Ajuste em Valores." : BB.erroAmigavel(e2)) : "Plano e mensalidade atualizados.");
+  } else toast("Plano mudado para " + P.nome + ".");
+  await carregar(); tudo();
 }
 // pagamentos guardados um a um (SQL 043). Sem a tabela ainda: pagamentos = null e a tela usa o "Pagou" antigo
 async function carregarPagamentos() {
@@ -354,6 +377,8 @@ function grupos(c) {
   if (c.situacao === "teste") G.Cobrança.push(["Estender teste: +7 dias", () => acao(c.id, "estender_teste", 7)]);
   if (prospect) G.Cobrança.push(["Virou cliente (teste grátis 30 dias)", () => acao(c.id, "virar_teste", 30)]);
   G.Cobrança.push(["Valores e cobrança", () => { location.href = linkValores(c); }, "", "mensalidade, adicionais e desconto"]);
+  if (c.wpp && !ofi(c)) G.Cobrança.push([planoDe(c) === "whatsapp" ? "Voltar para o plano Básico" : "Ligar o WhatsApp automático", () => mudarPlano(c), "",
+    planoDe(c) === "whatsapp" ? "hoje: Com WhatsApp, " + brl(PLANOS.whatsapp.valor) : "hoje: Básico, " + brl(PLANOS.basico.valor)]);
   if (prospect) G.Conta.push(["Marcar contato feito", () => acao(c.id, "contato")]);
   if (comDemo) G.Conta.push(["Zerar esta demo neste aparelho", () => zerarDemo(c)]);
   G.Conta.push(["Limpar dados de teste desta loja", () => limparTeste(c), "", "pede para digitar o nome antes"]);
@@ -398,7 +423,9 @@ function pintarFicha() {
   const G = grupos(c);
   const bloco = ativo ? `<div class="card fl-cob"><div class="cob"><div><b>${c.mensalidade ? brl(c.mensalidade) : "—"}</b><small>por mês</small></div>
       <div><b class="${vencido ? "neg" : ""}">${c.vencimento ? U.dataCurta(c.vencimento) : "—"}</b><small>${d == null ? "sem vencimento" : d < 0 ? "vencido há " + -d + " d" : d === 0 ? "vence hoje" : "vence em " + d + " d"}</small></div>
-      <div><b>${uso(c)}</b><small>${ofi(c) ? "OS" : "agend."} em 30 dias</small></div></div>
+      <div><b>${uso(c)}</b><small>${ofi(c) ? "OS" : "agend."} em 30 dias</small></div>${c.wpp && !ofi(c) ? (planoDe(c) === "whatsapp"
+        ? `<div><b>${+c.wpp.enviadas_mes || 0}</b><small>WhatsApp no mês · ~${brl((+c.wpp.enviadas_mes || 0) * CUSTO_MSG)}</small></div>`
+        : `<div><b>Básico</b><small>sem WhatsApp automático</small></div>`) : ""}</div>
       <div class="bts">${vencido ? `<a class="btn zap" target="_blank" rel="noopener" data-contato="${c.id}" href="${esc(zapHref(c, preencher(msg("cobrar"), c)))}">Cobrar</a>` : ""}
         ${c.situacao === "teste" ? `<a class="btn zap" target="_blank" rel="noopener" data-contato="${c.id}" href="${esc(zapHref(c, preencher(msg("teste_fim"), c)))}">Chamar para fechar</a>` : ""}
         <button class="btn ok" data-pagar="${c.id}" data-dias="30">${c.situacao === "teste" ? "Virou pagante" : "Registrar pagamento"}</button>
