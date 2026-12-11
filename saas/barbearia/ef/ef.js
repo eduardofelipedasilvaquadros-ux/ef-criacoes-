@@ -516,7 +516,7 @@ const PushEF = (() => {
     let s; try { s = await situacao(); } catch (e) { s = { nivel: "nao", msg: "Não deu para ver o aviso neste aparelho." }; }
     const av = (s.linha && s.linha.avisos) || {};
     el.innerHTML = `<h3>Aviso no celular</h3><p class="muted">${esc(s.msg)}</p>
-      ${s.nivel === "ativo" ? `<div class="av-lista">${AVISOS.map(([k, t, sub]) => `<label class="av"><input type="checkbox" data-av="${k}"${av[k] === false ? "" : " checked"}><span><b>${t}</b>${sub ? `<small>${sub}</small>` : ""}</span></label>`).join("")}</div>` : ""}
+      ${s.nivel === "ativo" ? `<div class="av-lista">${AVISOS.map(([k, t, sub]) => `<label class="avc"><input type="checkbox" data-av="${k}"${av[k] === false ? "" : " checked"}><span><b>${t}</b>${sub ? `<small>${sub}</small>` : ""}</span></label>`).join("")}</div>` : ""}
       <div class="bts">${s.nivel === "inativo" ? `<button class="btn prim" id="avAtivar">Ativar neste aparelho</button>` : ""}
         ${s.nivel === "ativo" ? `<button class="btn ghost" id="avTestar">Testar aviso</button><button class="btn ghost" id="avDesligar">Desligar neste aparelho</button>` : ""}</div>
       <p class="muted" style="font-size:12.5px">Ative em cada aparelho que deve avisar. As demos que você abre num aparelho com o EF Clientes não avisam nem contam visita.</p>`;
