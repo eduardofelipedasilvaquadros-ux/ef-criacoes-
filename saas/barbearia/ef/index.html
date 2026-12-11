@@ -9,7 +9,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@600;700;800&family=Oswald:wght@500;600;700&display=swap">
 <link rel="stylesheet" href="../tema.css?v=20261208k">
 <link rel="stylesheet" href="../painel/painel.css?v=20261211pr">
-<link rel="stylesheet" href="ef.css?v=20261211x">
+<link rel="stylesheet" href="ef.css?v=20261211sug">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icones/ef-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -43,28 +43,20 @@
 
 <main id="telaApp" hidden>
   <div class="topo"><h1>Clientes</h1><span class="aovivo" id="vivo"><i></i><span>conectando…</span></span><span class="relogio" id="quem"></span>
-    <button class="btn prim" id="btnNovo">+ Cliente novo</button><button class="btn" id="btnDemo">+ Demo para prospect</button><button class="btn ghost" id="btnResetDemo">Zerar demos de teste</button><button class="btn bad" id="btnLimpar">Limpar dados de teste (todas)</button><button class="btn ghost" id="btnSair">Sair</button></div>
+    <button class="btn prim" id="btnNovo">+ Cliente novo</button><button class="btn" id="btnDemo">+ Demo para prospect</button><button class="btn ghost" id="btnAjustes">Ajustes</button><button class="btn ghost" id="btnSair">Sair</button></div>
   <div class="card instalar" id="instalar" hidden><b>Use como app no iPhone</b><span>No Safari, toque em <b>Compartilhar</b> <span aria-hidden="true">⬆︎</span> e depois em <b>Adicionar à Tela de Início</b>. Abre direto, sem barra do navegador.</span><button class="btn mini ghost" id="instalarFechar">Agora não</button></div>
-  <div class="kpis ef-kpis" id="kpis"></div>
-  <h2 class="ef-tit">O que precisa de você</h2>
-  <div class="pends" id="pends"></div>
+  <div class="ef-hoje" id="kpis"></div>
+  <h2 class="ef-tit">Faça agora <span class="n" id="nPend"></span></h2>
+  <div class="pri" id="pends"></div>
   <div class="ef-filtros">
     <div class="seg" id="segSit"></div>
     <div class="seg" id="segNicho"><button data-n="todos" class="on">Todos</button><button data-n="barbearia">Barbearias</button><button data-n="oficina">Oficinas</button></div>
-    <input id="busca" type="search" placeholder="Buscar por nome, cidade ou link">
+    <input id="busca" type="search" placeholder="Buscar por nome, dono, cidade ou telefone">
+    <select id="ordem" aria-label="Ordenar"><option value="urgente">Mais urgentes</option><option value="venc">Vencimento</option><option value="nome">Nome</option><option value="uso">Menos uso</option></select>
   </div>
   <div class="cartoes" id="cartoes"></div>
   <div class="card scroll-x tabela"><table class="t ef-lista"><thead><tr><th></th><th>Cliente</th><th>Situação</th><th>Vence</th><th class="num">Mensal</th><th class="num">Uso 30 dias</th><th>Último acesso</th><th></th></tr></thead><tbody id="lista"></tbody></table></div>
-  <details class="card ef-como"><summary><b>Fluxo padrão: cliente novo em menos de 5 minutos</b></summary>
-    <ol>
-      <li><b>Demo (venda):</b> “+ Demo para prospect” com nome, WhatsApp e a logo (pode ser print do Instagram). Sai o link da demonstração com a marca dele e a mensagem pronta. Ele aparece aqui como <i>Demo</i> e você vê quando ele abrir.</li>
-      <li><b>Fechou:</b> no cliente, “⋯ › Virou cliente (teste grátis)”. Ou, se for direto, “+ Cliente novo”.</li>
-      <li><b>Cliente novo:</b> nicho, nome, WhatsApp e logo. O sistema cria com a base do nicho (serviços, horários, textos), monta o visual pela logo, convida o dono e escreve a mensagem de boas-vindas com os links. Você só aperta “Enviar no WhatsApp”.</li>
-      <li><b>Ajuste fino (se precisar):</b> “Abrir ficha” para preços, equipe e horários. Pode ser o próprio dono, pelo painel dele.</li>
-      <li><b>Cobrança:</b> quando pagar, “Pagou (+30 dias)”. Vencido aparece em “O que precisa de você” com a mensagem de cobrança pronta.</li>
-    </ol>
-    <p class="muted">O cronômetro do cadastro aparece no assistente e a média fica no topo desta tela. Meta: menos de 5 minutos.</p></details>
 </main>
-<script src="ef.js?v=20261208lt"></script>
+<script src="ef.js?v=20261211sug"></script>
 </body>
 </html>
