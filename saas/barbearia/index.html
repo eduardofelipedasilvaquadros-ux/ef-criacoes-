@@ -36,6 +36,7 @@ if(t){var tm=t.tema||{},ar=tm.artes||{},capa=ar[tm.modo==="claro"?"claro":"escur
 <script defer src="pix.js?v=20261208k"></script>
 <script defer src="sinal.js?v=20261208sv"></script>
 <script defer src="lembrete-cliente.js?v=20261211cv"></script>
+<script defer src="whatsapp-cliente.js?v=20261211wpp"></script>
 <script defer src="fidelidade.js?v=20261208seg"></script>
 <script defer src="assinatura-cliente.js?v=20261211vel"></script>
 <style>
@@ -402,6 +403,7 @@ nav.tabs button.on::before{content:"";position:absolute;top:0;left:30%;right:30%
         <div><label for="fNome">Seu nome</label><input id="fNome" autocomplete="name" maxlength="80" placeholder="Como podemos te chamar?"></div>
         <div><label for="fFone">WhatsApp</label><input id="fFone" inputmode="tel" autocomplete="tel" placeholder="(42) 9 0000-0000"></div>
       </div>
+      <div id="wppAceite"></div>
       <div id="totalBox"></div>
       <div id="sinalAviso"></div>
       <div class="barra-acao"><button class="btn prim" id="btnConfirmar" disabled>Confirmar agendamento</button></div>
@@ -735,7 +737,9 @@ $("#btnConfirmar").onclick=async()=>{
   $("#okTit").textContent=(String(nome||"").trim().split(/\s+/)[0]?"Tudo certo, "+String(nome).trim().split(/\s+/)[0]+"!":"Horário reservado!");
   carrinho={}; gravarCarrinho();
   if(window.EFSinal)EFSinal.aposConfirmar(a);   // pediu sinal: mostra o Pix no lugar do "pronto"
-  if(window.EFLembrete)EFLembrete.aposConfirmar(Object.assign({},a,{id:a.id}));   // "Quer um lembrete antes do horário?" (sql/040)
+  const wppLembra=!!(window.EFWpp&&EFWpp.cobreLembrete());          // plano com WhatsApp (sql/044): o lembrete vai pelo WhatsApp
+  if(window.EFWpp)EFWpp.aposConfirmar(a);
+  if(window.EFLembrete&&!wppLembra)EFLembrete.aposConfirmar(Object.assign({},a,{id:a.id}));   // "Quer um lembrete antes do horário?" (sql/040)
   esc_hora=null; carregarMeus(); ir("ok");
 };
 

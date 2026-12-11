@@ -811,6 +811,7 @@ function config(){
       <label class="chk"><input type="checkbox" data-aviso="lembrete" ${L.avisos.lembrete?"checked":""}> Mostrar no Início os horários de amanhã com o botão “Enviar lembrete”</label>
       <label class="chk"><input type="checkbox" data-aviso="link_confirmacao" ${L.avisos.link_confirmacao?"checked":""}> Mandar junto o link para o cliente confirmar, remarcar ou cancelar (a resposta aparece aqui na hora)</label></div>
     <p class="muted" style="font-size:12.5px;margin:10px 0 0">O texto da mensagem fica em “Mensagem de lembrete”, logo acima. O envio é pelo seu WhatsApp: um toque por cliente, sem custo.</p></div>
+  ${window.PainelWpp?PainelWpp.cartao():""}
   <div class="card"><h3>Lembretes automáticos</h3>
     <label class="chave"><input type="checkbox" data-aviso="lembrete_auto" ${L.avisos.lembrete_auto?"checked":""}><i></i><span>Oferecer ao cliente um lembrete no celular dele</span></label>
     <div style="display:flex;align-items:center;gap:10px;margin-top:12px;flex-wrap:wrap"><label for="fLembH" style="margin:0">Avisar</label>
