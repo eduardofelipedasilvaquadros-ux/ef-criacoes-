@@ -333,3 +333,18 @@ aside button.nav.on::before{content:"";position:absolute;left:-12px;top:8px;bott
   .kpis{gap:10px}.kpi{padding:13px 14px}.kpi b{font-size:23px}
 }
 @media (prefers-reduced-motion:reduce){.kpi,.at,.item-b,.modal{transition:none;animation:none}.kpi:hover,.at:hover,.item-b:hover{transform:none}}
+
+/* ===== Entrada dos painéis: novo visual (dez/2026) ===== */
+.login{position:relative;overflow:hidden;background:radial-gradient(70% 55% at 50% 0%,var(--accent-soft),transparent 70%)}
+.login::before{content:"";position:absolute;width:520px;height:520px;border-radius:50%;left:50%;top:-260px;transform:translateX(-50%);background:conic-gradient(from 0deg,transparent,var(--accent-soft),transparent 40%);animation:ef-gira-l 14s linear infinite;pointer-events:none}
+.login .box{position:relative;background:var(--card);border:1px solid var(--line);border-radius:24px;padding:30px 26px 24px;animation:ef-entra .4s ease both}
+.login .box::after{content:"";position:absolute;left:24px;right:24px;top:0;height:3px;border-radius:0 0 3px 3px;background:linear-gradient(90deg,transparent,var(--accent),transparent)}
+.login h1{font-size:28px;letter-spacing:-.01em}
+.login img{border-radius:18px}
+.login form{gap:12px}
+.login form input{border-radius:12px;transition:border-color .15s,box-shadow .15s}
+.login form input:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft);outline:none}
+.login .btn.prim{border-radius:12px;box-shadow:0 8px 22px var(--accent-soft)}
+@keyframes ef-gira-l{to{transform:translateX(-50%) rotate(360deg)}}
+@keyframes ef-entra{from{opacity:0;transform:translateY(12px) scale(.98)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.login::before,.login .box{animation:none}}
