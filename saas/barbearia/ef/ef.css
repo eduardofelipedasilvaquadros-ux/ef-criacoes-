@@ -268,3 +268,25 @@ main#telaApp{max-width:1240px;margin:0 auto;padding:22px 20px 48px}
 }
 @media (min-width:701px){.fl .pega{display:none}}
 .wiz h2 .anel .cron{margin:0}
+
+/* ===== Pagamentos e aviso no celular (SQL 043) ===== */
+.rec-mes em{color:var(--ok);font-style:normal;font-weight:700}
+.pags{margin-top:14px;border-top:1px solid var(--line);padding-top:12px;display:grid;gap:6px}
+.pags-tit{display:flex;justify-content:space-between;align-items:baseline}.pags-tit small{color:var(--muted);font-size:12.5px}
+.pag{display:grid;grid-template-columns:62px 92px 1fr auto;gap:8px;align-items:center;font-size:13.5px;padding:7px 10px;border-radius:10px;background:var(--card2)}
+.pag .d{color:var(--muted)}.pag .v{font-weight:700;color:var(--ok)}.pag .f{color:var(--muted);font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pag-vazio{font-size:13px;margin:12px 0 0}
+.pg-form{display:grid;gap:14px}.pg-form input{width:100%}
+.pg-form #pgValor{font-size:22px;font-weight:700;padding:12px 14px}
+.pg-2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pg-venc{margin:0;padding:10px 12px;border-radius:10px;background:var(--accent-soft);font-size:13.5px}
+.rec6{display:grid;gap:6px;margin-top:12px}
+.rec6 .r{display:grid;grid-template-columns:34px 1fr 96px;gap:8px;align-items:center;font-size:12.5px}
+.rec6 .r span{color:var(--muted);text-transform:capitalize}
+.rec6 .r i{display:block;height:8px;border-radius:99px;background:linear-gradient(90deg,var(--accent2),var(--accent));min-width:2px}
+.rec6 .r b{text-align:right}
+.av-lista{display:grid;gap:8px;margin:0 0 12px}
+.av{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid var(--line);border-radius:12px;cursor:pointer}
+.av input{margin-top:3px;accent-color:var(--accent)}.av b{display:block;font-size:14px}.av small{display:block;color:var(--muted);font-size:12.5px}
+#ajAviso .bts{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+@media (max-width:560px){.pg-2{grid-template-columns:1fr}.pag{grid-template-columns:54px 80px 1fr}.pag .btn{grid-column:1/-1;justify-self:start}}

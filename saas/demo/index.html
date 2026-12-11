@@ -10,7 +10,7 @@
 <script src="../barbearia/config.js?v=20261208k"></script>
 <script src="../barbearia/vendor/supabase-2.119.2.js?v=20261208k"></script>
 <script src="../barbearia/modelos.js?v=20261208k"></script>
-<script src="demo.js?v=20261211pr"></script>
+<script src="demo.js?v=20261211pag"></script>
 <script src="../barbearia/nucleo.js?v=20261211vel"></script>
 <style>
 body{min-height:100vh}
@@ -59,7 +59,7 @@ body.cel-aberto .abre-cel{display:none}
 <div id="app" hidden>
   <div class="faixa">DEMONSTRAÇÃO · nada é salvo de verdade · fica só neste aparelho · <a href="#" id="recomecar" style="color:#fff">recomeçar</a></div>
   <div class="topo"><img id="logo" alt=""><div><h1 id="nome"></h1><small id="sub"></small></div>
-    <div class="dir"><a class="btn zap" id="cta" target="_blank" rel="noopener" hidden>Quero no meu negócio</a></div></div>
+    <div class="dir"><a class="btn zap" id="cta" data-zap-ef target="_blank" rel="noopener" hidden>Quero no meu negócio</a></div></div>
   <div class="palco">
     <div class="col col-cel">
       <button type="button" class="abre-cel" id="abreCel" aria-expanded="false" aria-controls="areaCel">
@@ -115,7 +115,8 @@ D.pronto.then(async()=>{
   $("#fCel").src=cel; $("#fPai").src=pai; $("#mCel").href=cel; $("#mPai").href=pai;
   $("#mPaiT").textContent="O seu painel"; $("#mPaiD").textContent=ofi?"Ordens de serviço, caixa, financeiro e notas.":"Agenda, caixa, financeiro e equipe.";
   const ef=String((window.EF_SAAS||{}).EF_WHATSAPP||"").replace(/\D/g,"");
-  if(ef){ $("#cta").hidden=false; $("#cta").href="https://wa.me/"+BB.foneZap(ef)+"?text="+encodeURIComponent("Olá! Vi a demonstração da "+l.nome+" e quero usar o sistema."); }
+  if(ef){ $("#cta").hidden=false; $("#cta").href="https://wa.me/"+BB.foneZap(ef)+"?text="+encodeURIComponent("Olá! Vi a demonstração da "+l.nome+" e quero usar o sistema.");
+    $("#cta").addEventListener("click",()=>{ if(D.marco) D.marco("quero"); }); }   // a EF recebe aviso no celular (SQL 043)
   $("#recomecar").onclick=e=>{e.preventDefault();D.recomecar();};
   $("#carregando").hidden=true; $("#app").hidden=false;
 }).catch(()=>{ $("#carregando").hidden=true; $("#erro").hidden=false; $("#erro").textContent="Não deu para abrir esta demonstração. Peça um link novo."; });
