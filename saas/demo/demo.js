@@ -642,7 +642,8 @@
       expirarSinais();                                           // igual ao _limpar_reservas do SQL 023
       const th = tkHash(p_token);
       T.reservas.filter(x => x.token === th).forEach(x => apagar("reservas", [x.id]));
-      const cands = l.barbeiros.filter(b => b.ativo !== false && (!p_barbeiro || p_barbeiro === "qualquer" || b.id === p_barbeiro)).sort(() => Math.random() - .5);
+      const cands = l.barbeiros.filter(b => b.ativo !== false && (!p_barbeiro || p_barbeiro === "qualquer" || b.id === p_barbeiro)
+        && (!Array.isArray(b.servicos) || !b.servicos.length || b.servicos.includes(s.id))).sort(() => Math.random() - .5);   // igual ao SQL 042
       for (const b of cands) {
         const row = { barbearia_id: l.id, barbeiro_id: b.id, servico_id: s.id, data: p_data, hora: p_hora + ":00", duracao: s.duracao, _token: th };
         if (conflito(row)) continue;
@@ -663,7 +664,9 @@
         const pr = (l.produtos || []).find(y => y.id === x.id && !y.situacao), q = Math.min(10, Math.max(0, parseInt(x.qtd, 10) || 1));
         return pr && q ? { id: pr.id, nome: pr.nome, preco: +pr.preco || 0, qtd: q } : null; }).filter(Boolean) : [];
       // sinal por Pix ligado (igual ao gatilho do SQL 023): nasce esperando o sinal
-      const vs = valorSinal(l.sinal, s.preco), extra = {};
+      // preço do barbeiro que ficou com o horário, ou o da barbearia (igual ao SQL 042)
+      const bq = (l.barbeiros || []).find(b => b.id === r.barbeiro_id), pb = bq && bq.precos ? +bq.precos[s.id] : 0, preco = pb > 0 ? pb : s.preco;
+      const vs = valorSinal(l.sinal, preco), extra = {};
       if (vs) {
         if (T.agendamentos.filter(a => a.barbearia_id === l.id && a.status === "aguardando_sinal" && String(a.telefone).replace(/\D/g, "") === fone).length >= 2) throw erro("LIMITE_SINAIS");
         const prazo = Math.min(120, Math.max(5, +(l.sinal || {}).prazo_min || 15)), ini = new Date(r.data + "T" + r.hora.slice(0, 5)).getTime();
@@ -672,7 +675,7 @@
       }
       apagar("reservas", [r.id]);
       const a = inserir("agendamentos", Object.assign({ barbearia_id: l.id, cliente: String(p_nome).trim().slice(0, 80), telefone: String(p_telefone).trim().slice(0, 25), servico_id: s.id, servico_nome: s.nome,
-        duracao: r.duracao, preco: s.preco, barbeiro_id: r.barbeiro_id, data: r.data, hora: r.hora, origem: "app", token_hash: r.token, produtos: itens }, extra));
+        duracao: r.duracao, preco, barbeiro_id: r.barbeiro_id, data: r.data, hora: r.hora, origem: "app", token_hash: r.token, produtos: itens }, extra));
       return { id: a.id, servico_nome: a.servico_nome, barbeiro_id: a.barbeiro_id, data: a.data, hora: a.hora.slice(0, 5), preco: a.preco, status: a.status, produtos: cp(itens) };
     },
     meus_agendamentos: ({ p_token }) => T.agendamentos.filter(a => a.token_hash === tkHash(p_token)).sort((a, b) => (b.data + b.hora).localeCompare(a.data + a.hora))

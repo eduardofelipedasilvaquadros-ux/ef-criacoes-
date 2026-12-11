@@ -258,10 +258,24 @@
     }
     return out;
   }
+  // serviços que o barbeiro faz: sem lista (ou vazia) = faz todos
+  // preço do serviço com um barbeiro: o dele (barbeiros[].precos[id]) ou o normal da barbearia
+  const precoServico = (s, barbId) => {
+    if (typeof s === "string") s = servico(s); if (!s) return 0;
+    const b = barbId ? barbeiro(barbId) : null, v = b && b.precos ? +b.precos[s.id] : 0;
+    return v > 0 ? v : (+s.preco || 0);
+  };
+  // menor e maior preço entre os barbeiros que fazem o serviço (para "Sem preferência")
+  const faixaPreco = s => {
+    if (typeof s === "string") s = servico(s); if (!s) return [0, 0];
+    const v = ((L && L.barbeiros) || []).filter(b => b.ativo !== false && fazServico(b, s.id)).map(b => precoServico(s, b.id));
+    return v.length ? [Math.min(...v), Math.max(...v)] : [+s.preco || 0, +s.preco || 0];
+  };
+  const fazServico = (b, servicoId) => !b || !Array.isArray(b.servicos) || !b.servicos.length || b.servicos.includes(servicoId);
   // [{hora:'09:00', barbeiros:[ids]}]
   function horariosLivres(data, servicoId, barbeiroId) {
     const s = servico(servicoId); if (!s) return [];
-    const lista = barbeiroId && barbeiroId !== "qualquer" ? cfg.barbeiros().filter(b => b.id === barbeiroId) : cfg.barbeiros();
+    const lista = (barbeiroId && barbeiroId !== "qualquer" ? cfg.barbeiros().filter(b => b.id === barbeiroId) : cfg.barbeiros()).filter(b => fazServico(b, s.id));
     const mapa = {};
     lista.forEach(b => livresDoBarbeiro(b, data, s.duracao).forEach(t => { (mapa[t] = mapa[t] || []).push(b.id); }));
     return Object.keys(mapa).map(Number).sort((a, b) => a - b).map(t => ({ hora: hhmm(t), barbeiros: mapa[t] }));
@@ -564,7 +578,7 @@
   }
   async function criarAgendamentoBalcao(d) {
     const s = servico(d.servicoId);
-    const row = { barbearia_id: L.id, cliente: d.cliente, telefone: d.telefone || "", servico_id: s.id, servico_nome: s.nome, duracao: s.duracao, preco: s.preco,
+    const row = { barbearia_id: L.id, cliente: d.cliente, telefone: d.telefone || "", servico_id: s.id, servico_nome: s.nome, duracao: s.duracao, preco: precoServico(s, d.barbeiroId),
       barbeiro_id: d.barbeiroId, data: d.data, hora: d.hora, status: d.status || "agendado", origem: "balcao", confirmado_em: new Date().toISOString() };
     const { data, error } = await sb.from("agendamentos").insert(row).select().single();
     if (error) throw error;
@@ -631,7 +645,7 @@
     sb, configErro, C, cfg, U, D, PRESETS, demo: window.EF_DEMO || null, arteDoModo, TEXTOS_PADRAO, MODULOS_PADRAO, AVISOS_PADRAO,
     get loja() { return L; }, get aoVivo() { return aoVivo; }, get minhaReserva() { return minhaReserva; }, get ocupacoesProntas() { return ocupacoesProntas || modo !== "cliente"; },
     on, setLoja, aplicarTema, coresDaImagem, contraste, urlArq, erroAmigavel, lojaDoEndereco,
-    servico, barbeiro, horarioDoDia, barbeiroTrabalha, horariosLivres, sinalVencido,
+    servico, barbeiro, horarioDoDia, barbeiroTrabalha, horariosLivres, fazServico, precoServico, faixaPreco, sinalVencido,
     agendamentos: () => D.agendamentos, movimentos: () => D.movimentos,
     // cliente
     iniciarCliente, lojaEmCache, recarregarLojaPublica, reservar, liberarReserva, confirmar, meus, cancelarMeu, pelLink, responderLink, manifestoDinamico, token, lembreteConfig, lembreteAtivar,

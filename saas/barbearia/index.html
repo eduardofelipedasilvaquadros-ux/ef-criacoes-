@@ -26,8 +26,8 @@ if(t&&t.tema){document.documentElement.setAttribute("data-tema",t.tema.preset||"
 <script defer src="config.js?v=20261208k"></script>
 <script defer src="vendor/supabase-2.119.2.js?v=20261208k"></script>
 <script defer src="modelos.js?v=20261208k"></script>
-<script defer src="../demo/demo.js?v=20261211a"></script>
-<script defer src="nucleo.js?v=20261211a"></script>
+<script defer src="../demo/demo.js?v=20261211pr"></script>
+<script defer src="nucleo.js?v=20261211pr"></script>
 <script defer src="pix.js?v=20261208k"></script>
 <script defer src="sinal.js?v=20261208sv"></script>
 <script defer src="lembrete-cliente.js?v=20261211l"></script>
@@ -66,6 +66,7 @@ h2.sec small{font-family:var(--font-body);font-size:12.5px;color:var(--muted);fo
 .serv .preco{margin-left:auto;text-align:right;white-space:nowrap}
 .serv .preco b{display:block;font-size:16px}
 .serv .preco small{color:var(--muted);font-size:12px}
+.barb .pr-b{color:var(--accent);font-weight:700;font-size:13px}
 button.serv:hover{border-color:var(--accent2)}
 button.serv.sel{border-color:var(--accent);background:var(--accent-soft)}
 .radio{width:20px;height:20px;border-radius:50%;border:2px solid var(--line);flex:none;display:grid;place-items:center}
@@ -539,9 +540,9 @@ function totalAg(){
   const it=itensCarrinho(), s=BB.servico(esc_serv); if(!s){$("#totalBox").innerHTML="";return;}
   if(!it.length){$("#totalBox").innerHTML="";return;}
   const ps=cfg.modulos().precos_no_app;
-  $("#totalBox").innerHTML=`<div class="total-box"><div><span>${esc(s.nome)}</span><b>${ps?U.brl(s.preco):""}</b></div>
+  $("#totalBox").innerHTML=`<div class="total-box"><div><span>${esc(s.nome)}</span><b>${ps?precoServTxt(s,esc_barb):""}</b></div>
     ${it.map(i=>`<div><span>${i.qtd}x ${esc(i.nome)}</span><span style="display:flex;gap:10px;align-items:center;color:var(--text)">${stepper(i.id,i.qtd,1)}<b>${U.brl(i.preco*i.qtd)}</b></span></div>`).join("")}
-    ${ps?`<div class="tot"><span>Total</span><b>${U.brl(s.preco+somaItens(it))}</b></div>`:""}</div>`;
+    ${ps?`<div class="tot"><span>Total</span><b>${esc_barb&&esc_barb!=="qualquer"||BB.faixaPreco(s)[0]===BB.faixaPreco(s)[1]?U.brl(precoEsc()+somaItens(it)):"a partir de "+U.brl(BB.faixaPreco(s)[0]+somaItens(it))}</b></div>`:""}</div>`;
 }
 
 
@@ -562,11 +563,16 @@ function horas(){
     return `<tr class="${d===hj?'hoje':''}"><td>${U.DIAS[d]}</td><td>${e.aberto?esc(e.abre)+" às "+esc(e.fecha):"Fechado"}</td></tr>`}).join("");
 }
 const precoTxt=v=>cfg.modulos().precos_no_app?U.brl(v):"";
+// preço do serviço: o do barbeiro escolhido, ou a faixa entre os barbeiros quando os preços mudam
+const precoServTxt=(s,barbId)=>{ if(!cfg.modulos().precos_no_app)return "";
+  if(barbId&&barbId!=="qualquer"&&BB.fazServico(BB.barbeiro(barbId),s.id))return U.brl(BB.precoServico(s,barbId));
+  const [a,z]=BB.faixaPreco(s); return a===z?U.brl(a):U.brl(a)+" a "+U.brl(z).replace(/^R\$\s*/,""); };
+const precoEsc=()=>{const s=BB.servico(esc_serv);return s?BB.precoServico(s,esc_barb&&esc_barb!=="qualquer"?esc_barb:null):0;};
 const avatar=b=>b.foto?`<img src="${esc(BB.urlArq(b.foto))}" alt="">`:esc(ini(b.nome));
 function inicio(){
   marca(); status(); horas();
   $("#listaServicos").innerHTML=cfg.servicos().map(s=>`<button class="serv" data-ini-s="${esc(s.id)}"><div><div class="nome">${esc(s.nome)}</div><div class="desc">${esc(s.desc||"")}</div></div>
-    <div class="preco"><b>${precoTxt(s.preco)}</b><small>${s.duracao} min</small></div><span class="ir-seta" aria-hidden="true">›</span></button>`).join("");
+    <div class="preco"><b>${precoServTxt(s)}</b><small>${s.duracao} min</small></div><span class="ir-seta" aria-hidden="true">›</span></button>`).join("");
   $("#listaEquipe").innerHTML=cfg.barbeiros().map(b=>`<div class="barb"><div class="av">${avatar(b)}</div><b>${esc(b.nome)}</b><small>${esc(b.especialidade||"")}</small>${cfg.modulos().escolher_barbeiro?`<button class="btn ghost agb" data-ini-b="${esc(b.id)}">Agendar</button>`:""}</div>`).join("");
   const prox=meusCache.filter(a=>a.status==="agendado"&&(a.data>U.hoje()||(a.data===U.hoje()&&U.min(a.hora)>=U.agoraMin()-30))).sort((a,b)=>(a.data+a.hora).localeCompare(b.data+b.hora))[0];
   $("#proximoBox").innerHTML=prox?`<div class="proximo"><div class="dia"><small>${U.DIAS_C[U.parse(prox.data).getDay()]}</small><b>${U.parse(prox.data).getDate()}</b></div>
@@ -612,9 +618,11 @@ function etapa(n){
 }
 function render1(){
   $("#escServico").innerHTML=cfg.servicos().map(s=>`<button class="serv ${esc_serv===s.id?'sel':''}" data-s="${esc(s.id)}"><span class="radio"></span>
-    <div><div class="nome">${esc(s.nome)}</div><div class="desc">${s.duracao} min</div></div><div class="preco"><b>${precoTxt(s.preco)}</b></div></button>`).join("");
-  $("#escBarbeiro").innerHTML=[{id:"qualquer",nome:"Sem preferência",especialidade:"Primeiro horário livre"}].concat(cfg.barbeiros()).map(b=>
-    `<button class="barb ${esc_barb===b.id?'sel':''}" data-b="${esc(b.id)}"><div class="av">${b.id==="qualquer"?"★":avatar(b)}</div><b>${esc(b.nome)}</b><small>${esc(b.especialidade||"")}</small></button>`).join("");
+    <div><div class="nome">${esc(s.nome)}</div><div class="desc">${s.duracao} min</div></div><div class="preco"><b>${precoServTxt(s,esc_barb)}</b></div></button>`).join("");
+  const fazem=cfg.barbeiros().filter(b=>!esc_serv||BB.fazServico(b,esc_serv));
+  if(esc_barb&&esc_barb!=="qualquer"&&esc_serv&&!fazem.some(b=>b.id===esc_barb))esc_barb="qualquer";
+  $("#escBarbeiro").innerHTML=[{id:"qualquer",nome:"Sem preferência",especialidade:"Primeiro horário livre"}].concat(fazem).map(b=>
+    `<button class="barb ${esc_barb===b.id?'sel':''}" data-b="${esc(b.id)}"><div class="av">${b.id==="qualquer"?"★":avatar(b)}</div><b>${esc(b.nome)}</b><small>${esc(b.especialidade||"")}</small>${b.id!=="qualquer"&&esc_serv&&cfg.modulos().precos_no_app?`<small class="pr-b">${U.brl(BB.precoServico(esc_serv,b.id))}</small>`:""}</button>`).join("");
   $("#btnEtapa2").disabled=!esc_serv;
   extras();
 }
@@ -629,7 +637,7 @@ $("#btnVoltar").onclick=()=>etapa(1);
 function render2(){
   const s=BB.servico(esc_serv), b=BB.barbeiro(esc_barb);
   if(!s){etapa(1);return;}
-  $("#resumoEsc").innerHTML=`<span class="tag">${esc(s.nome)}${cfg.modulos().precos_no_app?" · "+U.brl(s.preco):""}</span><span class="tag">${b?esc(b.nome):"Sem preferência"}</span>
+  $("#resumoEsc").innerHTML=`<span class="tag">${esc(s.nome)}${cfg.modulos().precos_no_app?" · "+precoServTxt(s,esc_barb):""}</span><span class="tag">${b?esc(b.nome):"Sem preferência"}</span>
     <span class="aovivo ${BB.aoVivo?"on":""}" id="aoVivo"><i></i>${BB.aoVivo?"horários ao vivo":"atualizando…"}</span>`;
   const dias=[]; for(let i=0;i<C.diasAgenda;i++){const d=U.addDias(U.hoje(),i);dias.push({d,n:BB.horariosLivres(d,esc_serv,esc_barb).length});}
   if(!esc_dia||!dias.find(x=>x.d===esc_dia&&x.n)){const p=dias.find(x=>x.n);if(!esc_hora)esc_dia=p?p.d:null;}
