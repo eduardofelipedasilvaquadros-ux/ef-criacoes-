@@ -502,7 +502,7 @@
   function manifestoDinamico() {
     if (!L) return;
     const icone = C.logo || "";
-    const m = { name: L.nome, short_name: L.nome.slice(0, 12), start_url: location.origin + location.pathname + "?b=" + L.slug, scope: location.origin + location.pathname,
+    const m = { name: L.nome, short_name: L.nome.slice(0, 12), start_url: location.origin + location.pathname + "?b=" + L.slug + (function () { const q = new URLSearchParams(location.search), ag = q.get("ag"), t = q.get("t"); return ag && t ? "&ag=" + encodeURIComponent(ag) + "&t=" + encodeURIComponent(t) : ""; })(), scope: location.origin + location.pathname,
       display: "standalone", background_color: getComputedStyle(document.documentElement).getPropertyValue("--bg").trim() || "#0C0C0D",
       theme_color: getComputedStyle(document.documentElement).getPropertyValue("--bg").trim() || "#0C0C0D",
       icons: icone ? [{ src: icone, sizes: "512x512", type: "image/png", purpose: "any" }] : [] };

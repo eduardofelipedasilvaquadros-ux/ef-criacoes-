@@ -27,10 +27,10 @@ if(t&&t.tema){document.documentElement.setAttribute("data-tema",t.tema.preset||"
 <script defer src="vendor/supabase-2.119.2.js?v=20261208k"></script>
 <script defer src="modelos.js?v=20261208k"></script>
 <script defer src="../demo/demo.js?v=20261211pr"></script>
-<script defer src="nucleo.js?v=20261211pr"></script>
+<script defer src="nucleo.js?v=20261211cv"></script>
 <script defer src="pix.js?v=20261208k"></script>
 <script defer src="sinal.js?v=20261208sv"></script>
-<script defer src="lembrete-cliente.js?v=20261211l"></script>
+<script defer src="lembrete-cliente.js?v=20261211cv"></script>
 <script defer src="fidelidade.js?v=20261208seg"></script>
 <script defer src="assinatura-cliente.js?v=X"></script>
 <style>
@@ -595,6 +595,8 @@ function instalar(){
   const bi=$("#btnInstalar"); if(bi)bi.onclick=async()=>{pedidoInstalar.prompt();await pedidoInstalar.userChoice;pedidoInstalar=null;instalar();};
   $("#btnInstNao").onclick=()=>{try{localStorage.setItem("ef_instalar_nao","1")}catch(e){} instalar();};
 }
+// o convite de avisos (lembrete-cliente.js) oferece o ícone na tela logo depois de ligar o aviso (Android)
+window.EFApp={podeInstalar:()=>!!pedidoInstalar,instalar:async()=>{if(!pedidoInstalar)return false;const p=pedidoInstalar;pedidoInstalar=null;p.prompt();const c=await p.userChoice;instalar();return !!(c&&c.outcome==="accepted");}};
 
 /* ---------- navegação ---------- */
 function ir(v){
