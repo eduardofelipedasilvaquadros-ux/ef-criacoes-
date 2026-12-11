@@ -221,6 +221,88 @@ body.fid-travado nav.tabs,body.fid-travado .carrinho{display:none}
   body{background:radial-gradient(60% 50% at 50% 0%,var(--accent-soft),transparent 70%),var(--bg)}
   .hero h1{font-size:32px}
 }
+/* ===== Novo visual (dez/2026): logo em destaque, cartões que levam ao agendamento, passos com nome, confirmado em ingresso ===== */
+header.top{position:sticky;top:0;z-index:15;margin:0 -16px;padding:12px 16px;background:color-mix(in srgb,var(--bg) 78%,transparent);
+  -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);transition:box-shadow .3s,padding .3s}
+header.top.rolou{padding:8px 16px;box-shadow:0 1px 0 var(--line),0 12px 30px rgba(0,0,0,.22)}
+header.top img{transition:width .3s,height .3s}
+header.top.rolou img{width:36px;height:36px}
+.status-aberto.on i{animation:ef-pulsa 2s infinite}
+@keyframes ef-pulsa{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--ok) 60%,transparent)}70%,100%{box-shadow:0 0 0 7px transparent}}
+.hero{isolation:isolate;border-radius:28px;padding:30px 20px 22px;
+  background:radial-gradient(95% 60% at 50% 0%,color-mix(in srgb,var(--accent) 24%,transparent),transparent 72%),linear-gradient(180deg,var(--card),var(--bg2))}
+.palco{position:relative;width:min(230px,64vw);aspect-ratio:1;margin:0 auto 16px}
+.palco>i{position:absolute;pointer-events:none}
+.palco .luz{inset:-42%;z-index:-2;border-radius:50%;
+  background:conic-gradient(from 0deg,transparent 0 16%,color-mix(in srgb,var(--accent) 38%,transparent) 22%,transparent 30% 66%,color-mix(in srgb,var(--accent) 30%,transparent) 72%,transparent 80%);
+  -webkit-mask-image:radial-gradient(closest-side,#000 25%,transparent 100%);mask-image:radial-gradient(closest-side,#000 25%,transparent 100%);animation:ef-gira 18s linear infinite}
+.palco .halo{inset:-6%;z-index:-1;border-radius:50%;background:radial-gradient(closest-side,color-mix(in srgb,var(--accent) 45%,transparent),transparent);animation:ef-respira 5s ease-in-out infinite}
+.palco .chao{left:18%;right:18%;bottom:-14px;height:18px;border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.45),transparent)}
+.palco .marca{width:100%;height:100%;animation:ef-revela 1.2s cubic-bezier(.2,.9,.3,1) both,ef-flutua 6s 1.2s ease-in-out infinite}
+.hero .palco img{width:100%;height:100%;max-height:none;margin:0;object-fit:contain;filter:drop-shadow(0 16px 30px rgba(0,0,0,.45))}
+.hero h1{font-size:clamp(27px,8vw,34px);line-height:1.08;text-wrap:balance;animation:ef-sobe .7s .15s both}
+.hero p{animation:ef-sobe .7s .25s both}
+.hero .btn.prim{box-shadow:0 10px 26px color-mix(in srgb,var(--accent) 30%,transparent);animation:ef-sobe .7s .35s both}
+@keyframes ef-gira{to{rotate:360deg}}
+@keyframes ef-revela{from{opacity:0;scale:.8;filter:blur(14px)}}
+@keyframes ef-flutua{50%{translate:0 -6px}}
+@keyframes ef-respira{50%{opacity:.55;scale:.93}}
+@keyframes ef-sobe{from{opacity:0;translate:0 14px}}
+.proximo{border-radius:18px;box-shadow:0 10px 28px color-mix(in srgb,var(--accent) 14%,transparent)}
+h2.sec{font-size:22px}
+.serv{border-radius:16px;transition:border-color .15s,transform .15s,background .15s}
+button.serv:active{transform:scale(.985)}
+#listaServicos .serv .ir-seta{color:var(--accent);font-size:24px;line-height:1;margin-left:4px}
+button.serv.sel{box-shadow:0 0 0 1px var(--accent) inset}
+#listaEquipe{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding:2px 2px 8px;margin:0 -16px;padding-inline:16px;scrollbar-width:none}
+#listaEquipe::-webkit-scrollbar{display:none}
+#listaEquipe .barb{flex:none;width:136px;scroll-snap-align:start;display:flex;flex-direction:column;align-items:center}
+.barb{border-radius:18px}
+.barb .av{width:64px;height:64px;border:2px solid var(--accent);box-shadow:0 0 0 4px var(--accent-soft)}
+.barb .agb{margin-top:10px;width:100%;padding:7px 8px;font-size:13px;border-color:var(--accent);color:var(--accent)}
+.info{border-radius:18px}
+.passos{gap:8px;margin:10px 0 4px}
+.passos span{flex:1;display:flex;flex-direction:column;gap:6px;font-size:12px;font-weight:600;color:var(--muted)}
+.passos span i{display:block;height:4px;border-radius:9px;background:var(--line);transition:background .3s}
+.passos span.on{color:var(--accent)}
+.passos span.on i{background:var(--accent)}
+.barra-acao{position:sticky;bottom:calc(64px + env(safe-area-inset-bottom,0px));z-index:12;margin:16px -16px 0;padding:12px 16px;
+  background:linear-gradient(180deg,transparent,var(--bg) 32%)}
+.barra-acao .btn:not(:disabled){box-shadow:0 10px 26px color-mix(in srgb,var(--accent) 28%,transparent)}
+.barra-acao .btn:disabled{opacity:.55}
+.dia-b{border-radius:14px}
+.hora-b{border-radius:12px}
+.segura{border-radius:14px}
+.ok-box{position:relative}
+.ok-box .check{animation:ef-pop .5s cubic-bezier(.2,1.4,.4,1) both;box-shadow:0 0 0 8px var(--accent-soft)}
+.ok-box .check path{stroke-dasharray:24;stroke-dashoffset:24;animation:ef-traco .45s .35s ease-out forwards}
+@keyframes ef-pop{from{scale:.4;opacity:0}}
+@keyframes ef-traco{to{stroke-dashoffset:0}}
+.confete{position:absolute;inset:0 0 auto;height:0;pointer-events:none}
+.confete i{position:absolute;top:60px;left:50%;width:7px;height:11px;border-radius:2px;background:var(--accent);opacity:0;animation:ef-confete 1.3s .2s ease-out forwards}
+.confete i:nth-child(3n){background:var(--accent2)}.confete i:nth-child(4n){background:var(--ok)}
+.confete i:nth-child(1){--x:-150px;--y:-40px}.confete i:nth-child(2){--x:-110px;--y:-90px}.confete i:nth-child(3){--x:-70px;--y:-120px}
+.confete i:nth-child(4){--x:-30px;--y:-140px}.confete i:nth-child(5){--x:20px;--y:-135px}.confete i:nth-child(6){--x:60px;--y:-115px}
+.confete i:nth-child(7){--x:100px;--y:-90px}.confete i:nth-child(8){--x:140px;--y:-45px}.confete i:nth-child(9){--x:-125px;--y:20px}
+.confete i:nth-child(10){--x:-60px;--y:40px}.confete i:nth-child(11){--x:70px;--y:35px}.confete i:nth-child(12){--x:130px;--y:15px}
+.confete i:nth-child(13){--x:-90px;--y:-10px}.confete i:nth-child(14){--x:95px;--y:-20px}
+@keyframes ef-confete{0%{opacity:1;transform:translate(-50%,0) rotate(0)}100%{opacity:0;transform:translate(calc(-50% + var(--x)),calc(var(--y) + 90px)) rotate(320deg)}}
+.ticket{position:relative;border-radius:18px;padding:8px 18px;background:linear-gradient(180deg,var(--accent-soft),transparent 55%),var(--card);
+  border:1px solid color-mix(in srgb,var(--accent) 45%,var(--line));box-shadow:0 14px 34px rgba(0,0,0,.18)}
+.ticket::before,.ticket::after{content:"";position:absolute;top:50%;width:18px;height:18px;margin-top:-9px;border-radius:50%;background:var(--bg);border:1px solid color-mix(in srgb,var(--accent) 45%,var(--line))}
+.ticket::before{left:-10px;clip-path:inset(0 0 0 50%)}.ticket::after{right:-10px;clip-path:inset(0 50% 0 0)}
+.ticket b{text-align:right}
+.meu{border-radius:18px}
+.prod-c{border-radius:18px;transition:transform .15s}
+.prod-c:active{transform:scale(.98)}
+.total-box{border-radius:18px}
+.fid-card{border-radius:18px}
+nav.tabs button{position:relative}
+nav.tabs button.on::before{content:"";position:absolute;top:0;left:30%;right:30%;height:3px;border-radius:0 0 4px 4px;background:var(--accent)}
+@media (prefers-reduced-motion:reduce){
+  .palco .luz,.palco .halo,.palco .marca,.hero h1,.hero p,.hero .btn.prim,.ok-box .check,.status-aberto.on i{animation:none}
+  .ok-box .check path{animation:none;stroke-dashoffset:0}.confete{display:none}
+}
 </style>
 </head>
 <body>
@@ -245,7 +327,7 @@ body.fid-travado nav.tabs,body.fid-travado .carrinho{display:none}
   <!-- INÍCIO -->
   <section id="v-inicio">
     <div class="hero">
-      <img id="logoArte" alt="" fetchpriority="high" decoding="async">
+      <div class="palco" aria-hidden="false"><i class="luz"></i><i class="halo"></i><i class="chao"></i><div class="marca"><img id="logoArte" alt="" fetchpriority="high" decoding="async"></div></div>
       <h1 id="heroTitulo"></h1>
       <p id="slogan"></p>
       <button class="btn prim" data-ir="agendar" id="heroBotao"></button>
@@ -286,7 +368,7 @@ body.fid-travado nav.tabs,body.fid-travado .carrinho{display:none}
 
   <!-- AGENDAR -->
   <section id="v-agendar" hidden>
-    <div class="passos"><i id="p1" class="on"></i><i id="p2"></i></div>
+    <div class="passos" aria-label="Etapas do agendamento"><span id="p1" class="on"><i></i>Serviço</span><span id="p2"><i></i>Horário</span><span id="p3"><i></i>Pronto</span></div>
     <div id="etapa1">
       <div class="etapa-tit">Escolha o serviço</div>
       <p class="muted" style="margin:2px 0 14px;font-size:14px">Etapa 1 de 2</p>
@@ -323,7 +405,7 @@ body.fid-travado nav.tabs,body.fid-travado .carrinho{display:none}
   <!-- SUCESSO -->
   <section id="v-ok" hidden>
     <div class="ok-box">
-      <div class="check"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
+      <div class="confete" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="check"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
       <h1 id="okTit">Horário reservado!</h1>
       <p class="muted" id="okTxt">A barbearia já recebeu na agenda. Se precisar, cancele em “Meus horários”.</p>
       <div id="sinalPagar" hidden></div>
@@ -482,9 +564,9 @@ const precoTxt=v=>cfg.modulos().precos_no_app?U.brl(v):"";
 const avatar=b=>b.foto?`<img src="${esc(BB.urlArq(b.foto))}" alt="">`:esc(ini(b.nome));
 function inicio(){
   marca(); status(); horas();
-  $("#listaServicos").innerHTML=cfg.servicos().map(s=>`<div class="serv"><div><div class="nome">${esc(s.nome)}</div><div class="desc">${esc(s.desc||"")}</div></div>
-    <div class="preco"><b>${precoTxt(s.preco)}</b><small>${s.duracao} min</small></div></div>`).join("");
-  $("#listaEquipe").innerHTML=cfg.barbeiros().map(b=>`<div class="barb"><div class="av">${avatar(b)}</div><b>${esc(b.nome)}</b><small>${esc(b.especialidade||"")}</small></div>`).join("");
+  $("#listaServicos").innerHTML=cfg.servicos().map(s=>`<button class="serv" data-ini-s="${esc(s.id)}"><div><div class="nome">${esc(s.nome)}</div><div class="desc">${esc(s.desc||"")}</div></div>
+    <div class="preco"><b>${precoTxt(s.preco)}</b><small>${s.duracao} min</small></div><span class="ir-seta" aria-hidden="true">›</span></button>`).join("");
+  $("#listaEquipe").innerHTML=cfg.barbeiros().map(b=>`<div class="barb"><div class="av">${avatar(b)}</div><b>${esc(b.nome)}</b><small>${esc(b.especialidade||"")}</small>${cfg.modulos().escolher_barbeiro?`<button class="btn ghost agb" data-ini-b="${esc(b.id)}">Agendar</button>`:""}</div>`).join("");
   const prox=meusCache.filter(a=>a.status==="agendado"&&(a.data>U.hoje()||(a.data===U.hoje()&&U.min(a.hora)>=U.agoraMin()-30))).sort((a,b)=>(a.data+a.hora).localeCompare(b.data+b.hora))[0];
   $("#proximoBox").innerHTML=prox?`<div class="proximo"><div class="dia"><small>${U.DIAS_C[U.parse(prox.data).getDay()]}</small><b>${U.parse(prox.data).getDate()}</b></div>
     <div><small class="muted" style="font-size:12px">Seu próximo horário</small><div style="font-weight:600;margin-top:2px">${prox.hora} · ${esc(prox.servicoNome)}</div>
@@ -519,6 +601,7 @@ function ir(v){
   window.scrollTo(0,0);
 }
 document.addEventListener("click",e=>{const b=e.target.closest("[data-ir]"); if(b){ir(b.dataset.ir);}});
+addEventListener("scroll",()=>{const t=document.querySelector("header.top");if(t)t.classList.toggle("rolou",scrollY>8);},{passive:true});
 
 /* ---------- etapa 1 ---------- */
 function etapa(n){
@@ -534,6 +617,8 @@ function render1(){
   $("#btnEtapa2").disabled=!esc_serv;
   extras();
 }
+$("#listaServicos").onclick=e=>{const b=e.target.closest("[data-ini-s]");if(!b)return;esc_serv=b.dataset.iniS;ir("agendar");};
+$("#listaEquipe").onclick=e=>{const b=e.target.closest("[data-ini-b]");if(!b)return;esc_barb=b.dataset.iniB;ir("agendar");};
 $("#escServico").onclick=e=>{const b=e.target.closest("[data-s]");if(!b)return;esc_serv=b.dataset.s;render1();};
 $("#escBarbeiro").onclick=e=>{const b=e.target.closest("[data-b]");if(!b)return;esc_barb=b.dataset.b;render1();};
 $("#btnEtapa2").onclick=()=>{esc_hora=null;etapa(2);};
@@ -631,6 +716,7 @@ $("#btnConfirmar").onclick=async()=>{
     ${pa.length&&cfg.modulos().precos_no_app?`<div><span>Total</span><b>${U.brl(+a.preco+somaItens(pa))}</b></div>`:""}`;
   $("#btnZapOk").hidden=!C.whatsapp;
   $("#btnZapOk").href=BB.linkZap(C.whatsapp,BB.preencher(cfg.textos().msg_cliente_avisa,ag)+(pa.length?"\nProdutos para retirar: "+pa.map(i=>i.qtd+"x "+i.nome).join(", ")+" ("+U.brl(somaItens(pa))+").":""));
+  $("#okTit").textContent=(String(nome||"").trim().split(/\s+/)[0]?"Tudo certo, "+String(nome).trim().split(/\s+/)[0]+"!":"Horário reservado!");
   carrinho={}; gravarCarrinho();
   if(window.EFSinal)EFSinal.aposConfirmar(a);   // pediu sinal: mostra o Pix no lugar do "pronto"
   if(window.EFLembrete)EFLembrete.aposConfirmar(Object.assign({},a,{id:a.id}));   // "Quer um lembrete antes do horário?" (sql/040)
