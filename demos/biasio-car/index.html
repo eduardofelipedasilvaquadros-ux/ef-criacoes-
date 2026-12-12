@@ -1,0 +1,755 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="dark" />
+<meta name="robots" content="noindex">
+<meta name="description" content="Biasio Car — Estética Automotiva em Ponta Grossa/PR. Lavagem detalhada, vitrificação, higienização, chassis e motor. Agende no WhatsApp." />
+<link rel="icon" href="assets/img/logo.webp" />
+<link rel="apple-touch-icon" href="assets/img/logo-180.png" />
+<title>Biasio Car — Estética Automotiva em Ponta Grossa</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+<style>
+  :root{
+    --bg:#050807; --bg2:#090e0c; --panel:#0c1210; --panel2:#101713;
+    --line:rgba(16,243,191,.16); --line2:rgba(255,255,255,.08);
+    --teal:#10f3bf; --teal-dark:#06392c; --ink:#f2f6f3; --muted:#a7bab1; --muted2:#7e938a;
+    --wa:#22c55e;
+    --header-h:68px;
+    --radius:18px;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:"Archivo",system-ui,-apple-system,sans-serif;
+    font-size:16px; line-height:1.55; -webkit-font-smoothing:antialiased;
+    padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+    overflow-x:hidden;
+  }
+  img,video{display:block;max-width:100%}
+  a{color:inherit;text-decoration:none}
+  h1,h2,h3{font-family:"Anton",sans-serif;font-weight:400;letter-spacing:.01em;line-height:1.04;margin:0;text-transform:uppercase}
+  .wrap{width:min(1180px,100% - 40px);margin-inline:auto}
+  section{scroll-margin-top:calc(var(--header-h) + 14px)}
+  ::selection{background:var(--teal);color:#03231b}
+
+  /* ---------- Header ---------- */
+  header{
+    position:fixed;inset:0 0 auto 0;height:var(--header-h);z-index:60;
+    background:rgba(5,8,7,.82);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+    border-bottom:1px solid var(--line2);
+  }
+  .header-in{height:100%;display:flex;align-items:center;gap:16px}
+  .brand{display:flex;align-items:center;gap:11px;min-height:44px}
+  .brand img{width:42px;height:42px;border-radius:50%;object-fit:cover;border:1px solid var(--line)}
+  .brand-name{font-family:"Anton",sans-serif;font-size:19px;letter-spacing:.04em;line-height:1;text-transform:uppercase}
+  .brand-name em{font-style:normal;color:var(--teal)}
+  .brand-sub{font-size:10.5px;letter-spacing:.22em;text-transform:uppercase;color:var(--muted2);margin-top:3px}
+  nav.main{margin-left:auto;display:flex;gap:28px}
+  nav.main a{font-size:14px;font-weight:600;color:var(--muted);padding:10px 2px;transition:color .2s}
+  nav.main a:hover{color:var(--teal)}
+  .btn{
+    display:inline-flex;align-items:center;justify-content:center;gap:9px;
+    font-weight:700;border-radius:999px;border:1px solid transparent;cursor:pointer;
+    transition:transform .18s,background .2s,border-color .2s,color .2s;white-space:nowrap;
+  }
+  .btn svg{width:19px;height:19px;flex:none}
+  .btn-wa{background:var(--teal);color:#03231b}
+  .btn-wa:hover{background:#4dffd2;transform:translateY(-1px)}
+  .btn-ghost{background:rgba(255,255,255,.04);border-color:var(--line2);color:var(--ink)}
+  .btn-ghost:hover{border-color:var(--teal);color:var(--teal)}
+  .btn-header{margin-left:auto;padding:11px 18px;font-size:14px;min-height:44px}
+  nav.main + .btn-header{margin-left:8px}
+
+  /* ---------- Hero ---------- */
+  .hero{position:relative;padding-top:var(--header-h);overflow:hidden;background:var(--bg)}
+  .hero-media{position:absolute;inset:0}
+  .hero-media img{width:100%;height:100%;object-fit:cover;object-position:center 32%}
+  .hero-media::after{
+    content:"";position:absolute;inset:0;
+    background:
+      linear-gradient(90deg,rgba(5,8,7,.96) 0%,rgba(5,8,7,.88) 42%,rgba(5,8,7,.35) 72%,rgba(5,8,7,.55) 100%),
+      linear-gradient(0deg,var(--bg) 2%,transparent 34%),
+      linear-gradient(180deg,rgba(5,8,7,.55),transparent 30%);
+  }
+  .hero-in{position:relative;z-index:2;padding:72px 0 64px;max-width:1180px}
+  .hero-copy{max-width:640px}
+  .badge{
+    display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;
+    border:1px solid var(--line);background:rgba(16,243,191,.08);
+    font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--teal);
+  }
+  .badge .dot{width:8px;height:8px;border-radius:50%;background:var(--teal);box-shadow:0 0 0 0 rgba(16,243,191,.55);animation:pulse 2.2s infinite}
+  @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(16,243,191,.5)}70%{box-shadow:0 0 0 9px rgba(16,243,191,0)}100%{box-shadow:0 0 0 0 rgba(16,243,191,0)}}
+  .hero h1{font-size:clamp(46px,8.2vw,92px);margin:22px 0 18px}
+  .hero h1 .teal{color:var(--teal)}
+  .hero h1 .outline{color:transparent;-webkit-text-stroke:1.5px rgba(242,246,243,.85)}
+  .hero p.lead{font-size:clamp(16.5px,2.2vw,19px);color:#cfddd5;max-width:520px;margin:0 0 30px}
+  .hero-ctas{display:flex;flex-wrap:wrap;gap:13px}
+  .btn-big{padding:16px 28px;font-size:16.5px;min-height:56px}
+  .btn-big svg{width:22px;height:22px}
+  .hero-stats{display:flex;flex-wrap:wrap;gap:0;margin-top:46px;border-top:1px solid var(--line2);max-width:640px}
+  .stat{padding:16px 26px 4px 0;margin-right:26px}
+  .stat + .stat{border-left:1px solid var(--line2);padding-left:26px}
+  .stat b{font-family:"Anton",sans-serif;font-weight:400;font-size:27px;color:var(--teal);display:block;line-height:1.1}
+  .stat span{font-size:12.5px;color:var(--muted);letter-spacing:.04em}
+  .marquee{position:relative;z-index:2;border-block:1px solid var(--line);background:rgba(5,8,7,.72);overflow:hidden;padding:13px 0}
+  .marquee-track{display:flex;gap:0;width:max-content;animation:slide 26s linear infinite}
+  .marquee span{font-family:"Anton",sans-serif;text-transform:uppercase;font-size:17px;letter-spacing:.08em;padding:0 18px;white-space:nowrap;color:#d8e6de}
+  .marquee i{font-style:normal;color:var(--teal)}
+  @keyframes slide{to{transform:translateX(-50%)}}
+
+  /* ---------- Sections ---------- */
+  .section{padding:84px 0}
+  .section.alt{background:var(--bg2);border-block:1px solid var(--line2)}
+  .kicker{font-size:12.5px;font-weight:800;letter-spacing:.26em;text-transform:uppercase;color:var(--teal);margin:0 0 12px}
+  .section h2{font-size:clamp(34px,5.4vw,54px);margin-bottom:14px}
+  .section h2 .teal{color:var(--teal)}
+  .section .sub{color:var(--muted);max-width:600px;margin:0 0 42px;font-size:16.5px}
+
+  /* Serviços */
+  .services{display:grid;grid-template-columns:repeat(4,1fr);gap:18px}
+  .service{
+    background:var(--panel);border:1px solid var(--line2);border-radius:var(--radius);overflow:hidden;
+    display:flex;flex-direction:column;transition:border-color .25s,transform .25s;
+  }
+  .service:hover{border-color:var(--line);transform:translateY(-4px)}
+  .service figure{margin:0;position:relative;aspect-ratio:4/3;overflow:hidden}
+  .service figure img{width:100%;height:100%;object-fit:cover;transition:transform .5s}
+  .service:hover figure img{transform:scale(1.05)}
+  .tag{
+    position:absolute;top:12px;left:12px;background:var(--teal);color:#03231b;
+    font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;
+    padding:5px 10px;border-radius:999px;
+  }
+  .service-body{padding:20px 20px 22px;display:flex;flex-direction:column;flex:1}
+  .service h3{font-size:22px;margin-bottom:9px}
+  .service p{color:var(--muted);font-size:14.5px;margin:0 0 18px;flex:1}
+  .service a.agendar{
+    display:inline-flex;align-items:center;gap:7px;font-weight:700;font-size:14.5px;color:var(--teal);
+    padding:8px 0;min-height:40px;
+  }
+  .service a.agendar svg{width:17px;height:17px}
+  .service a.agendar:hover{text-decoration:underline;text-underline-offset:4px}
+
+  /* Antes e depois */
+  .ba-head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:18px}
+  .ba-tabs{display:flex;gap:9px;margin-bottom:42px}
+  .ba-tab{
+    padding:11px 20px;border-radius:999px;border:1px solid var(--line2);background:transparent;
+    color:var(--muted);font:inherit;font-weight:700;font-size:14.5px;cursor:pointer;min-height:44px;
+    transition:all .2s;
+  }
+  .ba-tab[aria-pressed="true"]{background:var(--teal);border-color:var(--teal);color:#03231b}
+  .ba{
+    position:relative;border-radius:22px;overflow:hidden;border:1px solid var(--line2);
+    aspect-ratio:16/10;max-height:640px;width:100%;touch-action:none;user-select:none;-webkit-user-select:none;
+    background:#000;cursor:ew-resize;
+  }
+  .ba img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
+  .ba .after-wrap{position:absolute;inset:0;clip-path:inset(0 0 0 var(--pos,50%))}
+  .ba .divider{
+    position:absolute;top:0;bottom:0;left:var(--pos,50%);width:3px;margin-left:-1.5px;
+    background:var(--teal);box-shadow:0 0 18px rgba(16,243,191,.65);pointer-events:none;
+  }
+  .ba .handle{
+    position:absolute;top:50%;left:var(--pos,50%);transform:translate(-50%,-50%);
+    width:52px;height:52px;border-radius:50%;background:var(--teal);color:#03231b;
+    display:flex;align-items:center;justify-content:center;pointer-events:none;
+    box-shadow:0 6px 22px rgba(0,0,0,.5);font-weight:800;
+  }
+  .ba .handle svg{width:26px;height:26px}
+  .ba .label{
+    position:absolute;top:16px;padding:6px 14px;border-radius:999px;pointer-events:none;
+    font-size:12px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;
+    background:rgba(5,8,7,.72);backdrop-filter:blur(6px);border:1px solid var(--line2);
+  }
+  .ba .label.before{left:16px;color:#f0c9b8}
+  .ba .label.after{right:16px;color:var(--teal);border-color:var(--line)}
+  .ba input[type="range"]{
+    position:absolute;inset:0;width:100%;height:100%;cursor:ew-resize;margin:0;
+    -webkit-appearance:none;appearance:none;background:transparent;
+  }
+  .ba input[type="range"]::-webkit-slider-runnable-track{background:transparent}
+  .ba input[type="range"]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:52px;height:100%;background:transparent;border:0}
+  .ba input[type="range"]::-moz-range-track{background:transparent}
+  .ba input[type="range"]::-moz-range-thumb{width:52px;height:100%;background:transparent;border:0;border-radius:0}
+  .ba input[type="range"]:focus-visible{outline:2px solid var(--teal);outline-offset:-4px}
+  .ba-caption{color:var(--muted);font-size:15px;margin:16px 2px 0;display:flex;gap:9px;align-items:baseline}
+  .ba-caption b{color:var(--ink)}
+
+  /* Galeria */
+  .gallery{display:grid;grid-template-columns:repeat(4,1fr);grid-auto-rows:190px;gap:14px}
+  .g-item{position:relative;border-radius:16px;overflow:hidden;border:1px solid var(--line2);cursor:zoom-in;padding:0;margin:0;background:#000}
+  .g-item img{width:100%;height:100%;object-fit:cover;transition:transform .55s}
+  .g-item:hover img{transform:scale(1.06)}
+  .g-item figcaption{
+    position:absolute;inset:auto 0 0 0;padding:34px 16px 13px;text-align:left;
+    background:linear-gradient(0deg,rgba(3,6,5,.88),transparent);
+    font-weight:700;font-size:14.5px;color:#fff;
+  }
+  .g-item figcaption small{display:block;font-weight:500;color:var(--teal);font-size:12px;letter-spacing:.08em;text-transform:uppercase;margin-top:2px}
+  .g-tall{grid-row:span 2}
+  .g-wide{grid-column:span 2}
+
+  /* Vídeo */
+  .video-grid{display:grid;grid-template-columns:1fr 340px;gap:52px;align-items:center}
+  .quote{font-family:"Anton",sans-serif;text-transform:uppercase;font-size:clamp(28px,4.4vw,44px);line-height:1.14;margin:0 0 18px}
+  .quote .teal{color:var(--teal)}
+  .video-copy p{color:var(--muted);max-width:520px;margin:0 0 26px;font-size:16.5px}
+  .loops{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:34px;max-width:520px}
+  .loop{position:relative;border-radius:16px;overflow:hidden;border:1px solid var(--line2);aspect-ratio:4/5;background:#000}
+  .loop video{width:100%;height:100%;object-fit:cover}
+  .loop span{
+    position:absolute;left:12px;bottom:12px;background:rgba(5,8,7,.72);backdrop-filter:blur(6px);
+    border:1px solid var(--line2);border-radius:999px;padding:5px 12px;font-size:12px;font-weight:700;
+  }
+  .phone{
+    border-radius:38px;border:1px solid rgba(255,255,255,.16);padding:10px;background:#0a0d0c;
+    box-shadow:0 30px 70px rgba(0,0,0,.6),0 0 0 6px rgba(16,243,191,.05);
+  }
+  .phone video{border-radius:29px;width:100%;aspect-ratio:9/16;object-fit:cover;background:#000}
+
+  /* Contato */
+  .contact-grid{display:grid;grid-template-columns:400px 1fr;gap:22px;align-items:stretch}
+  .contact-card{background:var(--panel);border:1px solid var(--line2);border-radius:var(--radius);overflow:hidden;display:flex;flex-direction:column}
+  .contact-card figure{margin:0;aspect-ratio:16/9;overflow:hidden}
+  .contact-card figure img{width:100%;height:100%;object-fit:cover}
+  .contact-body{padding:24px;display:flex;flex-direction:column;gap:18px;flex:1}
+  .info-row{display:flex;gap:13px;align-items:flex-start}
+  .info-row .ic{
+    width:42px;height:42px;flex:none;border-radius:12px;background:rgba(16,243,191,.1);
+    border:1px solid var(--line);display:flex;align-items:center;justify-content:center;color:var(--teal);
+  }
+  .info-row .ic svg{width:20px;height:20px}
+  .info-row b{display:block;font-size:15.5px}
+  .info-row span{color:var(--muted);font-size:14.5px}
+  .info-row a{color:var(--teal);font-weight:600}
+  .contact-body .btn{width:100%;padding:15px;font-size:16px;min-height:54px;margin-top:auto}
+  .map-box{border-radius:var(--radius);overflow:hidden;border:1px solid var(--line2);min-height:380px;background:var(--panel)}
+  .map-box iframe{width:100%;height:100%;min-height:380px;border:0;display:block;filter:grayscale(.35) invert(.92) hue-rotate(150deg) contrast(.92)}
+
+  /* Footer */
+  footer{border-top:1px solid var(--line2);padding:44px 0 110px;background:var(--bg2)}
+  .footer-in{display:flex;flex-wrap:wrap;gap:26px;align-items:center;justify-content:space-between}
+  .footer-links{display:flex;flex-wrap:wrap;gap:8px 26px}
+  .footer-links a{color:var(--muted);font-weight:600;font-size:14.5px;padding:8px 0}
+  .footer-links a:hover{color:var(--teal)}
+  .footer-note{color:var(--muted2);font-size:13.5px;margin-top:26px}
+
+  /* Botão flutuante WhatsApp */
+  .wa-float{
+    position:fixed;right:18px;z-index:70;
+    bottom:calc(18px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    display:flex;align-items:center;gap:10px;background:var(--wa);color:#fff;
+    padding:15px 20px 15px 16px;border-radius:999px;font-weight:800;font-size:15.5px;
+    box-shadow:0 14px 34px rgba(0,0,0,.55);transition:transform .2s;
+  }
+  .wa-float:hover{transform:translateY(-2px) scale(1.02)}
+  .wa-float svg{width:26px;height:26px}
+  .wa-float::after{
+    content:"";position:absolute;inset:0;border-radius:999px;border:2px solid rgba(34,197,94,.7);
+    animation:ring 2.4s ease-out infinite;pointer-events:none;
+  }
+  @keyframes ring{0%{opacity:.9;transform:scale(1)}100%{opacity:0;transform:scale(1.22)}}
+
+  /* Lightbox */
+  .lightbox{
+    position:fixed;inset:0;z-index:90;background:rgba(3,5,4,.94);display:none;
+    align-items:center;justify-content:center;padding:22px;
+  }
+  .lightbox.open{display:flex}
+  .lightbox figure{margin:0;max-width:min(880px,100%);text-align:center}
+  .lightbox img{max-height:80svh;width:auto;margin-inline:auto;border-radius:16px;border:1px solid var(--line2)}
+  .lightbox figcaption{margin-top:14px;font-weight:700}
+  .lightbox figcaption small{display:block;color:var(--teal);font-size:12px;letter-spacing:.1em;text-transform:uppercase;margin-top:3px}
+  .lb-close{
+    position:absolute;top:calc(14px + env(safe-area-inset-top,0px));right:16px;width:48px;height:48px;
+    border-radius:50%;border:1px solid var(--line2);background:rgba(255,255,255,.06);color:#fff;
+    font-size:22px;cursor:pointer;display:flex;align-items:center;justify-content:center;
+  }
+
+  .reveal{transform:translateY(18px);transition:transform .65s ease}
+  .reveal.in{transform:none}
+
+  /* ---------- Responsivo ---------- */
+  @media (max-width:1020px){
+    .services{grid-template-columns:repeat(2,1fr)}
+    .gallery{grid-template-columns:repeat(3,1fr)}
+    .video-grid{grid-template-columns:1fr 300px;gap:36px}
+    .contact-grid{grid-template-columns:1fr}
+    .map-box{min-height:320px}
+  }
+  @media (max-width:860px){
+    nav.main{display:none}
+    .hero-media img{object-position:center 18%}
+    .hero-media::after{background:
+      linear-gradient(0deg,var(--bg) 4%,rgba(5,8,7,.82) 46%,rgba(5,8,7,.45) 78%,rgba(5,8,7,.6) 100%)}
+    .hero-in{padding:44px 0 52px;display:flex;flex-direction:column;justify-content:flex-end;min-height:calc(100svh - var(--header-h))}
+    .video-grid{grid-template-columns:1fr}
+    .phone{max-width:340px;margin-inline:auto;width:100%}
+    .loops{max-width:none}
+    .ba{aspect-ratio:4/5;max-height:none}
+  }
+  @media (max-width:620px){
+    .wrap{width:calc(100% - 32px)}
+    .section{padding:60px 0}
+    .brand-sub{display:none}
+    .btn-header{padding:10px 14px;font-size:13.5px}
+    .hero-ctas .btn{flex:1 1 100%}
+    .hero-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:0}
+    .stat{padding:14px 10px 2px 0;margin-right:0}
+    .stat + .stat{padding-left:12px}
+    .stat b{font-size:21px}
+    .stat span{font-size:11.5px;line-height:1.35;display:block}
+    .services{grid-template-columns:1fr}
+    .service figure{aspect-ratio:16/10}
+    .gallery{grid-template-columns:repeat(2,1fr);grid-auto-rows:170px;gap:10px}
+    .g-wide{grid-column:span 2}
+    .wa-float span{display:none}
+    .wa-float{padding:16px}
+    .ba-tabs{margin-bottom:22px}
+    .ba-head .sub{margin-bottom:20px}
+  }
+  @media (prefers-reduced-motion:reduce){
+    html{scroll-behavior:auto}
+    .marquee-track,.badge .dot,.wa-float::after{animation:none}
+    .reveal{transform:none;transition:none}
+    .service:hover,.btn-wa:hover,.wa-float:hover{transform:none}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap header-in">
+    <a class="brand" href="#inicio" aria-label="Biasio Car — início">
+      <img src="assets/img/logo.webp" alt="Logo da Biasio Car" width="42" height="42" />
+      <span>
+        <span class="brand-name">Biasio <em>Car</em></span>
+        <span class="brand-sub" style="display:block">Estética Automotiva</span>
+      </span>
+    </a>
+    <nav class="main" aria-label="Navegação principal">
+      <a href="#servicos">Serviços</a>
+      <a href="#antes-depois">Antes e Depois</a>
+      <a href="#galeria">Galeria</a>
+      <a href="#contato">Contato</a>
+    </nav>
+    <a class="btn btn-wa btn-header" href="https://wa.me/message/4D5E4PEFEFVGP1" target="_blank" rel="noopener">
+      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413"/></svg>
+      Agendar
+    </a>
+  </div>
+</header>
+
+<!-- HERO -->
+<section class="hero" id="inicio">
+  <div class="hero-media">
+    <img src="assets/img/camaro-preto-brilhando-na-porta.webp" alt="Camaro preto brilhando na porta da Biasio Car" fetchpriority="high" />
+  </div>
+  <div class="wrap hero-in">
+    <div class="hero-copy">
+      <span class="badge"><span class="dot"></span> +50 carros/mês em Ponta Grossa</span>
+      <h1>Seu carro<br />merece<br /><span class="outline">esse</span> <span class="teal">brilho.</span></h1>
+      <p class="lead">Estética automotiva em Ponta Grossa/PR: lavagem detalhada, vitrificação, higienização e cuidado com chassis e motor. Vem pra Biasio, vem pra 01.</p>
+      <div class="hero-ctas">
+        <a class="btn btn-wa btn-big" href="https://wa.me/message/4D5E4PEFEFVGP1" target="_blank" rel="noopener">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413"/></svg>
+          Agendar no WhatsApp
+        </a>
+        <a class="btn btn-ghost btn-big" href="#servicos">Ver serviços</a>
+      </div>
+      <div class="hero-stats">
+        <div class="stat"><b>+50</b><span>carros por mês</span></div>
+        <div class="stat"><b>2.966</b><span>seguidores no Instagram</span></div>
+        <div class="stat"><b>PG/PR</b><span>Rua Fagundes Varela, 823</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="marquee" aria-hidden="true">
+    <div class="marquee-track" id="marqueeTrack">
+      <span>Lavagem Detalhada <i>◆</i></span><span>Vitrificação <i>◆</i></span><span>Higienização <i>◆</i></span><span>Chassis e Motor <i>◆</i></span><span>Vem pra 01 <i>◆</i></span>
+    </div>
+  </div>
+</section>
+
+<!-- SERVIÇOS -->
+<section class="section" id="servicos">
+  <div class="wrap">
+    <p class="kicker reveal">O que a gente faz</p>
+    <h2 class="reveal">Serviços pra deixar<br />o carro <span class="teal">zero de novo</span></h2>
+    <p class="sub reveal">Do banho caprichado ao cuidado com a parte de baixo: cada serviço é feito com o mesmo capricho, seja um clássico, uma picape ou o seu carro do dia a dia.</p>
+
+    <div class="services">
+      <article class="service reveal">
+        <figure>
+          <img src="assets/img/ram-prata-dentro-da-biasio.webp" alt="RAM prata dentro da Biasio Car após a lavagem detalhada" loading="lazy" />
+          <span class="tag">Carro-chefe</span>
+        </figure>
+        <div class="service-body">
+          <h3>Lavagem Detalhada</h3>
+          <p>O carro-chefe da casa: limpeza caprichada por fora e nos detalhes que a lavagem comum não alcança.</p>
+          <a class="agendar" href="https://wa.me/message/4D5E4PEFEFVGP1" target="_blank" rel="noopener">Agendar esse serviço
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+        </div>
+      </article>
+
+      <article class="service reveal">
+        <figure>
+          <img src="assets/img/porsche-boxster-branco-com-a.webp" alt="Porsche Boxster branco com a pintura brilhando na Biasio Car" loading="lazy" />
+        </figure>
+        <div class="service-body">
+          <h3>Vitrificação</h3>
+          <p>Proteção e brilho profundo na pintura, pra manter o carro com cara de recém-saído da loja por muito mais tempo.</p>
+          <a class="agendar" href="https://wa.me/message/4D5E4PEFEFVGP1" target="_blank" rel="noopener">Agendar esse serviço
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+        </div>
+      </article>
+
+      <article class="service reveal">
+        <figure>
+          <img src="assets/img/interior-de-um-golf-gti.webp" alt="Interior de um Golf GTI limpo e cuidado" loading="lazy" />
+        </figure>
+        <div class="service-body">
+          <h3>Higienização</h3>
+          <p>Interior limpo de verdade: bancos, carpetes e acabamentos cuidados pra você voltar a curtir o carro por dentro.</p>
+          <a class="agendar" href="https://wa.me/message/4D5E4PEFEFVGP1" target="_blank" rel="noopener">Agendar esse serviço
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+        </div>
+      </article>
+
+      <article class="service reveal">
+        <figure>
+          <img src="assets/img/chassis-de-carro-limpo-visto.webp" alt="Chassis de carro limpo, visto de baixo no elevador" loading="lazy" />
+        </figure>
+        <div class="service-body">
+          <h3>Chassis e Motor</h3>
+          <p>Limpeza da parte de baixo e do cofre do motor. Onde quase ninguém olha, a gente capricha.</p>
+          <a class="agendar" href="https://wa.me/message/4D5E4PEFEFVGP1" target="_blank" rel="noopener">Agendar esse serviço
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+        </div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- ANTES E DEPOIS -->
+<section class="section alt" id="antes-depois">
+  <div class="wrap">
+    <div class="ba-head">
+      <div>
+        <p class="kicker reveal">Arrasta pra ver</p>
+        <h2 class="reveal">Antes <span class="teal">e depois</span></h2>
+        <p class="sub reveal" style="margin-bottom:0">Sem filtro e sem truque: fotos reais de carros que passaram por aqui. Arraste o controle e compare.</p>
+      </div>
+      <div class="ba-tabs reveal" role="group" aria-label="Escolher comparação">
+        <button class="ba-tab" id="tabChassis" aria-pressed="true" type="button">Chassis</button>
+        <button class="ba-tab" id="tabLavagem" aria-pressed="false" type="button">Lavagem</button>
+      </div>
+    </div>
+
+    <div class="ba reveal" id="baBox" style="--pos:50%">
+      <img id="baBefore" src="assets/img/chassis-sujo-e-enferrujado-antes.webp" alt="Chassis sujo e enferrujado, antes do serviço" />
+      <div class="after-wrap">
+        <img id="baAfter" src="assets/img/chassis-limpo-depois-do-servico.webp" alt="Chassis limpo, depois do serviço" />
+      </div>
+      <span class="label before" id="baLabelBefore">Antes</span>
+      <span class="label after">Depois</span>
+      <div class="divider"></div>
+      <div class="handle" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5"/></svg>
+      </div>
+      <input type="range" id="baRange" min="0" max="100" value="50" step="0.1" aria-label="Comparar antes e depois" />
+    </div>
+    <p class="ba-caption reveal"><b id="baCapTitle">Chassis e motor:</b><span id="baCapText">o mesmo carro, antes e depois da limpeza da parte de baixo. É esse nível de capricho que a gente entrega.</span></p>
+  </div>
+</section>
+
+<!-- GALERIA -->
+<section class="section" id="galeria">
+  <div class="wrap">
+    <p class="kicker reveal">Galeria</p>
+    <h2 class="reveal">Carros que já<br />passaram <span class="teal">por aqui</span></h2>
+    <p class="sub reveal">De clássico a esportivo, de picape a jipe: quem confia, volta. Acompanhe os trabalhos do dia a dia no <a href="https://www.instagram.com/biasio_car" target="_blank" rel="noopener" style="color:var(--teal);font-weight:700">@biasio_car</a>.</p>
+
+    <div class="gallery" id="gallery">
+      <figure class="g-item g-tall reveal" tabindex="0" role="button" aria-label="Ampliar foto: clássico conversível">
+        <img src="assets/img/classico-conversivel-marrom-dentro-da.webp" alt="Clássico conversível marrom dentro da Biasio Car" loading="lazy" />
+        <figcaption>Clássico conversível<small>Entrega caprichada</small></figcaption>
+      </figure>
+      <figure class="g-item reveal" tabindex="0" role="button" aria-label="Ampliar foto: Porsche Boxster">
+        <img src="assets/img/traseira-de-um-porsche-boxster.webp" alt="Traseira de um Porsche Boxster branco" loading="lazy" />
+        <figcaption>Porsche Boxster<small>Brilho de vitrine</small></figcaption>
+      </figure>
+      <figure class="g-item reveal" tabindex="0" role="button" aria-label="Ampliar foto: Golf GTI">
+        <img src="assets/img/golf-gti-branco-na-porta.webp" alt="Golf GTI branco na porta da Biasio Car" loading="lazy" />
+        <figcaption>Golf GTI<small>Pronto pra rua</small></figcaption>
+      </figure>
+      <figure class="g-item g-tall reveal" tabindex="0" role="button" aria-label="Ampliar foto: Rural Willys">
+        <img src="assets/img/rural-willys-azul-entregue-na.webp" alt="Rural Willys azul entregue na Biasio Car" loading="lazy" />
+        <figcaption>Rural Willys<small>Clássico respeitado</small></figcaption>
+      </figure>
+      <figure class="g-item reveal" tabindex="0" role="button" aria-label="Ampliar foto: Camaro">
+        <img src="assets/img/camaro-preto-de-lateral-pintura.webp" alt="Camaro preto de lateral, pintura espelhada" loading="lazy" />
+        <figcaption>Camaro<small>Pintura espelhada</small></figcaption>
+      </figure>
+      <figure class="g-item reveal" tabindex="0" role="button" aria-label="Ampliar foto: Jeep">
+        <img src="assets/img/jeep-preto-preparado-na-porta.webp" alt="Jeep preto preparado na porta da Biasio Car" loading="lazy" />
+        <figcaption>Jeep<small>Pronto pra trilha</small></figcaption>
+      </figure>
+      <figure class="g-item reveal" tabindex="0" role="button" aria-label="Ampliar foto: RAM">
+        <img src="assets/img/ram-prata-de-frente-apos.webp" alt="RAM prata de frente após o serviço" loading="lazy" />
+        <figcaption>RAM<small>Gigante no capricho</small></figcaption>
+      </figure>
+      <figure class="g-item reveal" tabindex="0" role="button" aria-label="Ampliar foto: roda do Porsche">
+        <img src="assets/img/roda-de-porsche-limpa-e.webp" alt="Roda de Porsche limpa e detalhada" loading="lazy" />
+        <figcaption>Detalhe que importa<small>Roda e caixa de roda</small></figcaption>
+      </figure>
+      <figure class="g-item g-wide reveal" tabindex="0" role="button" aria-label="Ampliar foto: equipe Biasio Car">
+        <img src="assets/img/equipe-da-biasio-car-comemorando.webp" alt="Equipe da Biasio Car comemorando sobre um carro branco entregue" loading="lazy" style="object-position:center 30%" />
+        <figcaption>A equipe Biasio<small>Quem faz acontecer</small></figcaption>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<!-- VÍDEO -->
+<section class="section alt" id="video">
+  <div class="wrap video-grid">
+    <div class="video-copy">
+      <p class="kicker reveal">Direto do Instagram</p>
+      <p class="quote reveal">“Sucesso pra mim é ser <span class="teal">escolhido pelo mesmo cliente</span> várias vezes.”</p>
+      <p class="reveal">É assim que a Biasio Car trabalha: capricho em cada carro pra você voltar sempre. Dá o play e vê o padrão da casa — e já aproveita pra agendar o seu.</p>
+      <a class="btn btn-wa btn-big reveal" href="https://wa.me/message/4D5E4PEFEFVGP1" target="_blank" rel="noopener">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413"/></svg>
+        Quero agendar o meu
+      </a>
+      <div class="loops reveal">
+        <div class="loop">
+          <video src="assets/video/loop-lavagem-ram.mp4" poster="assets/img/ram-grade-espuma-durante.webp" muted loop playsinline preload="none" aria-label="Vídeo curto da lavagem de uma RAM"></video>
+          <span>Lavagem em ação</span>
+        </div>
+        <div class="loop">
+          <video src="assets/video/loop-rural-willys.mp4" poster="assets/img/rural-willys-azul-entregue-na.webp" muted loop playsinline preload="none" aria-label="Vídeo curto da Rural Willys azul"></video>
+          <span>Rural Willys</span>
+        </div>
+      </div>
+    </div>
+    <div class="phone reveal">
+      <video src="assets/video/reel-que-privilegio.mp4" poster="assets/img/poster-reel-que-privilegio.webp" controls playsinline preload="none" aria-label="Vídeo da Biasio Car: que privilégio, meus amigos"></video>
+    </div>
+  </div>
+</section>
+
+<!-- CONTATO -->
+<section class="section" id="contato">
+  <div class="wrap">
+    <p class="kicker reveal">Onde a gente está</p>
+    <h2 class="reveal">Passa aqui <span class="teal">ou chama no zap</span></h2>
+    <p class="sub reveal">Agendamento rápido pelo WhatsApp: chama lá, conta o que seu carro precisa e a gente combina o melhor dia.</p>
+
+    <div class="contact-grid">
+      <div class="contact-card reveal">
+        <figure><img src="assets/img/fachada-da-biasio-car-com.webp" alt="Fachada da Biasio Car com um Porsche branco na frente" loading="lazy" /></figure>
+        <div class="contact-body">
+          <div class="info-row">
+            <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg></span>
+            <div>
+              <b>Rua Fagundes Varela, 823</b>
+              <span>Ponta Grossa/PR · <a href="https://www.google.com/maps/dir/?api=1&amp;destination=Rua+Fagundes+Varela,+823,+Ponta+Grossa+-+PR" target="_blank" rel="noopener">Como chegar</a></span>
+            </div>
+          </div>
+          <div class="info-row">
+            <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="2.5" width="19" height="19" rx="5.5"/><circle cx="12" cy="12" r="4.2"/><circle cx="17.4" cy="6.6" r="1.15" fill="currentColor" stroke="none"/></svg></span>
+            <div>
+              <b><a href="https://www.instagram.com/biasio_car" target="_blank" rel="noopener" style="color:inherit">@biasio_car</a></b>
+              <span>Trabalhos, bastidores e entregas todo dia</span>
+            </div>
+          </div>
+          <div class="info-row">
+            <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 4.6L18.5 9l-4.6 1.4L12 15l-1.9-4.6L5.5 9l4.6-1.4L12 3Z"/><path d="M19 15.5l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8.8-2Z"/></svg></span>
+            <div>
+              <b>+50 carros por mês</b>
+              <span>Lavagem detalhada · Vitrificação · Higienização · Chassis e Motor</span>
+            </div>
+          </div>
+          <a class="btn btn-wa" href="https://wa.me/message/4D5E4PEFEFVGP1" target="_blank" rel="noopener">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413"/></svg>
+            Agendar no WhatsApp
+          </a>
+        </div>
+      </div>
+      <div class="map-box reveal">
+        <iframe title="Mapa: Biasio Car, Rua Fagundes Varela, 823, Ponta Grossa/PR" src="https://www.google.com/maps?q=Rua%20Fagundes%20Varela%2C%20823%2C%20Ponta%20Grossa%20-%20PR&amp;output=embed" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <div class="footer-in">
+      <a class="brand" href="#inicio">
+        <img src="assets/img/logo.webp" alt="Logo da Biasio Car" width="42" height="42" loading="lazy" />
+        <span>
+          <span class="brand-name">Biasio <em>Car</em></span>
+          <span class="brand-sub" style="display:block">Estética Automotiva</span>
+        </span>
+      </a>
+      <nav class="footer-links" aria-label="Links do rodapé">
+        <a href="#servicos">Serviços</a>
+        <a href="#antes-depois">Antes e Depois</a>
+        <a href="#galeria">Galeria</a>
+        <a href="https://www.instagram.com/biasio_car" target="_blank" rel="noopener">Instagram</a>
+        <a href="https://wa.me/message/4D5E4PEFEFVGP1" target="_blank" rel="noopener">WhatsApp</a>
+      </nav>
+    </div>
+    <p class="footer-note">© <span id="year">2026</span> Biasio Car — Estética Automotiva · Rua Fagundes Varela, 823, Ponta Grossa/PR · Vem pra 01.</p>
+  </div>
+</footer>
+
+<a class="wa-float" href="https://wa.me/message/4D5E4PEFEFVGP1" target="_blank" rel="noopener" aria-label="Agendar no WhatsApp">
+  <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413"/></svg>
+  <span>Agendar agora</span>
+</a>
+
+<div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Foto ampliada">
+  <button class="lb-close" id="lbClose" type="button" aria-label="Fechar foto">✕</button>
+  <figure>
+    <img id="lbImg" src="assets/img/logo.webp" alt="" />
+    <figcaption id="lbCap"></figcaption>
+  </figure>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  document.getElementById('year').textContent = new Date().getFullYear();
+
+  /* Marquee: duplica o conteúdo pra rolar sem emenda */
+  var track = document.getElementById('marqueeTrack');
+  track.innerHTML += track.innerHTML;
+
+  /* Reveal ao rolar */
+  var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var revealEls = document.querySelectorAll('.reveal');
+  if (reduced || !('IntersectionObserver' in window)) {
+    revealEls.forEach(function(el){ el.classList.add('in'); });
+  } else {
+    var io = new IntersectionObserver(function(entries){
+      entries.forEach(function(e){
+        if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); }
+      });
+    }, { threshold: 0.12, rootMargin: '0px 0px -6% 0px' });
+    revealEls.forEach(function(el){ io.observe(el); });
+  }
+
+  /* Antes e depois */
+  var baBox = document.getElementById('baBox');
+  var baRange = document.getElementById('baRange');
+  var baBefore = document.getElementById('baBefore');
+  var baAfter = document.getElementById('baAfter');
+  var baLabelBefore = document.getElementById('baLabelBefore');
+  var baCapTitle = document.getElementById('baCapTitle');
+  var baCapText = document.getElementById('baCapText');
+  var pairs = {
+    chassis: {
+      before: 'assets/img/chassis-sujo-e-enferrujado-antes.webp', after: 'assets/img/chassis-limpo-depois-do-servico.webp',
+      beforeAlt: 'Chassis sujo e enferrujado, antes do serviço',
+      afterAlt: 'Chassis limpo, depois do serviço',
+      label: 'Antes', title: 'Chassis e motor:',
+      text: 'o mesmo carro, antes e depois da limpeza da parte de baixo. É esse nível de capricho que a gente entrega.'
+    },
+    lavagem: {
+      before: 'assets/img/ram-grade-espuma-durante.webp', after: 'assets/img/grade-ram-limpa-depois.webp',
+      beforeAlt: 'Grade de uma RAM coberta de espuma durante a lavagem',
+      afterAlt: 'Grade da RAM limpa e brilhando depois da lavagem',
+      label: 'Durante', title: 'Lavagem detalhada:',
+      text: 'a RAM no meio do banho de espuma e o resultado final, grade limpa e brilhando.'
+    }
+  };
+  function setPos(v){
+    v = Math.max(0, Math.min(100, v));
+    baBox.style.setProperty('--pos', v + '%');
+    if (document.activeElement !== baRange) baRange.value = v;
+  }
+  baRange.addEventListener('input', function(){ setPos(parseFloat(baRange.value)); });
+  var dragging = false;
+  function posFromEvent(e){
+    var r = baBox.getBoundingClientRect();
+    return ((e.clientX - r.left) / r.width) * 100;
+  }
+  baBox.addEventListener('pointerdown', function(e){ dragging = true; setPos(posFromEvent(e)); });
+  window.addEventListener('pointermove', function(e){ if (dragging) setPos(posFromEvent(e)); });
+  window.addEventListener('pointerup', function(){ dragging = false; });
+
+  var tabChassis = document.getElementById('tabChassis');
+  var tabLavagem = document.getElementById('tabLavagem');
+  function selectPair(name){
+    var p = pairs[name];
+    baBefore.src = p.before; baBefore.alt = p.beforeAlt;
+    baAfter.src = p.after; baAfter.alt = p.afterAlt;
+    baLabelBefore.textContent = p.label;
+    baCapTitle.textContent = p.title;
+    baCapText.textContent = p.text;
+    tabChassis.setAttribute('aria-pressed', name === 'chassis' ? 'true' : 'false');
+    tabLavagem.setAttribute('aria-pressed', name === 'lavagem' ? 'true' : 'false');
+    setPos(50);
+  }
+  tabChassis.addEventListener('click', function(){ selectPair('chassis'); });
+  tabLavagem.addEventListener('click', function(){ selectPair('lavagem'); });
+  /* Pré-carrega o segundo par */
+  ['assets/img/ram-grade-espuma-durante.webp','assets/img/grade-ram-limpa-depois.webp'].forEach(function(src){ var i = new Image(); i.src = src; });
+
+  /* Galeria: lightbox */
+  var lightbox = document.getElementById('lightbox');
+  var lbImg = document.getElementById('lbImg');
+  var lbCap = document.getElementById('lbCap');
+  var lastFocus = null;
+  function openLb(item){
+    var img = item.querySelector('img');
+    var cap = item.querySelector('figcaption');
+    lbImg.src = img.src; lbImg.alt = img.alt;
+    lbCap.innerHTML = cap ? cap.innerHTML : '';
+    lastFocus = item;
+    lightbox.classList.add('open');
+    document.body.style.overflow = 'hidden';
+    document.getElementById('lbClose').focus();
+  }
+  function closeLb(){
+    lightbox.classList.remove('open');
+    document.body.style.overflow = '';
+    if (lastFocus) lastFocus.focus();
+  }
+  document.querySelectorAll('.g-item').forEach(function(item){
+    item.addEventListener('click', function(){ openLb(item); });
+    item.addEventListener('keydown', function(e){
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openLb(item); }
+    });
+  });
+  document.getElementById('lbClose').addEventListener('click', closeLb);
+  lightbox.addEventListener('click', function(e){ if (e.target === lightbox) closeLb(); });
+  document.addEventListener('keydown', function(e){
+    if (e.key === 'Escape' && lightbox.classList.contains('open')) closeLb();
+  });
+
+  /* Loops curtos: tocam só quando visíveis */
+  var loops = document.querySelectorAll('.loop video');
+  if (!reduced && 'IntersectionObserver' in window) {
+    var vio = new IntersectionObserver(function(entries){
+      entries.forEach(function(e){
+        if (e.isIntersecting) { e.target.play().catch(function(){}); }
+        else { e.target.pause(); }
+      });
+    }, { threshold: 0.35 });
+    loops.forEach(function(v){ vio.observe(v); });
+  }
+})();
+</script>
+</body>
+</html>
