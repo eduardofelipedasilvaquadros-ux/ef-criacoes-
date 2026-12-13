@@ -52,7 +52,9 @@
           <div class="tx"><b>${esc(primeiro(a.cliente))}</b><span>${esc(a.servico || "")}${prods ? " · " + esc(prods) : ""}</span></div>
           <span class="st">${esc(NOME_ST[a.status] || a.status)}</span></div>`;
       }).join("") : `<div class="livre">Nenhum horário marcado com você neste dia.</div>`}</div>
-      <p class="muted bb-pe">Atualiza sozinho a cada minuto. A comissão conta os serviços já fechados no caixa.</p>`;
+      <p class="muted bb-pe">Atualiza sozinho a cada minuto. A comissão conta os serviços já fechados no caixa.</p>
+      ${window.EFEntrarRosto ? `<div class="card bb-rosto" id="cardRosto" style="margin:16px 0 24px"></div>` : ""}`;
+    if (window.EFEntrarRosto) EFEntrarRosto.montar($("#cardRosto"));
     el.querySelectorAll("[data-dia]").forEach(b => b.onclick = () => { dia = b.dataset.dia; desenhar(); });
     $("#bbSair").onclick = () => { parar(); BB.sb.auth.signOut(); };
   }

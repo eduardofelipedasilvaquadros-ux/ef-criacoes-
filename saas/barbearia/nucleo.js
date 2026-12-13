@@ -85,7 +85,8 @@
   else if (!chavePublica(CFG.SUPABASE_CHAVE_PUBLICA))
     configErro = CFG.SUPABASE_CHAVE_PUBLICA ? "A chave em config.js NÃO é a pública. Tire ela do site e gere uma nova chave secreta no Supabase." : "Falta a chave pública do Supabase em config.js.";
   const sb = !configErro && window.supabase ? window.supabase.createClient(SB_URL, CFG.SUPABASE_CHAVE_PUBLICA, {
-    auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: "implicit", storageKey: "ef-saas-auth" },
+    auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: "implicit", storageKey: "ef-saas-auth",
+      experimental: { passkey: true } },   // entrar com o rosto (entrar-rosto.js)
     realtime: { params: { eventsPerSecond: 10 } }
   }) : null;
 
