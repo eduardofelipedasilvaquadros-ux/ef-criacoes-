@@ -19,18 +19,18 @@
     --coral:#ff7a72; --amber:#f2b33d; --green:#34d399;
     --accent:#43e6f7; --garrafa:#d9a441; --bar-soft:#2e6ea3;
     --header-bg:rgba(4,24,45,.96);
-    --track:#0d2c4c; --input-bg:#071e35;
+    --track:#0d2c4c; --input-bg:#071e35; --belt:#3d7aae;
     --shadow:0 10px 30px rgba(0,0,0,.35);
   }
   [data-theme="light"]{
     --bg:#eef6fc; --bg2:#d9ecfa; --card:#ffffff; --card2:#f0f7fd;
     --border:#b9d2e6; --border-soft:#d3e4f1;
-    --text:#062951; --muted:#33536f; --faint:#46637f;
+    --text:#062951; --muted:#2b4a66; --faint:#3a5873;
     --blue:#0069bd; --cyan:#0277a8; --cyan-soft:#00a8cc;
-    --coral:#d92d20; --amber:#96690a; --green:#0f7a44;
+    --coral:#c62a1e; --amber:#96690a; --green:#0f7a44;
     --accent:#0069bd; --bar-soft:#6ea8cc;
     --header-bg:rgba(255,255,255,.97);
-    --track:#d9e9f5; --input-bg:#ffffff;
+    --track:#d9e9f5; --input-bg:#ffffff; --belt:#4f86b3;
     --shadow:0 8px 24px rgba(6,41,81,.12);
   }
   *{box-sizing:border-box}
@@ -229,7 +229,7 @@
     background:linear-gradient(180deg,transparent 58%,color-mix(in srgb,var(--blue) 15%,transparent) 58%);
     border:1px solid var(--border-soft)}
   .linhaviva::before{content:"";position:absolute;left:0;right:0;top:calc(58% - 2px);height:3px;
-    background:repeating-linear-gradient(90deg,var(--border) 0 14px,transparent 14px 22px);
+    background:repeating-linear-gradient(90deg,var(--belt) 0 14px,transparent 14px 22px);
     animation:corre 1s linear infinite}
   @keyframes corre{to{background-position:22px 0}}
   .linhaviva .g{position:absolute;left:-30px;top:calc(58% - 50px);width:16px;height:50px;
@@ -331,10 +331,11 @@
 
 
   /* ---------- Logo real Lopes Glass ---------- */
-  .logo-pill{background:#fff;border-radius:14px;padding:6px 10px;display:grid;place-items:center;
+  /* a logo real tem letras brancas: fica sobre azul-marinho nos dois temas para não sumir */
+  .logo-pill{background:linear-gradient(145deg,#062951,#0a3d6e);border-radius:14px;padding:8px 14px;display:grid;place-items:center;
     border:1px solid var(--border);box-shadow:0 6px 18px rgba(0,0,0,.28);flex:none}
-  .logo-pill img{height:40px;width:auto;display:block}
-  [data-theme="light"] .logo-pill{box-shadow:0 4px 14px rgba(10,36,63,.14)}
+  .logo-pill img{height:52px;width:auto;display:block}
+  [data-theme="light"] .logo-pill{box-shadow:0 4px 14px rgba(10,36,63,.22)}
   .brand-sub{font-size:13.5px;color:var(--muted);font-weight:600;letter-spacing:.4px;text-transform:uppercase}
   .foot-logo{height:62px;width:auto;border-radius:10px;display:block}
 
@@ -379,7 +380,7 @@
   .line-card .spark{width:100%;height:52px;display:block;margin:12px 0 4px}
   .lc-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px;
     border-top:1px solid var(--border-soft);padding-top:14px}
-  .lc-stats>span>span{display:block;color:var(--muted);font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.4px}
+  .lc-stats>span>span{display:block;color:var(--muted);font-size:14px;font-weight:700;text-transform:uppercase;letter-spacing:.4px}
   .lc-stats>span>b{font-size:19px}
   .lc-open{display:block;margin-top:16px;color:var(--cyan);font-weight:800;font-size:16px}
   .plant-total{display:flex;gap:28px;flex-wrap:wrap;align-items:center}
@@ -391,12 +392,12 @@
   .comp-chip{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.35);
     border-radius:99px;padding:5px 14px;font-weight:700;font-size:14.5px;color:#fff}
   .comp-chip b.good{color:#5eeaa0}.comp-chip b.bad{color:#ffb3ad}
-  .kpi .k-sub2{font-size:13.5px;color:var(--faint);font-weight:600}
+  .kpi .k-sub2{font-size:14px;color:var(--faint);font-weight:600}
   .kpi .k-sub2.good{color:var(--green)}.kpi .k-sub2.bad{color:var(--coral)}
 
   /* ---------- Pareto e mapa de calor ---------- */
   .heatmap{display:grid;grid-template-columns:72px repeat(12,minmax(0,1fr));gap:4px;margin-top:14px;align-items:stretch}
-  .heatmap .hm-head{color:var(--muted);font-weight:700;font-size:12px;text-align:center;align-self:end;padding-bottom:2px}
+  .heatmap .hm-head{color:var(--muted);font-weight:700;font-size:13px;text-align:center;align-self:end;padding-bottom:2px}
   .heatmap .hm-row{font-weight:700;font-size:14px;display:flex;align-items:center}
   .heatmap .hm-row.hot{color:var(--coral)}
   .heatmap .hm-cell{border-radius:6px;min-height:38px;display:grid;place-items:center;
@@ -601,7 +602,7 @@
   @media (max-width:640px){
     .wrap{padding:0 14px}
     .head-title{border-left:0;padding-left:0;font-size:17px}
-    .logo-pill img{height:26px}
+    .logo-pill img{height:36px}
     .toolbar{margin-left:0;width:100%;justify-content:stretch}
     .line-seg{flex:1 1 100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
     .line-btn{justify-content:center;padding:8px 4px;font-size:13.5px;gap:6px;min-width:0;
@@ -791,7 +792,7 @@ var LINES = {
   "1": {
     nome:"Linha 1 · âmbar", garrafaDark:"#d9a441", garrafaLight:"#a97a24",
     cortes:254150, bom:224504, spoilage:1.3,
-    diag:"A linha está a 1,7 ponto da meta — o gargalo é a seção 4",
+    diag:"A linha está a 1,7 pontos da meta — o gargalo é a seção 4",
     diagSub:"A parada no alimentador às 13h05 levou o rendimento da hora a 84,1%. Fora isso, a linha ficou perto da meta o dia todo.",
     deltaBom:"+2,1% sobre ontem", deltaPerda:"+0,8% sobre ontem",
     comp:{glyOntem:87.9,gly7:88.6,bom7:221800,perda7:30100},
@@ -827,11 +828,11 @@ var LINES = {
       ["16h00","Troca do motor da esteira","Elétrica",2,2.5],
       ["17h00","Limpeza da torre de resfriamento","Utilidades",2,1.25]
     ],
-    coleta:{ registros:18420, latencia:"1,8 s", uptime:"99,8%",
+    coleta:{ latencia:"1,8 s", uptime:"99,8%",
       fontes:[
         ["Pasta do SIL","Arquivos de produção exportados pelo SIL a cada hora","Conectado","há 42 s","12 arquivos hoje","A cada hora"],
-        ["Banco do SIL","Consulta direta às tabelas de cortes e volume bom","Conectado","há 8 s","9.640 registros hoje","A cada 30 s"],
-        ["Sinais OPC UA da máquina","Paradas, falhas e contadores direto da máquina IS","Conectado","há 3 s","8.768 sinais hoje","Tempo real"]
+        ["Banco do SIL","Consulta direta às tabelas de cortes e volume bom","Conectado","há 8 s","9.640 registros hoje","A cada 2 min"],
+        ["Sinais OPC UA da máquina","Paradas, falhas e contadores direto da máquina IS","Conectado","há 3 s","8.768 sinais hoje","A cada 2 min"]
       ],
       leituras:[
         ["17h58","Sinais OPC UA","312 sinais","OK"],["17h57","Banco do SIL","480 registros","OK"],
@@ -844,7 +845,7 @@ var LINES = {
   "2": {
     nome:"Linha 2 · flint", garrafaDark:"#a8dcf2", garrafaLight:"#4f9ec4",
     cortes:238400, bom:217421, spoilage:0.9,
-    diag:"A linha está 1,2 ponto acima da meta — melhor turno da semana",
+    diag:"A linha está 1,2 pontos acima da meta — melhor turno da semana",
     diagSub:"Nenhuma seção concentrou perda: a maior fatia ficou na seção 4, com 22%. A queda das 13h foi uma troca de molde programada.",
     deltaBom:"+3,4% sobre ontem", deltaPerda:"−5,2% sobre ontem",
     comp:{glyOntem:90.5,gly7:90.8,bom7:212400,perda7:22400},
@@ -875,11 +876,11 @@ var LINES = {
       ["16h20","Revisão do painel de comando","Elétrica",2,1.5],
       ["17h05","Calibração do sensor de temperatura","Instrumentação",1,1.5]
     ],
-    coleta:{ registros:16980, latencia:"1,6 s", uptime:"99,9%",
+    coleta:{ latencia:"1,6 s", uptime:"99,9%",
       fontes:[
         ["Pasta do SIL","Arquivos de produção exportados pelo SIL a cada hora","Conectado","há 38 s","12 arquivos hoje","A cada hora"],
-        ["Banco do SIL","Consulta direta às tabelas de cortes e volume bom","Conectado","há 6 s","8.910 registros hoje","A cada 30 s"],
-        ["Sinais OPC UA da máquina","Paradas, falhas e contadores direto da máquina IS","Conectado","há 2 s","8.058 sinais hoje","Tempo real"]
+        ["Banco do SIL","Consulta direta às tabelas de cortes e volume bom","Conectado","há 6 s","8.910 registros hoje","A cada 2 min"],
+        ["Sinais OPC UA da máquina","Paradas, falhas e contadores direto da máquina IS","Conectado","há 2 s","8.058 sinais hoje","A cada 2 min"]
       ],
       leituras:[
         ["17h58","Sinais OPC UA","287 sinais","OK"],["17h57","Banco do SIL","441 registros","OK"],
@@ -929,11 +930,11 @@ var LINES = {
       ["16h40","Revisão do motor da esteira","Elétrica",2,1.5],
       ["17h15","Limpeza da torre de resfriamento","Utilidades",2,1]
     ],
-    coleta:{ registros:15240, latencia:"2,4 s", uptime:"99,4%",
+    coleta:{ latencia:"2,4 s", uptime:"99,4%",
       fontes:[
         ["Pasta do SIL","Arquivos de produção exportados pelo SIL a cada hora","Conectado","há 55 s","12 arquivos hoje","A cada hora"],
-        ["Banco do SIL","Consulta direta às tabelas de cortes e volume bom","Conectado","há 11 s","7.980 registros hoje","A cada 30 s"],
-        ["Sinais OPC UA da máquina","Paradas, falhas e contadores direto da máquina IS","Conectado","há 5 s","7.248 sinais hoje","Tempo real"]
+        ["Banco do SIL","Consulta direta às tabelas de cortes e volume bom","Conectado","há 11 s","7.980 registros hoje","A cada 2 min"],
+        ["Sinais OPC UA da máquina","Paradas, falhas e contadores direto da máquina IS","Conectado","há 5 s","7.248 sinais hoje","A cada 2 min"]
       ],
       leituras:[
         ["17h58","Sinais OPC UA","256 sinais","OK"],["17h57","Banco do SIL","398 registros","OK"],
@@ -964,7 +965,12 @@ var GUIA_DADOS = [
   ["Tempo parado","Todo o tempo em que a linha ficou parada.","Soma de todas as paradas, planejadas ou não.","Paradas"],
   ["Origem","De onde veio o registro da parada.","OPC UA: sinal automático da máquina. Manual: lançado pela equipe. Planejada: prevista na programação.","Paradas"],
   ["HH","Horas-homem gastas pela manutenção.","Técnicos × horas de cada intervenção. Ex.: 3 técnicos por 1,5 h = 4,5 HH.","HH"],
-  ["Atualizado há","Tempo desde a última leitura recebida.","Contado em segundos a partir da última leitura.","Topo"]
+  ["Atualizado há","Tempo desde a última leitura recebida.","Contado em segundos a partir da última leitura.","Topo"],
+  ["SIL","Sistema de produção da fábrica, de onde vêm os dados de cortes, volume bom e paradas.","Lido pelo coletor de duas formas: pasta com arquivos (a cada hora) e banco de dados (a cada 2 min).","Coleta"],
+  ["OPC UA","Padrão de comunicação que envia da máquina os sinais de paradas, falhas e contadores.","Lido direto da máquina IS pelo coletor, a cada 2 min.","Coleta"],
+  ["Flint","Vidro incolor (transparente), usado na Linha 2.","Escolha a linha no seletor do topo; a cor do vidro muda com ela.","Planta"],
+  ["Gota (gob)","Porção de vidro fundido que a máquina corta para formar cada garrafa.","Conta em Cortes. Cada gota vira garrafa boa ou perda.","Visão geral"],
+  ["Diagnóstico","Verificação guiada da coleta: cinco itens conferidos, um por um.","Diagnosticar e, depois, autorizar cada correção. Nada é alterado sem autorização.","Diagnóstico"]
 ];
 var DIAG_ITENS = [
   ["Conexão com o SIL","Pasta e banco do SIL respondendo dentro do prazo.","ok","Pasta e banco respondendo. Última leitura há poucos segundos."],
@@ -1027,7 +1033,7 @@ var I18N = [
 ["Pronto","Ready","Listo"],
 /* Planta */
 ["A planta está a","The plant is","La planta está a"],
-["ponto da meta — a Linha 3 puxa o resultado para baixo","points from target — Line 3 is dragging the result down","puntos de la meta — la Línea 3 baja el resultado"],
+["pontos da meta — a Linha 3 puxa o resultado para baixo","points from target — Line 3 is dragging the result down","puntos de la meta — la Línea 3 baja el resultado"],
 ["As três linhas do turno","The three lines of the shift","Las tres líneas del turno"],
 ["lado a lado. Toque numa linha para abrir a Visão geral dela.","side by side. Tap a line to open its Overview.","lado a lado. Toque una línea para abrir su Visión general."],
 [": GLY de",": GLY of",": GLY de"],
@@ -1056,9 +1062,9 @@ var I18N = [
 ["HH de manutenção","Maintenance HH","HH de mantenimiento"],
 ["Semáforo: verde na meta de 90%, âmbar até 2,5 pontos abaixo, coral mais de 2,5 pontos abaixo.","Traffic light: green on the 90% target, amber up to 2.5 points below, coral more than 2.5 points below.","Semáforo: verde en la meta de 90%, ámbar hasta 2,5 puntos por debajo, coral más de 2,5 puntos por debajo."],
 /* Visão geral */
-["A linha está a 1,7 ponto da meta — o gargalo é a seção 4","The line is 1.7 points from target — the bottleneck is section 4","La línea está a 1,7 puntos de la meta — el cuello de botella es la sección 4"],
+["A linha está a 1,7 pontos da meta — o gargalo é a seção 4","The line is 1.7 points from target — the bottleneck is section 4","La línea está a 1,7 puntos de la meta — el cuello de botella es la sección 4"],
 ["A parada no alimentador às 13h05 levou o rendimento da hora a 84,1%. Fora isso, a linha ficou perto da meta o dia todo.","The feeder stop at 13:05 brought the hour's yield down to 84.1%. Other than that, the line stayed close to target all day.","La parada en el alimentador a las 13:05 llevó el rendimiento de la hora a 84,1%. Fuera de eso, la línea estuvo cerca de la meta todo el día."],
-["A linha está 1,2 ponto acima da meta — melhor turno da semana","The line is 1.2 points above target — best shift of the week","La línea está 1,2 puntos por encima de la meta — mejor turno de la semana"],
+["A linha está 1,2 pontos acima da meta — melhor turno da semana","The line is 1.2 points above target — best shift of the week","La línea está 1,2 puntos por encima de la meta — mejor turno de la semana"],
 ["Nenhuma seção concentrou perda: a maior fatia ficou na seção 4, com 22%. A queda das 13h foi uma troca de molde programada.","No section concentrated the loss: the largest share was in section 4, at 22%. The 13:00 dip was a scheduled mold change.","Ninguna sección concentró la pérdida: la mayor parte quedó en la sección 4, con 22%. La caída de las 13:00 fue un cambio de molde programado."],
 ["A linha está 3,3 pontos abaixo da meta — o gargalo é a seção 4","The line is 3.3 points below target — the bottleneck is section 4","La línea está 3,3 puntos por debajo de la meta — el cuello de botella es la sección 4"],
 ["Três falhas no dia derrubaram o rendimento, com o pior horário às 13h (82,3%). A seção 4 responde por 35% da perda.","Three failures during the day dragged yield down, with the worst hour at 13:00 (82.3%). Section 4 accounts for 35% of the loss.","Tres fallas en el día bajaron el rendimiento, con el peor horario a las 13:00 (82,3%). La sección 4 responde por el 35% de la pérdida."],
@@ -1249,6 +1255,9 @@ var I18N = [
 ["sinais hoje","signals today","señales hoy"],
 ["A cada hora","Every hour","Cada hora"],
 ["A cada 30 s","Every 30 s","Cada 30 s"],
+["A cada 2 min","Every 2 min","Cada 2 min"],
+["Soma: ","Total: ","Suma: "],
+["igual à perda no processo (cortes − volume bom).","equal to the process loss (gobs cut − good volume).","igual a la pérdida en el proceso (cortes − volumen bueno)."],
 ["Tempo real","Real time","Tiempo real"],
 ["Coletor","Collector","Colector"],
 ["Programa instalado na fábrica que lê as três fontes, confere e guarda os dados","Program installed at the plant that reads the three sources, checks and stores the data","Programa instalado en la fábrica que lee las tres fuentes, verifica y guarda los datos"],
@@ -1331,6 +1340,17 @@ var I18N = [
 ["Mapa de calor","Heat map","Mapa de calor"],
 ["Impacto por seção","Impact by section","Impacto por sección"],
 ["Atualizado há","Updated … ago","Actualizado hace"],
+["Porção de vidro fundido que a máquina corta para formar cada garrafa.","Portion of molten glass the machine cuts to form each bottle.","Porción de vidrio fundido que la máquina corta para formar cada botella."],
+["Gota (gob)","Gob","Gota (gob)"],
+["Vidro incolor (transparente), usado na Linha 2.","Colorless (clear) glass, used on Line 2.","Vidrio incoloro (transparente), usado en la Línea 2."],
+["Escolha a linha no seletor do topo; a cor do vidro muda com ela.","Pick the line in the selector at the top; the glass color changes with it.","Elija la línea en el selector de arriba; el color del vidrio cambia con ella."],
+["Conta em Cortes. Cada gota vira garrafa boa ou perda.","Counted in Cuts. Each gob becomes a good bottle or a loss.","Se cuenta en Cortes. Cada gota se convierte en botella buena o en pérdida."],
+["Sistema de produção da fábrica, de onde vêm os dados de cortes, volume bom e paradas.","Plant production system, where the cuts, good volume and stops data come from.","Sistema de producción de la fábrica, de donde salen los datos de cortes, volumen bueno y paradas."],
+["Lido pelo coletor de duas formas: pasta com arquivos (a cada hora) e banco de dados (a cada 2 min).","Read by the collector in two ways: a folder of files (every hour) and a database (every 2 min).","Lo lee el colector de dos formas: carpeta de archivos (cada hora) y base de datos (cada 2 min)."],
+["Padrão de comunicação que envia da máquina os sinais de paradas, falhas e contadores.","Communication standard that sends the machine's stop, failure and counter signals.","Estándar de comunicación que envía desde la máquina las señales de paradas, fallas y contadores."],
+["Lido direto da máquina IS pelo coletor, a cada 2 min.","Read directly from the IS machine by the collector, every 2 min.","Lo lee el colector directamente de la máquina IS, cada 2 min."],
+["Verificação guiada da coleta: cinco itens conferidos, um por um.","Guided check of data collection: five items checked, one by one.","Verificación guiada de la captura: cinco ítems revisados, uno por uno."],
+["Diagnosticar e, depois, autorizar cada correção. Nada é alterado sem autorização.","Diagnose, then authorize each fix. Nothing is changed without authorization.","Diagnosticar y luego autorizar cada corrección. Nada se altera sin autorización."],
 ["Topo","Header","Encabezado"],
 ["Resumo executivo das três linhas com semáforo de status.","Executive summary of the three lines with status traffic light.","Resumen ejecutivo de las tres líneas con semáforo de estado."],
 ["Verde: GLY na meta de 90%. Âmbar: até 2,5 pontos abaixo. Coral: mais de 2,5 pontos abaixo.","Green: GLY on the 90% target. Amber: up to 2.5 points below. Coral: more than 2.5 points below.","Verde: GLY en la meta de 90%. Ámbar: hasta 2,5 puntos por debajo. Coral: más de 2,5 puntos por debajo."],
@@ -1606,8 +1626,8 @@ function renderPlanta(){
   var cards=ids.map(function(id){
     var d=LINES[id],x=derived(d),st=statusInfo(x.gly);
     var dist=x.gly-90;
-    var distTxt=dist>=0 ? fmt1(dist)+" ponto acima da meta de 90%" : fmt1(Math.abs(dist))+" ponto abaixo da meta de 90%";
-    if(Math.abs(dist)>=1.95) distTxt=distTxt.replace("ponto","pontos");
+    var distAbs=fmt1(Math.abs(dist));
+    var distTxt=distAbs+(distAbs==="1,0"?" ponto":" pontos")+(dist>=0?" acima":" abaixo")+" da meta de 90%";
     return '<button type="button" class="card line-card" style="--lc-dark:'+d.garrafaDark+';--lc-light:'+d.garrafaLight+'" data-open-line="'+id+'" aria-label="Abrir a '+esc(d.nome)+'">'+
       '<span class="lc-top"><span class="lc-name">'+esc(d.nome)+'</span>'+
       '<span class="status '+st[0]+'"><i></i>'+st[1]+'</span></span>'+
@@ -1623,7 +1643,7 @@ function renderPlanta(){
       '<span class="lc-open">Abrir a linha →</span></button>';
   }).join("");
   return ''+
-  '<h2 class="phrase">A planta está a '+fmt1(90-glyPlanta)+' ponto da meta — a Linha 3 puxa o resultado para baixo</h2>'+
+  '<h2 class="phrase">A planta está a '+fmt1(90-glyPlanta)+' pontos da meta — a Linha 3 puxa o resultado para baixo</h2>'+
   '<p class="lead">As três linhas do turno 06h–18h lado a lado. Toque numa linha para abrir a Visão geral dela.</p>'+
   '<div class="alerts">'+
     '<button type="button" class="alert coral" data-open-line="3"><span class="a-ico">!</span><span>'+
@@ -1732,7 +1752,7 @@ function heatmapHTML(d,x){
     for(var h2=0;h2<12;h2++){
       var v=matriz[h2][sec];
       var alpha=0.12+0.88*Math.pow(v/maxCel,1.35);
-      html+='<span class="hm-cell" style="background:rgba(229,72,63,'+alpha.toFixed(2)+')" title="Seção '+(sec+1)+" às "+HORAS[h2]+": "+fmt(v)+' garrafas perdidas">'+fmt(v)+"</span>";
+      html+='<span class="hm-cell" style="background:rgba(229,72,63,'+alpha.toFixed(2)+');color:'+(alpha>0.55?"#fff":"var(--text)")+'" title="Seção '+(sec+1)+" às "+HORAS[h2]+": "+fmt(v)+' garrafas perdidas">'+fmt(v)+"</span>";
     }
   }
   html+="</div>";
@@ -1767,7 +1787,7 @@ function renderPerdas(d,x){
     '<p class="note">Ilustração: as garrafas de vidro passam pela inspeção e a garrafa coral é rejeitada e cai da esteira. Com as animações desligadas, a esteira fica parada com as garrafas visíveis.</p></div>'+
   '<div class="grid2eq" style="margin-bottom:18px">'+
     '<div class="card"><h3>Defeitos por tipo</h3>'+barsHTML(defeitoItens)+
-      '<p class="note">Garrafas rejeitadas no dia, por defeito encontrado na inspeção.</p></div>'+
+      '<p class="note">Garrafas rejeitadas no dia, por defeito encontrado na inspeção. Soma: '+fmt(d.defeitos.reduce(function(s,df){return s+df[1];},0))+' garrafas, igual à perda no processo (cortes − volume bom).</p></div>'+
     '<div class="card"><h3>Impacto por seção da máquina</h3>'+barsHTML(secaoItens)+
       '<p class="note">Fatia da perda atribuída a cada seção. Coral: seção com maior impacto.</p></div>'+
   '</div>'+
@@ -1874,6 +1894,13 @@ function renderHH(d,x){
     '<p class="note">HH de cada linha = técnicos × horas. A soma das linhas fecha com o total por equipe.</p></div>';
 }
 
+/* registros e sinais das três fontes somados; arquivos ficam de fora */
+function regHoje(c){
+  return c.fontes.reduce(function(s,f){
+    var m=/^([\d.]+) (?:registros|sinais)/.exec(f[4]);
+    return s+(m?parseInt(m[1].replace(/\./g,""),10):0);
+  },0);
+}
 function renderColeta(d,x){
   var c = d.coleta;
   var fontes = c.fontes.map(function(f){
@@ -1891,7 +1918,7 @@ function renderColeta(d,x){
   '<h2 class="phrase">A coleta está em dia: última leitura há poucos segundos</h2>'+
   '<div class="alert-note">Nesta prévia nada é lido de verdade. A tela mostra como ficará a coleta automática quando o programa estiver instalado na fábrica.</div>'+
   '<div class="kpis four">'+
-    '<div class="kpi"><div class="k-label">Registros hoje</div><div class="k-value mono">'+fmt(c.registros)+'</div><div class="k-sub">nas três fontes</div></div>'+
+    '<div class="kpi"><div class="k-label">Registros hoje</div><div class="k-value mono">'+fmt(regHoje(c))+'</div><div class="k-sub">nas três fontes</div></div>'+
     '<div class="kpi"><div class="k-label">Falhas de leitura</div><div class="k-value mono">0</div><div class="k-sub good">nenhuma hoje</div></div>'+
     '<div class="kpi"><div class="k-label">Latência média</div><div class="k-value mono">'+esc(c.latencia)+'</div><div class="k-sub">da fonte ao painel</div></div>'+
     '<div class="kpi"><div class="k-label">Disponibilidade da coleta</div><div class="k-value mono">'+esc(c.uptime)+'</div><div class="k-sub">últimas 24 h</div></div>'+
@@ -2180,7 +2207,7 @@ animSwitch.addEventListener("click",function(){
 /* Selo de atualização (simulação discreta) */
 setInterval(function(){
   state.segundos++;
-  if(state.segundos>=14) state.segundos = 0;
+  if(state.segundos>=120) state.segundos = 0;
   document.getElementById("liveText").textContent =
     tr(state.segundos<=1 ? "Atualizado agora" : "Atualizado há "+state.segundos+" s");
 },1000);
