@@ -18,10 +18,17 @@
     msg_aprovado: "Olá, {cliente}! Recebemos a aprovação do orçamento da OS {numero}. Já vamos começar o serviço no seu {veiculo}.",
     msg_reaprovar: "Olá, {cliente}! Precisamos mudar o orçamento do seu {veiculo} ({placa}). O novo total é {total}. Veja o que mudou e aprove por aqui: {link}",
     msg_cliente_avisa: "Olá! Sobre a OS {numero} do {veiculo} ({placa}).",
-    msg_revisao: "Olá, {cliente}! Aqui é da {loja}. Já está na hora da revisão do seu {veiculo} ({placa}): o último serviço aqui foi em {data_servico}. Quer agendar? É só responder esta mensagem."
+    msg_revisao: "Olá, {cliente}! Aqui é da {loja}. Já está na hora da revisão do seu {veiculo} ({placa}): o último serviço aqui foi em {data_servico}. Quer agendar? É só responder esta mensagem.",
+    msg_oferta: "Olá, {cliente}! Aqui é da {loja}. Na OS {numero} do seu {veiculo} ({placa}) ficou para depois: {itens}. Quer aproveitar e fazer agora? Posso mandar o orçamento atualizado.",
+    msg_cobranca: "Olá, {cliente}! Aqui é da {loja}. Passando para lembrar da parcela {parcela} da OS {numero} ({placa}), no valor de {valor}, com vencimento em {vencimento}. Qualquer dúvida, é só chamar.",
+    msg_pesquisa: "Olá, {cliente}! Obrigado por escolher a {loja}. Como foi o serviço no seu {veiculo}? Leva 10 segundos para dar sua nota: {link}",
+    msg_area: "Olá, {cliente}! Este é o seu link na {loja}: lá você vê seus carros, as ordens de serviço, as garantias e a próxima revisão. Guarde nos favoritos: {link_area}",
+    msg_nota_baixa: "Olá, {cliente}! Aqui é da {loja}. Vi sua nota sobre o serviço no seu {veiculo} e sinto muito que não ficou como você esperava. Pode me contar o que aconteceu? Quero resolver.",
+    link_google: ""     // link "avaliar no Google" da oficina (aparece depois da nota do cliente)
   };
   const MODULOS_PADRAO = { caixa: true, financeiro: true, notas: true, link_os: true, notas_incluidas: 100, preco_nota_extra: 0.25,
-    busca_placa: false, placas_incluidas: 300 };   // busca de placa: adicional pago (sql/013)
+    busca_placa: false, placas_incluidas: 300,      // busca de placa: adicional pago (sql/013)
+    relatorios: true, area_cliente: true, pesquisa: true };   // sql/014
   const PRESETS = [
     ["grafite-laranja", "Grafite e laranja", "#F28C28", "#0E0F11"],
     ["vermelho-carbono", "Vermelho carbono", "#E5484D", "#0D0D0E"],
@@ -36,7 +43,7 @@
   const ABERTAS = ["orcamento", "aguardando", "aprovada", "em_servico", "aguardando_peca", "pronto"];
 
   let L = null;
-  const D = { os: [], clientes: [], veiculos: [], movimentos: [], notas: [] };
+  const D = { os: [], clientes: [], veiculos: [], movimentos: [], notas: [], parcelas: [], avaliacoes: [] };
   let canal = null, aoVivo = false, carregado = false;
   const ouvintes = {};
   const emitir = (ev, x) => (ouvintes[ev] || []).forEach(f => { try { f(x); } catch (e) { console.error(e); } });
@@ -52,6 +59,7 @@
     l.produtos = Array.isArray(r.produtos) ? r.produtos : [];    // catálogo de peças
     l.servicos.forEach(s => { s.preco = +s.preco || 0; });
     l.produtos.forEach(s => { s.preco = +s.preco || 0; });
+    l.kits = Array.isArray(r.kits) ? r.kits : [];                // kits de serviço (sql/014)
     return l;
   }
   function setLoja(r) {
@@ -74,6 +82,8 @@
     id: r.id, data: r.data, hora: hm(r.hora), tipo: r.tipo, categoria: r.categoria, descricao: r.descricao, cliente: r.cliente,
     osId: r.os_id, valor: Number(r.valor), forma: r.forma, interno: r.interno, manual: r.manual
   });
+  const parDe = r => Object.assign({}, r, { valor: num(r.valor) });
+  const avDe = r => Object.assign({ id: r.os_id }, r);   // a avaliação não tem id próprio: usa o da OS
   function upsert(lista, item) { const i = lista.findIndex(x => x.id === item.id); if (i < 0) lista.push(item); else lista[i] = item; }
   async function todos(montar) {
     const out = []; let de = 0;
@@ -92,7 +102,12 @@
       ofi_veiculos_barbearia_id_placa_key: "Já existe um veículo com essa placa.", ofi_veiculos_placa_check: "Placa inválida. Use ABC1234 ou ABC1D23.",
       NOTA_NAO_AUTORIZADA: "Só dá para cancelar nota autorizada.", MOTIVO_INVALIDO: "O motivo precisa ter entre 15 e 255 letras.",
       SEM_LOGIN: "Sua sessão expirou. Entre de novo.", LOJA_INDISPONIVEL: "Oficina desativada.",
-      ofi_clientes_documento_check: "CPF/CNPJ inválido: use só números (11 ou 14 dígitos)."
+      ofi_clientes_documento_check: "CPF/CNPJ inválido: use só números (11 ou 14 dígitos).",
+      PASSA_DO_SALDO: "As parcelas passam do que falta receber desta OS.", PARCELA_JA_PAGA: "Esta parcela já foi recebida.",
+      OS_JA_PAGA: "Esta OS já está paga.", DATA_INVALIDA: "Confira as datas de vencimento.", VALOR_INVALIDO: "Confira os valores das parcelas.",
+      MUITAS_PARCELAS: "No máximo 48 parcelas.", OS_CANCELADA: "OS cancelada não tem cobrança.",
+      GARANTIA_INVALIDA: "A OS de garantia precisa ser desta oficina.", CLIENTE_DE_OUTRA_LOJA: "Cliente não encontrado nesta oficina.",
+      VEICULO_DE_OUTRA_LOJA: "Veículo não encontrado nesta oficina.", OS_DE_OUTRA_LOJA: "OS não encontrada nesta oficina."
     };
     for (const k in T) if (m.includes(k)) return T[k];
     if (e && e.daNota) return /^[A-Z_]+$/.test(m) ? "Não deu certo com a nota (" + m + "). Tente de novo." : "A nota voltou com erro: " + m;
@@ -120,6 +135,8 @@
     tab("ofi_veiculos", "veiculos", x => x, "veiculo");
     tab("movimentos", "movimentos", mvDe, "movimento");
     tab("ofi_notas", "notas", x => x, "nota");
+    tab("ofi_parcelas", "parcelas", parDe, "parcela");
+    tab("ofi_avaliacoes", "avaliacoes", avDe, "avaliacao");
     canal.on("postgres_changes", { event: "UPDATE", schema: "public", table: "barbearias", filter: "id=eq." + L.id }, p => setLoja(Object.assign({}, L, p.new)));
     canal.subscribe(st => {
       const antes = aoVivo; aoVivo = st === "SUBSCRIBED";
@@ -145,14 +162,23 @@
   }
   async function carregar() {
     const desde = U.addDias(U.hoje(), -400);
-    const [os, cl, ve, mv, nf] = await Promise.all([
+    const [os, cl, ve, mv, nf, pa, av] = await Promise.all([
       todos(() => sb.from("ofi_os").select("*").eq("barbearia_id", L.id).gte("criado_em", desde).order("numero")),
       todos(() => sb.from("ofi_clientes").select("*").eq("barbearia_id", L.id).order("nome")),
       todos(() => sb.from("ofi_veiculos").select("*").eq("barbearia_id", L.id).order("placa")),
       todos(() => sb.from("movimentos").select("*").eq("barbearia_id", L.id).gte("data", desde).order("data").order("hora")),
-      todos(() => sb.from("ofi_notas").select("*").eq("barbearia_id", L.id).gte("criado_em", desde).order("criado_em"))
+      todos(() => sb.from("ofi_notas").select("*").eq("barbearia_id", L.id).gte("criado_em", desde).order("criado_em")),
+      // parcelas: todas as que faltam receber (mesmo de OS antigas) e as pagas do período
+      todos(() => sb.from("ofi_parcelas").select("*").eq("barbearia_id", L.id).or("movimento_id.is.null,criado_em.gte." + desde).order("vencimento")),
+      todos(() => sb.from("ofi_avaliacoes").select("*").eq("barbearia_id", L.id).gte("criado_em", desde).order("criado_em"))
     ]);
     D.os = os.map(osDe); D.clientes = cl; D.veiculos = ve; D.movimentos = mv.map(mvDe); D.notas = nf;
+    D.parcelas = pa.map(parDe); D.avaliacoes = av.map(avDe);
+    // OS antigas que ainda contam: em aberto, com saldo ou com parcela a receber (o painel carrega só 400 dias)
+    const faltam = [...new Set(D.parcelas.filter(p => !p.movimento_id).map(p => p.os_id))].filter(id => !D.os.some(o => o.id === id));
+    const velhas = await todos(() => sb.from("ofi_os").select("*").eq("barbearia_id", L.id).lt("criado_em", desde)
+      .or("status.in.(" + ABERTAS.join(",") + ")" + (faltam.length ? ",id.in.(" + faltam.slice(0, 200).join(",") + ")" : "")).order("numero"));
+    velhas.forEach(r => upsert(D.os, osDe(r)));
   }
   async function salvarLoja(campos) {
     const antes = {}; Object.keys(campos).forEach(k => { antes[k] = L[k]; L[k] = campos[k]; });
@@ -194,6 +220,29 @@
     await apagar("movimentos", "movimentos", id);
     if (mv && mv.osId) { const o = D.os.find(x => x.id === mv.osId); if (o) o.pago_valor -= mv.valor; }
   }
+  /* ---------- a receber: parcelas (funções no banco, sql/014) ---------- */
+  async function rpc(nome, args) { const { data, error } = await sb.rpc(nome, args); if (error) throw error; return data; }
+  async function parcelar(osId, lista) {
+    const r = await rpc("ofi_parcelar", { p_os: osId, p_parcelas: lista });
+    D.parcelas = D.parcelas.filter(p => p.os_id !== osId).concat((r || []).map(parDe));
+    return r;
+  }
+  async function receberParcela(id, forma) {
+    const r = await rpc("ofi_receber_parcela", { p_parcela: id, p_forma: forma });
+    const p = D.parcelas.find(x => x.id === id); if (p) p.movimento_id = r.movimento_id;
+    if (p) { const o = D.os.find(x => x.id === p.os_id); if (o) o.pago_valor += Number(r.valor); }
+    return r;
+  }
+  async function parcelaLembrada(id) {
+    await rpc("ofi_parcela_lembrada", { p_parcela: id });
+    const p = D.parcelas.find(x => x.id === id); if (p) p.lembrado_em = new Date().toISOString();
+  }
+  async function novoLinkCliente(id) {
+    const t = await rpc("ofi_novo_link_cliente", { p_cliente: id });
+    const c = D.clientes.find(x => x.id === id); if (c) c.portal_token = t;
+    return t;
+  }
+
   async function enviarLogo(arquivo, nome) {
     if (!/^image\/(png|jpeg|webp|svg\+xml)$/.test(arquivo.type)) throw new Error("Use uma imagem PNG, JPG, WEBP ou SVG.");
     if (arquivo.size > 1024 * 1024) throw new Error("A imagem passa de 1 MB. Diminua antes de enviar.");
@@ -241,11 +290,34 @@
   /* ---------- link da OS e WhatsApp ---------- */
   const RAIZ = (document.currentScript && document.currentScript.src || location.href).replace(/oficina\.js.*$/, "");
   const linkOS = o => RAIZ + "os/?t=" + encodeURIComponent(o.link_token);
-  function preencher(modelo, o) {
-    const v = { cliente: o ? String(o.cliente_nome || "").split(" ")[0] : "", loja: L ? L.nome : "", placa: o ? o.placa : "",
+  const linkArea = c => c && c.portal_token ? RAIZ + "cliente/?c=" + encodeURIComponent(c.portal_token) : "";
+  // extra: campos a mais da mensagem ({itens}, {parcela}, {valor}, {vencimento}, {link_area}, {cliente} sem OS)
+  function preencher(modelo, o, extra) {
+    const v = Object.assign({ cliente: o ? String(o.cliente_nome || "").split(" ")[0] : "", loja: L ? L.nome : "", placa: o ? o.placa : "",
       veiculo: o ? (o.veiculo_desc || "carro") : "", numero: o ? String(o.numero) : "", total: o ? U.brl(o.total) : "", link: o ? linkOS(o) : "",
-      data_servico: o && (o.entregue_em || o.pronto_em) ? U.dataCurta(String(o.entregue_em || o.pronto_em).slice(0, 10)) : "" };
+      data_servico: o && (o.entregue_em || o.pronto_em) ? U.dataCurta(String(o.entregue_em || o.pronto_em).slice(0, 10)) : "" }, extra || {});
     return String(modelo || "").replace(/\{(\w+)\}/g, (m, k) => v[k] != null ? v[k] : m);
+  }
+
+  /* ---------- itens recusados e garantia (sql/014) ---------- */
+  const chaveItem = (it, i) => it.id || "#" + (i + 1);
+  // o que o cliente recusou nesta OS: tudo, se recusou o orçamento inteiro; senão os itens riscados
+  function recusadosDe(o) {
+    if (!o || o.status === "cancelada") return [];
+    if (o.status === "recusada") return o.itens;
+    const r = o.itens_recusados || [];
+    return o.itens.filter((it, i) => r.includes(chaveItem(it, i)));
+  }
+  const DIA = 86400000;
+  function garantiaAte(o) {
+    if (!o || o.status !== "entregue" || !o.entregue_em || !(o.garantia_dias > 0)) return null;
+    return new Date(new Date(o.entregue_em).getTime() + o.garantia_dias * DIA);
+  }
+  // OS entregue desta placa que ainda está na garantia (a mais recente)
+  function emGarantia(placa, ignorarId) {
+    const agora = Date.now();
+    return D.os.filter(o => o.placa === placa && o.id !== ignorarId && garantiaAte(o) && garantiaAte(o).getTime() >= agora)
+      .sort((a, b) => String(b.entregue_em).localeCompare(String(a.entregue_em)))[0] || null;
   }
 
   window.OF = {
@@ -255,6 +327,7 @@
     iniciarPainel, recarregar, salvarLoja, novaOS, salvarOS, apagarOS: id => apagar("ofi_os", "os", id),
     novoCliente, salvarCliente, novoVeiculo, salvarVeiculo, addMovimento, delMovimento, enviarLogo,
     emitirNota, consultarNota, cancelarNota, usoNotas, buscarPlaca, usoPlacas,
-    linkOS, preencher, linkZap: BB.linkZap, foneZap: BB.foneZap
+    parcelar, receberParcela, parcelaLembrada, novoLinkCliente, recusadosDe, garantiaAte, emGarantia, chaveItem,
+    linkOS, linkArea, preencher, linkZap: BB.linkZap, foneZap: BB.foneZap
   };
 })();

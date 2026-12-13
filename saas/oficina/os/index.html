@@ -97,6 +97,18 @@ tr.it:not(.fora) .desc{font-weight:600}
 .selo b::first-letter{font-size:1.1em}
 @keyframes ef-sobe{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.card,.selo,.mudanca{animation:none}}
+/* pesquisa de satisfação e garantia (sql/014) */
+.nota{display:flex;gap:6px;justify-content:center;margin:6px 0 10px}
+.nota button{background:none;border:0;font-size:38px;line-height:1;color:var(--card2);cursor:pointer;padding:2px;transition:transform .12s}
+.nota button.on{color:#f5b301}
+.nota button:active{transform:scale(.9)}
+.nota button:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:8px}
+.aval textarea{width:100%;min-height:70px}
+.aval .obg{font-size:17px;font-weight:700}
+.estr{color:#f5b301;font-size:22px;letter-spacing:2px}
+.gar{display:flex;gap:10px;align-items:center;border:1px solid var(--ok);background:rgba(34,197,94,.08);border-radius:14px;padding:10px 12px;font-size:14px}
+.gar b{color:var(--ok)}
+.tag.gar-t{background:rgba(59,130,246,.14);color:#60a5fa;border:1px solid #60a5fa}
 </style>
 </head>
 <body>
@@ -113,7 +125,7 @@ const NIVEL={orcamento:0,aguardando:0,recusada:0,aprovada:1,em_servico:2,aguarda
 const FRASE={orcamento:["Orçamento em preparação","st-warn"],aguardando:["Orçamento aguardando sua aprovação","st-warn"],aprovada:["Orçamento aprovado. Já vamos começar.","st-ok"],
   recusada:["Orçamento recusado","st-bad"],em_servico:["Seu carro está em serviço","st-ok"],aguardando_peca:["Aguardando chegada de peça","st-warn"],
   pronto:["Pronto para retirar!","st-ok"],entregue:["Entregue. Obrigado pela confiança!","st-ok"],cancelada:["Ordem de serviço cancelada","st-bad"]};
-let D=null, enviando=false, ultimo="";
+let D=null, enviando=false, ultimo="", notaSel=0, notaTexto="", mudandoNota=false;
 const TXT_PADRAO={titulo_os:"Ordem de serviço",aviso_os:"Qualquer dúvida sobre o orçamento, chame a gente no WhatsApp.",rodape:"Sistema desenvolvido por EF Criações",msg_cliente_avisa:"Olá! Sobre a OS {numero} do {veiculo} ({placa})."};
 
 function erro(t){ $("#app").innerHTML=`<div class="centro"><div><h2 style="font-family:var(--font-display)">${esc(t)}</h2><p class="muted">Confira o link que a oficina mandou no WhatsApp.</p></div></div>`; }
@@ -187,6 +199,7 @@ function render(){
   $("#app").innerHTML=`<div class="wrap">
     <div class="topo">${logo?`<img src="${esc(logo)}" alt="">`:""}<div><h1>${esc(l.nome)}</h1><small>${esc(l.cidade||l.slogan||"")}</small></div></div>
     <div class="card"><div class="muted" style="font-size:13px">${esc(T.titulo_os)} #${o.numero}${o.cliente?" · "+esc(o.cliente):""}</div>
+      ${o.retorno_garantia?`<div style="margin-top:6px"><span class="tag gar-t" style="margin:0">Retorno de garantia</span></div>`:""}
       <div class="carro" style="margin:8px 0">${o.placa?`<span class="placa">${esc(o.placa.slice(0,3)+"-"+o.placa.slice(3))}</span>`:""}<b>${esc(o.veiculo||"")}</b>${o.km!=null?`<span class="muted">${Number(o.km).toLocaleString("pt-BR")} km</span>`:""}</div>
       ${nv>=0?`<div class="linha${window.EFA?" efa-segs":""}" data-prog="seg" data-n="${nv+1}">${ETAPAS.map((e,i)=>`<i class="${i<=nv?"on":""}"></i>`).join("")}</div><div class="muted" style="display:flex;justify-content:space-between;font-size:11px">${ETAPAS.map(e=>`<span>${e[1]}</span>`).join("")}</div>`:""}
       <div class="etapa ${cls}" style="margin-top:10px">${esc(fr)}</div>
@@ -198,7 +211,8 @@ function render(){
       ${o.itens.length?`<table>${grupo("Serviços","servico")}${grupo("Peças","peca")}${saiuHtml}</table>
       ${o.desconto>0?`<div class="tot"><span>Desconto</span><span>− ${brl(Math.min(o.desconto,totalTela+o.desconto))}</span></div>`:""}<div class="tot big"><span>Total${!modo&&recusados?" aprovado":""}</span><span id="totLinha">${brl(totalTela)}</span></div>
       ${!modo&&recusados?`<div class="muted" style="font-size:12.5px;margin-top:4px">Os itens riscados você não aprovou e não serão feitos.</div>`:""}
-      ${o.garantia_dias?`<div class="muted" style="font-size:12.5px;margin-top:6px">Garantia dos serviços: ${o.garantia_dias} dias.</div>`:""}`:`<p class="muted" style="margin:0">A oficina ainda está montando o orçamento.</p>`}</div>
+      ${o.garantia_ate?`<div class="gar" style="margin-top:10px">🛡<span><b>Garantia até ${U.parse(o.garantia_ate).toLocaleDateString("pt-BR")}</b><br><span class="muted" style="font-size:12.5px">${o.garantia_dias} dias para os serviços feitos. Guarde este link.</span></span></div>`
+        :o.garantia_dias?`<div class="muted" style="font-size:12.5px;margin-top:6px">Garantia dos serviços: ${o.garantia_dias} dias.</div>`:""}`:`<p class="muted" style="margin:0">A oficina ainda está montando o orçamento.</p>`}</div>
     ${modo?`<div class="card acoes">${modo==="primeira"?`<div class="aviso">${esc(T.aviso_os)}</div>`:""}
       <div><label for="nome">Seu nome</label><input id="nome" autocomplete="name" maxlength="100" placeholder="Para registrar quem aprovou" value="${esc(nomeDigitado)}"></div>
       <button class="btn prim big" id="btnAprovar" ${sel.size?"":"disabled"}>${esc(textoBotao(o,modo))}</button>
@@ -206,9 +220,11 @@ function render(){
       <p class="st-bad" id="msgErro" hidden style="margin:0"></p></div>`:""}
     ${o.status==="recusada"?`<div class="card muted">Você não aprovou este orçamento. Se mudar de ideia ou quiser conversar sobre os valores, chame a oficina.</div>`:""}
     ${o.status==="pronto"?`<div class="card"><b>Pode vir buscar!</b>${l.endereco?`<p class="muted" style="margin:6px 0 0">${esc(l.endereco)}${l.cidade?" · "+esc(l.cidade):""}</p>`:""}${l.mapa?`<a class="btn" style="margin-top:10px;width:100%" href="${esc(l.mapa)}" target="_blank" rel="noopener">Abrir no mapa</a>`:""}</div>`:""}
+    ${cardAvaliacao(o,l,T)}
     ${l.whatsapp?`<a class="btn zap big" target="_blank" rel="noopener" href="${esc(BB.linkZap(l.whatsapp,zapMsg))}">Falar com a oficina no WhatsApp</a>`:""}
     <div class="rodape">${esc(T.rodape||"")}</div></div>`;
   if(window.EFA)EFA.progresso($("#app"));   // a linha de etapas enche até onde o carro está
+  ligarAvaliacao();
   const ba=$("#btnAprovar");
   if(ba){
     ba.onclick=()=>responder(true); const br=$("#btnRecusar"); if(br)br.onclick=()=>responder(false);
@@ -221,6 +237,37 @@ function render(){
       ba.textContent=textoBotao(o,modo); ba.disabled=!sel.size;
     });
   }
+}
+// ---------- pesquisa de satisfação: depois da entrega, nota de 1 a 5 e comentário ----------
+// o botão do Google aparece para todo mundo depois da nota, com qualquer nota
+function cardAvaliacao(o,l,T){
+  if(l.modulos&&l.modulos.pesquisa===false)return "";
+  const a=o.avaliacao, google=/^https:\/\/[^\s"<>]+$/.test(String(T.link_google||""))?T.link_google:"";
+  const botaoGoogle=google?`<a class="btn big" style="width:100%;margin-top:10px" href="${esc(google)}" target="_blank" rel="noopener">Avaliar no Google</a><p class="dica" style="text-align:center;margin-top:6px">Leva 1 minuto e ajuda muito a ${esc(l.nome)}.</p>`:"";
+  if(a&&!mudandoNota)return `<div class="card aval" style="text-align:center"><div class="obg">Obrigado pela sua nota!</div><div class="estr">${"★".repeat(a.nota)}${"☆".repeat(5-a.nota)}</div>
+    ${a.comentario?`<p class="muted" style="margin:4px 0 0">“${esc(a.comentario)}”</p>`:""}${botaoGoogle}${o.pode_avaliar?`<button class="btn ghost" id="btnMudaNota" style="margin-top:8px">Mudar minha nota</button>`:""}</div>`;
+  if(!o.pode_avaliar||PREVIA&&o.status!=="entregue")return "";
+  const n=notaSel||(a?a.nota:0);
+  const rot=["","Muito ruim","Ruim","Regular","Bom","Excelente"];
+  return `<div class="card aval"><h2>Como foi o serviço?</h2><p class="dica" style="margin:-4px 0 0">Toque nas estrelas. Sua nota vai direto para a oficina.</p>
+    <div class="nota" role="radiogroup" aria-label="Nota de 1 a 5">${[1,2,3,4,5].map(i=>`<button type="button" role="radio" aria-checked="${i===n}" aria-label="${i} estrela${i>1?"s":""}: ${rot[i]}" data-n="${i}" class="${i<=n?"on":""}">★</button>`).join("")}</div>
+    <div class="muted" style="text-align:center;min-height:20px;font-size:14px" id="rotNota">${n?rot[n]:""}</div>
+    <div style="margin-top:8px"><label for="coment">Quer contar mais? (opcional)</label><textarea id="coment" maxlength="500" placeholder="${n&&n<=3?"O que podemos melhorar?":"O que você achou?"}">${esc(notaTexto||(a&&a.comentario)||"")}</textarea></div>
+    <button class="btn prim big" id="btnNota" style="width:100%;margin-top:10px" ${n?"":"disabled"}>Enviar nota</button><p class="st-bad" id="erroNota" hidden style="margin:6px 0 0"></p></div>`;
+}
+function ligarAvaliacao(){
+  document.querySelectorAll(".nota [data-n]").forEach(b=>b.onclick=()=>{notaSel=+b.dataset.n;const c=$("#coment");if(c)notaTexto=c.value;render();
+    const x=document.querySelector('.nota [data-n="'+notaSel+'"]');x&&x.focus();});
+  const c=$("#coment"); if(c)c.oninput=()=>{notaTexto=c.value;};
+  const bm=$("#btnMudaNota"); if(bm)bm.onclick=()=>{mudandoNota=true;notaSel=D.os.avaliacao.nota;render();};
+  const bn=$("#btnNota"); if(bn)bn.onclick=async()=>{
+    if(PREVIA||enviando||!notaSel)return; enviando=true; bn.disabled=true; bn.textContent="Enviando…";
+    const {data,error}=await sb.rpc("os_avaliar",{p_token:token,p_nota:notaSel,p_comentario:($("#coment")||{}).value||""});
+    enviando=false;
+    if(error){const m=String(error.message||"");const e=$("#erroNota");e.textContent=m.includes("FORA_DO_PRAZO")?"O prazo para avaliar esta OS já passou.":"Não deu certo. Confira a internet e tente de novo.";e.hidden=false;bn.disabled=false;bn.textContent="Enviar nota";return;}
+    D=data; ultimo=JSON.stringify(D); mudandoNota=false; notaSel=0; notaTexto=""; render();
+    if(window.EFA)EFA.aprovado("Nota enviada","Obrigado por avaliar!");
+  };
 }
 async function responder(aprovar){
   if(PREVIA||enviando)return;
@@ -245,7 +292,7 @@ async function responder(aprovar){
   if(aprovar&&window.EFA)EFA.aprovado(modo==="nova"?"Mudanças aprovadas":"Orçamento aprovado","A oficina já recebeu sua resposta.");
 }
 async function carregar(){
-  if(enviando||(document.activeElement&&document.activeElement.id==="nome"))return;
+  if(enviando||mudandoNota||notaSel||(document.activeElement&&["nome","coment"].includes(document.activeElement.id)))return;
   const {data,error}=await sb.rpc("os_publica",{p_token:token});
   if(error){ if(!D)erro("Não deu para abrir agora."); return; }
   if(!data){ erro("Ordem de serviço não encontrada"); return; }
