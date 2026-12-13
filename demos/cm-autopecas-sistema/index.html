@@ -56,8 +56,8 @@ main{flex:1;position:relative;min-height:0}
 <script src="saas/barbearia/config.js"></script>
 <script src="saas/barbearia/modelos.js"></script>
 <script src="saas/demo/cm-logos.js"></script>
-<script src="saas/demo/cm-dados.js?v=cm2"></script>
-<script src="saas/demo/demo.js?v=cm2"></script>
+<script src="saas/demo/cm-dados.js?v=cm4"></script>
+<script src="saas/demo/demo.js?v=cm4"></script>
 <script>
 {
   const $=s=>document.querySelector(s), D=window.EF_DEMO;
@@ -65,7 +65,7 @@ main{flex:1;position:relative;min-height:0}
   const quadro=(alvo,src)=>{const f=document.createElement("iframe");f.src=src;f.title=alvo==="#qPai"?"Painel da C&M":"Celular do cliente";(alvo==="#qPai"?$("#qPai"):$("#telCel")).appendChild(f);};
   const aba=qual=>{const pai=qual==="pai";$("#tPai").setAttribute("aria-selected",pai);$("#tCel").setAttribute("aria-selected",!pai);$("#qPai").classList.toggle("on",pai);$("#qCel").classList.toggle("on",!pai);};
   $("#tPai").onclick=()=>aba("pai"); $("#tCel").onclick=()=>aba("cel");
-  $("#recomecar").onclick=()=>{try{localStorage.removeItem("ef-demo:s-cm-autopecas:cm2");}catch(e){}location.reload();};
+  $("#recomecar").onclick=()=>{try{localStorage.removeItem("ef-demo:s-cm-autopecas:cm4");}catch(e){}location.reload();};
   if(!D){$("#carregando").textContent="Não deu para abrir a demonstração.";}
   else D.pronto.then(()=>{
     const T=D.dados(), os=(T.ofi_os||[]).filter(o=>o.status==="aguardando").sort((a,b)=>a.numero-b.numero)[0]||{};

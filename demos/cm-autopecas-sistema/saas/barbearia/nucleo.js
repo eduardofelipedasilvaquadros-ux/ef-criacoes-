@@ -42,7 +42,8 @@
     aviso_topo: "",
     msg_confirmacao: "Olá, {cliente}! Aqui é da {loja}. Seu horário está confirmado: {servico} com {barbeiro}, {data} às {hora}. Qualquer coisa é só chamar aqui.",
     msg_lembrete: "Olá, {cliente}! Passando para lembrar do seu horário amanhã, {data} às {hora}, na {loja}: {servico} com {barbeiro}.\nConfirme sua presença (ou remarque) por aqui: {link}",
-    msg_cliente_avisa: "Olá! Agendei pelo app: {servico} com {barbeiro}, {data} às {hora}. Nome: {cliente}."
+    msg_cliente_avisa: "Olá! Agendei pelo app: {servico} com {barbeiro}, {data} às {hora}. Nome: {cliente}.",
+    msg_cancelamento: "Olá, {cliente}. Aqui é da {loja}. Precisamos cancelar seu horário de {data} às {hora} ({servico}). Desculpe pelo transtorno!\nEscolha outro horário por aqui: {link}"
   };
   const MODULOS_PADRAO = {
     app_cliente: true,      // link de agendamento do cliente
@@ -84,7 +85,8 @@
   else if (!chavePublica(CFG.SUPABASE_CHAVE_PUBLICA))
     configErro = CFG.SUPABASE_CHAVE_PUBLICA ? "A chave em config.js NÃO é a pública. Tire ela do site e gere uma nova chave secreta no Supabase." : "Falta a chave pública do Supabase em config.js.";
   const sb = !configErro && window.supabase ? window.supabase.createClient(SB_URL, CFG.SUPABASE_CHAVE_PUBLICA, {
-    auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: "implicit", storageKey: "ef-saas-auth" },
+    auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: "implicit", storageKey: "ef-saas-auth",
+      experimental: { passkey: true } },   // entrar com o rosto (entrar-rosto.js)
     realtime: { params: { eventsPerSecond: 10 } }
   }) : null;
 

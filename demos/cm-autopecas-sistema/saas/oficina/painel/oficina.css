@@ -129,3 +129,53 @@ tr.it-recusado input,tr.it-recusado select{text-decoration:line-through;opacity:
 .selo-ofi.vermelho{color:var(--bad);border-color:var(--bad);background:rgba(239,68,68,.1)}
 .selo-ofi.bloco{display:grid;gap:3px;margin-top:14px;padding:10px 12px;font-size:13.5px;font-weight:400}
 .selo-ofi.bloco b{font-size:14px}
+
+/* busca pela placa (sql/013) */
+.placa-busca{display:flex;gap:8px}
+.placa-busca input{flex:1;min-width:0}
+.placa-busca .btn{white-space:nowrap;flex:none}
+.placa-ok{margin-top:6px;font-size:12.5px;color:var(--ok)}
+/* ===== melhorias dez/2026 (sql/014) ===== */
+.selo-ofi.azul{color:#60a5fa;border-color:#60a5fa;background:rgba(59,130,246,.12)}
+/* serviços recusados */
+.rec-lista{display:grid;gap:12px}
+.rec-card{display:grid;gap:10px}
+.rec-top{display:flex;gap:12px;align-items:flex-start}
+.rec-top>div{flex:1;min-width:0}
+.rec-v{font-size:20px;color:var(--accent);white-space:nowrap}
+.rec-itens{display:flex;flex-wrap:wrap;gap:6px}
+.rec-card .acts{display:flex;gap:8px;flex-wrap:wrap}
+/* avisos na OS: garantia e itens que ficaram para depois */
+.aviso-g{display:grid;grid-template-columns:1fr auto;gap:2px 12px;align-items:center;border:1px solid var(--ok);background:rgba(76,195,138,.08);border-radius:12px;padding:10px 12px;margin:0 0 12px;font-size:13.5px}
+.aviso-g b{color:var(--ok)}
+.aviso-g span{grid-column:1;color:var(--muted)}
+.aviso-g .btn{grid-column:2;grid-row:1/3}
+.aviso-g.ok{border-color:#60a5fa;background:rgba(59,130,246,.1)}.aviso-g.ok b{color:#60a5fa}
+.aviso-g.rec{border-color:var(--accent);border-style:dashed;background:var(--accent-soft)}.aviso-g.rec b{color:var(--accent)}
+@media (max-width:640px){.aviso-g{grid-template-columns:1fr}.aviso-g .btn{grid-column:1;grid-row:auto;justify-self:start;margin-top:6px}}
+/* kits */
+.kits{display:grid;gap:12px}
+.kit{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--card2)}
+.kit-top{display:flex;gap:10px;align-items:center;margin-bottom:6px}
+.kit-top input{flex:1;font-weight:700}
+/* parcelas */
+.parc{display:grid;gap:8px}
+.parc-l{display:grid;grid-template-columns:34px 1fr 1fr 1.2fr auto;gap:8px;align-items:center}
+.parc-l .n{font-weight:700;color:var(--muted)}
+@media (max-width:560px){.parc-l{grid-template-columns:28px 1fr 1fr auto}.parc-l select{grid-column:2/4}}
+.rec-g h4{margin:12px 0 2px;font-size:13px;text-transform:uppercase;letter-spacing:.5px;display:flex;gap:8px}
+.rec-g:first-child h4{margin-top:0}
+/* relatórios */
+.barras{display:grid;gap:9px}
+.br{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(60px,1fr) auto;gap:4px 10px;align-items:center;font-size:13.5px}
+.br .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.br .bar{height:9px;border-radius:99px;background:var(--card2);overflow:hidden}
+.br .bar i{display:block;height:100%;border-radius:99px;background:var(--accent)}
+.br small{grid-column:1/-1;margin-top:-4px;font-size:11.5px}
+.br.tot{border-top:1px dashed var(--line);padding-top:8px;font-weight:700}
+/* avaliação e área do cliente */
+.aval{display:grid;gap:2px;text-align:center}
+.aval .estr{font-size:22px;letter-spacing:2px}
+.aval .estr.pos{color:#f5b301}
+.aval p{margin:4px 0;font-size:13.5px}
+.area-cli{display:grid;gap:8px;margin-top:14px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--card2)}
