@@ -27,14 +27,16 @@ main{flex:1;position:relative;min-height:0}
 .quadro.on{display:block}
 .quadro iframe{width:100%;height:100%;border:0;display:block;background:#080D16}
 #qCel{background:radial-gradient(circle at 50% 30%,#0d2a66,var(--bg) 70%);overflow:auto}
-#qCel.on{display:grid;place-items:center;padding:20px}
-.tel{width:380px;height:min(760px,calc(100% - 10px));border:10px solid #111;border-radius:44px;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.5);background:#000}
+#qCel.on{display:block;padding:20px;box-sizing:border-box}
+.cel-caixa{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:0}
+.tel{width:380px;flex:0 1 760px;max-height:760px;min-height:0;display:flex;border:10px solid #111;border-radius:44px;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.5);background:#000}
+.tel iframe{flex:1;height:auto;min-height:0}
 .cel-txt{max-width:380px;text-align:center;color:var(--muted);font-size:13.5px;margin:0 0 12px}
 .carregando{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted)}
 @media(max-width:700px){
   header{padding:8px 12px;gap:10px}header img{height:30px}header .tit small{display:none}
   nav{margin-left:0;width:100%}nav button{flex:1;justify-content:center;padding:9px 8px}
-  #qCel.on{display:block;padding:0}.tel{width:100%;height:100%;border:0;border-radius:0;box-shadow:none}.cel-txt{display:none}
+  #qCel.on{padding:0}.tel{width:100%;flex:1 1 auto;max-height:none;border:0;border-radius:0;box-shadow:none}.cel-txt{display:none}
 }
 </style>
 </head>
@@ -51,7 +53,7 @@ main{flex:1;position:relative;min-height:0}
 <main>
   <div class="carregando" id="carregando">Montando a demonstração…</div>
   <div class="quadro on" id="qPai" role="tabpanel"></div>
-  <div class="quadro" id="qCel" role="tabpanel"><div><p class="cel-txt">O orçamento da oficina chega pelo WhatsApp com este link. O cliente aprova pelo celular e o painel muda na hora.</p><div class="tel" id="telCel"></div></div></div>
+  <div class="quadro" id="qCel" role="tabpanel"><div class="cel-caixa"><p class="cel-txt">O orçamento da oficina chega pelo WhatsApp com este link. O cliente aprova pelo celular e o painel muda na hora.</p><div class="tel" id="telCel"></div></div></div>
 </main>
 <script src="saas/barbearia/config.js"></script>
 <script src="saas/barbearia/modelos.js"></script>
