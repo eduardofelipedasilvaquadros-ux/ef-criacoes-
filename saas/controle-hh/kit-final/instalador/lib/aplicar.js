@@ -87,7 +87,7 @@ async function aplicarDocker(cfg, plano, rotas, segredos, passo) {
   const dest = path.resolve(cfg.pasta_instalacao);
   passo('Copiando o kit');
   fs.mkdirSync(dest, { recursive: true });
-  for (const n of ['docker-compose.yml', '.env.exemplo', 'postgres', 'grafana', 'nodered', 'modelos', 'INSTALAR.md', 'LEIA-ME.md'])
+  for (const n of ['docker-compose.yml', '.env.exemplo', 'postgres', 'grafana', 'nodered', 'modelos', 'painel', 'INSTALAR.md', 'LEIA-ME.md'])
     if (fs.existsSync(path.join(KIT, n))) copiar(path.join(KIT, n), path.join(dest, n), ['node_modules']);
   fs.mkdirSync(path.join(dest, 'dados', 'config'), { recursive: true });
   fs.mkdirSync(path.join(dest, 'sil-somente-leitura'), { recursive: true });
@@ -97,7 +97,7 @@ async function aplicarDocker(cfg, plano, rotas, segredos, passo) {
     BANCO_SENHA: senhaNova(), GRAFANA_DB_SENHA: senhaNova(), GRAFANA_ADMIN_SENHA: senhaNova(), CONFIG_SENHA: senhaNova(), EDITOR_SENHA: senhaNova(),
     PASTA_SIL: './dados', PASTA_SIL_LEITURA: plano.coleta.pasta.usar ? plano.coleta.pasta.caminho : './sil-somente-leitura',
     PORTA_PAINEIS: plano.portas.paineis, PORTA_CONFIG: plano.portas.coletor,
-    URL_PAINEIS: `http://${host}:${plano.portas.paineis}`, URL_CONFIG: `http://${host}:${plano.portas.coletor}`, URL_DIAGNOSTICO: `http://${host}:${plano.portas.diagnostico}`,
+    PORTA_DEMO: 8080, URL_PAINEIS: `http://${host}:${plano.portas.paineis}`, URL_CONFIG: `http://${host}:${plano.portas.coletor}`, URL_DIAGNOSTICO: `http://${host}:${plano.portas.diagnostico}`,
     SIL_BANCO_SENHA: plano.coleta.banco.usar !== 'nao' ? (segredos.sil_banco_senha ?? '') : '',
     SIL_BANCO_TLS: cfg.banco_sil?.tls || 'sim', SIL_BANCO_CONFIAR_CERTIFICADO: cfg.banco_sil?.confiar_certificado || 'nao',
     OPC_SENHA: plano.coleta.opc.usar ? (segredos.opc_senha ?? '') : ''
@@ -121,7 +121,7 @@ async function aplicarDocker(cfg, plano, rotas, segredos, passo) {
   await esperarHttp(`http://127.0.0.1:${plano.portas.paineis}/api/health`, x => x.ok, 180000);
   passo('Gravando a configuração da coleta');
   await gravarConfigColeta(plano.portas.coletor, env.CONFIG_SENHA, configColeta(cfg, plano));
-  return { pasta: dest, projeto_docker: projeto, paineis: env.URL_PAINEIS, configuracao: env.URL_CONFIG, senhas_em: arqEnv };
+  return { pasta: dest, projeto_docker: projeto, demo: `http://${host}:${env.PORTA_DEMO}`, paineis: env.URL_PAINEIS, configuracao: env.URL_CONFIG, senhas_em: arqEnv };
 }
 
 // ---------------- sem Docker ----------------

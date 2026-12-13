@@ -93,7 +93,7 @@ function resultadoHtml(r) {
     return `<div class="eq"><b>${esc(ln ? ln.nome : 'Linha ' + linha)}</b><span>${ln && ln.gly_pct != null ? `GLY ${esc(ln.gly_pct)}% · ` : ''}${l.filter(e => e.tipo === 'Seção').length} seções · ${l.filter(e => e.tipo === 'Equipamento').length} equipamentos</span>
       <br><span>${esc(l.filter(e => e.tipo === 'Equipamento').map(e => e.nome).slice(0, 6).join(', '))}</span></div>`;
   }).join('');
-  return `<section class="c"><h2>Pronto: instalado e já lendo os dados</h2><table><tr><th>Painéis</th><td>${esc(r.paineis)}</td></tr><tr><th>Configuração da coleta</th><td>${esc(r.configuracao)}</td></tr><tr><th>Senhas</th><td>no arquivo ${esc(r.senhas_em)} (só a conta que instalou lê)</td></tr>${r.observacao ? `<tr><th>Observação</th><td>${esc(r.observacao)}</td></tr>` : ''}</table></section>
+  return `<section class="c"><h2>Pronto: instalado e já lendo os dados</h2><table><tr><th>Painel de demonstração (dados fictícios)</th><td>${esc(r.demo || '—')}</td></tr><tr><th>Painéis de HH, MTBF, MTTR e perdas</th><td>${esc(r.paineis)}</td></tr><tr><th>Configuração da coleta</th><td>${esc(r.configuracao)}</td></tr><tr><th>Senhas</th><td>no arquivo ${esc(r.senhas_em)} (só a conta que instalou lê)</td></tr>${r.observacao ? `<tr><th>Observação</th><td>${esc(r.observacao)}</td></tr>` : ''}</table></section>
   <section class="c"><h2>Equipamentos encontrados nos dados do SIL</h2>${eq.aviso ? `<p class="nao">${esc(eq.aviso)}</p>` : ''}
   <div class="kpis"><div class="kpi"><b>${eq.linhas || 0}</b>linhas</div><div class="kpi"><b>${eq.secoes || 0}</b>seções</div><div class="kpi"><b>${eq.equipamentos || 0}</b>equipamentos</div></div>
   <div class="eqs">${cartoes}</div><p class="nota">Cadastrados sozinhos e já ligados aos gráficos e indicadores. Os que aparecerem depois entram sozinhos; os que sumirem ficam inativos com o histórico guardado. Para revisar ou renomear: página de configuração, card Equipamentos.</p></section>
@@ -182,6 +182,6 @@ function perguntar(q, oculto = false) {
     const palavra = await perguntar('Para instalar, digite INSTALAR: ');
     if (!nome || palavra !== 'INSTALAR') { console.log('Nada foi instalado.'); process.exit(1); }
     const r = await aplicar(c, a.plano, a.rotas, segredos, { nome, cargo, confirmado: true }, p => console.log('· ' + p));
-    console.log(`Instalado.\nPainéis: ${r.paineis}\nConfiguração: ${r.configuracao}\nSenhas: ${r.senhas_em}`);
+    console.log(`Instalado.\nPainel de demonstração: ${r.demo}\nPainéis: ${r.paineis}\nConfiguração: ${r.configuracao}\nSenhas: ${r.senhas_em}`);
   } else { console.log('Comandos: analisar | tela | aplicar'); process.exit(1); }
 })().catch(e => { registro.evento('erro', { erro: e.message }); console.error('Erro: ' + e.message); process.exit(1); });

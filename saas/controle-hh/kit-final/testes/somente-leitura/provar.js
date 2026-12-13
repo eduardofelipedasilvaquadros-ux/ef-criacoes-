@@ -41,14 +41,18 @@ async function principal() {
 
   console.log('\n1. Trava dentro do programa (vale no Docker e na instalação direta)');
   trava.travar(pasta);
-  const alvo = path.join(pasta, 'relatorio-08-12.xlsx'), novo = path.join(pasta, 'novo.txt');
+  // usa o primeiro .xlsx que existir na pasta (o nome do relatório muda a cada dia)
+  const xlsx = fs.readdirSync(pasta).find(n => n.toLowerCase().endsWith('.xlsx') && fs.statSync(path.join(pasta, n)).isFile());
+  if (!xlsx) { console.log('✘ Nenhum .xlsx na pasta. Coloque um relatório do SIL nela e rode de novo.'); process.exit(1); }
+  const sub = fs.readdirSync(pasta).find(n => fs.statSync(path.join(pasta, n)).isDirectory());
+  const alvo = path.join(pasta, xlsx), novo = path.join(pasta, 'novo.txt');
   const tentativas = {
     'criar arquivo': () => fs.writeFileSync(novo, 'x'),
     'acrescentar em arquivo': () => fs.appendFileSync(alvo, 'x'),
     'renomear arquivo': () => fs.renameSync(alvo, alvo + '.bak'),
     'mover arquivo para fora': () => fs.renameSync(alvo, path.join(os.tmpdir(), 'fora.xlsx')),
     'apagar arquivo': () => fs.unlinkSync(alvo),
-    'apagar pasta': () => fs.rmSync(path.join(pasta, 'antigos'), { recursive: true }),
+    'apagar pasta': () => fs.rmSync(path.join(pasta, sub || 'inexistente'), { recursive: true }),
     'criar pasta': () => fs.mkdirSync(path.join(pasta, 'nova')),
     'copiar para dentro': () => fs.copyFileSync(__filename, novo),
     'abrir para gravar': () => fs.openSync(alvo, 'r+'),
