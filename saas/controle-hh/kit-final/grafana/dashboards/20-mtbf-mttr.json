@@ -1,0 +1,733 @@
+{
+ "uid": "hh-mtbf-mttr",
+ "title": "Paradas, MTBF e MTTR",
+ "tags": [
+  "controle-hh"
+ ],
+ "timezone": "utc",
+ "schemaVersion": 39,
+ "version": 1,
+ "editable": false,
+ "graphTooltip": 1,
+ "refresh": "5m",
+ "time": {
+  "from": "now-7d",
+  "to": "now"
+ },
+ "links": [
+  {
+   "title": "Painéis",
+   "type": "dashboards",
+   "tags": [
+    "controle-hh"
+   ],
+   "asDropdown": false,
+   "includeVars": false,
+   "keepTime": true
+  },
+  {
+   "title": "Configuração da coleta",
+   "type": "link",
+   "url": "${URL_CONFIG}",
+   "targetBlank": true,
+   "icon": "cog"
+  }
+ ],
+ "templating": {
+  "list": [
+   {
+    "name": "linha",
+    "label": "Linha",
+    "type": "query",
+    "datasource": {
+     "type": "grafana-postgresql-datasource",
+     "uid": "hhpg"
+    },
+    "query": "SELECT codigo AS __value, COALESCE(descricao, codigo) AS __text FROM hh.linha WHERE NOT EXISTS (SELECT 1 FROM hh.equipamento WHERE tipo='linha') OR codigo IN (SELECT codigo FROM hh.equipamento WHERE tipo='linha' AND ativo AND NOT oculto) ORDER BY 1",
+    "definition": "SELECT codigo AS __value, COALESCE(descricao, codigo) AS __text FROM hh.linha WHERE NOT EXISTS (SELECT 1 FROM hh.equipamento WHERE tipo='linha') OR codigo IN (SELECT codigo FROM hh.equipamento WHERE tipo='linha' AND ativo AND NOT oculto) ORDER BY 1",
+    "multi": true,
+    "includeAll": true,
+    "current": {
+     "selected": true,
+     "text": [
+      "All"
+     ],
+     "value": [
+      "$__all"
+     ]
+    },
+    "refresh": 1,
+    "sort": 1
+   }
+  ]
+ },
+ "panels": [
+  {
+   "id": 1,
+   "type": "stat",
+   "title": "MTBF (h)",
+   "description": "(horas da base − horas paradas) ÷ falhas.",
+   "datasource": {
+    "type": "grafana-postgresql-datasource",
+    "uid": "hhpg"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 0,
+    "w": 6,
+    "h": 4
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "grafana-postgresql-datasource",
+      "uid": "hhpg"
+     },
+     "rawQuery": true,
+     "editorMode": "code",
+     "format": "table",
+     "rawSql": "SELECT sum(horas_base - horas_paradas)/NULLIF(sum(falhas),0) FROM hh.v_mtbf_mttr_dia WHERE dia BETWEEN $__timeFrom()::date AND $__timeTo()::date AND linha IN (${linha:sqlstring})"
+    }
+   ],
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "colorMode": "background",
+    "graphMode": "none",
+    "justifyMode": "center",
+    "textMode": "auto"
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "suffix: h",
+     "decimals": 1,
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "#2f8f7a",
+        "value": null
+       }
+      ]
+     },
+     "color": {
+      "mode": "thresholds"
+     }
+    },
+    "overrides": []
+   }
+  },
+  {
+   "id": 2,
+   "type": "stat",
+   "title": "MTTR (min)",
+   "description": "",
+   "datasource": {
+    "type": "grafana-postgresql-datasource",
+    "uid": "hhpg"
+   },
+   "gridPos": {
+    "x": 6,
+    "y": 0,
+    "w": 6,
+    "h": 4
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "grafana-postgresql-datasource",
+      "uid": "hhpg"
+     },
+     "rawQuery": true,
+     "editorMode": "code",
+     "format": "table",
+     "rawSql": "SELECT 60*sum(horas_paradas)/NULLIF(sum(falhas),0) FROM hh.v_mtbf_mttr_dia WHERE dia BETWEEN $__timeFrom()::date AND $__timeTo()::date AND linha IN (${linha:sqlstring})"
+    }
+   ],
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "colorMode": "background",
+    "graphMode": "none",
+    "justifyMode": "center",
+    "textMode": "auto"
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "suffix: min",
+     "decimals": 0,
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "#2f8f7a",
+        "value": null
+       },
+       {
+        "color": "#d08a2c",
+        "value": 30
+       },
+       {
+        "color": "#b3261e",
+        "value": 60
+       }
+      ]
+     },
+     "color": {
+      "mode": "thresholds"
+     }
+    },
+    "overrides": []
+   }
+  },
+  {
+   "id": 3,
+   "type": "stat",
+   "title": "Falhas",
+   "description": "",
+   "datasource": {
+    "type": "grafana-postgresql-datasource",
+    "uid": "hhpg"
+   },
+   "gridPos": {
+    "x": 12,
+    "y": 0,
+    "w": 6,
+    "h": 4
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "grafana-postgresql-datasource",
+      "uid": "hhpg"
+     },
+     "rawQuery": true,
+     "editorMode": "code",
+     "format": "table",
+     "rawSql": "SELECT sum(falhas) FROM hh.v_mtbf_mttr_dia WHERE dia BETWEEN $__timeFrom()::date AND $__timeTo()::date AND linha IN (${linha:sqlstring})"
+    }
+   ],
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "colorMode": "background",
+    "graphMode": "none",
+    "justifyMode": "center",
+    "textMode": "auto"
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "locale",
+     "decimals": 0,
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "#a8590b",
+        "value": null
+       }
+      ]
+     },
+     "color": {
+      "mode": "thresholds"
+     }
+    },
+    "overrides": []
+   }
+  },
+  {
+   "id": 4,
+   "type": "stat",
+   "title": "Horas paradas",
+   "description": "",
+   "datasource": {
+    "type": "grafana-postgresql-datasource",
+    "uid": "hhpg"
+   },
+   "gridPos": {
+    "x": 18,
+    "y": 0,
+    "w": 6,
+    "h": 4
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "grafana-postgresql-datasource",
+      "uid": "hhpg"
+     },
+     "rawQuery": true,
+     "editorMode": "code",
+     "format": "table",
+     "rawSql": "SELECT sum(horas_paradas) FROM hh.v_mtbf_mttr_dia WHERE dia BETWEEN $__timeFrom()::date AND $__timeTo()::date AND linha IN (${linha:sqlstring})"
+    }
+   ],
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "colorMode": "background",
+    "graphMode": "none",
+    "justifyMode": "center",
+    "textMode": "auto"
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "suffix: h",
+     "decimals": 1,
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "#b3261e",
+        "value": null
+       }
+      ]
+     },
+     "color": {
+      "mode": "thresholds"
+     }
+    },
+    "overrides": []
+   }
+  },
+  {
+   "id": 5,
+   "type": "timeseries",
+   "title": "MTBF por dia (h)",
+   "description": "",
+   "datasource": {
+    "type": "grafana-postgresql-datasource",
+    "uid": "hhpg"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 4,
+    "w": 12,
+    "h": 8
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "grafana-postgresql-datasource",
+      "uid": "hhpg"
+     },
+     "rawQuery": true,
+     "editorMode": "code",
+     "format": "time_series",
+     "rawSql": "SELECT dia::timestamp AS time, linha AS metric, mtbf_h AS value FROM hh.v_mtbf_mttr_dia WHERE dia BETWEEN $__timeFrom()::date AND $__timeTo()::date AND linha IN (${linha:sqlstring}) ORDER BY 1"
+    }
+   ],
+   "options": {
+    "legend": {
+     "displayMode": "list",
+     "placement": "bottom"
+    },
+    "tooltip": {
+     "mode": "multi"
+    }
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "suffix: h",
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 2,
+      "fillOpacity": 18,
+      "pointSize": 4,
+      "showPoints": "never",
+      "stacking": {
+       "mode": "none"
+      },
+      "barAlignment": 0,
+      "gradientMode": "opacity"
+     },
+     "decimals": 1
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "591"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#2f8f7a"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "592"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#d08a2c"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "593"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#4f6fb5"
+        }
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": 6,
+   "type": "timeseries",
+   "title": "MTTR por dia (min)",
+   "description": "",
+   "datasource": {
+    "type": "grafana-postgresql-datasource",
+    "uid": "hhpg"
+   },
+   "gridPos": {
+    "x": 12,
+    "y": 4,
+    "w": 12,
+    "h": 8
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "grafana-postgresql-datasource",
+      "uid": "hhpg"
+     },
+     "rawQuery": true,
+     "editorMode": "code",
+     "format": "time_series",
+     "rawSql": "SELECT dia::timestamp AS time, linha AS metric, mttr_min AS value FROM hh.v_mtbf_mttr_dia WHERE dia BETWEEN $__timeFrom()::date AND $__timeTo()::date AND linha IN (${linha:sqlstring}) ORDER BY 1"
+    }
+   ],
+   "options": {
+    "legend": {
+     "displayMode": "list",
+     "placement": "bottom"
+    },
+    "tooltip": {
+     "mode": "multi"
+    }
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "suffix: min",
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 2,
+      "fillOpacity": 18,
+      "pointSize": 4,
+      "showPoints": "never",
+      "stacking": {
+       "mode": "none"
+      },
+      "barAlignment": 0,
+      "gradientMode": "opacity"
+     },
+     "decimals": 0
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "591"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#2f8f7a"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "592"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#d08a2c"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "593"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#4f6fb5"
+        }
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": 7,
+   "type": "barchart",
+   "title": "Minutos parados por equipamento",
+   "description": "",
+   "datasource": {
+    "type": "grafana-postgresql-datasource",
+    "uid": "hhpg"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 12,
+    "w": 12,
+    "h": 8
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "grafana-postgresql-datasource",
+      "uid": "hhpg"
+     },
+     "rawQuery": true,
+     "editorMode": "code",
+     "format": "table",
+     "rawSql": "SELECT equipamento, round(sum(duracao_min)) AS minutos FROM hh.v_falhas WHERE $__timeFilter(inicio) AND linha IN (${linha:sqlstring}) GROUP BY 1 ORDER BY 2 DESC LIMIT 12"
+    }
+   ],
+   "options": {
+    "orientation": "horizontal",
+    "showValue": "auto",
+    "barWidth": 0.7,
+    "legend": {
+     "showLegend": false,
+     "displayMode": "list",
+     "placement": "bottom"
+    },
+    "xTickLabelMaxLength": 28,
+    "tooltip": {
+     "mode": "single"
+    }
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "suffix: min",
+     "color": {
+      "mode": "fixed",
+      "fixedColor": "#b3261e"
+     },
+     "custom": {
+      "fillOpacity": 85,
+      "lineWidth": 0
+     }
+    },
+    "overrides": []
+   }
+  },
+  {
+   "id": 8,
+   "type": "barchart",
+   "title": "Minutos parados por causa (Navios OPC)",
+   "description": "",
+   "datasource": {
+    "type": "grafana-postgresql-datasource",
+    "uid": "hhpg"
+   },
+   "gridPos": {
+    "x": 12,
+    "y": 12,
+    "w": 12,
+    "h": 8
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "grafana-postgresql-datasource",
+      "uid": "hhpg"
+     },
+     "rawQuery": true,
+     "editorMode": "code",
+     "format": "table",
+     "rawSql": "SELECT COALESCE(NULLIF(initcap(lower(causa)),''),'(sem causa)') AS causa, round(sum(duracao_min)) AS minutos FROM hh.parada_opc WHERE $__timeFilter(inicio) AND linha IN (${linha:sqlstring}) GROUP BY 1 ORDER BY 2 DESC LIMIT 12"
+    }
+   ],
+   "options": {
+    "orientation": "horizontal",
+    "showValue": "auto",
+    "barWidth": 0.7,
+    "legend": {
+     "showLegend": false,
+     "displayMode": "list",
+     "placement": "bottom"
+    },
+    "xTickLabelMaxLength": 28,
+    "tooltip": {
+     "mode": "single"
+    }
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "suffix: min",
+     "color": {
+      "mode": "fixed",
+      "fixedColor": "#a8590b"
+     },
+     "custom": {
+      "fillOpacity": 85,
+      "lineWidth": 0
+     }
+    },
+    "overrides": []
+   }
+  },
+  {
+   "id": 9,
+   "type": "table",
+   "title": "MTBF e MTTR por equipamento",
+   "description": "",
+   "datasource": {
+    "type": "grafana-postgresql-datasource",
+    "uid": "hhpg"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 20,
+    "w": 12,
+    "h": 9
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "grafana-postgresql-datasource",
+      "uid": "hhpg"
+     },
+     "rawQuery": true,
+     "editorMode": "code",
+     "format": "table",
+     "rawSql": "SELECT equipamento AS \"Equipamento\", linha AS \"Linha\", count(*) AS \"Falhas\", round(sum(duracao_min)) AS \"Min parados\",\n   round(avg(duracao_min),1) AS \"MTTR (min)\", to_char(max(inicio),'DD/MM HH24:MI') AS \"Última falha\" FROM hh.v_falhas WHERE $__timeFilter(inicio) AND linha IN (${linha:sqlstring}) GROUP BY 1,2 ORDER BY 3 DESC"
+    }
+   ],
+   "options": {
+    "showHeader": true,
+    "cellHeight": "sm",
+    "footer": {
+     "show": false
+    }
+   },
+   "fieldConfig": {
+    "defaults": {
+     "custom": {
+      "align": "auto",
+      "filterable": true
+     }
+    },
+    "overrides": []
+   }
+  },
+  {
+   "id": 10,
+   "type": "table",
+   "title": "Últimas paradas",
+   "description": "",
+   "datasource": {
+    "type": "grafana-postgresql-datasource",
+    "uid": "hhpg"
+   },
+   "gridPos": {
+    "x": 12,
+    "y": 20,
+    "w": 12,
+    "h": 9
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "grafana-postgresql-datasource",
+      "uid": "hhpg"
+     },
+     "rawQuery": true,
+     "editorMode": "code",
+     "format": "table",
+     "rawSql": "SELECT to_char(inicio,'DD/MM HH24:MI') AS \"Início\", linha AS \"Linha\", equipamento AS \"Equipamento\", COALESCE(causa,'—') AS \"Causa\", round(duracao_min) AS \"Min\"\n   FROM hh.parada_opc WHERE $__timeFilter(inicio) AND linha IN (${linha:sqlstring}) ORDER BY inicio DESC LIMIT 100"
+    }
+   ],
+   "options": {
+    "showHeader": true,
+    "cellHeight": "sm",
+    "footer": {
+     "show": false
+    }
+   },
+   "fieldConfig": {
+    "defaults": {
+     "custom": {
+      "align": "auto",
+      "filterable": true
+     }
+    },
+    "overrides": []
+   }
+  }
+ ],
+ "annotations": {
+  "list": []
+ },
+ "fiscalYearStartMonth": 0,
+ "liveNow": false
+}

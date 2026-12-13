@@ -1,0 +1,11 @@
+[
+  {
+    "ativo": false,
+    "observacao": "EXEMPLO. Uma tag por equipamento que indica parada. parado_quando pode ser true, um número ou uma lista de valores. causa_tag é opcional.",
+    "tag": "ns=2;s=Linha591.MaquinaIS.Parada",
+    "linha": "591",
+    "equipamento": "Máquina IS",
+    "parado_quando": true,
+    "causa_tag": "ns=2;s=Linha591.MaquinaIS.CausaParada"
+  }
+]

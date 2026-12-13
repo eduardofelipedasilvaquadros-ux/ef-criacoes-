@@ -1,0 +1,115 @@
+# Controle de HH · kit de coleta (Vertech SIL -> Node-RED -> PostgreSQL -> Grafana)
+# Sobe tudo com o instalar.cmd (Windows) ou instalar.sh (Linux), ou com:  docker compose up -d --build
+# Depois, de qualquer computador da rede:
+#   Painéis:       http://NOME-DO-SERVIDOR:3000
+#   Configuração:  http://NOME-DO-SERVIDOR:1880
+#   Diagnóstico:   http://NOME-DO-SERVIDOR:1990 (ligado pelo guardião, fora do Docker)
+
+name: controle-hh
+
+services:
+  banco:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: controle_hh
+      POSTGRES_USER: hh_app
+      POSTGRES_PASSWORD: ${BANCO_SENHA:?defina BANCO_SENHA no arquivo .env}
+      GRAFANA_DB_SENHA: ${GRAFANA_DB_SENHA:?defina GRAFANA_DB_SENHA no arquivo .env}
+      TZ: America/Sao_Paulo
+    volumes:
+      - banco-dados:/var/lib/postgresql/data
+      - ./postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U hh_app -d controle_hh"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    # O banco não fica exposto na rede; só o coletor e os painéis falam com ele.
+
+  coletor:
+    build: ./nodered
+    image: controle-hh/coletor:1.3
+    restart: unless-stopped
+    depends_on:
+      banco:
+        condition: service_healthy
+    environment:
+      PGHOST: banco
+      PGDATABASE: controle_hh
+      PGUSER: hh_app
+      PGPASSWORD: ${BANCO_SENHA}
+      CONFIG_SENHA: ${CONFIG_SENHA:-}
+      EDITOR_SENHA: ${EDITOR_SENHA:-}
+      NODE_RED_CREDENTIAL_SECRET: ${BANCO_SENHA}
+      GRAFANA_URL_PUBLICA: ${URL_PAINEIS:-}
+      COLETOR_PASTA_SO_LEITURA: /dados-sil
+      # Só quando a TI liberar: senha do usuário só de leitura do SIL e do OPC UA
+      SIL_BANCO_SENHA: ${SIL_BANCO_SENHA:-}
+      SIL_BANCO_TLS: ${SIL_BANCO_TLS:-sim}
+      SIL_BANCO_CONFIAR_CERTIFICADO: ${SIL_BANCO_CONFIAR_CERTIFICADO:-nao}
+      OPC_SENHA: ${OPC_SENHA:-}
+      TZ: America/Sao_Paulo
+    ports:
+      - "${PORTA_CONFIG:-1880}:1880"
+    volumes:
+      - coletor-dados:/data
+      # pasta de trabalho do próprio kit (arquivos enviados pela página de configuração)
+      - ${PASTA_SIL:-./dados}:/dados
+      # pasta de exportação do SIL: SÓ LEITURA. O Docker não cria a pasta se ela sumir e o coletor não consegue gravar nela.
+      - type: bind
+        source: ${PASTA_SIL_LEITURA:-./sil-somente-leitura}
+        target: /dados-sil
+        read_only: true
+        bind:
+          create_host_path: false
+
+  paineis:
+    image: grafana/grafana-oss:11.2.0
+    restart: unless-stopped
+    depends_on:
+      banco:
+        condition: service_healthy
+    environment:
+      GRAFANA_DB_SENHA: ${GRAFANA_DB_SENHA}
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_SENHA:?defina GRAFANA_ADMIN_SENHA no arquivo .env}
+      GF_AUTH_ANONYMOUS_ENABLED: "true"          # qualquer pessoa da rede vê os painéis sem login
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES: "false"
+      GF_NEWS_NEWS_FEED_ENABLED: "false"
+      # nada dos painéis sai da rede da fábrica
+      GF_SNAPSHOTS_EXTERNAL_ENABLED: "false"
+      GF_SECURITY_DISABLE_GRAVATAR: "true"
+      GF_PLUGINS_PUBLIC_KEY_RETRIEVAL_DISABLED: "true"
+      GF_ANALYTICS_FEEDBACK_LINKS_ENABLED: "false"
+      GF_DEFAULT_LOCALE: pt-BR
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/00-visao-geral.json
+      URL_CONFIG: ${URL_CONFIG:-http://localhost:1880}
+      URL_DIAGNOSTICO: ${URL_DIAGNOSTICO:-http://localhost:1990}
+      TZ: America/Sao_Paulo
+    entrypoint: ["/bin/sh", "/preparar-paineis.sh"]
+    ports:
+      - "${PORTA_PAINEIS:-3000}:3000"
+    volumes:
+      - paineis-dados:/var/lib/grafana
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/modelos-paineis:ro
+      - ./grafana/preparar-paineis.sh:/preparar-paineis.sh:ro
+
+  # Painel de demonstração (dados fictícios), servido pelo próprio kit. Não lê o banco.
+  painel-demo:
+    image: nginx:1.27-alpine
+    restart: unless-stopped
+    ports:
+      - "${PORTA_DEMO:-8080}:80"
+    volumes:
+      - ./painel:/usr/share/nginx/html:ro
+
+volumes:
+  banco-dados:
+  coletor-dados:
+  paineis-dados:

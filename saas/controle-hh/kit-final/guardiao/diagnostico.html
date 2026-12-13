@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Controle de HH · Diagnóstico</title>
+<style>
+:root{color-scheme:dark;--bg:light-dark(#f4f8fb,#041525);--ink:light-dark(#062951,#effaff);--soft:light-dark(#52667d,#a7c5d9);--mist:light-dark(#eaf5fc,#0a2540);--line:light-dark(#d6e2ec,#19405f);
+--azul:light-dark(#0069bd,#22b8e8);--ok:light-dark(#0f8a4f,#34d399);--warn:light-dark(#b97f00,#fbbf24);--bad:light-dark(#d92d20,#f87171);--card:light-dark(#ffffff,#071e35)}
+:root[data-tema="light"]{color-scheme:light}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Segoe UI",system-ui,-apple-system,sans-serif}
+header{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.wrap{max-width:920px;margin:0 auto;padding:0 18px}
+.topo{display:flex;align-items:center;gap:14px;min-height:62px}
+.marca{display:flex;align-items:center;gap:10px;font-weight:700;letter-spacing:.2px}
+.marca i{width:30px;height:30px;border-radius:9px;background:linear-gradient(135deg,var(--azul),#062951);display:grid;place-items:center;color:#fff;font-style:normal;font-size:16px}
+.marca small{display:block;font-weight:500;color:var(--soft);font-size:12px}
+.topo .esp{flex:1}
+.topo a{color:var(--soft);font-size:13px;text-decoration:none}.topo a:hover{color:var(--azul)}
+.tema{display:flex;border:1px solid var(--line);border-radius:99px;overflow:hidden}
+.tema button{border:0;background:none;color:var(--soft);padding:5px 10px;font:inherit;font-size:12px;cursor:pointer}
+.tema button[aria-pressed="true"]{background:var(--mist);color:var(--ink)}
+main{padding:26px 0 60px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px}
+.hero{display:grid;grid-template-columns:auto 1fr;gap:22px;align-items:center}
+.radar{width:96px;height:96px;border-radius:50%;border:2px solid var(--azul);position:relative;overflow:hidden;background:radial-gradient(circle,color-mix(in srgb,var(--azul) 18%,transparent) 0 30%,transparent 31%)}
+.radar:before{content:"";position:absolute;inset:0;background:conic-gradient(from 0deg,color-mix(in srgb,var(--azul) 55%,transparent),transparent 25%);animation:gira 2.4s linear infinite}
+.radar:after{content:"";position:absolute;inset:44%;border-radius:50%;background:var(--azul)}
+@keyframes gira{to{transform:rotate(1turn)}}
+h1{font-size:22px;margin:0 0 6px}h2{font-size:17px;margin:0 0 12px}
+p{margin:0 0 10px}.soft{color:var(--soft)}.peq{font-size:13px}
+.areas{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 16px}
+.areas span{font-size:12px;padding:3px 9px;border-radius:99px;background:var(--mist);color:var(--soft)}
+.bt{border:0;border-radius:11px;padding:11px 18px;font:inherit;font-weight:650;cursor:pointer;background:var(--azul);color:#fff;transition:transform .15s,filter .15s}
+.bt:hover{filter:brightness(1.08)}.bt:active{transform:scale(.98)}
+.bt.sec{background:var(--mist);color:var(--ink)}
+.bt.mini{padding:7px 12px;font-size:13px;border-radius:9px}
+.bt[disabled]{opacity:.5;cursor:default}
+.oculto{display:none!important}
+.passos{list-style:none;padding:0;margin:14px 0 0;display:grid;gap:6px}
+.passos li{display:flex;gap:10px;align-items:center;color:var(--soft);font-size:14px}
+.passos li:before{content:"";width:10px;height:10px;border-radius:50%;border:2px solid var(--line)}
+.passos li.feito{color:var(--ink)}.passos li.feito:before{background:var(--ok);border-color:var(--ok)}
+.passos li.agora{color:var(--ink)}.passos li.agora:before{border-color:var(--azul);border-top-color:transparent;animation:gira .8s linear infinite}
+.resumo{display:flex;gap:14px;align-items:center;border-radius:14px;padding:16px 18px;margin-bottom:16px;border:1px solid}
+.resumo b{font-size:18px}
+.resumo.critico{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 12%,transparent)}
+.resumo.aviso{border-color:var(--warn);background:color-mix(in srgb,var(--warn) 12%,transparent)}
+.resumo.ok{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 12%,transparent)}
+.resumo .ic{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-weight:800;color:#fff;flex:none}
+.resumo.critico .ic{background:var(--bad)}.resumo.aviso .ic{background:var(--warn)}.resumo.ok .ic{background:var(--ok)}
+.barra{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 14px}
+.item{display:grid;grid-template-columns:12px 1fr auto;gap:12px;padding:14px 16px;border:1px solid var(--line);border-radius:13px;background:var(--card);margin-bottom:10px;animation:entra .35s both;animation-delay:calc(var(--i)*60ms)}
+@keyframes entra{from{opacity:0;transform:translateY(6px)}}
+.item .b{width:12px;height:12px;border-radius:50%;margin-top:6px}
+.item.critico .b{background:var(--bad)}.item.aviso .b{background:var(--warn)}.item.ok .b{background:var(--ok)}
+.item .area{font-size:11px;text-transform:uppercase;letter-spacing:.6px;color:var(--soft)}
+.item .t{font-weight:650}
+.item .fix{margin-top:8px;font-size:13px;padding:8px 10px;border-radius:9px;background:color-mix(in srgb,var(--azul) 10%,transparent);border-left:3px solid var(--azul)}
+.item .ti{margin-top:8px;font-size:13px;padding:8px 10px;border-radius:9px;background:var(--mist);border-left:3px solid var(--soft)}
+.item .ti b,.item .fix b{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.5px;color:var(--soft)}
+.item .acao{align-self:start}
+.item .marcado{font-size:12px;color:var(--ok);font-weight:650}
+details{margin-top:6px}summary{cursor:pointer;color:var(--soft);font-size:14px;padding:6px 0}
+.res{display:grid;grid-template-columns:22px 1fr;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.res .s{font-weight:800}.res.ok .s{color:var(--ok)}.res.falha .s{color:var(--bad)}
+.hist{margin-top:26px}
+.hist .h{display:grid;grid-template-columns:120px 1fr;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);font-size:13px}
+.hist .h span:first-child{color:var(--soft)}
+dialog{border:1px solid var(--line);border-radius:18px;background:var(--card);color:var(--ink);padding:0;max-width:520px;width:calc(100% - 28px)}
+dialog::backdrop{background:rgba(2,10,20,.55);backdrop-filter:blur(3px)}
+dialog .dc{padding:22px}
+dialog h2{display:flex;gap:10px;align-items:center}
+dialog h2 i{font-style:normal;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,var(--azul) 18%,transparent);color:var(--azul)}
+dialog ul{margin:6px 0 14px;padding-left:20px}dialog li{margin:3px 0}
+label{display:block;font-size:13px;color:var(--soft);margin:10px 0 4px}
+input{width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit}
+.botoes{display:flex;gap:10px;justify-content:flex-end;margin-top:18px}
+.erro{color:var(--bad);font-size:13px;min-height:18px;margin-top:8px}
+.nota{font-size:12px;color:var(--soft);margin-top:12px}
+.embutido header{display:none}.embutido main{padding-top:14px}.demo{font-size:13px;padding:9px 14px;border-radius:11px;margin-bottom:14px;background:color-mix(in srgb,var(--warn) 14%,transparent);border:1px solid color-mix(in srgb,var(--warn) 45%,transparent)}
+@media (max-width:620px){.hero{grid-template-columns:1fr}.radar{width:70px;height:70px}.item{grid-template-columns:12px 1fr}.item .acao{grid-column:2}.hist .h{grid-template-columns:1fr}.topo a.saude{display:none}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+<header><div class="wrap topo">
+  <div class="marca"><i>✚</i><div>Controle de HH · Diagnóstico<small id="maquina">&nbsp;</small></div></div>
+  <span class="esp"></span>
+  <a class="saude" href="saude" target="_blank" rel="noopener">Saúde do sistema</a>
+  <div class="tema" role="group" aria-label="Tema"><button type="button" data-tema="dark" aria-pressed="true">Escuro</button><button type="button" data-tema="light" aria-pressed="false">Claro</button></div>
+</div></header>
+
+<main class="wrap">
+  <div class="demo oculto" id="demoAviso">Demonstração com dados fictícios: o diagnóstico e as correções são simulados e nada é alterado.</div>
+  <section id="inicio" class="card hero">
+    <div class="radar" aria-hidden="true"></div>
+    <div>
+      <h1>Algo não está funcionando?</h1>
+      <p class="soft">O Diagnóstico confere o Controle de HH de ponta a ponta e mostra o que está errado em linguagem simples. Ele só olha: nada muda até você autorizar cada correção.</p>
+      <div class="areas"><span>Arquivos</span><span>Configuração</span><span>Serviços</span><span>Banco de dados</span><span>Pasta do SIL</span><span>Dados chegando</span><span>Equipamentos</span><span>Disco</span><span>Backup</span><span>Guardião</span></div>
+      <button class="bt" id="btDiag">Diagnosticar</button>
+    </div>
+  </section>
+
+  <section id="andamento" class="card oculto">
+    <h2 id="andTitulo">Diagnosticando…</h2>
+    <p class="soft peq" id="andSub">Só leitura. Nada está sendo alterado.</p>
+    <ul class="passos" id="passos"></ul>
+  </section>
+
+  <section id="resultado" class="oculto">
+    <div class="resumo" id="resumo"></div>
+    <div class="barra" id="barra"></div>
+    <div id="lista"></div>
+    <details id="oks"><summary></summary><div id="listaOk"></div></details>
+  </section>
+
+  <section id="correcao" class="oculto">
+    <div class="card">
+      <h2>O que foi feito</h2>
+      <div id="resultados"></div>
+      <p class="nota" id="regNota"></p>
+    </div>
+    <h2 style="margin:22px 0 12px">Como ficou depois</h2>
+    <div class="resumo" id="resumoDepois"></div>
+    <div id="listaDepois"></div>
+    <div class="barra"><button class="bt sec" id="btDeNovo">Diagnosticar de novo</button></div>
+  </section>
+
+  <section class="hist" id="hist"><h2>Últimas ações</h2><div id="histLista"><p class="soft peq">Carregando…</p></div></section>
+</main>
+
+<dialog id="dlg"><form method="dialog" class="dc" id="dlgForm">
+  <h2><i>?</i><span id="dlgTitulo"></span></h2>
+  <div id="dlgCorpo"></div>
+  <div id="dlgCampos"></div>
+  <div class="erro" id="dlgErro"></div>
+  <div class="botoes"><button class="bt sec" value="nao" type="button" id="dlgNao">Cancelar</button><button class="bt" value="sim" id="dlgSim"></button></div>
+</form></dialog>
+
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const NOME_KEY = 'hh-diag-nome';
+// API: a página real fala com o servidor; a demonstração troca estas funções por dados simulados.
+const API = window.DIAG_DEMO || {
+  async info() { return (await fetch('api/info')).json(); },
+  async post(rota, corpo) {
+    const r = await fetch('api/' + rota, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(corpo) });
+    const j = await r.json().catch(() => ({ erro: 'resposta inválida do servidor' }));
+    if (!r.ok) throw new Error(j.erro || ('erro ' + r.status));
+    return j;
+  }
+};
+
+// tema
+const raiz = document.documentElement;
+function tema(t) { raiz.dataset.tema = t; document.querySelectorAll('[data-tema]').forEach(b => b.setAttribute('aria-pressed', b.dataset.tema === t)); try { localStorage.setItem('hh-tema', t); } catch {} }
+document.querySelectorAll('[data-tema]').forEach(b => b.onclick = () => tema(b.dataset.tema));
+try { tema(localStorage.getItem('hh-tema') || 'dark'); } catch { tema('dark'); }
+addEventListener('storage', e => { if (e.key === 'hh-tema' && e.newValue) tema(e.newValue); });
+if (window.DIAG_DEMO) { $('#demoAviso').classList.remove('oculto'); if (window.DIAG_DEMO.embutido) raiz.classList.add('embutido'); }
+
+let info = { senha_exigida: true }, ultimo = null;
+async function carregarInfo() {
+  try {
+    info = await API.info();
+    $('#maquina').textContent = `${info.maquina}${info.vm ? ' · máquina virtual' : ''}`;
+    const h = info.historico || [];
+    $('#histLista').innerHTML = h.length ? h.map(i => `<div class="h"><span>${esc(i.quando_txt)}</span><span>${esc(i.texto)}${i.por ? ` <span class="soft">· ${esc(i.por)}</span>` : ''}</span></div>`).join('') : '<p class="soft peq">Nenhuma ação registrada ainda.</p>';
+  } catch (e) { $('#histLista').innerHTML = `<p class="soft peq">Não consegui carregar o histórico: ${esc(e.message)}</p>`; }
+}
+
+// janela de permissão
+function pedir({ titulo, corpo, sim, campos = [] }) {
+  return new Promise(ok => {
+    const d = $('#dlg');
+    $('#dlgTitulo').textContent = titulo; $('#dlgCorpo').innerHTML = corpo; $('#dlgSim').textContent = sim; $('#dlgErro').textContent = '';
+    $('#dlgCampos').innerHTML = campos.map(c => `<label for="c_${c.id}">${esc(c.rotulo)}</label><input id="c_${c.id}" type="${c.tipo || 'text'}" autocomplete="${c.tipo === 'password' ? 'current-password' : 'name'}" value="${esc(c.valor || '')}">`).join('');
+    const fechar = v => { d.close(); ok(v); };
+    $('#dlgNao').onclick = () => fechar(null);
+    $('#dlgForm').onsubmit = ev => {
+      ev.preventDefault();
+      const v = {}; for (const c of campos) v[c.id] = $('#c_' + c.id).value.trim();
+      const falta = campos.find(c => c.obrigatorio && !v[c.id]);
+      if (falta) { $('#dlgErro').textContent = `Preencha: ${falta.rotulo.toLowerCase()}.`; return; }
+      fechar(v);
+    };
+    d.oncancel = () => ok(null);
+    d.showModal();
+    (campos.find(c => !c.valor) ? $('#c_' + campos.find(c => !c.valor).id) : $('#dlgSim')).focus();
+  });
+}
+
+const AREAS = ['Arquivos', 'Configuração', 'Serviços', 'Banco de dados', 'Pasta do SIL', 'Dados', 'Equipamentos', 'Disco', 'Backup', 'Guardião'];
+let timer = null;
+function andamento(titulo, sub, passos) {
+  for (const s of ['#inicio', '#resultado', '#correcao']) $(s).classList.add('oculto');
+  $('#andamento').classList.remove('oculto'); $('#andTitulo').textContent = titulo; $('#andSub').textContent = sub;
+  $('#passos').innerHTML = passos.map(p => `<li>${esc(p)}</li>`).join('');
+  const lis = [...document.querySelectorAll('#passos li')]; let i = 0;
+  clearInterval(timer);
+  const anda = () => { lis.forEach((l, k) => { l.className = k < i ? 'feito' : k === i ? 'agora' : ''; }); if (i < lis.length - 1) i++; };
+  anda(); timer = setInterval(anda, 900);
+  return () => { clearInterval(timer); lis.forEach(l => l.className = 'feito'); };
+}
+
+function resumoHtml(r) {
+  const n = r.critico + r.aviso;
+  const cls = r.critico ? 'critico' : r.aviso ? 'aviso' : 'ok';
+  const txt = !n ? 'Tudo certo. Nenhum problema encontrado.' : `${r.critico ? r.critico + (r.critico > 1 ? ' problemas' : ' problema') : ''}${r.critico && r.aviso ? ' e ' : ''}${r.aviso ? r.aviso + (r.aviso > 1 ? ' avisos' : ' aviso') : ''}`;
+  return { cls, html: `<span class="ic">${n ? '!' : '✓'}</span><div><b>${txt}</b><div class="soft peq">Conferido em ${esc(ultimo?.em_txt || new Date().toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }))}${r.ok ? ` · ${r.ok} itens ok` : ''}</div></div>` };
+}
+function itemHtml(a, i, comBotao) {
+  return `<div class="item ${a.nivel}" style="--i:${i}"><span class="b"></span><div>
+    <div class="area">${esc(a.area)}</div><div class="t">${esc(a.titulo)}</div><div class="soft">${esc(a.mensagem)}</div>
+    ${a.correcao ? `<div class="fix"><b>Correção possível</b>${esc(a.correcao.descricao)}</div>` : ''}
+    ${a.orientacao ? `<div class="ti"><b>${a.correcao ? 'Se não resolver' : 'Precisa da TI'}</b>${esc(a.orientacao)}</div>` : ''}
+  </div>${comBotao && a.correcao ? `<div class="acao"><button class="bt mini" data-fix="${esc(a.correcao.id)}">Corrigir</button></div>` : '<div></div>'}</div>`;
+}
+
+function mostrarResultado(d) {
+  ultimo = d;
+  $('#andamento').classList.add('oculto'); $('#resultado').classList.remove('oculto');
+  const r = resumoHtml(d.resumo); $('#resumo').className = 'resumo ' + r.cls; $('#resumo').innerHTML = r.html;
+  const prob = d.achados.filter(a => a.nivel !== 'ok'), oks = d.achados.filter(a => a.nivel === 'ok');
+  const fixes = [...new Map(prob.filter(a => a.correcao).map(a => [a.correcao.id, a])).values()];
+  $('#barra').innerHTML = (fixes.length > 1 ? `<button class="bt" id="btTudo">Corrigir tudo (${fixes.length})</button>` : '') + '<button class="bt sec" id="btNovo">Diagnosticar de novo</button>';
+  $('#lista').innerHTML = prob.map((a, i) => itemHtml(a, i, true)).join('');
+  $('#oks').querySelector('summary').textContent = `${oks.length} itens sem problema`;
+  $('#listaOk').innerHTML = oks.map((a, i) => itemHtml(a, i, false)).join('');
+  $('#oks').open = !prob.length;
+  document.querySelectorAll('[data-fix]').forEach(b => b.onclick = () => corrigir([b.dataset.fix]));
+  if ($('#btTudo')) $('#btTudo').onclick = () => corrigir(fixes.map(a => a.correcao.id));
+  $('#btNovo').onclick = diagnosticar;
+  carregarInfo();
+}
+
+async function diagnosticar() {
+  const v = await pedir({
+    titulo: 'Permitir o diagnóstico?',
+    corpo: `<p>Vou conferir arquivos de configuração, serviços, banco de dados, pasta do SIL, chegada dos dados, equipamentos, disco, backup e o guardião.</p><p class="soft peq">É só leitura: nada é alterado agora. Fica registrado quem pediu.</p>`,
+    sim: 'Permitir e diagnosticar',
+    campos: [{ id: 'nome', rotulo: 'Seu nome (opcional)', valor: localStorage.getItem(NOME_KEY) || '' }]
+  });
+  if (!v) return;
+  if (v.nome) localStorage.setItem(NOME_KEY, v.nome);
+  const fim = andamento('Diagnosticando…', 'Só leitura. Nada está sendo alterado.', AREAS.map(a => `Conferindo ${a === 'Pasta do SIL' ? 'a pasta do SIL' : a.toLowerCase()}`));
+  try { const d = await API.post('diagnosticar', { permitido: true, nome: v.nome }); fim(); setTimeout(() => mostrarResultado(d), 300); }
+  catch (e) { fim(); $('#andTitulo').textContent = 'Não consegui diagnosticar'; $('#andSub').textContent = e.message; $('#passos').innerHTML = '<li><button class="bt sec mini" onclick="location.reload()">Voltar</button></li>'; }
+}
+
+async function corrigir(ids) {
+  const ORDEM = ['restaurar:', 'registrar_arquivos', 'reiniciar:', 'recriar_estrutura', 'trocar_pasta', 'cadastrar_equipamentos', 'limpar_backups', 'backup_agora', 'rodar_guardiao'];
+  const pos = id => ORDEM.findIndex(p => id.startsWith(p));
+  ids = [...ids].sort((x, y) => pos(x) - pos(y));
+  const itens = ids.map(id => ultimo.achados.find(a => a.correcao && a.correcao.id === id)).filter(Boolean);
+  const campos = [{ id: 'nome', rotulo: 'Seu nome (fica no registro)', valor: localStorage.getItem(NOME_KEY) || '', obrigatorio: true }];
+  if (info.senha_exigida) campos.push({ id: 'senha', rotulo: window.DIAG_DEMO?.rotuloSenha || 'Senha da configuração', tipo: 'password', obrigatorio: true });
+  const v = await pedir({
+    titulo: itens.length > 1 ? `Permitir ${itens.length} correções?` : 'Permitir a correção?',
+    corpo: `<p>Vou fazer:</p><ul>${itens.map(a => `<li>${esc(a.correcao.descricao)}</li>`).join('')}</ul><p class="soft peq">Antes de mexer, confiro tudo de novo. Os dados do Controle de HH não são apagados e nada é gravado no SIL. Fica registrado quem autorizou.</p>`,
+    sim: 'Permitir e corrigir', campos
+  });
+  if (!v) return;
+  localStorage.setItem(NOME_KEY, v.nome);
+  const fim = andamento('Corrigindo…', 'Pode levar alguns minutos quando um serviço precisa reiniciar. Não feche a página.', [...itens.map(a => a.correcao.descricao), 'Conferindo tudo de novo']);
+  try {
+    const c = await API.post('corrigir', { permitido: true, ids, nome: v.nome, senha: v.senha });
+    fim(); mostrarCorrecao(c);
+  } catch (e) {
+    fim(); $('#andamento').classList.add('oculto'); mostrarResultado(ultimo);
+    await pedir({ titulo: 'A correção não foi feita', corpo: `<p>${esc(e.message)}</p>`, sim: 'Ok' });
+  }
+}
+
+function mostrarCorrecao(c) {
+  ultimo = c.depois;
+  $('#andamento').classList.add('oculto'); $('#correcao').classList.remove('oculto');
+  $('#resultados').innerHTML = c.resultados.map(r => `<div class="res ${r.ok ? 'ok' : 'falha'}"><span class="s">${r.ok ? '✓' : '✗'}</span><div><b>${esc(r.titulo)}</b><div class="soft">${esc(r.mensagem)}</div></div></div>`).join('');
+  $('#regNota').textContent = `Autorizado por ${c.por}. Registrado no histórico abaixo, no registro do guardião e no painel Saúde do sistema.`;
+  const r = resumoHtml(c.depois.resumo); $('#resumoDepois').className = 'resumo ' + r.cls; $('#resumoDepois').innerHTML = r.html;
+  const prob = c.depois.achados.filter(a => a.nivel !== 'ok');
+  $('#listaDepois').innerHTML = prob.map((a, i) => itemHtml(a, i, false)).join('');
+  $('#btDeNovo').onclick = diagnosticar;
+  carregarInfo();
+}
+
+$('#btDiag').onclick = diagnosticar;
+carregarInfo();
+</script>
+</body>
+</html>

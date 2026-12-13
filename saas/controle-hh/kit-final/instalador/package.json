@@ -1,0 +1,14 @@
+{
+  "name": "controle-hh-assistente",
+  "version": "1.0.0",
+  "description": "Assistente de instalação do Controle de HH: analisa o servidor, procura os relatórios do SIL, escolhe a conexão e instala depois da aprovação da TI.",
+  "main": "assistente.js",
+  "private": true,
+  "license": "UNLICENSED",
+  "dependencies": {
+    "exceljs": "4.4.0",
+    "mssql": "11.0.1",
+    "node-opcua-client": "2.157.0",
+    "pg": "8.13.1"
+  }
+}

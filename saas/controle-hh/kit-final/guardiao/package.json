@@ -1,0 +1,8 @@
+{
+  "name": "guardiao-controle-hh",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Mantém o Controle de HH funcionando depois de instalado",
+  "main": "guardiao.js",
+  "dependencies": { "exceljs": "4.4.0", "pg": "8.13.1" }
+}
