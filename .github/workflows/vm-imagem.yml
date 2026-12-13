@@ -58,7 +58,7 @@ jobs:
           (cd stage && zip -qr "$GITHUB_WORKSPACE/controle-hh-kit.zip" controle-hh)
           ls -l controle-hh-kit.zip
 
-      - name: Gerar a imagem (fases: instalação, provisionamento, conversão)
+      - name: "Gerar a imagem (fases: instalação, provisionamento, conversão)"
         run: |
           mkdir -p saida
           ACELERADOR=kvm VERSAO_KIT="$VERSAO_KIT" bash saas/controle-hh/vm/build/build-qemu.sh \
