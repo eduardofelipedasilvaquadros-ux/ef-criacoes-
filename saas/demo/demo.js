@@ -206,7 +206,7 @@
     const hj = hoje(), n = 14;
     const clientes = [], veiculos = [];
     for (let i = 0; i < n; i++) {
-      const c = { id: uuid(), barbearia_id: l.id, nome: NOMES[i], telefone: foneFake(r), documento: "", email: "", endereco: {}, obs: "", criado_em: new Date(Date.now() - (40 + i) * DIA).toISOString() };
+      const c = { id: uuid(), barbearia_id: l.id, nome: NOMES[i], telefone: foneFake(r), documento: "", email: "", endereco: {}, obs: "", portal_token: hex64(), criado_em: new Date(Date.now() - (40 + i) * DIA).toISOString() };
       const [ma, mo, an] = CARROS[i % CARROS.length];
       const placa = String.fromCharCode(65 + Math.floor(r() * 26), 65 + Math.floor(r() * 26), 65 + Math.floor(r() * 26)) + Math.floor(r() * 10) + String.fromCharCode(65 + Math.floor(r() * 10)) + Math.floor(10 + r() * 89);
       const v = { id: uuid(), barbearia_id: l.id, cliente_id: c.id, placa, marca: ma, modelo: mo, ano: an, cor: "", km: 20000 + Math.floor(r() * 120000), obs: "", criado_em: c.criado_em };
@@ -226,7 +226,7 @@
         desconto: 0, total_servicos: 0, total_pecas: 0, total: 0, status: st, mecanico: pick(r, ["Zé", "Marcão", "Júnior"]), previsao: addDias(hj, st === "entregue" ? dias + 1 : 1),
         garantia_dias: 90, link_token: hex64(), enviado_em: null, respondido_em: null, respondido_por: "", motivo_recusa: st === "recusada" ? "Vou fazer mais pra frente" : "",
         pronto_em: null, avisado_pronto_em: null, entregue_em: null, pago_valor: 0, criado_por: null, criado_em: criado, atualizado_em: criado,
-        itens_recusados: [], aprovacoes: [], reaprovar: false, reaprovar_desde: null };
+        itens_recusados: [], aprovacoes: [], reaprovar: false, reaprovar_desde: null, recusados_oferecidos_em: null, recusados_dispensados: false, pesquisa_enviada_em: null, garantia_de: null };
       calcOS(o, null);
       if (!["orcamento"].includes(o.status)) o.enviado_em = criado;
       if (["aprovada", "em_servico", "aguardando_peca", "pronto", "entregue", "recusada"].includes(st)) { o.respondido_em = criado; o.respondido_por = c.nome.split(" ")[0];
@@ -240,6 +240,8 @@
           cliente: o.cliente_nome, barbeiro_id: null, agendamento_id: null, itens: null, subtotal: null, desconto: 0, valor: o.total, forma: pick(r, FORMAS), interno: false, manual: false,
           os_id: o.id, criado_em: o.entregue_em });
         o.pago_valor = o.total;
+        // pesquisa de satisfação (sql/014): parte dos clientes já deu nota
+        if (i % 2 === 0) { o.pesquisa_enviada_em = o.entregue_em; T.ofi_avaliacoes.push({ id: o.id, os_id: o.id, barbearia_id: l.id, nota: i % 6 === 0 ? 4 : 5, comentario: i % 4 === 0 ? "Atendimento rápido e preço justo." : "", criado_em: o.entregue_em, atualizado_em: o.entregue_em }); }
         if (i % 3 === 0 && o.total_servicos > 0) T.ofi_notas.push({ id: uuid(), barbearia_id: l.id, os_id: o.id, tipo: "nfse", status: "autorizada", provedor: "simulado", ambiente: "simulado",
           externo_id: "demo-" + o.numero, numero: String(1000 + o.numero), chave: null, pdf_url: null, xml_url: null, valor: o.total_servicos, tomador_nome: o.cliente_nome, erro: null,
           mes: data.slice(0, 8) + "01", criado_por: null, criado_em: o.entregue_em, atualizado_em: o.entregue_em });
@@ -275,7 +277,7 @@
     n.atualizado_em = agora();
     return n;
   }
-  const TABELAS = ["barbearias", "membros", "agendamentos", "reservas", "movimentos", "ofi_clientes", "ofi_veiculos", "ofi_os", "ofi_notas", "clientes", "planos", "assinaturas", "assinatura_pagamentos"];
+  const TABELAS = ["barbearias", "membros", "agendamentos", "reservas", "movimentos", "ofi_clientes", "ofi_veiculos", "ofi_os", "ofi_notas", "ofi_parcelas", "ofi_avaliacoes", "clientes", "planos", "assinaturas", "assinatura_pagamentos"];
   function vazio() { const T = {}; TABELAS.forEach(t => { T[t] = []; }); return T; }
   function semear(T, l) {
     const r = rnd(l.slug + hoje());
@@ -309,6 +311,7 @@
     let snap = null; try { snap = LS && JSON.parse(LS.getItem(K) || "null"); } catch (e) {}
     if (snap && snap.T && (ehEF || snap.dia === hoje())) {
       T = snap.T; mapaArq = snap.arq || {}; TABELAS.forEach(t => { T[t] = T[t] || []; });
+      T.ofi_clientes.forEach(c => { c.portal_token = c.portal_token || hex64(); });   // demo guardada antes do SQL 014
       // demo guardada antes destas funções: liga tudo também (sinal, fidelidade e módulos)
       T.barbearias.forEach(b => {
         b.modulos = Object.assign({}, MODULOS_DEMO, b.modulos || {}, MODULOS_DEMO);
@@ -385,6 +388,18 @@
       || T.reservas.some(x => x.barbearia_id === row.barbearia_id && x.barbeiro_id === row.barbeiro_id && x.data === row.data && x.expira_em > agoraIso && x.token !== row._token && i < minDe(x.hora) + x.duracao && f > minDe(x.hora));
   }
   const erro = (message, code) => ({ message, code: code || "P0001" });
+  const x0 = v => v === undefined ? null : v;
+  let portalLivre = false;
+  function orPartes(txt) {
+    const partes = []; let d = 0, ini = 0;
+    for (let i = 0; i <= txt.length; i++) {
+      const ch = txt[i];
+      if (ch === "(") d++; else if (ch === ")") d--;
+      else if ((ch === "," && !d) || i === txt.length) { partes.push(txt.slice(ini, i)); ini = i + 1; }
+    }
+    return partes.filter(Boolean).map(p => { const a = p.indexOf("."), b = p.indexOf(".", a + 1), c = p.slice(0, a), op = p.slice(a + 1, b), v = p.slice(b + 1);
+      return [op, c, op === "in" ? v.replace(/^\(|\)$/g, "").split(",") : v]; });
+  }
 
   function inserir(t, row) {
     const n = Object.assign({ id: uuid(), criado_em: agora() }, cp(row));
@@ -398,10 +413,10 @@
       const ult = Math.max(0, ...T.ofi_os.filter(o => o.barbearia_id === n.barbearia_id).map(o => o.numero));
       Object.assign(n, { numero: ult + 1, link_token: hex64(), pago_valor: 0, respondido_por: "", motivo_recusa: "", obs_interna: n.obs_interna || "", itens: n.itens || [],
         desconto: n.desconto || 0, garantia_dias: n.garantia_dias ?? 90, status: n.status || "orcamento", criado_por: "demo", enviado_em: null, respondido_em: null, pronto_em: null, entregue_em: null,
-        itens_recusados: [], aprovacoes: [], reaprovar: false, reaprovar_desde: null });
+        itens_recusados: [], aprovacoes: [], reaprovar: false, reaprovar_desde: null, recusados_oferecidos_em: null, recusados_dispensados: false, pesquisa_enviada_em: null, garantia_de: n.garantia_de || null });
       calcOS(n, null);
     }
-    if (t === "ofi_clientes") Object.assign(n, { documento: n.documento || "", email: n.email || "", obs: n.obs || "", telefone: n.telefone || "", endereco: n.endereco || {} });
+    if (t === "ofi_clientes") Object.assign(n, { documento: n.documento || "", email: n.email || "", obs: n.obs || "", telefone: n.telefone || "", endereco: n.endereco || {}, portal_token: hex64() });
     if (t === "ofi_veiculos") Object.assign(n, { marca: n.marca || "", modelo: n.modelo || "", ano: n.ano || "", cor: n.cor || "", obs: n.obs || "" });
     if (t === "movimentos") { Object.assign(n, { descricao: n.descricao || "", cliente: n.cliente || "", desconto: n.desconto || 0, interno: !!n.interno, manual: !!n.manual }); if (String(n.hora).length === 5) n.hora += ":00"; }
     T[t].push(n);
@@ -417,13 +432,15 @@
       if (r.data !== velho.data || r.hora !== velho.hora || r.barbeiro_id !== velho.barbeiro_id) { r.cliente_confirmou_em = null; r.lembrete_em = null; }
       if (!r.link_codigo) r.link_codigo = hex64().slice(0, 20); }
     if (t === "ofi_os") { calcOS(r, velho); r.pago_valor = velho.pago_valor; }
+    if (t === "ofi_clientes" && !portalLivre) r.portal_token = velho.portal_token;   // igual ao gatilho do SQL 014
     mudou(t, "UPDATE", r, velho);
     return r;
   }
   function apagar(t, ids) {
     const fora = T[t].filter(r => ids.includes(r.id));
     T[t] = T[t].filter(r => !ids.includes(r.id));
-    fora.forEach(r => { mudou(t, "DELETE", null, r); if (t === "movimentos" && r.os_id) pagoOS(r.os_id); });
+    fora.forEach(r => { mudou(t, "DELETE", null, r); if (t === "movimentos" && r.os_id) pagoOS(r.os_id);
+      if (t === "movimentos") T.ofi_parcelas.filter(p => p.movimento_id === r.id).forEach(p => atualizar("ofi_parcelas", p, { movimento_id: null })); });
   }
   function filtra(t, f) {
     return T[t].filter(r => f.every(([op, c, v]) => {
@@ -433,6 +450,8 @@
       if (op === "in") return v.map(String).includes(String(x));
       if (op === "gte") return String(x) >= String(v);
       if (op === "lte") return String(x) <= String(v);
+      if (op === "lt") return String(x) < String(v);
+      if (op === "or") return v.some(([o2, c2, v2]) => o2 === "is" ? x0(r[c2]) === (v2 === "null" ? null : v2) : o2 === "in" ? v2.includes(String(r[c2])) : o2 === "eq" ? String(r[c2]) === v2 : o2 === "gte" ? String(r[c2]) >= v2 : o2 === "lt" ? String(r[c2]) < v2 : o2 === "lte" ? String(r[c2]) <= v2 : false);
       return true;
     }));
   }
@@ -444,6 +463,8 @@
     constructor(t) { this.t = t; this.op = "select"; this.f = []; this.o = []; this.rg = null; this.um = 0; }
     select() { return this; } eq(c, v) { this.f.push(["eq", c, v]); return this; } neq(c, v) { this.f.push(["neq", c, v]); return this; }
     gte(c, v) { this.f.push(["gte", c, v]); return this; } lte(c, v) { this.f.push(["lte", c, v]); return this; } in(c, v) { this.f.push(["in", c, v]); return this; }
+    lt(c, v) { this.f.push(["lt", c, v]); return this; }
+    or(txt) { this.f.push(["or", null, orPartes(txt)]); return this; }   // forma simples do PostgREST: "col.op.valor,col.in.(a,b)"
     order(c, op) { this.o.push([c, op && op.ascending === false ? -1 : 1]); return this; } range(a, b) { this.rg = [a, b]; return this; } limit(n) { this.rg = [0, n - 1]; return this; }
     single() { this.um = 1; return this; } maybeSingle() { this.um = 2; return this; }
     insert(r) { this.op = "insert"; this.row = r; return this; } update(r) { this.op = "update"; this.row = r; return this; } delete() { this.op = "delete"; return this; }
@@ -488,7 +509,12 @@
       diagnostico: o.diagnostico, itens: o.itens.map((i, k) => ({ id: chaveIt(i, k), tipo: i.tipo, descricao: i.descricao, qtd: +i.qtd, valor: +i.valor, recusado: (o.itens_recusados || []).includes(chaveIt(i, k)) })), desconto: o.desconto,
       total_servicos: o.total_servicos, total_pecas: o.total_pecas, total: o.total, previsao: o.previsao, garantia_dias: o.garantia_dias, criado_em: o.criado_em,
       enviado_em: o.enviado_em, respondido_em: o.respondido_em, pronto_em: o.pronto_em, entregue_em: o.entregue_em, atualizado_em: o.atualizado_em, pago: o.pago_valor >= o.total && o.total > 0,
-      reaprovar: !!o.reaprovar, aprovacao: (o.aprovacoes || []).length ? cp(o.aprovacoes[o.aprovacoes.length - 1]) : null } };
+      reaprovar: !!o.reaprovar, aprovacao: (o.aprovacoes || []).length ? cp(o.aprovacoes[o.aprovacoes.length - 1]) : null,
+      garantia_ate: garantiaAte(o), retorno_garantia: !!o.garantia_de, pode_avaliar: o.status === "entregue" && Date.parse(o.entregue_em) > Date.now() - 60 * DIA,
+      avaliacao: (a => a ? { nota: a.nota, comentario: a.comentario, em: a.criado_em } : null)(T.ofi_avaliacoes.find(a => a.os_id === o.id)) } };
+  }
+  function garantiaAte(o) {
+    return o.status === "entregue" && +o.garantia_dias > 0 && o.entregue_em ? addDias(new Date(Date.parse(o.entregue_em) - 3 * 3600e3).toISOString().slice(0, 10), +o.garantia_dias) : null;
   }
   const tkHash = t => "h" + h32(String(t || ""));
   function linkPublico(a) {
@@ -735,6 +761,58 @@
       } finally { modoCliente = false; }
       if (p_aprovar) marco("aprovou");
       return osPublica(o);
+    },
+    // sql/014: parcelas, pesquisa de satisfação e área do cliente (as mesmas regras, em versão simples)
+    ofi_parcelar({ p_os, p_parcelas }) {
+      const o = T.ofi_os.find(x => x.id === p_os); if (!o) throw erro("SEM_PERMISSAO");
+      if (o.status === "cancelada") throw erro("OS_CANCELADA");
+      const lista = Array.isArray(p_parcelas) ? p_parcelas : []; if (lista.length > 48) throw erro("MUITAS_PARCELAS");
+      let soma = 0; lista.forEach(p => { const v = r2(+p.valor); if (!(v > 0)) throw erro("VALOR_INVALIDO"); soma += v; });
+      if (soma > o.total - o.pago_valor + .01) throw erro("PASSA_DO_SALDO");
+      apagar("ofi_parcelas", T.ofi_parcelas.filter(p => p.os_id === o.id && !p.movimento_id).map(p => p.id));
+      lista.forEach((p, i) => { if (!/^\d{4}-\d{2}-\d{2}$/.test(p.vencimento || "")) throw erro("DATA_INVALIDA");
+        inserir("ofi_parcelas", { barbearia_id: o.barbearia_id, os_id: o.id, numero: i + 1, de: lista.length, valor: r2(+p.valor), vencimento: p.vencimento, forma: p.forma || "", movimento_id: null, lembrado_em: null }); });
+      return T.ofi_parcelas.filter(p => p.os_id === o.id).sort((a, b) => a.vencimento.localeCompare(b.vencimento) || a.numero - b.numero);
+    },
+    ofi_receber_parcela({ p_parcela, p_forma }) {
+      const pa = T.ofi_parcelas.find(x => x.id === p_parcela); if (!pa) throw erro("SEM_PERMISSAO");
+      if (pa.movimento_id) throw erro("PARCELA_JA_PAGA");
+      if (!["pix", "dinheiro", "debito", "credito", "boleto", "transferencia"].includes(p_forma)) throw erro("FORMA_INVALIDA");
+      const o = T.ofi_os.find(x => x.id === pa.os_id), v = r2(Math.min(pa.valor, o.total - o.pago_valor)); if (v <= 0) throw erro("OS_JA_PAGA");
+      const ag = new Date(Date.now() - 3 * 3600e3).toISOString();
+      const mv = inserir("movimentos", { barbearia_id: pa.barbearia_id, data: ag.slice(0, 10), hora: ag.slice(11, 19), tipo: "entrada", categoria: "Ordem de serviço",
+        descricao: "OS #" + o.numero + " · " + o.placa + " · parcela " + pa.numero + "/" + pa.de, cliente: o.cliente_nome.slice(0, 80), valor: v, forma: p_forma, os_id: o.id,
+        barbeiro_id: null, agendamento_id: null, itens: null, subtotal: null });
+      atualizar("ofi_parcelas", pa, { movimento_id: mv.id });
+      return { movimento_id: mv.id, valor: v };
+    },
+    ofi_parcela_lembrada({ p_parcela }) { const pa = T.ofi_parcelas.find(x => x.id === p_parcela); if (!pa) throw erro("SEM_PERMISSAO"); atualizar("ofi_parcelas", pa, { lembrado_em: agora() }); return null; },
+    ofi_novo_link_cliente({ p_cliente }) {
+      const c = T.ofi_clientes.find(x => x.id === p_cliente); if (!c) throw erro("SEM_PERMISSAO");
+      portalLivre = true; try { atualizar("ofi_clientes", c, { portal_token: hex64() }); } finally { portalLivre = false; }
+      return c.portal_token;
+    },
+    os_avaliar({ p_token, p_nota, p_comentario }) {
+      if (!(p_nota >= 1 && p_nota <= 5)) throw erro("NOTA_INVALIDA");
+      const o = T.ofi_os.find(x => x.link_token === p_token); if (!o) throw erro("OS_NAO_ENCONTRADA");
+      if (o.status !== "entregue" || Date.parse(o.entregue_em) < Date.now() - 60 * DIA) throw erro("FORA_DO_PRAZO");
+      const com = String(p_comentario || "").trim().slice(0, 500), a = T.ofi_avaliacoes.find(x => x.os_id === o.id);
+      if (a) atualizar("ofi_avaliacoes", a, { nota: p_nota, comentario: com, atualizado_em: agora() });
+      else inserir("ofi_avaliacoes", { os_id: o.id, id: o.id, barbearia_id: o.barbearia_id, nota: p_nota, comentario: com, atualizado_em: agora() });
+      return osPublica(o);
+    },
+    cliente_portal({ p_token }) {
+      const c = T.ofi_clientes.find(x => x.portal_token && x.portal_token === p_token); if (!c) return null;
+      const l = T.barbearias.find(b => b.id === c.barbearia_id); if (!l) return null;
+      const lim = Date.now() - 365 * DIA;
+      const os = T.ofi_os.filter(o => o.cliente_id === c.id && o.status !== "cancelada").sort((a, b) => b.criado_em.localeCompare(a.criado_em)).slice(0, 60);
+      const ultima = placa => os.filter(o => o.placa === placa && o.status === "entregue").map(o => o.entregue_em).sort().pop() || null;
+      return { loja: { nome: l.nome, slogan: l.slogan, cidade: l.cidade, endereco: l.endereco, mapa: l.mapa, telefone: l.telefone, whatsapp: l.whatsapp, instagram: l.instagram, logo_url: l.logo_url, tema: l.tema, textos: l.textos },
+        cliente: c.nome.split(" ")[0],
+        veiculos: T.ofi_veiculos.filter(v => v.cliente_id === c.id).sort((a, b) => a.placa.localeCompare(b.placa)).map(v => { const u = ultima(v.placa);
+          return { placa: v.placa, marca: v.marca, modelo: v.modelo, ano: v.ano, km: v.km, ultima_entrega: u, proxima_revisao: u ? (d => { d.setMonth(d.getMonth() + 6); return d.toISOString().slice(0, 10); })(new Date(new Date(Date.parse(u) - 3 * 3600e3).toISOString().slice(0, 10) + "T12:00:00Z")) : null }; }),
+        os: os.map(o => ({ numero: o.numero, status: o.status, placa: o.placa, veiculo: o.veiculo_desc, total: o.total, criado_em: o.criado_em, entregue_em: o.entregue_em, link: o.link_token, garantia_ate: garantiaAte(o),
+          recomendados: o.recusados_dispensados || Date.parse(o.criado_em) < lim ? [] : o.itens.filter((i, k) => (o.status === "recusada" && (o.aprovacoes || []).length) || (o.itens_recusados || []).includes(chaveIt(i, k))).map(i => i.descricao) })) };
     },
     ofi_uso_notas({ p_loja }) {
       const m = hoje().slice(0, 8) + "01", us = T.ofi_notas.filter(n => n.barbearia_id === p_loja && n.mes === m && n.status !== "erro").length;
