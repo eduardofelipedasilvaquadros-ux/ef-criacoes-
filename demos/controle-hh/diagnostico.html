@@ -146,8 +146,8 @@ input{width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--lin
 const espera = ms => new Promise(r => setTimeout(r, ms));
 const agora = () => new Date().toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
 const hist = [
-  { quando_txt: 'ontem, 02:30', por: 'guardião', texto: 'Backup diário feito' },
-  { quando_txt: 'ontem, 09:12', por: 'guardião', texto: 'Guardião reiniciou Coletor' }
+  { quando_txt: 'ontem, 09:12', por: 'guardião', texto: 'Guardião reiniciou Coletor' },
+  { quando_txt: 'ontem, 02:30', por: 'guardião', texto: 'Backup diário feito' }
 ];
 const ok = (area, id, titulo, mensagem) => ({ area, id, nivel: 'ok', titulo, mensagem, correcao: null, orientacao: null });
 const base = () => [
@@ -320,7 +320,7 @@ async function diagnosticar() {
   });
   if (!v) return;
   if (v.nome) localStorage.setItem(NOME_KEY, v.nome);
-  const fim = andamento('Diagnosticando…', 'Só leitura. Nada está sendo alterado.', AREAS.map(a => `Conferindo ${a.toLowerCase()}`));
+  const fim = andamento('Diagnosticando…', 'Só leitura. Nada está sendo alterado.', AREAS.map(a => `Conferindo ${a === 'Pasta do SIL' ? 'a pasta do SIL' : a.toLowerCase()}`));
   try { const d = await API.post('diagnosticar', { permitido: true, nome: v.nome }); fim(); setTimeout(() => mostrarResultado(d), 300); }
   catch (e) { fim(); $('#andTitulo').textContent = 'Não consegui diagnosticar'; $('#andSub').textContent = e.message; $('#passos').innerHTML = '<li><button class="bt sec mini" onclick="location.reload()">Voltar</button></li>'; }
 }
