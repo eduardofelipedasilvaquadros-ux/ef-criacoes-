@@ -1,18 +1,24 @@
 # Controle de HH · Guia de instalação
 
-## Instalação rápida (recomendada)
+**Como fica para trabalhar:** instala uma vez, num computador ou servidor dentro da rede da fábrica. Depois disso, todo mundo abre pelo navegador, por link interno. Ninguém instala nada no próprio computador.
+
+## Instalação (um caminho só: o assistente)
+
+Pré-requisitos no servidor: Docker (Docker Desktop no Windows, Docker Engine com o plugin Compose no Linux) rodando, e Node.js 18 ou mais novo. Precisa de internet ou do proxy da empresa (`HTTPS_PROXY`) para falar com o fornecedor da licença.
 
 1. Copie a pasta `controle-hh` para o servidor (Windows: `C:\controle-hh`; Linux: `/opt/controle-hh`).
-2. Windows: dê dois cliques em `instalar.cmd`. Linux: rode `sh instalar.sh`.
-3. Digite a pasta onde o extrator do SIL salva os relatórios. Só isso.
-4. Ao final, o instalador mostra os links:
+2. Dentro de `instalador/`, copie `assistente.exemplo.json` para `assistente.json` e preencha com a TI. O código de licença (`HH-...`) é passado pelo fornecedor e não vai no kit.
+3. Abra o assistente: Windows, dois cliques em `instalador\assistente.cmd`; Linux, `./assistente.sh`.
+4. Clique em **Analisar**, confira o relatório e, se o plano estiver liberado, a TI aprova (nome, cargo, confirmação e a palavra `INSTALAR`).
+5. Ao final, a tela mostra os links:
    - Painel de demonstração (dados fictícios): `http://NOME-DO-SERVIDOR:8080`
    - Painéis de HH, MTBF, MTTR e perdas: `http://NOME-DO-SERVIDOR:3000`
    - Configuração da coleta: `http://NOME-DO-SERVIDOR:1880`
+   - Diagnóstico (TI): `http://NOME-DO-SERVIDOR:1990`
 
-Pré-requisito: Docker Desktop (Windows) ou Docker Engine com o plugin Compose (Linux), rodando. As senhas são geradas sozinhas e ficam no arquivo `.env`.
+O assistente também instala o guardião (backup diário, conferência a cada 5 minutos, sinal de vida da licença). Detalhes em `guardiao/LEIA-ME.md`.
 
-Atenção: o instalador rápido ainda não grava o código de licença nem liga o guardião (backup, Diagnóstico e sinal de vida). Veja `REVISAO-FLUXO-INSTALACAO.md`, item 1.
+Atenção: a porta 8080 (demonstração) não é conferida pelo assistente ainda. Se estiver ocupada, a instalação sobe e o painel de demonstração fica fora do ar.
 
 ---
 
@@ -94,7 +100,7 @@ Num computador com internet e Docker:
 
 ```
 docker compose build
-docker save -o controle-hh-imagens.tar postgres:16-alpine grafana/grafana-oss:11.2.0 controle-hh/coletor:1.0
+docker save -o controle-hh-imagens.tar postgres:16-alpine grafana/grafana-oss:11.2.0 controle-hh/coletor:1.3
 ```
 
 Leve o arquivo `.tar` e a pasta do kit para o servidor e rode:
