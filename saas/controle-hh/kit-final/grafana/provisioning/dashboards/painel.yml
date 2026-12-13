@@ -1,0 +1,9 @@
+apiVersion: 1
+providers:
+  - name: Controle de HH
+    folder: Controle de HH
+    type: file
+    disableDeletion: true
+    allowUiUpdates: false
+    options:
+      path: /var/lib/grafana/dashboards

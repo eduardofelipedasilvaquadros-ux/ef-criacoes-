@@ -1,0 +1,39 @@
+{
+  "_leia": "Copie para assistente.json e preencha junto com a TI. Senhas não vão neste arquivo: a tela do assistente pede na hora e guarda só na memória.",
+  "codigo_licenca": "HH-... (o fornecedor passa; sem ele a instalação não segue)",
+  "pasta_instalacao": "C:\\ControleHH",
+  "nome_servidor": "nome-do-servidor-na-rede",
+  "modo_preferido": "automatico",
+  "projeto_docker": "controle-hh",
+  "pastas_procurar": [
+    "\\\\servidor-sil\\exportacoes",
+    "D:\\Manutencao\\Apontamentos"
+  ],
+  "testar_internet": false,
+  "portas": { "paineis": [3000, 3001, 3002], "coletor": [1880, 1881, 1882], "diagnostico": [1990, 1991, 1992] },
+  "ritmo": { "pasta_intervalo_s": 60, "banco_intervalo_s": 60, "banco_intervalo_max_s": 900 },
+  "banco_sil": {
+    "_leia": "Deixe host vazio se a Vertech não liberar leitura do banco. Usuário precisa ser só de leitura: o assistente recusa usuário que pode alterar dados.",
+    "motor": "sqlserver",
+    "host": "",
+    "porta": 1433,
+    "base": "",
+    "usuario": "",
+    "consultas": []
+  },
+  "opc": {
+    "_leia": "Deixe endpoint vazio se não houver OPC UA. Tags e endereço vêm da Vertech.",
+    "endpoint": "",
+    "seguranca": "None",
+    "usuario": "",
+    "amostragem_ms": 500,
+    "tags": []
+  },
+  "api_sil": { "url": "", "cabecalho_token": false },
+  "postgres_existente": {
+    "_leia": "Só para instalar sem Docker: servidor PostgreSQL 13 ou mais novo indicado pela TI.",
+    "host": "",
+    "porta": 5432,
+    "admin_usuario": "postgres"
+  }
+}
