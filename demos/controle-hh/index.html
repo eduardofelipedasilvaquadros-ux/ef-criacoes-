@@ -66,6 +66,18 @@ select{font:inherit;font-size:16px;color:var(--ink);background:var(--card);borde
 nav.abas{display:flex;gap:4px;overflow-x:auto;border-top:1px solid var(--line)}
 nav.abas a{flex:none;padding:12px 14px;color:var(--soft);text-decoration:none;border-bottom:3px solid transparent;font-weight:500;min-height:44px}
 nav.abas a[aria-current=page]{color:var(--ink);border-color:var(--green)}
+nav.abas a svg{display:none}nav.abas a .curto{display:none}
+@media(max-width:700px){
+ nav.abas{position:fixed;left:0;right:0;bottom:0;z-index:30;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:0;padding:4px 4px calc(4px + env(safe-area-inset-bottom));max-width:none;margin:0;overflow:visible;
+  background:color-mix(in srgb,var(--bg) 92%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-top:1px solid var(--line);box-shadow:0 -6px 20px rgba(3,22,45,.18)}
+ nav.abas a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:7px 2px 6px;min-height:56px;border-bottom:0;border-top:3px solid transparent;border-radius:12px;font-size:11.5px;font-weight:600;letter-spacing:.01em;transition:color .2s,background .2s}
+ nav.abas a svg{display:block;width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;transition:transform .25s}
+ nav.abas a .longo{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}nav.abas a{position:relative}nav.abas a .curto{display:inline}
+ nav.abas a[aria-current=page]{color:var(--green);background:var(--mist);border-top-color:transparent}
+ nav.abas a[aria-current=page] svg{transform:translateY(-2px) scale(1.08)}
+ body{padding-bottom:calc(72px + env(safe-area-inset-bottom))}
+ footer{padding-bottom:20px}
+}
 main section{display:none;padding-bottom:40px}
 main section.ativa{display:block;animation:entra .45s ease-out}
 @keyframes entra{from{opacity:0;transform:translateY(8px)}}
@@ -302,9 +314,11 @@ html.sem-anim .linhaviva .g{display:none}
 {
 const fmt=(n,d=0)=>n.toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d});
 const horas=['06h','07h','08h','09h','10h','11h','12h','13h','14h','15h','16h','17h'];
-const abas=[['visao-geral','Visão geral'],['perdas','Perdas'],['paradas','Paradas'],['hh','HH'],['coleta','Coleta'],['guia','Guia']];
+const abas=[['visao-geral','Visão geral','Visão'],['perdas','Perdas','Perdas'],['paradas','Paradas','Paradas'],['hh','HH','HH'],['coleta','Coleta','Coleta'],['guia','Guia','Guia']];
+const icoAba={'visao-geral':'<path d="M4 15a8 8 0 0 1 16 0"/><path d="M12 15l4.5-4.5"/><path d="M3 19h18"/>','perdas':'<path d="M3 6l6 6 4-4 8 8"/><path d="M21 10v6h-6"/>','paradas':'<circle cx="12" cy="12" r="9"/><path d="M10 9v6M14 9v6"/>','hh':'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/>','coleta':'<ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v12c0 1.7 3.1 3 7 3s7-1.3 7-3V6"/><path d="M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3"/>','guia':'<circle cx="12" cy="12" r="9"/><path d="M9.6 9.4a2.5 2.5 0 1 1 3.4 2.4c-.6.3-1 .8-1 1.5v.5"/><path d="M12 17h.01"/>'};
 const nav=document.getElementById('abas');
-nav.innerHTML=abas.map(([id,n])=>`<a href="#${id}">${n}</a>`).join('');
+nav.setAttribute('aria-label','Abas do painel');
+nav.innerHTML=abas.map(([id,n,c])=>`<a href="#${id}"><svg viewBox="0 0 24 24" aria-hidden="true">${icoAba[id]}</svg><span class="longo">${n}</span><span class="curto" aria-hidden="true">${c}</span></a>`).join('');
 
 const LINHAS=[
 {nome:'Linha 1',vidro:'âmbar',cor:'#d9902f',
