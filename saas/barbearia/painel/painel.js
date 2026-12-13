@@ -834,6 +834,7 @@ function config(){
 
   ${conta.efAdmin?fichaEF(L):""}
 
+  ${window.EFEntrarRosto?EFEntrarRosto.cartao():""}
   <div class="card"><h3>Sua conta</h3><p class="muted" style="font-size:13.5px;margin:0 0 12px">Entrou como ${esc(conta.email)}.</p>
    <button class="btn" id="btnTrocaSenha">Trocar senha</button> ${conta.lojas.length>1?`<button class="btn" id="btnOutraLoja">Trocar de barbearia</button>`:""} <button class="btn ghost" id="btnSair">Sair</button></div>
   </div>
@@ -878,6 +879,7 @@ function config(){
   m.querySelectorAll("[data-rm]").forEach(b=>b.onclick=()=>{const [tp,k]=b.dataset.rm.split(":");const l=clone(BB.loja[tp]);if(tp==="servicos"&&l.length<2)return;l.splice(+k,1);salvar({[tp]:l}).then(config);});
   m.querySelectorAll("[data-novo]").forEach(b=>b.onclick=()=>{const tp=b.dataset.novo;const l=clone(BB.loja[tp]);l.push(tp==="servicos"?{id:"s"+U.uid(),nome:"Novo serviço",duracao:30,preco:0,desc:""}:{id:"p"+U.uid(),nome:"Novo produto",preco:0});salvar({[tp]:l}).then(config);});
   const bip_=$("#btnIrProdutos"); if(bip_)bip_.onclick=()=>{view="produtos";render();window.scrollTo(0,0);};
+  if(window.EFEntrarRosto)EFEntrarRosto.montar($("#cardRosto"));
   $("#btnSair").onclick=()=>sb.auth.signOut();
   $("#btnTrocaSenha").onclick=()=>{modoSenha=true;$("#senhaTit").textContent="Nova senha";mostrar("Senha");};
   const bo=$("#btnOutraLoja"); if(bo)bo.onclick=()=>{try{localStorage.removeItem("ef_painel_loja")}catch(e){} location.replace(location.pathname);};

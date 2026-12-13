@@ -660,10 +660,12 @@ function ajustes() {
       ${pagamentos ? (() => { const meses = []; for (let i = 5; i >= 0; i--) { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - i); meses.push(d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0")); }
         const tot = meses.map(m => pagamentos.filter(p => String(p.pago_em).slice(0, 7) === m).reduce((t, p) => t + (+p.valor || 0), 0)), max = Math.max(1, ...tot);
         return `<div class="rec6"><small class="muted">Recebido nos últimos 6 meses</small>${meses.map((m, i) => `<div class="r"><span>${MESES[+m.slice(5, 7) - 1].slice(0, 3)}</span><i style="width:${(tot[i] / max * 100).toFixed(1)}%"></i><b>${brl(tot[i])}</b></div>`).join("")}</div>`; })() : ""}</section>
+    ${window.EFEntrarRosto ? `<section class="aj" id="ajRosto"></section>` : ""}
     <section class="aj" id="ajAviso"><h3>Aviso no celular</h3><p class="muted">Carregando…</p></section>
     <section class="aj zona"><h3>Área de testes</h3><p class="muted">Limpa só dados de teste. Cada botão pede para digitar a confirmação antes.</p>
       <div class="bts"><button class="btn ghost" id="ajZerar">Zerar demos deste aparelho</button><button class="btn bad" id="ajLimpar">Limpar dados de teste (todas)</button></div></section>
     <div class="fim"><button class="btn ghost" data-fechar>Fechar</button></div>`, () => {
+    if (window.EFEntrarRosto) EFEntrarRosto.montar($("#ajRosto"));
     let atual = chaves[0];
     const mostra = () => { $("#ajMsg").value = msg(atual); document.querySelectorAll("#ajTabs button").forEach(b => b.classList.toggle("on", b.dataset.k === atual)); };
     const gravar = () => { try { localStorage.setItem("ef_msgs", JSON.stringify(msgsProprias)); return true; } catch (e) { toast("Não consegui salvar neste navegador."); return false; } };

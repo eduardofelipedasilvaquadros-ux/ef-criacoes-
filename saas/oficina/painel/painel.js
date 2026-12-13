@@ -708,6 +708,7 @@ function config(){
 
   ${conta.efAdmin?fichaEF(l):""}
 
+  ${window.EFEntrarRosto?EFEntrarRosto.cartao():""}
   <div class="card"><h3>Sua conta</h3><p class="muted" style="font-size:13.5px;margin:0 0 12px">Entrou como ${esc(conta.email)}.</p>
    <button class="btn" id="btnTrocaSenha">Trocar senha</button> ${conta.lojas.length>1?`<button class="btn" id="btnOutraLoja">Trocar de oficina</button>`:""} <button class="btn ghost" id="btnSair">Sair</button></div>
   </div>
@@ -750,6 +751,7 @@ function config(){
     lst[+k][c]=c==="nome"?i.value.trim():Math.max(0,decimal(i.value));salvar({[tp]:lst},"Salvo.");});
   m.querySelectorAll("[data-rm]").forEach(b=>b.onclick=()=>{const [tp,k]=b.dataset.rm.split(":");const lst=clone(OF.loja[tp]);lst.splice(+k,1);salvar({[tp]:lst}).then(config);});
   m.querySelectorAll("[data-novo]").forEach(b=>b.onclick=()=>{const tp=b.dataset.novo;const lst=clone(OF.loja[tp]);lst.push({id:(tp==="servicos"?"s":"p")+U.uid(),nome:tp==="servicos"?"Novo serviço":"Nova peça",preco:0});salvar({[tp]:lst}).then(config);});
+  if(window.EFEntrarRosto)EFEntrarRosto.montar($("#cardRosto"));
   $("#btnSair").onclick=()=>sb.auth.signOut();
   $("#btnTrocaSenha").onclick=()=>{modoSenha=true;$("#senhaTit").textContent="Nova senha";mostrar("Senha");};
   const bo=$("#btnOutraLoja"); if(bo)bo.onclick=()=>{try{localStorage.removeItem("ef_painel_oficina")}catch(e){} location.replace(location.pathname);};
