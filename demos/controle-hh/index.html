@@ -378,7 +378,7 @@ animBt.addEventListener('click',()=>{setAnim(!animOn());rota()});
 const conta=sec=>{sec.querySelectorAll('.num').forEach(n=>{const el=n.querySelector('span')||n;
  const alvo=el.dataset.t??(el.dataset.t=el.textContent);const m=alvo.match(/[\d.]+(,\d+)?/);if(!m||!animOn()){el._tk=(el._tk||0)+1;el.textContent=alvo;return}
  const casas=m[1]?m[1].length-1:0,v=parseFloat(m[0].replace(/\./g,'').replace(',','.')),t0=performance.now(),D=1100;
- const tk=el._tk=(el._tk||0)+1;const f=now=>{if(tk!==el._tk)return;const k=Math.min(1,(now-t0)/D),e=1-Math.pow(1-k,3);el.textContent=alvo.replace(m[0],fmt(v*e,casas));if(k<1)requestAnimationFrame(f)};requestAnimationFrame(f)})};
+ const tk=el._tk=(el._tk||0)+1;const f=now=>{if(tk!==el._tk)return;const k=Math.max(0,Math.min(1,(performance.now()-t0)/D)),e=1-Math.pow(1-k,3);el.textContent=alvo.replace(m[0],fmt(v*e,casas));if(k<1)requestAnimationFrame(f)};requestAnimationFrame(f)})};
 // cartões entram em sequência
 document.querySelectorAll('main section').forEach(sec=>sec.querySelectorAll('.kpi,.cartao').forEach((c,i)=>c.style.setProperty('--i',i)));
 
@@ -401,7 +401,7 @@ const nos=[['Pasta do SIL',20,20],['Banco do SIL',20,80],['Máquina (OPC UA)',20
 fluxo.innerHTML=nos.map((n,i)=>`<path class="via" id="via${i}" d="M180 ${n[2]+20} C 320 ${n[2]+20}, 330 100, 460 100"/>`).join('')+nos.map(n=>`<g class="no"><rect x="${n[1]}" y="${n[2]}" width="160" height="40" rx="10"/><text x="${n[1]+80}" y="${n[2]+25}" text-anchor="middle">${n[0]}</text></g>`).join('')+`<g class="no painel"><rect x="460" y="70" width="160" height="60" rx="12"/><text x="540" y="105" text-anchor="middle">Painel do HH</text></g><circle class="pulso" id="pulso" r="6" cx="-20" cy="-20"/>`;
 const pulso=document.getElementById('pulso');
 const dispara=i=>{if(!animOn())return;const via=document.getElementById('via'+i),L=via.getTotalLength(),t0=performance.now(),D=1300;
- const f=now=>{const k=Math.min(1,(now-t0)/D),pt=via.getPointAtLength(L*k);pulso.setAttribute('cx',pt.x);pulso.setAttribute('cy',pt.y);if(k<1)requestAnimationFrame(f);else{pulso.setAttribute('cx',-20)}};requestAnimationFrame(f)};
+ const f=()=>{const k=Math.max(0,Math.min(1,(performance.now()-t0)/D)),pt=via.getPointAtLength(L*k);pulso.setAttribute('cx',pt.x);pulso.setAttribute('cy',pt.y);if(k<1)requestAnimationFrame(f);else{pulso.setAttribute('cx',-20)}};requestAnimationFrame(f)};
 const encher=sec=>{sec.querySelectorAll('.bar i').forEach(b=>{b.style.width='0';requestAnimationFrame(()=>requestAnimationFrame(()=>b.style.width=b.dataset.w+'%'))})};
 let abaAnt=0;
 const rota=()=>{const id=(location.hash||'#visao-geral').slice(1);const alvo=abas.some(a=>a[0]===id)?id:'visao-geral';
