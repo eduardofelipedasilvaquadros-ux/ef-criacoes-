@@ -83,7 +83,7 @@
     };
   }
 
-  /* ---------- 2. Cartão "Entrar com o rosto" (Configurações, Ajustes, tela do barbeiro) ---------- */
+  /* ---------- 2. Cartão "Entrar com o rosto" (Configurações, Ajustes, tela do barbeiro): só para desligar ---------- */
   let lista = null, carregando = null;
   async function carregar(forcar) {
     if (lista && !forcar) return lista;
@@ -96,49 +96,109 @@
     return carregando;
   }
   const quando = t => { if (!t) return ""; const d = new Date(t); return isNaN(d) ? "" : d.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric" }); };
-  let aviso = "";
   function corpo() {
-    if (BB.demo) return `<p class="muted" style="font-size:13.5px;margin:0">No sistema de verdade, cada pessoa liga o rosto no próprio celular e entra sem senha. O rosto é conferido pelo aparelho (Face ID ou desbloqueio do Android) e não fica guardado no sistema.</p>`;
-    if (!suporta()) return `<p class="muted" style="font-size:13.5px;margin:0">Este navegador não tem entrada pelo rosto. Abra o painel no Safari (iPhone) ou no Chrome (Android) e ligue por lá.</p>`;
-    if (lista == null) return `<p class="muted" style="font-size:13.5px;margin:0">Carregando…</p>`;
-    if (lista === "desligado") return `<p class="muted" style="font-size:13.5px;margin:0">A entrada pelo rosto ainda não foi ligada pela EF Criações.</p>`;
-    if (lista === "erro") return `<p class="muted" style="font-size:13.5px;margin:0">Não deu para ver os aparelhos agora. <button type="button" class="btn mini ghost" data-rosto="recarregar">Tentar de novo</button></p>`;
     const itens = lista.map(p => `<div style="display:flex;align-items:center;gap:10px;justify-content:space-between;padding:9px 0;border-top:1px solid var(--line)">
         <div style="min-width:0"><b style="font-size:14px">${esc(p.friendly_name || "Aparelho")}</b><br><small class="muted">ligado em ${esc(quando(p.created_at))}${p.last_used_at ? " · usado em " + esc(quando(p.last_used_at)) : ""}</small></div>
         <button type="button" class="btn mini ghost" data-rosto="apagar" data-id="${esc(p.id)}">Desligar</button></div>`).join("");
-    return `<p class="muted" style="font-size:13.5px;margin:0 0 12px">Na próxima vez, toque em “Entrar com o rosto” e olhe para o celular. O rosto é conferido pelo próprio aparelho (Face ID ou desbloqueio do Android) e não fica guardado no sistema.</p>
-      <button type="button" class="btn prim" data-rosto="ligar">${lista.length ? "Ligar outro aparelho" : "Ligar neste celular"}</button>
-      ${lista.length ? `<div style="margin-top:12px">${itens}</div>` : ""}
-      ${aviso ? `<p class="pos" style="font-size:13px;margin:10px 0 0;color:var(--ok)">${esc(aviso)}</p>` : ""}
+    return `<p class="muted" style="font-size:13.5px;margin:0 0 4px">Ligado nestes aparelhos. O rosto é conferido pelo próprio aparelho e não fica guardado no sistema.</p>
+      <div>${itens}</div>
       <p class="neg" data-rosto-erro hidden style="font-size:13px;margin:10px 0 0"></p>`;
   }
+  // o cartão só existe para DESLIGAR: aparece apenas quando a conta já tem o rosto ligado
+  // (ligar é pelo pedido que aparece depois de entrar com e-mail e senha)
   function montar(el) {
     if (!el) return;
-    el.innerHTML = `<h3 style="display:flex;align-items:center;gap:8px">Entrar com o rosto</h3><div data-rosto-corpo>${corpo()}</div>`;
-    const caixa = el.querySelector("[data-rosto-corpo]");
-    const redesenha = () => { caixa.innerHTML = corpo(); };
-    const falha = t => { const p = el.querySelector("[data-rosto-erro]"); if (p && t) { p.textContent = t; p.hidden = false; } };
+    el.style.display = "none";
+    if (BB.demo || !suporta()) return;
+    const desenha = () => {
+      if (!Array.isArray(lista) || !lista.length) { el.style.display = "none"; el.innerHTML = ""; return; }
+      el.style.display = "";
+      el.innerHTML = `<h3 style="display:flex;align-items:center;gap:8px">Entrar com o rosto</h3><div data-rosto-corpo>${corpo()}</div>`;
+    };
     el.onclick = async ev => {
       const b = ev.target.closest("[data-rosto]"); if (!b) return;
-      const ac = b.dataset.rosto; b.disabled = true;
+      if (b.dataset.rosto !== "apagar") return;
+      if (!confirm("Desligar a entrada pelo rosto neste aparelho? Você continua entrando com e-mail e senha.")) return;
+      b.disabled = true;
       try {
-        if (ac === "recarregar") { lista = null; redesenha(); await carregar(true); }
-        if (ac === "ligar") {
-          const { error } = await sb.auth.registerPasskey(); if (error) throw error;
-          lembra(true); await carregar(true);
-          aviso = "Pronto: neste celular você entra pelo rosto.";
-        }
-        if (ac === "apagar") {
-          if (!confirm("Desligar a entrada pelo rosto neste aparelho? Você continua entrando com e-mail e senha.")) { b.disabled = false; return; }
-          const { error } = await sb.auth.passkey.delete({ passkeyId: b.dataset.id }); if (error) throw error;
-          await carregar(true); if (!Array.isArray(lista) || !lista.length) lembra(false);
-        }
-        redesenha();
-      } catch (e) { console.error(e); b.disabled = false; falha(motivo(e)); }
+        const { error } = await sb.auth.passkey.delete({ passkeyId: b.dataset.id }); if (error) throw error;
+        await carregar(true);
+        if (!Array.isArray(lista) || !lista.length) { lembra(false); recusou(true); }   // desligou tudo: não pergunta de novo tão cedo
+        desenha();
+      } catch (e) {
+        console.error(e); b.disabled = false;
+        const p = el.querySelector("[data-rosto-erro]"), t = motivo(e); if (p && t) { p.textContent = t; p.hidden = false; }
+      }
     };
-    if (!BB.demo && suporta() && lista == null) carregar().then(() => { if (lista === "desligado") el.style.display = "none"; else redesenha(); });
-    else if (lista === "desligado") el.style.display = "none";   // a EF ainda não ligou: o cartão nem aparece
+    carregar(true).then(desenha);
   }
+
+  /* ---------- 3. Pedido depois de entrar com e-mail e senha ---------- */
+  const K_PEDIR = "ef_rosto_pedir", K_RECUSOU = "ef_rosto_recusou", PRAZO_RECUSA = 30 * 864e5;   // pergunta de novo depois de 30 dias
+  function recusou(v) {
+    try {
+      if (v === true) localStorage.setItem(K_RECUSOU, String(Date.now()));
+      else if (v === false) localStorage.removeItem(K_RECUSOU);
+      const t = Number(localStorage.getItem(K_RECUSOU)) || 0;
+      return !!t && Date.now() - t < PRAZO_RECUSA;
+    } catch (e) { return false; }
+  }
+  // quem envia o formulário de e-mail e senha fica marcado para receber o pedido
+  document.addEventListener("submit", ev => {
+    if (ev.target && ev.target.id === "formLogin") { try { sessionStorage.setItem(K_PEDIR, String(Date.now())); } catch (e) { } }
+  }, true);
+
+  async function talvezPedir() {
+    let t = 0; try { t = Number(sessionStorage.getItem(K_PEDIR)) || 0; sessionStorage.removeItem(K_PEDIR); } catch (e) { }
+    if (!t || Date.now() - t > 120000) return;
+    if (BB.demo || !suporta() || lembrado() || recusou()) return;
+    if (!(await ligadoNoServidor())) return;
+    setTimeout(pedido, 1200);                  // deixa o painel abrir antes
+  }
+
+  function pedido() {
+    if (document.getElementById("efRostoPedido")) return;
+    const fundo = document.createElement("div");
+    fundo.id = "efRostoPedido";
+    fundo.setAttribute("role", "dialog"); fundo.setAttribute("aria-modal", "true"); fundo.setAttribute("aria-labelledby", "efRostoTit");
+    fundo.style.cssText = "position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.6);display:flex;align-items:flex-end;justify-content:center;padding:16px";
+    fundo.innerHTML = `<div style="background:var(--card,#1B1B1E);color:var(--text,#F3F3F4);border:1px solid var(--line,#2E2E33);border-radius:18px;max-width:420px;width:100%;padding:22px 20px 18px;box-shadow:0 20px 60px rgba(0,0,0,.45);margin-bottom:max(8px,env(safe-area-inset-bottom))">
+        <h3 id="efRostoTit" style="margin:0 0 8px;font-size:18px">Entrar com o rosto neste celular?</h3>
+        <p style="font-size:14px;margin:0 0 10px;color:var(--text,#F3F3F4)">Na próxima vez, você entra olhando para o celular, sem digitar senha.</p>
+        <p class="muted" style="font-size:13px;margin:0 0 16px">O rosto é conferido pelo próprio aparelho (Face ID do iPhone ou desbloqueio do Android). Nenhuma foto ou desenho do rosto vai para o sistema: só fica guardada uma chave do aparelho. É opcional e dá para desligar depois em Configurações.</p>
+        <div style="display:flex;flex-direction:column;gap:8px">
+          <button type="button" class="btn prim" data-pedido="sim" style="padding:13px">Ligar o rosto</button>
+          <button type="button" class="btn ghost" data-pedido="nao" style="padding:12px">Agora não</button>
+        </div>
+        <p class="neg" data-pedido-erro hidden style="font-size:13px;margin:10px 0 0"></p>
+      </div>`;
+    const fechar = () => { fundo.remove(); document.removeEventListener("keydown", esc_); };
+    const esc_ = e => { if (e.key === "Escape") { recusou(true); fechar(); } };
+    document.addEventListener("keydown", esc_);
+    fundo.onclick = async ev => {
+      if (ev.target === fundo) { recusou(true); fechar(); return; }
+      const b = ev.target.closest("[data-pedido]"); if (!b) return;
+      if (b.dataset.pedido === "nao") { recusou(true); fechar(); return; }
+      const err = fundo.querySelector("[data-pedido-erro]"); err.hidden = true;
+      fundo.querySelectorAll("button").forEach(x => x.disabled = true);
+      try {
+        const { error } = await sb.auth.registerPasskey(); if (error) throw error;
+        lembra(true); recusou(false); lista = null;
+        fundo.firstElementChild.innerHTML = `<h3 style="margin:0 0 8px;font-size:18px">Pronto</h3><p style="font-size:14px;margin:0">Neste celular, agora você entra pelo rosto.</p>`;
+        setTimeout(fechar, 1800);
+        document.querySelectorAll("#cardRosto,#ajRosto").forEach(montar);
+      } catch (e) {
+        console.error(e);
+        fundo.querySelectorAll("button").forEach(x => x.disabled = false);
+        if (e && e.code === "webauthn_credential_exists") { lembra(true); fechar(); return; }
+        const t = motivo(e);
+        if (t) { err.textContent = t.replace(/ Use e-mail e senha\.$/, ""); err.hidden = false; }
+      }
+    };
+    document.body.appendChild(fundo);
+    const b = fundo.querySelector("[data-pedido=sim]"); if (b) b.focus();
+  }
+  sb.auth.onAuthStateChange(ev => { if (ev === "SIGNED_IN") setTimeout(talvezPedir, 0); });
 
   window.EFEntrarRosto = {
     suporta, montar,
