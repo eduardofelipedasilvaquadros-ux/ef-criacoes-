@@ -135,7 +135,7 @@ main section.ativa{animation:desliza .5s cubic-bezier(.2,.7,.2,1)}
 .esteira{position:absolute;left:0;right:0;bottom:0;height:64px;opacity:.22;pointer-events:none}
 .esteira .fila{display:flex;gap:46px;width:max-content;animation:anda 40s linear infinite;align-items:flex-end;height:58px}
 .esteira svg{width:16px;height:52px;flex:none}
-.esteira svg path{fill:none;stroke:#43e6f7;stroke-width:1.4}
+.esteira svg path{fill:color-mix(in srgb,var(--garrafa,#43e6f7) 25%,transparent);stroke:var(--garrafa,#43e6f7);stroke-width:1.4;transition:stroke .6s,fill .6s}
 .esteira::after{content:"";position:absolute;left:0;right:0;bottom:4px;height:2px;background:#43e6f7}
 @keyframes anda{to{transform:translateX(-50%)}}
 /* linha com garrafas rejeitadas (Perdas) */
@@ -143,7 +143,10 @@ main section.ativa{animation:desliza .5s cubic-bezier(.2,.7,.2,1)}
 .linhaviva::before{content:"";position:absolute;left:0;right:0;top:calc(60% - 2px);height:3px;background:repeating-linear-gradient(90deg,var(--line) 0 14px,transparent 14px 22px);animation:corre 1s linear infinite}
 @keyframes corre{to{background-position:22px 0}}
 .linhaviva .g{position:absolute;left:-30px;top:calc(60% - 44px);width:14px;height:44px;animation:passa 9s linear infinite}
-.linhaviva .g path{fill:color-mix(in srgb,var(--green) 18%,transparent);stroke:var(--green);stroke-width:1.4}
+.linhaviva .g path{fill:color-mix(in srgb,var(--garrafa,var(--green)) 30%,transparent);stroke:var(--garrafa,var(--green));stroke-width:1.4;transition:stroke .6s,fill .6s}
+.cor-linha{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--garrafa);margin-right:6px;vertical-align:0;box-shadow:0 0 0 2px color-mix(in srgb,var(--garrafa) 35%,transparent)}
+html:not(.sem-anim) main.troca section.ativa{animation:trocaLinha .55s cubic-bezier(.2,.7,.2,1)}
+@keyframes trocaLinha{0%{opacity:.25;filter:blur(3px)}100%{opacity:1;filter:none}}
 .linhaviva .g.r{animation-name:rejeita}
 .linhaviva .g.r path{stroke:var(--bad);fill:color-mix(in srgb,var(--bad) 18%,transparent)}
 .linhaviva .camera{position:absolute;left:62%;top:6px;width:2px;height:calc(60% - 8px);background:linear-gradient(180deg,var(--green),transparent);opacity:.6}
@@ -201,7 +204,7 @@ html.sem-anim .linhaviva .g{display:none}
   <div class="wrap barra">
     <div class="logo"><span class="lg"><img src="media/logo-lopes-glass-horizontal.png" alt="Lopes Glass"></span><span class="sep" aria-hidden="true"></span>Controle de HH</div>
     <label class="oculto" for="linha">Linha</label>
-    <select id="linha"><option>Linha 1 · âmbar</option><option>Linha 2 · flint</option><option>Linha 3 · verde</option></select>
+    <select id="linha"><option value="0">Linha 1 · âmbar</option><option value="1">Linha 2 · flint</option><option value="2">Linha 3 · verde</option></select>
     <span class="vivo"><b></b><span id="atual">Atualizado agora</span></span>
     <div class="tema" role="group" aria-label="Tema"><button type="button" data-tema="dark" aria-pressed="true">Escuro</button><button type="button" data-tema="light" aria-pressed="false">Claro</button></div>
     <button class="anim-bt" id="animBt" type="button" aria-pressed="true"><b></b>Animações</button>
@@ -212,8 +215,8 @@ html.sem-anim .linhaviva .g{display:none}
 <main>
   <section id="v-visao-geral">
     <div class="faixa"><div class="esteira" aria-hidden="true"><div class="fila" id="esteira"></div></div><div class="wrap">
-      <div><div class="small" style="color:#a9d6f5">GLY do dia até agora</div><div class="grande num"><span id="glyG">88,4</span><small>%</small></div></div>
-      <div><h1 id="glyT">GLY 1,6 ponto abaixo da meta de 90%, puxado pela queda das 13h</h1><p>A parada no alimentador às 13h05 levou o rendimento da hora a 84,1%. Fora isso, a linha ficou perto da meta o dia todo.</p></div>
+      <div><div class="small" style="color:#a9d6f5"><span class="cor-linha"></span><span id="glyRot">GLY do dia até agora</span></div><div class="grande num"><span id="glyG">88,4</span><small>%</small></div></div>
+      <div><h1 id="glyT">GLY 1,6 ponto abaixo da meta de 90%, puxado pela queda das 13h</h1><p id="glyP"></p></div>
     </div></div>
     <div class="wrap">
       <div class="kpis" id="kpis"></div>
@@ -225,11 +228,11 @@ html.sem-anim .linhaviva .g{display:none}
   </section>
 
   <section id="v-perdas"><div class="wrap" style="padding-top:28px">
-    <h2>Trinca no gargalo responde por um terço dos defeitos do dia</h2>
+    <h2 id="perT"></h2>
     <div class="cartao" style="margin-bottom:24px"><h3>Linha agora</h3><div class="linhaviva" id="linhaviva" aria-hidden="true"><span class="camera"></span></div><p class="small" style="margin:10px 0 0">Ilustração: a cada hora em que a perda passa da meta, uma garrafa vermelha cai da esteira na inspeção.</p></div>
     <div class="dupla">
       <div class="cartao"><h3>Defeitos por tipo</h3><div class="linhas" id="defeitos"></div></div>
-      <div class="cartao"><h3>Impacto por seção da máquina</h3><div class="linhas" id="secoes"></div><p class="small" style="margin-top:10px">A seção 4 concentra a maior parte, logo depois da troca de molde.</p></div>
+      <div class="cartao"><h3>Impacto por seção da máquina</h3><div class="linhas" id="secoes"></div><p class="small" style="margin-top:10px" id="secNota"></p></div>
     </div>
     <div class="cartao" style="margin-top:24px"><h3>Justificativas lançadas</h3><div class="scroll"><table class="stack"><thead><tr><th>Hora</th><th>Justificativa</th><th>Seção</th><th class="n">Perda</th></tr></thead><tbody id="justif"></tbody></table></div></div>
   </div></section>
@@ -247,7 +250,7 @@ html.sem-anim .linhaviva .g{display:none}
       <div class="cartao"><h3>HH por equipe</h3><div class="linhas" id="hhEq"></div></div>
       <div class="cartao"><h3>Como o HH é contado</h3><p>Cada intervenção soma horas trabalhadas vezes o número de técnicos.</p><p class="small">Exemplo: troca de molde com 3 técnicos por 1,5 h dá 4,5 HH.</p></div>
     </div>
-    <div class="cartao" style="margin-top:24px"><h3>MTBF e MTTR do dia</h3><div class="medidores" id="medidores"></div><p class="small" style="margin:8px 0 0">Faixa verde: dentro da meta (MTBF acima de 6 h, MTTR abaixo de 20 min).</p></div>
+    <div class="cartao" style="margin-top:24px"><h3>MTBF e MTTR do dia</h3><div class="medidores" id="medidores"></div><p class="small" style="margin:8px 0 0">Faixa verde: dentro da meta (MTBF acima de 6 h, MTTR abaixo de 20 min). Ponteiro no fim da escala: acima de 12 h.</p></div>
     <div class="cartao" style="margin-top:24px"><h3>Intervenções</h3><div class="scroll"><table class="stack"><thead><tr><th>Hora</th><th>Atividade</th><th>Equipe</th><th class="n">Técnicos</th><th class="n">Horas</th><th class="n">HH</th></tr></thead><tbody id="tabHH"></tbody></table></div></div>
   </div></section>
 
@@ -262,7 +265,7 @@ html.sem-anim .linhaviva .g{display:none}
     <h2>Guia: o que cada tela mostra e como cada número é calculado</h2>
     <p class="aviso">Todos os números desta prévia são fictícios. As fórmulas abaixo são as mesmas que a página usa para calcular cada dado.</p>
     <div class="fontes">
-      <div class="cartao"><h3>Topo da página</h3><p>O seletor escolhe a linha (1 âmbar, 2 flint, 3 verde). Nesta prévia ele ainda não troca os dados. O selo ao lado mostra há quanto tempo chegou a última leitura.</p><p class="small" style="margin:0">Os botões Escuro e Claro trocam o tema. O botão Animações liga e desliga os movimentos da página, e as duas escolhas ficam salvas neste computador. No rodapé, “Rever a abertura” repete a animação inicial.</p></div>
+      <div class="cartao"><h3>Topo da página</h3><p>O seletor escolhe a linha (1 âmbar, 2 flint, 3 verde). Ao trocar a linha, todos os números das abas mudam para os daquela linha, com a cor da garrafa que ela produz. O selo ao lado mostra há quanto tempo chegou a última leitura.</p><p class="small" style="margin:0">Os botões Escuro e Claro trocam o tema. O botão Animações liga e desliga os movimentos da página, e as duas escolhas ficam salvas neste computador. No rodapé, “Rever a abertura” repete a animação inicial.</p></div>
       <div class="cartao"><h3>Visão geral</h3><p>A faixa azul mostra o GLY do dia e a distância até a meta de 90%. Abaixo vêm os cinco números do turno, o GLY de cada hora (pontos vermelhos abaixo de 86%) e a perda de cada hora.</p><a class="ir" href="#visao-geral">Abrir a aba</a></div>
       <div class="cartao"><h3>Perdas</h3><p>Mostra quais defeitos mais tiraram garrafas da linha, qual seção da máquina concentrou a perda e as justificativas lançadas para cada queda.</p><a class="ir" href="#perdas">Abrir a aba</a></div>
       <div class="cartao"><h3>Paradas</h3><p>Linha do tempo das 06h às 18h com cada parada: vermelho é falha, laranja é parada planejada ou curta. Só as falhas entram no MTBF e no MTTR.</p><a class="ir" href="#paradas">Abrir a aba</a></div>
@@ -299,65 +302,106 @@ html.sem-anim .linhaviva .g{display:none}
 {
 const fmt=(n,d=0)=>n.toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d});
 const horas=['06h','07h','08h','09h','10h','11h','12h','13h','14h','15h','16h','17h'];
-const gly=[89.2,90.1,88.7,86.9,87.5,89.8,90.4,84.1,86.2,88.9,89.5,88.1];
-const cortes=[21640,21580,20120,21310,21590,21620,21600,18450,21480,21560,21610,21590];
-const volume=cortes.map((c,i)=>Math.round(c*gly[i]/100));
-const perda=cortes.map((c,i)=>c-volume[i]);
-const sum=a=>a.reduce((x,y)=>x+y,0);
-const tC=sum(cortes),tV=sum(volume),tP=tC-tV,glyDia=tV/tC*100;
-document.getElementById('glyG').textContent=fmt(glyDia,1);
-document.getElementById('glyT').textContent=`GLY ${fmt(90-glyDia,1)} ponto abaixo da meta de 90%, puxado pela queda das 13h`;
-
 const abas=[['visao-geral','Visão geral'],['perdas','Perdas'],['paradas','Paradas'],['hh','HH'],['coleta','Coleta'],['guia','Guia']];
 const nav=document.getElementById('abas');
 nav.innerHTML=abas.map(([id,n])=>`<a href="#${id}">${n}</a>`).join('');
 
-const kpis=[['Cortes',fmt(tC),'gotas cortadas',''],['Volume bom',fmt(tV),'+2,1% sobre ontem','sobe'],['Perda no processo',fmt(tP),'+0,8% sobre ontem','desce'],['Bulks',fmt(tV/3400,1),'paletes de 3.400',''],['Spoilage',fmt(1.3,1)+'%','no fim da linha','']];
-document.getElementById('kpis').innerHTML=kpis.map(k=>`<div class="kpi"><div class="small">${k[0]}</div><div class="num">${k[1]}</div><div class="d ${k[3]}">${k[2]}</div></div>`).join('');
-
-const barras=(el,itens,classe='')=>{const m=Math.max(...itens.map(i=>i[1]));document.getElementById(el).innerHTML=itens.map(i=>`<div class="lin"><span>${i[0]}</span><span class="bar"><i class="${classe}" data-w="${i[1]/m*100}"></i></span><span>${i[2]??fmt(i[1])}</span></div>`).join('')};
-barras('perdaHora',horas.map((h,i)=>[h,perda[i]]),'q');
-const defeitos=[['Trinca no gargalo',3910],['Bolha',2240],['Espessura irregular',1980],['Deformação',1350],['Marca de molde',1120],['Sujeira',760]];
-barras('defeitos',defeitos.map(d=>[d[0],d[1]]),'q');
-const sec=[2.1,3.0,2.6,9.8,3.4,2.2,2.9,3.1,2.5,2.0];
-barras('secoes',sec.map((v,i)=>['Seção '+(i+1),v,fmt(v,1)+'%']));
-document.getElementById('justif').innerHTML=[['08h','Troca de molde','S4',1510],['13h','Falha no alimentador','Todas',2950],['13h','Ajuste de temperatura do gob','Todas',640],['15h','Falha de sensor na esteira','S7',310]].map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td><td class="n">${fmt(r[3])}</td></tr>`).join('');
-
+const LINHAS=[
+{nome:'Linha 1',vidro:'âmbar',cor:'#d9902f',
+ gly:[89.2,90.1,88.7,86.9,87.5,89.8,90.4,84.1,86.2,88.9,89.5,88.1],
+ cortes:[21640,21580,20120,21310,21590,21620,21600,18450,21480,21560,21610,21590],
+ texto:'A parada no alimentador às 13h05 levou o rendimento da hora a 84,1%. Fora isso, a linha ficou perto da meta o dia todo.',
+ queda:'13h',dV:['+2,1% sobre ontem','sobe'],dP:['+0,8% sobre ontem','desce'],spoil:1.3,
+ perT:'Trinca no gargalo responde por um terço dos defeitos do dia',
+ defeitos:[['Trinca no gargalo',3910],['Bolha',2240],['Espessura irregular',1980],['Deformação',1350],['Marca de molde',1120],['Sujeira',760]],
+ sec:[2.1,3.0,2.6,9.8,3.4,2.2,2.9,3.1,2.5,2.0],secNota:'A seção 4 concentra a maior parte, logo depois da troca de molde.',
+ justif:[['08h','Troca de molde','S4',1510],['13h','Falha no alimentador','Todas',2950],['13h','Ajuste de temperatura do gob','Todas',640],['15h','Falha de sensor na esteira','S7',310]],
+ paradas:[['08:12','08:27','Troca de molde S4','Planejada','p'],['09:41','09:44','Sensor de saída','OPC UA','p'],['13:05','13:31','Falha no alimentador','OPC UA','f'],['15:20','15:23','Falha de sensor','OPC UA','f'],['16:40','16:42','Ajuste de esteira','Manual','p']],
+ maq:'falha no alimentador (13h05)',
+ inter:[['07:30','Lubrificação da máquina IS','Mecânica',2,1.5],['08:10','Troca de molde S4','Moldaria',3,1.5],['09:40','Troca de sensor de saída','Automação',1,1],['10:20','Inspeção do forno de recozimento','Mecânica',2,2],['13:05','Reparo do alimentador','Mecânica',4,1.5],['13:10','Ajuste do painel do alimentador','Elétrica',2,1.25],['15:15','Recalibrar sensor da esteira','Automação',1,0.75],['16:00','Troca de rolamento da esteira','Mecânica',2,2.5],['16:30','Revisão de quadro elétrico','Elétrica',2,2.75]],
+ rel:7},
+{nome:'Linha 2',vidro:'flint',cor:'#bfe6f5',
+ gly:[91.4,92.0,91.8,90.6,89.7,91.9,92.3,92.1,91.5,88.2,90.9,91.7],
+ cortes:[24310,24280,24350,24190,24260,24330,24300,24280,24310,21070,24220,24290],
+ texto:'A troca de molde da seção 7 às 15h baixou a hora para 88,2%. No resto do dia a linha ficou acima da meta.',
+ queda:'15h',dV:['+3,4% sobre ontem','sobe'],dP:['−1,2% sobre ontem','sobe'],spoil:0.9,
+ perT:'Bolha é o defeito que mais tirou garrafas da linha flint hoje',
+ defeitos:[['Bolha',2480],['Pedra',1730],['Marca de molde',1460],['Trinca no gargalo',1190],['Espessura irregular',880],['Sujeira',540]],
+ sec:[2.0,2.4,1.9,2.6,2.2,2.1,7.4,2.3,2.8,2.0],secNota:'A seção 7 concentra a maior parte, por causa da troca de molde das 15h.',
+ justif:[['10h','Bolha no vidro após troca de lote','Todas',820],['15h','Troca de molde','S7',1640],['15h','Ajuste de lubrificação do molde','S7',420]],
+ paradas:[['10:05','10:09','Ajuste de gob','Manual','p'],['15:02','15:24','Troca de molde S7','Planejada','p'],['16:48','17:06','Falha no empurrador','OPC UA','f']],
+ maq:'falha no empurrador (16h48)',
+ inter:[['07:00','Lubrificação da máquina IS','Mecânica',2,1],['10:05','Ajuste do gob','Moldaria',1,0.5],['11:30','Inspeção de queimadores','Mecânica',2,1.5],['15:00','Troca de molde S7','Moldaria',3,1.5],['16:48','Reparo do empurrador','Mecânica',3,1],['16:50','Teste do sensor do empurrador','Automação',1,0.5],['17:10','Revisão de painel','Elétrica',2,1]],
+ rel:7},
+{nome:'Linha 3',vidro:'verde',cor:'#3fbf74',
+ gly:[87.9,86.4,84.8,82.6,85.1,87.2,88.0,87.6,86.9,85.8,87.4,86.1],
+ cortes:[19820,19760,19810,19790,19840,19800,19780,19830,19810,19770,19820,19790],
+ texto:'O forno perdeu temperatura entre 08h e 10h e a hora das 09h caiu para 82,6%. A linha voltou, mas não chegou à meta depois disso.',
+ queda:'09h',dV:['−1,8% sobre ontem','desce'],dP:['+2,6% sobre ontem','desce'],spoil:1.9,
+ perT:'Espessura irregular lidera os defeitos, ligada à queda de temperatura do forno',
+ defeitos:[['Espessura irregular',3620],['Deformação',2810],['Trinca no gargalo',1940],['Bolha',1570],['Pedra',990],['Marca de molde',610]],
+ sec:[5.2,4.8,5.6,4.9,5.1,4.7,5.3,5.0,4.6,5.4],secNota:'A perda se espalhou por todas as seções, sinal de causa no forno e não em uma seção só.',
+ justif:[['08h','Queda de temperatura do forno','Todas',1880],['09h','Queda de temperatura do forno','Todas',2760],['10h','Ajuste de queimador','Todas',990],['15h','Falha no lubrificador','S3',540]],
+ paradas:[['08:40','08:52','Queda de temperatura do forno','OPC UA','f'],['09:30','09:48','Ajuste de queimador','Manual','p'],['12:10','12:16','Falha no lubrificador S3','OPC UA','f'],['15:05','15:20','Falha no lubrificador S3','OPC UA','f'],['17:00','17:10','Limpeza de esteira','Planejada','p']],
+ maq:'falha no lubrificador S3 (15h05)',
+ inter:[['07:30','Lubrificação da máquina IS','Mecânica',2,1.5],['08:40','Ajuste do forno','Mecânica',3,2],['09:30','Troca de queimador','Mecânica',2,1.5],['09:35','Ajuste do controle de temperatura','Automação',2,1.5],['12:10','Reparo do lubrificador S3','Mecânica',2,0.75],['15:05','Troca da bomba do lubrificador','Mecânica',3,1.25],['15:10','Revisão do motor do lubrificador','Elétrica',2,1],['17:00','Limpeza da esteira','Mecânica',2,0.5]],
+ rel:6}];
+const sum=a=>a.reduce((x,y)=>x+y,0);
 const min=t=>{const[h,m]=t.split(':').map(Number);return h*60+m};
-const paradas=[['08:12','08:27','Troca de molde S4','Planejada','p'],['09:41','09:44','Sensor de saída','OPC UA','p'],['13:05','13:31','Falha no alimentador','OPC UA','f'],['15:20','15:23','Falha de sensor','OPC UA','f'],['16:40','16:42','Ajuste de esteira','Manual','p']];
-document.getElementById('dia').innerHTML=paradas.map(p=>{const a=min(p[0])-360,b=min(p[1])-360;return `<i class="${p[4]==='f'?'f':'p'}" style="left:${a/720*100}%;width:max(3px,${(b-a)/720*100}%)" title="${p[2]}"></i>`}).join('');
-const falhas=paradas.filter(p=>p[4]==='f');
-const rep=sum(falhas.map(p=>min(p[1])-min(p[0])));
-const parado=sum(paradas.map(p=>min(p[1])-min(p[0])));
-const mtbf=(720-parado)/falhas.length/60,mttr=rep/falhas.length;
-document.getElementById('parT').textContent=`${falhas.length} falhas no dia: MTBF de ${fmt(mtbf,1)} h e MTTR de ${fmt(mttr,0)} min`;
-document.getElementById('kpiPar').innerHTML=[['MTBF',fmt(mtbf,1)+' h'],['MTTR',fmt(mttr,0)+' min'],['Falhas',falhas.length],['Tempo parado',parado+' min']].map(k=>`<div class="kpi"><div class="small">${k[0]}</div><div class="num">${k[1]}</div></div>`).join('');
-document.getElementById('tabPar').innerHTML=paradas.map(p=>`<tr><td>${p[0]}</td><td>${p[1]}</td><td>${p[2]} ${falhas.includes(p)?'<span class="tag f">falha</span>':''}</td><td>${p[3]}</td><td class="n">${min(p[1])-min(p[0])} min</td></tr>`).join('');
-
-const inter=[['07:30','Lubrificação da máquina IS','Mecânica',2,1.5],['08:10','Troca de molde S4','Moldaria',3,1.5],['09:40','Troca de sensor de saída','Automação',1,1],['10:20','Inspeção do forno de recozimento','Mecânica',2,2],['13:05','Reparo do alimentador','Mecânica',4,1.5],['13:10','Ajuste do painel do alimentador','Elétrica',2,1.25],['15:15','Recalibrar sensor da esteira','Automação',1,0.75],['16:00','Troca de rolamento da esteira','Mecânica',2,2.5],['16:30','Revisão de quadro elétrico','Elétrica',2,2.75]];
 const hhOf=r=>r[3]*r[4];
-const tHH=sum(inter.map(hhOf));
+const barras=(el,itens,classe='')=>{const m=Math.max(...itens.map(i=>i[1]));document.getElementById(el).innerHTML=itens.map(i=>`<div class="lin"><span>${i[0]}</span><span class="bar"><i class="${classe}" data-w="${i[1]/m*100}"></i></span><span>${i[2]??fmt(i[1])}</span></div>`).join('')};
+const pe=(n,s,pl)=>`${n} ${n===1?s:pl}`;
+let D=LINHAS[0],mtbf=0,mttr=0;
+const montar=L=>{D=LINHAS[L];const dl=D;
+ document.documentElement.style.setProperty('--garrafa',dl.cor);
+ const volume=dl.cortes.map((c,i)=>Math.round(c*dl.gly[i]/100)),perda=dl.cortes.map((c,i)=>c-volume[i]);
+ const tC=sum(dl.cortes),tV=sum(volume),tP=tC-tV,glyDia=tV/tC*100,dif=glyDia-90;
+ const gG=document.getElementById('glyG');delete gG.dataset.t;gG.textContent=fmt(glyDia,1);
+ document.getElementById('glyRot').textContent=`GLY do dia até agora · ${dl.nome} (${dl.vidro})`;
+ document.getElementById('glyT').textContent=dif<0?`GLY ${fmt(-dif,1)} ponto abaixo da meta de 90%, puxado pela queda das ${dl.queda}`:`GLY ${fmt(dif,1)} ponto acima da meta de 90%, mesmo com a queda das ${dl.queda}`;
+ document.getElementById('glyP').textContent=dl.texto;
+ const kpis=[['Cortes',fmt(tC),'gotas cortadas',''],['Volume bom',fmt(tV),dl.dV[0],dl.dV[1]],['Perda no processo',fmt(tP),dl.dP[0],dl.dP[1]],['Bulks',fmt(tV/3400,1),'paletes de 3.400',''],['Spoilage',fmt(dl.spoil,1)+'%','no fim da linha','']];
+ document.getElementById('kpis').innerHTML=kpis.map((k,i)=>`<div class="kpi" style="--i:${i}"><div class="small">${k[0]}</div><div class="num">${k[1]}</div><div class="d ${k[3]}">${k[2]}</div></div>`).join('');
+ barras('perdaHora',horas.map((h,i)=>[h,perda[i]]),'q');
+ document.getElementById('perT').textContent=dl.perT;
+ barras('defeitos',dl.defeitos,'q');
+ barras('secoes',dl.sec.map((v,i)=>['Seção '+(i+1),v,fmt(v,1)+'%']));
+ document.getElementById('secNota').textContent=dl.secNota;
+ document.getElementById('justif').innerHTML=dl.justif.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td><td class="n">${fmt(r[3])}</td></tr>`).join('');
+ const paradas=dl.paradas;
+ document.getElementById('dia').innerHTML=paradas.map(p=>{const a=min(p[0])-360,b=min(p[1])-360;return `<i class="${p[4]==='f'?'f':'p'}" style="left:${a/720*100}%;width:max(3px,${(b-a)/720*100}%)" title="${p[2]}"></i>`}).join('');
+ const falhas=paradas.filter(p=>p[4]==='f');
+ const rep=sum(falhas.map(p=>min(p[1])-min(p[0]))),parado=sum(paradas.map(p=>min(p[1])-min(p[0])));
+ mtbf=(720-parado)/falhas.length/60;mttr=rep/falhas.length;
+ document.getElementById('parT').textContent=`${pe(falhas.length,'falha','falhas')} no dia: MTBF de ${fmt(mtbf,1)} h e MTTR de ${fmt(mttr,0)} min`;
+ document.getElementById('kpiPar').innerHTML=[['MTBF',fmt(mtbf,1)+' h'],['MTTR',fmt(mttr,0)+' min'],['Falhas',falhas.length],['Tempo parado',parado+' min']].map((k,i)=>`<div class="kpi" style="--i:${i}"><div class="small">${k[0]}</div><div class="num">${k[1]}</div></div>`).join('');
+ document.getElementById('tabPar').innerHTML=paradas.map(p=>`<tr><td>${p[0]}</td><td>${p[1]}</td><td>${p[2]} ${falhas.includes(p)?'<span class="tag f">falha</span>':''}</td><td>${p[3]}</td><td class="n">${min(p[1])-min(p[0])} min</td></tr>`).join('');
+ const inter=dl.inter,tHH=sum(inter.map(hhOf));
+ document.getElementById('tabHH').innerHTML=inter.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td><td class="n">${r[3]}</td><td class="n">${fmt(r[4],2)}</td><td class="n">${fmt(hhOf(r),1)}</td></tr>`).join('');
+ const eq={};inter.forEach(r=>eq[r[2]]=(eq[r[2]]||0)+hhOf(r));
+ const top=Object.entries(eq).sort((a,b)=>b[1]-a[1])[0];document.getElementById('hhT').textContent=`Manutenção somou ${fmt(tHH,1)} HH no dia, ${fmt(top[1]/tHH*100)}% na ${top[0].toLowerCase()}`;
+ barras('hhEq',Object.entries(eq).sort((a,b)=>b[1]-a[1]).map(([k,v])=>[k,v,fmt(v,1)+' HH']));
+ if(window.__med)window.__med();
+ if(window.__fontes)window.__fontes();
+};
+const selLinha=document.getElementById('linha');
+{let g=0;try{g=+(localStorage.getItem('hh-linha')||0)}catch(e){}if(!(g>=0&&g<LINHAS.length))g=0;selLinha.value=String(g);montar(g)}
 
-document.getElementById('tabHH').innerHTML=inter.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td><td class="n">${r[3]}</td><td class="n">${fmt(r[4],2)}</td><td class="n">${fmt(hhOf(r),1)}</td></tr>`).join('');
-const eq={};inter.forEach(r=>eq[r[2]]=(eq[r[2]]||0)+hhOf(r));
-const top=Object.entries(eq).sort((a,b)=>b[1]-a[1])[0];document.getElementById('hhT').textContent=`Manutenção somou ${fmt(tHH,1)} HH no dia, ${fmt(top[1]/tHH*100)}% na ${top[0].toLowerCase()}`;
-barras('hhEq',Object.entries(eq).sort((a,b)=>b[1]-a[1]).map(([k,v])=>[k,v,fmt(v,1)+' HH']));
-
-const fontes=[['Pasta do SIL','Só leitura. Lê cada relatório novo assim que ele aparece.','7 relatórios lidos hoje',''],['Banco do SIL','Leitura a cada 2 min, uma consulta por vez. Se o SIL ficar lento, espera mais.','Ritmo normal: 2 min',''],['Paradas na hora (OPC UA)','Recebe o sinal da máquina quando ela para e quando volta.','2 de 2 sinais ativos','']];
-document.getElementById('fontes').innerHTML=fontes.map(f=>`<div class="cartao"><h3><span class="ponto"></span>${f[0]}</h3><p>${f[1]}</p><p class="small" style="margin:0">${f[2]}</p></div>`).join('');
+window.__fontes=()=>{const fontes=[['Pasta do SIL','Só leitura. Lê cada relatório novo assim que ele aparece.',`${D.rel} relatórios da ${D.nome} lidos hoje`,''],['Banco do SIL','Leitura a cada 2 min, uma consulta por vez. Se o SIL ficar lento, espera mais.','Ritmo normal: 2 min',''],['Paradas na hora (OPC UA)','Recebe o sinal da máquina quando ela para e quando volta.','2 de 2 sinais ativos','']];
+document.getElementById('fontes').innerHTML=fontes.map((f,i)=>`<div class="cartao" style="--i:${i+1}"><h3><span class="ponto"></span>${f[0]}</h3><p>${f[1]}</p><p class="small" style="margin:0">${f[2]}</p></div>`).join('')};window.__fontes();
 
 // gráfico GLY
 const svg=document.getElementById('gGly');
-const draw=()=>{const W=svg.clientWidth||600,H=260,pl=40,pr=12,pt=14,pb=28,lo=82,hi=92;
+const draw=()=>{const gly=D.gly;const W=svg.clientWidth||600,H=260,pl=40,pr=12,pt=14,pb=28,lo=80,hi=94;
  const x=i=>pl+i*(W-pl-pr)/(gly.length-1),y=v=>pt+(hi-v)/(hi-lo)*(H-pt-pb);
- let s='';for(const v of [84,86,88,90,92])s+=`<line x1="${pl}" x2="${W-pr}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${pl-8}" y="${y(v)+4}" text-anchor="end">${v}%</text>`;
+ let s='';for(const v of [80,84,88,92])s+=`<line x1="${pl}" x2="${W-pr}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${pl-8}" y="${y(v)+4}" text-anchor="end">${v}%</text>`;
  s+=`<line x1="${pl}" x2="${W-pr}" y1="${y(90)}" y2="${y(90)}" stroke="var(--ink)" stroke-dasharray="5 5" opacity=".5"/>`;
  const passo=W<480?2:1;horas.forEach((h,i)=>{if(i%passo===0)s+=`<text x="${x(i)}" y="${H-8}" text-anchor="middle">${h}</text>`});
  const pts=gly.map((v,i)=>`${x(i)},${y(v)}`).join(' ');
  s+=`<polygon points="${x(0)},${y(lo)} ${pts} ${x(gly.length-1)},${y(lo)}" fill="var(--green)" opacity=".12"/>`;
  s+=`<polyline id="pl" points="${pts}" fill="none" stroke="var(--green)" stroke-width="3" stroke-linejoin="round"/>`;
  gly.forEach((v,i)=>{const r=v<86?6:4;s+=`<circle cx="${x(i)}" cy="${y(v)}" r="${r}" fill="${v<86?'var(--bad)':'var(--green)'}"><title>${horas[i]}: ${fmt(v,1)}%</title></circle>`});
- const i=7;s+=`<text x="${x(i)+10}" y="${y(gly[i])+4}" style="fill:var(--bad)">${fmt(gly[i],1)}%</text>`;
+ const i=gly.indexOf(Math.min(...gly));s+=`<text x="${x(i)+10}" y="${y(gly[i])+4}" style="fill:var(--bad)">${fmt(gly[i],1)}%</text>`;
  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.innerHTML=s;
  const pl2=svg.querySelector('#pl');if(pl2&&pl2.getTotalLength){const L=pl2.getTotalLength();pl2.style.strokeDasharray=L;pl2.style.strokeDashoffset=L;requestAnimationFrame(()=>{pl2.style.transition='stroke-dashoffset 1.2s ease-out';pl2.style.strokeDashoffset=0})}};
 const ro=new ResizeObserver(draw);ro.observe(svg);
@@ -389,11 +433,11 @@ document.getElementById('esteira').innerHTML=Array.from({length:60},()=>`<svg vi
 document.getElementById('linhaviva').insertAdjacentHTML('beforeend',Array.from({length:9},(_,i)=>`<svg class="g${i%4===2?' r':''}" viewBox="-1 -1 26 82" style="animation-delay:${-i}s"><path d="${GAR}"/></svg>`).join(''));
 // máquina: pisca em âmbar enquanto passa pela falha
 const maq=document.getElementById('maq');
-const ciclaMaq=()=>{maq.classList.add('parada');maq.lastChild.textContent='Máquina IS parada: falha no alimentador (13h05)';setTimeout(()=>{maq.classList.remove('parada');maq.lastChild.textContent='Máquina IS rodando'},4200)};
+const ciclaMaq=()=>{maq.classList.add('parada');maq.lastChild.textContent='Máquina IS parada: '+D.maq;setTimeout(()=>{maq.classList.remove('parada');maq.lastChild.textContent='Máquina IS rodando'},4200)};
 // ponteiros MTBF e MTTR
 const med=(rot,val,txt,max,okDe,okAte)=>{const a=v=>Math.PI*(1-v/max),P=v=>`${100+80*Math.cos(a(v))},${100-80*Math.sin(a(v))}`;
  return `<div><svg viewBox="0 0 200 120" aria-label="${rot}: ${txt}"><path class="arco" d="M20 100 A80 80 0 0 1 180 100"/><path class="faixa-ok" d="M${P(okDe)} A80 80 0 0 1 ${P(okAte)}"/><line class="ponteiro" data-r="${val/max*180-90}" x1="100" y1="100" x2="100" y2="32"/><circle cx="100" cy="100" r="6"/><text x="20" y="116" text-anchor="middle">0</text><text x="180" y="116" text-anchor="middle">${max}</text></svg><div class="small">${rot}</div><div class="num">${txt}</div></div>`};
-document.getElementById('medidores').innerHTML=med('MTBF',mtbf,fmt(mtbf,1)+' h',8,6,8)+med('MTTR',mttr,fmt(mttr,0)+' min',30,0,20);
+window.__med=()=>{document.getElementById('medidores').innerHTML=med('MTBF',Math.min(mtbf,12),fmt(mtbf,1)+' h',12,6,12)+med('MTTR',Math.min(mttr,30),fmt(mttr,0)+' min',30,0,20)};window.__med();
 const gira=sec=>sec.querySelectorAll('.ponteiro').forEach(p=>{p.style.transform='rotate(-90deg)';requestAnimationFrame(()=>requestAnimationFrame(()=>p.style.transform=`rotate(${p.dataset.r}deg)`))});
 // fluxo da coleta com pulso
 const fluxo=document.getElementById('fluxo');
@@ -410,14 +454,18 @@ const rota=()=>{const id=(location.hash||'#visao-geral').slice(1);const alvo=aba
  nav.querySelectorAll('a').forEach(a=>a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+alvo)&&a.setAttribute('aria-current','page'));
  scrollTo(0,0);const s=document.getElementById('v-'+alvo);encher(s);conta(s);gira(s);if(alvo==='visao-geral')draw();if(alvo==='paradas'&&animOn())setTimeout(ciclaMaq,1900)};
 addEventListener('hashchange',rota);
+selLinha.addEventListener('change',()=>{const L=+selLinha.value;try{localStorage.setItem('hh-linha',L)}catch(e){}montar(L);
+ const m=document.querySelector('main');m.classList.remove('troca');void m.offsetWidth;m.classList.add('troca');
+ anota(`Painel trocado para a ${D.nome} (${D.vidro})`);
+ const s=document.querySelector('main section.ativa');if(s){encher(s);conta(s);gira(s);if(s.id==='v-visao-geral')draw();if(s.id==='v-paradas'&&animOn())setTimeout(ciclaMaq,1200)}});
 
 // atualização ao vivo simulada
 const reg=document.getElementById('reg');let ult=Date.now();
 const hora=()=>new Date().toLocaleTimeString('pt-BR');
-const eventos=['Banco do SIL: 14 linhas novas (leitura em 0,3 s)','Banco do SIL: nada novo desde a última leitura','Pasta do SIL: relatório da hora lido, nada movido','OPC UA: máquina rodando, sem parada','Banco do SIL: 9 linhas novas (leitura em 0,4 s)'];
+const eventos=['Banco do SIL: 14 registros novos (leitura em 0,3 s)','Banco do SIL: nada novo desde a última leitura','Pasta do SIL: relatório da hora lido, nada movido','OPC UA: máquina rodando, sem parada','Banco do SIL: 9 registros novos (leitura em 0,4 s)'];
 let k=0;const anota=t=>{const d=document.createElement('div');d.textContent=`${hora()}  ${t}`;reg.prepend(d);while(reg.children.length>12)reg.lastChild.remove()};
 ['Coleta iniciada no modo automático','Pasta do SIL: 7 relatórios encontrados, só leitura','OPC UA: 2 sinais assinados'].forEach(anota);
-setInterval(()=>{const e=eventos[k++%eventos.length];anota(e);ult=Date.now();dispara(e.startsWith('Pasta')?0:e.startsWith('OPC')?2:1)},6000);
+setInterval(()=>{const e=eventos[k++%eventos.length];anota(D.nome+' · '+e);ult=Date.now();dispara(e.startsWith('Pasta')?0:e.startsWith('OPC')?2:1)},6000);
 setInterval(()=>{const s=Math.round((Date.now()-ult)/1000);document.getElementById('atual').textContent=s<3?'Atualizado agora':`Atualizado há ${s} s`},1000);
 
 // abertura: garrafa desenhada que enche e vira a logo
