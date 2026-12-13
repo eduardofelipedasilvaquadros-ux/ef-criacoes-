@@ -129,3 +129,9 @@ tr.it-recusado input,tr.it-recusado select{text-decoration:line-through;opacity:
 .selo-ofi.vermelho{color:var(--bad);border-color:var(--bad);background:rgba(239,68,68,.1)}
 .selo-ofi.bloco{display:grid;gap:3px;margin-top:14px;padding:10px 12px;font-size:13.5px;font-weight:400}
 .selo-ofi.bloco b{font-size:14px}
+
+/* busca pela placa (sql/013) */
+.placa-busca{display:flex;gap:8px}
+.placa-busca input{flex:1;min-width:0}
+.placa-busca .btn{white-space:nowrap;flex:none}
+.placa-ok{margin-top:6px;font-size:12.5px;color:var(--ok)}

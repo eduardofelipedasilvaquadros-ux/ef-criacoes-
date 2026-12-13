@@ -20,7 +20,8 @@
     msg_cliente_avisa: "Olá! Sobre a OS {numero} do {veiculo} ({placa}).",
     msg_revisao: "Olá, {cliente}! Aqui é da {loja}. Já está na hora da revisão do seu {veiculo} ({placa}): o último serviço aqui foi em {data_servico}. Quer agendar? É só responder esta mensagem."
   };
-  const MODULOS_PADRAO = { caixa: true, financeiro: true, notas: true, link_os: true, notas_incluidas: 100, preco_nota_extra: 0.25 };
+  const MODULOS_PADRAO = { caixa: true, financeiro: true, notas: true, link_os: true, notas_incluidas: 100, preco_nota_extra: 0.25,
+    busca_placa: false, placas_incluidas: 300 };   // busca de placa: adicional pago (sql/013)
   const PRESETS = [
     ["grafite-laranja", "Grafite e laranja", "#F28C28", "#0E0F11"],
     ["vermelho-carbono", "Vermelho carbono", "#E5484D", "#0D0D0E"],
@@ -222,6 +223,21 @@
     if (error) throw error; return data;
   }
 
+  /* ---------- busca dos dados do carro pela placa (função "placa" no servidor; a chave fica lá) ---------- */
+  async function buscarPlaca(placa) {
+    const { data, error } = await sb.functions.invoke("placa", { body: { loja_id: L.id, placa } });
+    if (error) {
+      let cod = error.message;
+      try { const j = await error.context.json(); cod = j.erro || cod; } catch (e) {}
+      const er = new Error(cod); er.codigo = cod; throw er;
+    }
+    return data;
+  }
+  async function usoPlacas() {
+    const { data, error } = await sb.rpc("ofi_uso_placas", { p_loja: L.id });
+    if (error) throw error; return data;
+  }
+
   /* ---------- link da OS e WhatsApp ---------- */
   const RAIZ = (document.currentScript && document.currentScript.src || location.href).replace(/oficina\.js.*$/, "");
   const linkOS = o => RAIZ + "os/?t=" + encodeURIComponent(o.link_token);
@@ -238,7 +254,7 @@
     on, setLoja, normLoja, logo, logoArte, erroAmigavel, osDe,
     iniciarPainel, recarregar, salvarLoja, novaOS, salvarOS, apagarOS: id => apagar("ofi_os", "os", id),
     novoCliente, salvarCliente, novoVeiculo, salvarVeiculo, addMovimento, delMovimento, enviarLogo,
-    emitirNota, consultarNota, cancelarNota, usoNotas,
+    emitirNota, consultarNota, cancelarNota, usoNotas, buscarPlaca, usoPlacas,
     linkOS, preencher, linkZap: BB.linkZap, foneZap: BB.foneZap
   };
 })();

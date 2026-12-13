@@ -267,7 +267,7 @@ function abrirOS(id){
   osAtual=o?clone(o):{id:null,status:"orcamento",itens:[],desconto:0,cliente_nome:"",cliente_telefone:"",placa:"",veiculo_desc:"",km:null,defeito:"",diagnostico:"",obs_interna:"",mecanico:"",previsao:null,garantia_dias:90,total:0,pago_valor:0};
   const c=osAtual.cliente_id&&OF.D.clientes.find(x=>x.id===osAtual.cliente_id), v=osAtual.veiculo_id&&OF.D.veiculos.find(x=>x.id===osAtual.veiculo_id);
   osAtual._doc=c?c.documento:""; osAtual._email=c?c.email:"";
-  osAtual._marca=v?v.marca:""; osAtual._modelo=v?v.modelo:osAtual.veiculo_desc; osAtual._ano=v?v.ano:""; osAtual._cor=v?v.cor:"";
+  osAtual._marca=v?v.marca:""; osAtual._modelo=v?v.modelo:osAtual.veiculo_desc; osAtual._ano=v?v.ano:""; osAtual._cor=v?v.cor:""; osAtual._comb=v?v.combustivel||"":"";
   osSujo=false; view="os"; render(); window.scrollTo(0,0);
 }
 // chave de cada item igual à do banco: o id, ou a posição para itens antigos
@@ -285,11 +285,12 @@ function editorOS(){
   let h=topo(salvo?`OS #${o.numero}`:"Nova OS",`${salvo?pill(o.status):""}<button class="btn ghost" id="btnVoltar">← Balcão</button>`);
   h+=`<div class="osed"><div style="display:grid;gap:16px;min-width:0">
   <div class="card"><h3>Cliente e veículo</h3><div class="campo-linha">
-    <div class="sug"><label>Placa</label><input id="fPlaca" value="${esc(o.placa)}" maxlength="8" placeholder="ABC1D23" style="text-transform:uppercase;font-family:ui-monospace,monospace;font-weight:700;letter-spacing:1px"><div class="lista" id="sugPlaca" hidden></div></div>
+    <div class="sug"><label>Placa</label><div class="placa-busca"><input id="fPlaca" value="${esc(o.placa)}" maxlength="8" placeholder="ABC1D23" style="text-transform:uppercase;font-family:ui-monospace,monospace;font-weight:700;letter-spacing:1px">${M().busca_placa?`<button type="button" class="btn prim" id="btnBuscaPlaca" title="Preenche marca, modelo, ano, cor e combustível">🔍 Buscar</button>`:""}</div>${o._daPlaca?`<div class="placa-ok">✓ Preenchido pela placa. Corrija à mão se precisar.</div>`:""}<div class="lista" id="sugPlaca" hidden></div></div>
     <div><label>Marca</label><input data-f="_marca" value="${esc(o._marca)}" maxlength="40" placeholder="VW"></div>
     <div><label>Modelo</label><input data-f="_modelo" value="${esc(o._modelo)}" maxlength="60" placeholder="Gol 1.6"></div>
     <div><label>Ano</label><input data-f="_ano" value="${esc(o._ano)}" maxlength="9" placeholder="2015/2016"></div>
     <div><label>Cor</label><input data-f="_cor" value="${esc(o._cor)}" maxlength="30"></div>
+    <div><label>Combustível</label><input data-f="_comb" value="${esc(o._comb||"")}" maxlength="30" placeholder="Flex"></div>
     <div><label>KM</label><input data-f="km" value="${o.km==null?"":o.km}" inputmode="numeric"></div>
     <div class="sug"><label>Nome do cliente</label><input id="fCli" data-f="cliente_nome" value="${esc(o.cliente_nome)}" maxlength="100" autocomplete="off"><div class="lista" id="sugCli" hidden></div></div>
     <div><label>WhatsApp</label><input data-f="cliente_telefone" value="${esc(o.cliente_telefone)}" inputmode="tel" maxlength="25" placeholder="(42) 99999-9999"></div>
@@ -380,9 +381,12 @@ function ligarEditor(){
   // placa: acha o veículo já cadastrado e o dono
   const ip=$("#fPlaca"), sp=$("#sugPlaca");
   ip.oninput=()=>{const p=normPlaca(ip.value);ip.value=p;o.placa=p;sujo();
+    if(o._daPlaca){o._daPlaca=false;const h=m.querySelector(".placa-ok");h&&h.remove();}
     const l=p.length>=2?OF.D.veiculos.filter(v=>v.placa.startsWith(p)).slice(0,8):[];
     sp.innerHTML=l.map(v=>{const c=OF.D.clientes.find(x=>x.id===v.cliente_id);return `<button type="button" data-v="${v.id}"><b>${esc(v.placa)}</b> · ${esc([v.marca,v.modelo].filter(Boolean).join(" "))}${c?" · "+esc(c.nome):""}</button>`;}).join("");sp.hidden=!l.length;};
   sp.onclick=e=>{const b=e.target.closest("[data-v]");if(!b)return;usarVeiculo(OF.D.veiculos.find(v=>v.id===b.dataset.v));};
+  const bbp=$("#btnBuscaPlaca");
+  if(bbp){bbp.onclick=()=>buscarPelaPlaca(bbp); ip.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();buscarPelaPlaca(bbp);}});}
   ip.onblur=()=>setTimeout(()=>{sp.hidden=true;const v=OF.D.veiculos.find(x=>x.placa===o.placa);if(v&&o.veiculo_id!==v.id)usarVeiculo(v);},200);
   const ic=$("#fCli"), scl=$("#sugCli");
   ic.addEventListener("input",()=>{const q=ic.value.trim().toLowerCase();o.cliente_id=null;
@@ -407,9 +411,30 @@ function ligarEditor(){
   const ba=$("#btnApagarOS"); if(ba)ba.onclick=async()=>{if(!confirm("Apagar a OS #"+o.numero+"? Isso não tem volta. Para guardar o histórico, prefira “Cancelada”."))return;
     const r=await tentar(()=>OF.apagarOS(o.id),"OS apagada."); if(r!==null){osAtual=null;osSujo=false;view="balcao";render();}};
 }
+// busca de placa (adicional): carro já cadastrado na oficina usa o cadastro, sem custo;
+// senão a função "placa" no servidor consulta (cache primeiro) e devolve os dados
+const ERROS_PLACA={PLACA_INVALIDA:"Placa inválida. Use ABC1234 ou ABC1D23.",LIMITE_PLACAS:"As buscas de placa deste mês acabaram. Preencha à mão ou fale com a EF para aumentar o limite.",
+  BUSCA_PLACA_DESLIGADA:"A busca pela placa não está ligada nesta oficina.",FORNECEDOR_FORA:"A consulta de placa não respondeu agora. Tente de novo em instantes ou preencha à mão.",
+  SEM_PERMISSAO:"Sua conta não pode buscar placas nesta oficina.",SEM_LOGIN:"Sua sessão expirou. Entre de novo."};
+async function buscarPelaPlaca(btn){
+  const o=osAtual, p=normPlaca($("#fPlaca").value); o.placa=p;
+  if(!placaOk(p)){toast(ERROS_PLACA.PLACA_INVALIDA);return;}
+  const ja=OF.D.veiculos.find(v=>v.placa===p&&(v.marca||v.modelo)); if(ja){usarVeiculo(ja);return;}
+  const rot=btn.innerHTML; btn.disabled=true; btn.textContent="Buscando…";
+  try{
+    const r=await OF.buscarPlaca(p);
+    if(!r.encontrado){toast("Não achamos essa placa. Confira as letras e números ou preencha à mão.");return;}
+    const d=r.dados||{};
+    if(d.marca)o._marca=d.marca; if(d.modelo)o._modelo=d.modelo; if(d.ano)o._ano=d.ano; if(d.cor)o._cor=d.cor; if(d.combustivel)o._comb=d.combustivel;
+    o._daPlaca=true; osSujo=true; editorOS();
+    const u=r.uso, aviso=u&&u.incluidas?` ${u.usadas} de ${u.incluidas} buscas usadas este mês.`:"";
+    toast("Dados do carro preenchidos pela placa."+aviso);
+  }catch(e){toast(ERROS_PLACA[e.codigo]||"Não deu para buscar a placa agora. Preencha à mão.");}
+  finally{const b=$("#btnBuscaPlaca");if(b){b.disabled=false;b.innerHTML=rot;}}
+}
 function usarVeiculo(v){
   if(!v)return; const o=osAtual;
-  o.veiculo_id=v.id;o.placa=v.placa;o._marca=v.marca;o._modelo=v.modelo;o._ano=v.ano;o._cor=v.cor;if(v.km!=null&&o.km==null)o.km=v.km;
+  o.veiculo_id=v.id;o.placa=v.placa;o._marca=v.marca;o._modelo=v.modelo;o._ano=v.ano;o._cor=v.cor;o._comb=v.combustivel||"";if(v.km!=null&&o.km==null)o.km=v.km;
   const c=v.cliente_id&&OF.D.clientes.find(x=>x.id===v.cliente_id); if(c&&!o.cliente_nome)usarCliente(c);
   osSujo=true; editorOS(); toast("Veículo já cadastrado: dados preenchidos.");
 }
@@ -432,7 +457,7 @@ async function salvarOS(silencioso){
     // veículo
     let vid=o.veiculo_id||null;
     if(o.placa){
-      const dadosV={placa:o.placa,marca:String(o._marca||"").trim(),modelo:String(o._modelo||"").trim(),ano:String(o._ano||"").trim(),cor:String(o._cor||"").trim(),cliente_id:cid};
+      const dadosV={placa:o.placa,marca:String(o._marca||"").trim(),modelo:String(o._modelo||"").trim(),ano:String(o._ano||"").trim(),cor:String(o._cor||"").trim(),combustivel:String(o._comb||"").trim(),cliente_id:cid};
       if(o.km!=null)dadosV.km=o.km;
       const ja=OF.D.veiculos.find(v=>v.placa===o.placa);
       if(ja){vid=ja.id;await OF.salvarVeiculo(ja.id,dadosV);} else vid=(await OF.novoVeiculo(dadosV)).id;
@@ -757,13 +782,14 @@ function config(){
   const bo=$("#btnOutraLoja"); if(bo)bo.onclick=()=>{try{localStorage.removeItem("ef_painel_oficina")}catch(e){} location.replace(location.pathname);};
   if(conta.efAdmin)ligarFichaEF();
 }
-const NOMES_MOD={caixa:"Caixa",financeiro:"Financeiro",notas:"Notas fiscais",link_os:"Link do cliente para aprovar orçamento"};
+const NOMES_MOD={caixa:"Caixa",financeiro:"Financeiro",notas:"Notas fiscais",link_os:"Link do cliente para aprovar orçamento",busca_placa:"Busca de dados pela placa (adicional)"};
 function fichaEF(l){
   return `<div class="card ef-card"><h3>Somente EF Criações</h3><div class="campo-linha">
     <div><label>Endereço curto (slug)</label><input id="efSlug" value="${esc(l.slug)}" pattern="[a-z0-9-]+" maxlength="40"></div>
     <div><label>Situação</label><select id="efAtivo"><option value="1" ${l.ativo?"selected":""}>Ativa</option><option value="0" ${l.ativo?"":"selected"}>Desativada (painel e links param)</option></select></div>
     <div><label>Notas incluídas por mês</label><input id="efNotas" value="${+l.modulos.notas_incluidas||100}" inputmode="numeric"></div>
-    <div><label>Preço da nota extra (R$)</label><input id="efPreco" value="${String(l.modulos.preco_nota_extra??0.25).replace(".",",")}" inputmode="decimal"></div></div>
+    <div><label>Preço da nota extra (R$)</label><input id="efPreco" value="${String(l.modulos.preco_nota_extra??0.25).replace(".",",")}" inputmode="decimal"></div>
+    <div><label>Buscas de placa por mês</label><input id="efPlacas" value="${+l.modulos.placas_incluidas||300}" inputmode="numeric"></div></div>
     <label style="margin-top:14px">Módulos ligados</label><div class="campo-linha">${Object.keys(NOMES_MOD).map(k=>`<label class="chk"><input type="checkbox" data-mod="${k}" ${l.modulos[k]?"checked":""}> ${NOMES_MOD[k]}</label>`).join("")}</div>
     <div class="grid2" style="margin-top:14px;align-items:end"><div><label>Chave da API de notas (Notaas, projeto desta oficina). Só grava, ninguém lê de volta.</label><input id="efChave" type="password" autocomplete="off" placeholder="cole a chave para ligar ou trocar"></div><button class="btn" id="efChaveOk">Gravar chave</button></div>
     <div class="grid2" style="margin-top:14px;align-items:end"><div><label>Dar acesso ao painel (e-mail já convidado no Supabase)</label><input id="efEmail" type="email" placeholder="dono@oficina.com"></div><button class="btn" id="efVinc">Vincular como dono</button></div>
@@ -773,6 +799,7 @@ function ligarFichaEF(){
   $("#efSalvar").onclick=async()=>{
     const mod=Object.assign({},OF.loja.modulos);document.querySelectorAll(".ef-card [data-mod]").forEach(c=>{mod[c.dataset.mod]=c.checked;});
     mod.notas_incluidas=Math.max(0,parseInt($("#efNotas").value,10)||0); mod.preco_nota_extra=Math.max(0,decimal($("#efPreco").value));
+    mod.placas_incluidas=Math.max(0,parseInt($("#efPlacas").value,10)||0);
     const p={id:OF.loja.id,slug:$("#efSlug").value.trim().toLowerCase(),ativo:$("#efAtivo").value==="1",modulos:mod};
     const r=await tentar(async()=>{const {error}=await sb.rpc("ef_salvar_barbearia",{p});if(error)throw error;return true;},"Dados da EF salvos.");
     if(r){await OF.iniciarPainel(OF.loja.id);uso=null;marca();render();}
