@@ -76,6 +76,13 @@ nav.abas a svg{display:none}nav.abas a .curto{display:none}
  nav.abas a[aria-current=page]{color:var(--green);background:var(--mist);border-top-color:transparent}
  nav.abas a[aria-current=page] svg{transform:translateY(-2px) scale(1.08)}
  body{padding-bottom:calc(72px + env(safe-area-inset-bottom))}
+ header.topo{position:static}
+ .barra{gap:8px 10px;min-height:0;padding-block:10px}
+ .logo{font-size:17px;flex-basis:100%}.logo img{height:26px}
+ select{padding:7px 10px;min-height:40px}
+ .vivo{font-size:12.5px;padding:6px 10px}
+ .tema button{padding:6px 11px;min-height:34px;font-size:13px}
+ .anim-bt{padding:6px 11px;min-height:40px;font-size:13px}
  footer{padding-bottom:20px}
 }
 main section{display:none;padding-bottom:40px}
@@ -98,6 +105,8 @@ main section.ativa{display:block;animation:entra .45s ease-out}
 .dupla{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:28px;align-items:start}
 .cartao{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
 svg.graf{width:100%;height:260px;display:block}
+.diag-frame{display:block;width:100%;height:calc(100vh - 230px);min-height:560px;border:1px solid var(--line);border-radius:16px;background:var(--bg)}
+@media (max-width:700px){.diag-frame{height:calc(100vh - 260px);min-height:480px}}
 .graf text{font:12px Inter,sans-serif;fill:var(--soft)}
 .linhas{display:grid;gap:9px}
 .lin{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) 4.5em;gap:10px;align-items:center;font-size:14px}
@@ -273,6 +282,12 @@ html.sem-anim .linhaviva .g{display:none}
     <div class="fontes" id="fontes"></div>
     <div class="cartao"><h3>Últimas leituras</h3><div class="reg" id="reg" aria-live="polite"></div></div>
   </div></section>
+  <section id="v-diagnostico"><div class="wrap" style="padding-top:28px">
+    <h2>Diagnóstico</h2>
+    <p class="small" style="margin:0 0 14px">Se algo falhar, a TI clica em Diagnosticar, autoriza, vê o que está errado e autoriza cada correção. Aqui é uma simulação com dados fictícios.</p>
+    <iframe class="diag-frame" src="diagnostico.html" title="Diagnóstico do Controle de HH" loading="lazy"></iframe>
+  </div></section>
+
   <section id="v-guia"><div class="wrap" style="padding-top:28px">
     <h2>Guia: o que cada tela mostra e como cada número é calculado</h2>
     <p class="aviso">Todos os números desta prévia são fictícios. As fórmulas abaixo são as mesmas que a página usa para calcular cada dado.</p>
@@ -314,10 +329,14 @@ html.sem-anim .linhaviva .g{display:none}
 {
 const fmt=(n,d=0)=>n.toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d});
 const horas=['06h','07h','08h','09h','10h','11h','12h','13h','14h','15h','16h','17h'];
-const abas=[['visao-geral','Visão geral','Visão'],['perdas','Perdas','Perdas'],['paradas','Paradas','Paradas'],['hh','HH','HH'],['coleta','Coleta','Coleta'],['guia','Guia','Guia']];
-const icoAba={'visao-geral':'<path d="M4 15a8 8 0 0 1 16 0"/><path d="M12 15l4.5-4.5"/><path d="M3 19h18"/>','perdas':'<path d="M3 6l6 6 4-4 8 8"/><path d="M21 10v6h-6"/>','paradas':'<circle cx="12" cy="12" r="9"/><path d="M10 9v6M14 9v6"/>','hh':'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/>','coleta':'<ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v12c0 1.7 3.1 3 7 3s7-1.3 7-3V6"/><path d="M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3"/>','guia':'<circle cx="12" cy="12" r="9"/><path d="M9.6 9.4a2.5 2.5 0 1 1 3.4 2.4c-.6.3-1 .8-1 1.5v.5"/><path d="M12 17h.01"/>'};
+const abas=[['visao-geral','Visão geral','Visão'],['perdas','Perdas','Perdas'],['paradas','Paradas','Paradas'],['hh','HH','HH'],['coleta','Coleta','Coleta'],['diagnostico','Diagnóstico','Diag.'],['guia','Guia','Guia']];
+const icoAba={'visao-geral':'<path d="M4 15a8 8 0 0 1 16 0"/><path d="M12 15l4.5-4.5"/><path d="M3 19h18"/>','perdas':'<path d="M3 6l6 6 4-4 8 8"/><path d="M21 10v6h-6"/>','paradas':'<circle cx="12" cy="12" r="9"/><path d="M10 9v6M14 9v6"/>','hh':'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/>','coleta':'<ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v12c0 1.7 3.1 3 7 3s7-1.3 7-3V6"/><path d="M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3"/>','diagnostico':'<path d="M3 12h4l2.5-6 4 12 2.5-6H21"/>','guia':'<circle cx="12" cy="12" r="9"/><path d="M9.6 9.4a2.5 2.5 0 1 1 3.4 2.4c-.6.3-1 .8-1 1.5v.5"/><path d="M12 17h.01"/>'};
 const nav=document.getElementById('abas');
 nav.setAttribute('aria-label','Abas do painel');
+// No celular a barra de abas vira rodapé: fica direto no corpo da página, fora do cabeçalho, para o Safari do iPhone prender embaixo
+const topoEl=document.querySelector('header.topo'),mqCel=matchMedia('(max-width:700px)');
+const lugarNav=()=>{const alvo=mqCel.matches?document.body:topoEl;if(nav.parentNode!==alvo)alvo.appendChild(nav)};
+lugarNav();(mqCel.addEventListener?mqCel.addEventListener('change',lugarNav):mqCel.addListener(lugarNav));
 nav.innerHTML=abas.map(([id,n,c])=>`<a href="#${id}"><svg viewBox="0 0 24 24" aria-hidden="true">${icoAba[id]}</svg><span class="longo">${n}</span><span class="curto" aria-hidden="true">${c}</span></a>`).join('');
 
 const LINHAS=[
