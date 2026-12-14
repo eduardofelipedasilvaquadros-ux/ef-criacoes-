@@ -1,0 +1,21 @@
+# Segredos e configurações locais: nunca versionar
+.env
+.env.*
+!.env.exemplo.vazio
+*.pem
+*.key
+*.p12
+*.pfx
+secrets.json
+config.local.js
+
+# Kit de instalação, VM e licenças: ficam só no repositório privado
+saas/controle-hh/
+vm/
+*.ova
+*.ovf
+*.vmdk
+*.vhdx
+*.qcow2
+*.iso
+licencas*.html
