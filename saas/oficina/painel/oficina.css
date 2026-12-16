@@ -200,3 +200,15 @@ tr.it-recusado input,tr.it-recusado select{text-decoration:line-through;opacity:
 .imp-barra{height:8px;border-radius:99px;background:var(--accent-soft);overflow:hidden;margin-top:12px}
 .imp-barra>i{display:block;height:100%;width:0;background:var(--accent);transition:width .3s}
 .imp-res{margin:6px 0 12px;padding-left:18px;line-height:1.7}
+
+/* clientes: páginas e ficha em janela */
+.pag{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:flex-end;margin-top:12px}
+.pag select{width:auto;padding:7px 10px}
+.pag-nums{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.pag-nums .btn{min-width:38px;justify-content:center}
+.pag-nums .btn[disabled]{opacity:.4;cursor:default}
+.pag-gap{padding:0 2px}
+.modal.larga{width:min(760px,100%)}
+.modal.larga>#detCli>.card{background:none;border:0;padding:0;box-shadow:none}
+.fechar-x{min-width:34px;justify-content:center}
+@media (max-width:560px){.pag{justify-content:center}.pag-cont{width:100%;text-align:center}}
