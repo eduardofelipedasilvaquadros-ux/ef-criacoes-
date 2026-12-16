@@ -541,11 +541,11 @@ function montar(tipo, linhas, ini, mapa, linhaBase) {
       const ativo = norm(v(l, "ativo")), inativo = /^(nao|n|inativo|inativa|bloqueado|false|0)$/.test(ativo);
       if (inativo) avisos.push("estava inativo no sistema antigo");
       const obsCli = [
-        inativo ? "Inativo no sistema antigo" : "",
+        inativo ? "Inativo" : "",
         razao && norm(razao) !== norm(nome) ? "Razão social: " + razao : "",
         apel && /[a-z]{2}/i.test(apel) && norm(apel) !== norm(nome) ? "Apelido/contato: " + apel : "",
         fs.length > 1 ? "Outro telefone: " + fs.slice(1, 3).join(", ") : "",
-        pn.placas.length && norm(nomeBruto) !== norm(nome) ? "No sistema antigo: " + nomeBruto : "",
+        pn.placas.length && norm(nomeBruto) !== norm(nome) ? "Nome completo: " + nomeBruto : "",
         txt(v(l, "obs"), 300)
       ].filter(Boolean).join(" · ").slice(0, 500);
       if (marcado === "sem nome de cliente" && !fone && !doc) { marcado = ""; nome = ""; }
@@ -764,7 +764,7 @@ function tela(ctx) {
 
   if (S.passo === "tipo") {
     h += `<div class="card imp-intro"><h3 style="margin-top:0">Trazer os dados do sistema antigo</h3>
-      <p class="muted">No sistema antigo (UP Tecnologias ou outro), exporte cada relatório em Excel ou CSV e envie aqui, um de cada vez. Você vê tudo antes de gravar, e pode desfazer depois.</p>
+      <p class="muted">No sistema antigo, exporte cada relatório em Excel ou CSV e envie aqui, um de cada vez. Você vê tudo antes de gravar, e pode desfazer depois.</p>
       <p class="muted" style="margin-bottom:0">A ordem que dá menos trabalho: 1. clientes e veículos, 2. peças, 3. serviços, 4. ordens de serviço antigas.</p></div>
       <div class="imp-tipos">${Object.entries(TIPOS).map(([k, t], i) => `<button class="card imp-tipo" data-tipo="${k}"><b>${i + 1}. ${t.rot}</b><span class="muted">${t.dica}</span></button>`).join("")}</div>
       <div class="card" id="impHist"><h3 style="margin-top:0">Importações feitas</h3><p class="muted" style="margin:0">Carregando…</p></div>`;
