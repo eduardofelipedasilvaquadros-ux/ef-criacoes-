@@ -298,3 +298,17 @@ button.kpi{font:inherit;color:inherit;text-align:left;width:100%;cursor:pointer;
 .cst{display:inline-block;font-size:12px;font-weight:700;padding:3px 9px;border-radius:99px;background:var(--card2);color:var(--muted);white-space:nowrap}
 .cst.ok{background:rgba(76,195,138,.15);color:var(--ok)}.cst.bad{background:rgba(229,103,95,.15);color:var(--bad)}.cst.warn{background:rgba(240,170,60,.16);color:var(--warn)}
 @media (max-width:760px){.fin-abas{display:grid;grid-template-columns:repeat(2,1fr);width:100%}.fx-barra{flex-direction:column;align-items:stretch}.fx-graf{height:140px}}
+
+/* financeiro: filtro de período nas abas A receber / A pagar */
+.per-dd{position:relative}
+.per-btn{white-space:nowrap;font-weight:600}
+.per-btn .seta{opacity:.7;margin-left:4px}
+.per-menu{position:absolute;right:0;top:calc(100% + 6px);z-index:40;min-width:230px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:6px;box-shadow:0 14px 34px rgba(0,0,0,.35);display:grid;gap:2px}
+.per-menu[hidden]{display:none}
+.per-menu>button{display:block;width:100%;text-align:left;padding:10px 12px;border:0;border-radius:9px;background:none;color:var(--text);font:inherit;font-size:14px;cursor:pointer}
+.per-menu>button:hover{background:var(--card2)}
+.per-menu>button.on{background:var(--accent-soft);color:var(--accent);font-weight:600}
+.per-custom{display:grid;grid-template-columns:auto 1fr;gap:6px 8px;align-items:center;padding:8px 10px 6px;border-top:1px solid var(--line);margin-top:4px}
+.per-custom[hidden]{display:none}
+.per-custom label{margin:0;font-size:12.5px;color:var(--muted)}
+.per-custom .btn{grid-column:1/-1;justify-self:end}

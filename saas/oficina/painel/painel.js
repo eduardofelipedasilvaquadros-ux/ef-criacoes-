@@ -1025,6 +1025,39 @@ function fluxo(){
 
 /* ---------- A receber / A pagar (tabela ofi_contas, sql/ofi_019) ---------- */
 let contas=null, contFiltro="aberto", contBusca="", contMostra=100;
+/* período das abas A receber / A pagar (pelo vencimento; nas pagas, pela data do pagamento) */
+let contPer="todo", contDe="", contAte="";
+const MES_C=["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"];
+function fimMes(y,m){return new Date(y,m+1,0).getDate();}
+function perIntervalo(){
+  const hj=U.hoje(), y=+hj.slice(0,4), m=+hj.slice(5,7)-1, p2=n=>String(n).padStart(2,"0"), ym=(yy,mm)=>{const d=new Date(yy,mm,1);return [d.getFullYear(),d.getMonth()];};
+  if(contPer==="hoje")return [hj,hj];
+  if(contPer==="semana"){const dw=new Date(hj+"T12:00").getDay();const i=U.addDias(hj,-dw);return [i,U.addDias(i,6)];}
+  if(contPer==="mes")return [`${y}-${p2(m+1)}-01`,`${y}-${p2(m+1)}-${fimMes(y,m)}`];
+  if(contPer==="mes_passado"){const [a,b]=ym(y,m-1);return [`${a}-${p2(b+1)}-01`,`${a}-${p2(b+1)}-${fimMes(a,b)}`];}
+  if(contPer==="prox_mes"){const [a,b]=ym(y,m+1);return [`${a}-${p2(b+1)}-01`,`${a}-${p2(b+1)}-${fimMes(a,b)}`];}
+  if(contPer==="custom"&&contDe&&contAte)return contDe<=contAte?[contDe,contAte]:[contAte,contDe];
+  return null;
+}
+const dataLonga=d=>`${+d.slice(8,10)} ${MES_C[+d.slice(5,7)-1]} ${d.slice(0,4)}`;
+function rotuloPer(){const r=perIntervalo();if(!r)return "Todo o período";return r[0]===r[1]?dataLonga(r[0]):dataLonga(r[0])+" - "+dataLonga(r[1]);}
+function filtroPeriodo(){
+  const op=[["hoje","Hoje"],["semana","Esta semana"],["mes_passado","Mês passado"],["mes","Este mês"],["prox_mes","Próximo mês"],["todo","Todo o período"]];
+  return `<div class="per-dd"><button type="button" class="btn per-btn" id="btnPer" aria-haspopup="true">${esc(rotuloPer())} <span class="seta">▾</span></button>
+    <div class="per-menu" id="perMenu" hidden>${op.map(([k,t])=>`<button type="button" data-per="${k}" class="${contPer===k?"on":""}">${t}</button>`).join("")}
+      <button type="button" data-per="custom" class="${contPer==="custom"?"on":""}">Escolha o período</button>
+      <div class="per-custom" id="perCustom" ${contPer==="custom"?"":"hidden"}><label>De</label><input type="date" id="perDe" value="${esc(contDe)}"><label>Até</label><input type="date" id="perAte" value="${esc(contAte)}"><button type="button" class="btn prim mini" id="perOk">Aplicar</button></div></div></div>`;
+}
+function ligarPeriodo(){
+  const b=$("#btnPer"), mnu=$("#perMenu"); if(!b)return;
+  const fora=e=>{if(!e.target.closest(".per-dd")){mnu.hidden=true;document.removeEventListener("click",fora,true);}};
+  b.onclick=()=>{mnu.hidden=!mnu.hidden; if(!mnu.hidden)document.addEventListener("click",fora,true);};
+  mnu.querySelectorAll("[data-per]").forEach(x=>x.onclick=()=>{const k=x.dataset.per;
+    if(k==="custom"){$("#perCustom").hidden=false;const hj=U.hoje();if(!$("#perDe").value)$("#perDe").value=hj;if(!$("#perAte").value)$("#perAte").value=U.addDias(hj,30);return;}
+    contPer=k;contMostra=100;document.removeEventListener("click",fora,true);financeiro();});
+  $("#perOk").onclick=()=>{const de=$("#perDe").value, ate=$("#perAte").value; if(!de||!ate){toast("Escolha as duas datas.");return;}
+    contPer="custom";contDe=de;contAte=ate;contMostra=100;document.removeEventListener("click",fora,true);financeiro();};
+}
 async function carregarContas(){
   const {data,error}=await sb.from("ofi_contas").select("*").eq("barbearia_id",L().id).order("vencimento").limit(5000);
   contas=error?{erro:true}:(data||[]).map(c=>Object.assign(c,{valor:+c.valor}));
@@ -1040,27 +1073,30 @@ function telaContas(tipo){
   let h=topo("Financeiro")+abasFin();
   if(contas==="carregando"){$("#main").innerHTML=h+`<div class="card"><p class="muted" style="margin:0">Carregando…</p></div>`;ligarAbasFin();return;}
   if(contas&&contas.erro){$("#main").innerHTML=h+`<div class="card"><p class="muted" style="margin:0">Não deu para abrir as contas agora. Recarregue a página.</p></div>`;ligarAbasFin();return;}
-  const todas=contas.filter(c=>c.tipo===tipo), ab=todas.filter(c=>!c.pago_em);
-  const venc=ab.filter(c=>c.vencimento<hj), prox=ab.filter(c=>c.vencimento>=hj&&c.vencimento<=sete), pagasMes=todas.filter(c=>c.pago_em&&c.pago_em.slice(0,7)===mesI);
+  const per=perIntervalo(), noPer=d=>!per||(!!d&&d>=per[0]&&d<=per[1]);
+  if(per&&contFiltro==="30")contFiltro="avencer"; if(!per&&contFiltro==="avencer")contFiltro="30";
+  // no período: em aberto e vencidas pelo vencimento; recebidas/pagas pela data do pagamento
+  const todas=contas.filter(c=>c.tipo===tipo&&(c.pago_em?noPer(String(c.pago_em).slice(0,10)):noPer(c.vencimento))), ab=todas.filter(c=>!c.pago_em);
+  const venc=ab.filter(c=>c.vencimento<hj), prox=per?ab.filter(c=>c.vencimento>=hj):ab.filter(c=>c.vencimento>=hj&&c.vencimento<=sete), pagasMes=per?todas.filter(c=>c.pago_em):todas.filter(c=>c.pago_em&&c.pago_em.slice(0,7)===mesI);
   const soma=l=>l.reduce((s,c)=>s+c.valor,0), q=normDesc(contBusca);
   const fil=todas.filter(c=>{const s=sitConta(c);
     if(q&&!normDesc([c.descricao,c.entidade,c.categoria].join(" ")).includes(q))return false;
-    return contFiltro==="todas"||(contFiltro==="aberto"&&!c.pago_em)||(contFiltro==="vencidas"&&s==="vencida")||(contFiltro==="30"&&!c.pago_em&&c.vencimento>=hj&&c.vencimento<=trinta)||(contFiltro==="pagas"&&!!c.pago_em);})
+    return contFiltro==="todas"||(contFiltro==="aberto"&&!c.pago_em)||(contFiltro==="vencidas"&&s==="vencida")||(contFiltro==="30"&&!c.pago_em&&c.vencimento>=hj&&c.vencimento<=trinta)||(contFiltro==="avencer"&&!c.pago_em&&c.vencimento>=hj)||(contFiltro==="pagas"&&!!c.pago_em);})
     .sort((a,b)=>contFiltro==="pagas"?(b.pago_em||"").localeCompare(a.pago_em||""):a.vencimento.localeCompare(b.vencimento));
   const ch=(k,t,n)=>`<button class="chip ${contFiltro===k?"on":""}" data-cfil="${k}">${t}${n!=null?` <span class="n">${n}</span>`:""}</button>`;
-  h=topo("Financeiro",`<input class="busca" id="inCBusca" placeholder="Buscar ${rec?"cliente":"fornecedor"} ou descrição" value="${esc(contBusca)}">`+novo)+abasFin();
+  h=topo("Financeiro",filtroPeriodo()+`<input class="busca" id="inCBusca" placeholder="Buscar ${rec?"cliente":"fornecedor"} ou descrição" value="${esc(contBusca)}">`+novo)+abasFin();
   h+=`<div class="kpis"><button type="button" class="kpi kpi-click ${contFiltro==="vencidas"?"on":""}" data-cfil="vencidas"><small>${rec?"Vencido, sem receber":"Vencido, sem pagar"}</small><b class="${venc.length?"neg":""}">${brl(soma(venc))}</b><span>${venc.length} parcela(s)</span></button>
-    <button type="button" class="kpi kpi-click ${contFiltro==="30"?"on":""}" data-cfil="30"><small>Vence nos próximos 7 dias</small><b>${brl(soma(prox))}</b><span>${prox.length} parcela(s)</span></button>
+    <button type="button" class="kpi kpi-click ${contFiltro==="30"||contFiltro==="avencer"?"on":""}" data-cfil="${per?"avencer":"30"}"><small>${per?"A vencer no período":"Vence nos próximos 7 dias"}</small><b>${brl(soma(prox))}</b><span>${prox.length} parcela(s)</span></button>
     <button type="button" class="kpi kpi-click ${contFiltro==="aberto"?"on":""}" data-cfil="aberto"><small>Total em aberto</small><b>${brl(soma(ab))}</b><span>${ab.length} parcela(s)</span></button>
-    <button type="button" class="kpi kpi-click ${contFiltro==="pagas"?"on":""}" data-cfil="pagas"><small>${rec?"Recebido":"Pago"} neste mês</small><b class="pos">${brl(soma(pagasMes))}</b><span>${pagasMes.length} parcela(s)</span></button></div>`;
-  h+=`<div class="pfiltros">${ch("aberto","Em aberto",ab.length)}${ch("vencidas","Vencidas",venc.length)}${ch("30","Próximos 30 dias",ab.filter(c=>c.vencimento>=hj&&c.vencimento<=trinta).length)}${ch("pagas",rec?"Recebidas":"Pagas",todas.length-ab.length)}${ch("todas","Todas",todas.length)}</div>`;
+    <button type="button" class="kpi kpi-click ${contFiltro==="pagas"?"on":""}" data-cfil="pagas"><small>${rec?"Recebido":"Pago"} ${per?"no período":"neste mês"}</small><b class="pos">${brl(soma(pagasMes))}</b><span>${pagasMes.length} parcela(s)</span></button></div>`;
+  h+=`<div class="pfiltros">${ch("aberto","Em aberto",ab.length)}${ch("vencidas","Vencidas",venc.length)}${per?ch("avencer","A vencer",ab.filter(c=>c.vencimento>=hj).length):ch("30","Próximos 30 dias",ab.filter(c=>c.vencimento>=hj&&c.vencimento<=trinta).length)}${ch("pagas",rec?"Recebidas":"Pagas",todas.length-ab.length)}${ch("todas","Todas",todas.length)}</div>`;
   h+=`<div class="card scroll-x"><table class="t pilha tcontas"><thead><tr><th>Vencimento</th><th>Descrição</th><th>${rec?"Cliente":"Fornecedor"}</th><th>Forma</th><th class="num">Valor</th><th>Situação</th><th></th></tr></thead><tbody>
     ${fil.slice(0,contMostra).map(c=>{const s=sitConta(c),[st,cl]=SIT_C[s];return `<tr class="click" data-conta="${c.id}"><td><b>${U.dataCurta(c.vencimento)}</b><span class="muted">/${c.vencimento.slice(2,4)}</span></td><td>${esc(c.descricao)}${c.categoria?`<div class="muted" style="font-size:12px">${esc(c.categoria)}</div>`:""}</td><td>${esc(c.entidade||"")}</td><td class="muted">${FORMAS[c.forma]||esc(c.forma||"")}</td>
       <td class="num"><b>${brl(c.valor)}</b></td><td><span class="cst ${cl}">${st}${c.pago_em?" "+U.dataCurta(c.pago_em):""}</span></td><td class="num">${c.pago_em?"":`<button class="btn mini ok" data-baixa="${c.id}">${rec?"Receber":"Pagar"}</button>`}</td></tr>`;}).join("")
-      ||`<tr><td colspan="7" class="muted">${todas.length?"Nada com esse filtro.":rec?"Nenhuma conta a receber ainda. Use “+ Conta a receber”.":"Nenhuma conta a pagar ainda. Use “+ Conta a pagar”."}</td></tr>`}</tbody></table>
+      ||`<tr><td colspan="7" class="muted">${todas.length||per?"Nada com esse filtro"+(per?" neste período":"")+".":rec?"Nenhuma conta a receber ainda. Use “+ Conta a receber”.":"Nenhuma conta a pagar ainda. Use “+ Conta a pagar”."}</td></tr>`}</tbody></table>
     ${fil.length>contMostra?`<button class="btn mini" id="btnCMais" style="margin-top:10px">Mostrar mais (${fil.length-contMostra} restantes)</button>`:""}</div>`;
   if(rec){const r=aReceber();if(r.length)h+=`<div class="card" style="margin-top:16px"><h3>Parcelas das OS combinadas no balcão (${brl(r.reduce((s,o)=>s+saldo(o),0))})</h3>${aReceberAgrupado(r)}</div>`;}
-  $("#main").innerHTML=h; ligarAbasFin(); ligarAcoes($("#main"));
+  $("#main").innerHTML=h; ligarAbasFin(); ligarAcoes($("#main")); ligarPeriodo();
   const ib=$("#inCBusca"); ib.oninput=()=>{contBusca=ib.value;contMostra=100;const pos=ib.selectionStart;financeiro();const n=$("#inCBusca");n.focus();n.setSelectionRange(pos,pos);};
   $("#main").querySelectorAll("[data-cfil]").forEach(b=>b.onclick=()=>{contFiltro=b.dataset.cfil;contMostra=100;financeiro();});
   $("#main").querySelectorAll("[data-conta]").forEach(tr=>tr.onclick=e=>{if(e.target.closest("[data-baixa]"))return;modalConta(tipo,contas.find(c=>c.id===tr.dataset.conta));});
