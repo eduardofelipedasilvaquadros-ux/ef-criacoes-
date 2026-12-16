@@ -459,12 +459,12 @@ function montar(tipo, linhas, ini, mapa, linhaBase) {
   const nLinha = i => (corpo[i] && corpo[i].n) || ini + i + 2 + (linhaBase || 0);
   if (tipo === "pecas" || tipo === "servicos") {
     corpo.forEach((l, i) => {
-      const nomeT = txt(v(l, "nome"), 200), nome = nomeT.slice(0, 80), p = numero(v(l, "preco"));
+      const nomeT = txt(v(l, "nome"), 200), nome = nomeT.slice(0, 160), p = numero(v(l, "preco"));
       const prob = [], avisos = [];
       if (!nome) prob.push("sem nome");
       if (p != null && (p < 0 || p > 1000000)) prob.push("preço inválido");
       const d = { linha: nLinha(i), nome, preco: p == null ? 0 : r2(p) };
-      if (nomeT.length > 80) avisos.push("nome cortado em 80 letras");
+      if (nomeT.length > 160) avisos.push("nome cortado em 160 letras");
       if (tipo === "servicos") {
         const cod = txt(v(l, "codigo"), 40), cu = numero(v(l, "custo"));
         if (cod) d.codigo = cod;

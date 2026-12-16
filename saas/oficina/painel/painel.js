@@ -1358,7 +1358,7 @@ function modalPeca(i){
   const num=v=>v==null?"":String(v).replace(".",",");
   const fs=fornLista().filter(f=>f.ativo!==false||f.id===p.fornecedor_id);
   modal(`<h2>${i==null?"Nova peça":"Editar peça"}</h2><div class="campos">
-    <div><label>Nome</label><input id="pNome" value="${esc(p.nome||"")}" maxlength="80"></div>
+    <div><label>Nome</label><input id="pNome" value="${esc(p.nome||"")}" maxlength="160"></div>
     <div class="grid2"><div><label>Código</label><input id="pCod" value="${esc(p.codigo||"")}" maxlength="40"></div><div><label>Código de barras</label><input id="pBar" value="${esc(p.barras||"")}" inputmode="numeric" maxlength="14"></div></div>
     <div class="grid3"><div><label>Custo (R$)</label><input id="pCusto" value="${num(p.custo)}" inputmode="decimal"></div><div><label>Venda (R$)</label><input id="pPreco" value="${num(p.preco)}" inputmode="decimal"></div><div><label>Estoque</label><input id="pEst" value="${num(p.estoque)}" inputmode="decimal"></div></div>
     <div class="grid2"><div><label>NCM</label><input id="pNcm" value="${esc(p.ncm||"")}" inputmode="numeric" maxlength="8"></div>
