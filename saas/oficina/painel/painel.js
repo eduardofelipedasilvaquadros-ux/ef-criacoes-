@@ -138,8 +138,8 @@ function render(){
   const v=view==="os"?osDe:view;
   document.querySelectorAll("aside .nav").forEach(b=>b.classList.toggle("on",b.dataset.v===v));
   badges();
-  if(view==="os"){(VIEWS[osDe]||balcao)();editorOS();return;}
-  tirarPopOS(); VIEWS[view]();
+  if(view==="os"){(VIEWS[osDe]||balcao)();editorOS();impAtualizar();return;}
+  tirarPopOS(); VIEWS[view](); impAtualizar();
 }
 function badges(){
   const set=(id,n)=>{const el=$(id);if(!el)return;el.textContent=n||"";el.hidden=!n;};
@@ -148,7 +148,7 @@ function badges(){
   set("#bdgReceber",aReceber().length);
   set("#bdgRecus",recusadosPend().filter(x=>!x.o.recusados_oferecidos_em).length);
 }
-function topo(t,extra){return `<div class="topo"><h1>${t}</h1><span class="relogio">${U.dataLonga(U.hoje())} · <span id="relogio">${U.hhmm(U.agoraMin())}</span></span>${extra||""}${botaoGuia()}</div>`;}
+function topo(t,extra){return `<div class="topo"><h1>${t}</h1>${impBotao()}<span class="relogio">${U.dataLonga(U.hoje())} · <span id="relogio">${U.hhmm(U.agoraMin())}</span></span>${extra||""}${botaoGuia()}</div>`;}
 function botaoGuia(){let v=false;try{v=!!localStorage.getItem("ef_guia_visto");}catch(e){}return `<button class="btn ghost aj-guia${v?"":" novo"}" data-guia title="Primeiros passos no sistema">Guia do sistema</button><button class="btn mini ghost aj-mini" data-ajuda title="Ajuda desta tela" aria-label="Ajuda desta tela">?</button>`;}
 async function tentar(fn,ok){ try{ const r=await fn(); if(ok)toast(ok); return r; }catch(e){ console.error(e); toast(OF.erroAmigavel(e)); return null; } }
 const ehDono=()=>conta.efAdmin||(conta.lojas.find(l=>l.id===L().id)||{}).papel==="dono";
@@ -166,11 +166,15 @@ function fecharZap(j){ if(!j)return; try{ const h=j.location.href; if(!h||h==="a
 function mandarZap(janela,o,modelo,extra){
   // usa o WhatsApp da OS; se estiver vazio, o do cadastro do cliente
   const cad=o.cliente_id?(OF.D.clientes||[]).find(c=>c.id===o.cliente_id):null;
-  const fone=String(o.cliente_telefone||"").trim()||(cad&&cad.telefone)||""; const url=OF.linkZap(fone,OF.preencher(modelo,o,extra));
+  const fone=String(o.cliente_telefone||"").trim()||(cad&&cad.telefone)||"";
+  return zapTexto(janela,fone,OF.preencher(modelo,o,extra));
+}
+function zapTexto(janela,fone,texto){
+  const url=OF.linkZap(fone,texto);
   if(!OF.foneZap(fone)){ fecharZap(janela); toast("Este cliente está sem WhatsApp. Coloque o número no campo WhatsApp da OS e salve, ou na ficha dele em Clientes e veículos."); return false; }
-  const urlPc="https://web.whatsapp.com/send?phone="+OF.foneZap(fone)+"&text="+encodeURIComponent(OF.preencher(modelo,o,extra));
+  const urlPc="https://web.whatsapp.com/send?phone="+OF.foneZap(fone)+"&text="+encodeURIComponent(texto);
   if(zapCel()){ if(janela){janela.opener=null;janela.location.href=url;} else window.open(url,"_blank","noopener"); }
-  else if(zapPc()==="app"){ const a=document.createElement("a"); a.href="whatsapp://send?phone="+OF.foneZap(fone)+"&text="+encodeURIComponent(OF.preencher(modelo,o,extra)); document.body.appendChild(a); a.click(); a.remove(); toast("Abrindo no app do WhatsApp…"); }
+  else if(zapPc()==="app"){ const a=document.createElement("a"); a.href="whatsapp://send?phone="+OF.foneZap(fone)+"&text="+encodeURIComponent(texto); document.body.appendChild(a); a.click(); a.remove(); toast("Abrindo no app do WhatsApp…"); }
   else if(janela){ try{janela.opener=null;}catch(e){} janela.location.href=urlPc; try{janela.focus();}catch(e){} }
   else window.open(urlPc,"efzap");
   return true;
@@ -346,6 +350,192 @@ function ligarAcoes(raiz){
   raiz.querySelectorAll("[data-recpar]").forEach(b=>b.onclick=e=>{e.stopPropagation();modalReceberParcela(b.dataset.recpar);});
   raiz.querySelectorAll("[data-cobrar]").forEach(b=>b.onclick=e=>{e.stopPropagation();cobrarParcela(b.dataset.cobrar,abrirZapJanela());});
   raiz.querySelectorAll("[data-parcelar]").forEach(b=>b.onclick=e=>{e.stopPropagation();modalParcelar(b.dataset.parcelar);});
+}
+
+/* =========================================================
+   CAIXA "IMPORTANTE" (no topo de todas as telas)
+   Junta o que precisa da atenção da oficina: contas que vencem hoje, cobranças atrasadas,
+   contas a pagar vencidas, OS entregues sem pagamento no caixa e contatos a fazer.
+   Contas e parcelas saem quando recebidas/pagas; contatos só saem com o "Falei" (sql/ofi_020).
+   ========================================================= */
+const IMP_G=[["hoje","Vence hoje","var(--warn)"],["atr","Cobranças atrasadas","var(--bad)"],["pagv","Contas a pagar vencidas","var(--bad)"],["nl","Pagamentos não lançados","var(--info)"],["ct","Contatos a fazer","var(--ok)"]];
+let impFeitos=null, impFeitosLoja=null, impFeitosOk=false, impCalc=null, impAba="todos", impMostra=10, impAberta=false, impUlt=null, impVistos=null, impSnap=null, impPorK={}, impVistoT=null;
+const nrmNome=s=>String(s||"").normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase().replace(/\s+/g," ").trim();
+const diasDe=d=>Math.max(0,Math.round((U.parse(U.hoje())-U.parse(d))/DIA));
+const plDias=n=>n+" dia"+(n===1?"":"s");
+// WhatsApp do cliente da conta: só quando o nome bate com um único cliente que tem número
+function foneDoNome(nome){const n=nrmNome(nome);if(!n)return "";const cs=(OF.D.clientes||[]).filter(c=>nrmNome(c.nome)===n&&OF.foneZap(c.telefone||""));return cs.length===1?cs[0].telefone:"";}
+async function carregarFeitos(){
+  const loja=L().id, {data,error}=await sb.from("ofi_contatos_feitos").select("chave,feito_em").eq("barbearia_id",loja).limit(10000);
+  if(loja!==L().id)return;
+  impFeitos=new Map((error?[]:(data||[])).map(r=>[r.chave,r.feito_em])); impFeitosOk=true; impAtualizar();
+}
+function impCalcular(){
+  const hj=U.hoje(), agora=Date.now(), cs=Array.isArray(contas)?contas.filter(c=>!c.pago_em):[], pa=parcelasAbertas(), out=[];
+  const feito=k=>impFeitos&&impFeitos.has(k);
+  // 1. vence hoje
+  cs.filter(c=>c.vencimento===hj).sort((a,b)=>b.valor-a.valor).forEach(c=>out.push({k:"c:"+c.id,g:"hoje",tipo:c.tipo==="receber"?"rec":"pag",c,t:c.entidade||c.descricao,s:(c.entidade?c.descricao+" · ":"")+(c.tipo==="receber"?"a receber":"a pagar"),v:c.valor}));
+  pa.filter(x=>x.p.vencimento===hj).forEach(x=>out.push({k:"p:"+x.p.id,g:"hoje",tipo:"par",x,t:x.o.cliente_nome||"Cliente",s:`Parcela ${x.p.numero}/${x.p.de} · OS ${x.o.numero}${x.o.placa?" · "+x.o.placa:""}`,v:x.p.valor}));
+  // 2. cobranças atrasadas: contas juntas por cliente + parcelas de OS
+  const grp=new Map(), atr=[];
+  cs.filter(c=>c.tipo==="receber"&&c.vencimento<hj).forEach(c=>{const n=nrmNome(c.entidade)||"-";if(!grp.has(n))grp.set(n,{nome:c.entidade||"Sem nome",lista:[]});grp.get(n).lista.push(c);});
+  grp.forEach((gr,n)=>{const l=gr.lista.sort((a,b)=>a.vencimento.localeCompare(b.vencimento)), d=diasDe(l[0].vencimento), cob=impFeitos&&impFeitos.get("cob:"+n);
+    atr.push({k:"atr:"+n,g:"atr",tipo:"grp",n,lista:l,c:l.length===1?l[0]:null,t:gr.nome,v:r2(l.reduce((s,c)=>s+c.valor,0)),cob,
+      s:(l.length>1?l.length+" contas vencidas · a mais antiga há "+plDias(d):"Vencida há "+plDias(d)+" · "+l[0].descricao)});});
+  pa.filter(x=>x.p.vencimento<hj).forEach(x=>atr.push({k:"p:"+x.p.id,g:"atr",tipo:"par",x,t:x.o.cliente_nome||"Cliente",v:x.p.valor,cob:x.p.lembrado_em,
+    s:`Parcela ${x.p.numero}/${x.p.de} · OS ${x.o.numero}${x.o.placa?" · "+x.o.placa:""} · vencida há ${plDias(diasDe(x.p.vencimento))}`}));
+  atr.sort((a,b)=>(!!a.cob-!!b.cob)||b.v-a.v); out.push(...atr);
+  // 3. contas a pagar vencidas (a mais antiga primeiro)
+  cs.filter(c=>c.tipo==="pagar"&&c.vencimento<hj).sort((a,b)=>a.vencimento.localeCompare(b.vencimento))
+    .forEach(c=>out.push({k:"c:"+c.id,g:"pagv",tipo:"pag",c,t:c.entidade||c.descricao,s:(c.entidade?c.descricao+" · ":"")+"venceu há "+plDias(diasDe(c.vencimento)),v:c.valor}));
+  // 4. OS entregue com saldo e sem data combinada: o pagamento não entrou no caixa
+  aReceber().filter(o=>o.status==="entregue"&&!temParcelas(o.id)).forEach(o=>{const ent=String(o.entregue_em||"").slice(0,10);
+    out.push({k:"nl:"+o.id,g:"nl",tipo:"lan",o,t:`OS ${o.numero}${o.placa?" · "+o.placa:""}`,v:saldo(o),
+      s:`${o.cliente_nome||"Cliente"}${ent?" · entregue "+U.dataCurta(ent):""} · ${+o.pago_valor>0?"recebido "+brl(o.pago_valor)+" de "+brl(o.total):"nada lançado no caixa"}`});});
+  // 5. contatos a fazer: só saem com o "Falei"
+  const ct=(k,o,t,s,zap)=>{if(!feito(k))out.push({k,g:"ct",tipo:"ct",o,t,s,zap});};
+  OF.D.os.forEach(o=>{
+    const qual=`OS ${o.numero}${o.placa?" · "+o.placa:""}`;
+    if(o.status==="pronto")ct("pronto:"+o.id,o,"Avisar: carro pronto · "+qual,o.avisado_pronto_em?`${o.cliente_nome||"Cliente"} · WhatsApp aberto em ${U.dataCurta(String(o.avisado_pronto_em).slice(0,10))}, confirme se falou`:`${o.cliente_nome||"Cliente"} ainda não foi avisado`,"pronto");
+    if(o.status==="aguardando"&&o.enviado_em&&agora-Date.parse(o.enviado_em)>864e5)ct("orc:"+o.id+":"+String(o.enviado_em).slice(0,16),o,"Orçamento sem resposta · "+qual,`${o.cliente_nome||"Cliente"} · enviado há ${plDias(Math.floor((agora-Date.parse(o.enviado_em))/864e5))}`,"orc");
+    if(o.status==="recusada"&&o.respondido_em&&agora-Date.parse(o.respondido_em)<7*864e5)ct("recus:"+o.id,o,"Cliente recusou · "+qual,`${o.cliente_nome||"Cliente"}${o.motivo_recusa?" · “"+o.motivo_recusa+"”":""} · ligue ou ajuste o orçamento`,"");
+    if(M().pesquisa){const a=avaliacaoDe(o.id);if(a&&a.nota<=3&&agora-Date.parse(a.criado_em)<14*864e5)ct("nota:"+o.id,o,"Nota baixa · "+qual,`${o.cliente_nome||"Cliente"} deu ${a.nota} estrela${a.nota>1?"s":""}${a.comentario?" · “"+a.comentario.slice(0,80)+"”":""}`,"nota");}
+  });
+  // "novo": o que apareceu desde a última vez que a lista foi aberta
+  const chaveV="ef_imp_vistos_"+L().id, carregando=!Array.isArray(contas)||!impFeitosOk;
+  if(impVistos===null){try{const v=localStorage.getItem(chaveV);if(v)impVistos=new Set(JSON.parse(v));}catch(e){}}
+  if(impVistos===null&&!carregando){impVistos=new Set(out.map(i=>i.k));try{localStorage.setItem(chaveV,JSON.stringify([...impVistos]));}catch(e){}}
+  const vistos=impSnap||impVistos;
+  out.forEach(i=>{i.novo=!!vistos&&!vistos.has(i.k);});
+  const soma=g=>r2(out.filter(i=>i.g===g).reduce((s,i)=>s+(i.v||0),0));
+  return {itens:out,carregando,novos:impVistos?out.filter(i=>!impVistos.has(i.k)).length:0,atr:soma("atr"),pagv:soma("pagv"),hoje:soma("hoje")};
+}
+function impBotao(fixo){try{return impBotao0(fixo);}catch(e){return "";}}
+function impBotao0(fixo){return `<button type="button" class="imp${fixo?" imp-fixo":""}" data-imp aria-haspopup="dialog">${impMiolo()}</button>`;}
+function impMiolo(){const c=impCalc, n=c?c.itens.length:0;
+  const sub=!c||(c.carregando&&!n)?"verificando…":n?(c.novos?c.novos+" novo"+(c.novos>1?"s":"")+" · ":"")+"precisa da sua atenção":"tudo em dia";
+  return `<span class="sino" aria-hidden="true">${n||!c?"!":"✓"}</span><span class="tx">Importante<small>${sub}</small></span><span class="n">${n?n:"✓"}</span>`;}
+function impPintar(el){const n=impCalc?impCalc.itens.length:0;el.classList.toggle("zero",!!impCalc&&!n);el.innerHTML=impMiolo();el.setAttribute("aria-label","Importante: "+(n?n+" itens precisam da sua atenção":"tudo em dia"));}
+function impAtualizar(){try{impAtualizar0();}catch(e){console.error("importante",e);}}
+function impAtualizar0(){
+  if(!OF.loja||$("#telaApp").hidden)return;
+  impMontar();
+  if(contas===null){contas="carregando";carregarContas();}
+  if(impFeitosLoja!==L().id){impFeitos=new Map();impFeitosOk=false;impFeitosLoja=L().id;impVistos=null;carregarFeitos();}
+  impCalc=impCalcular();
+  document.querySelectorAll("[data-imp]").forEach(impPintar);
+  impFixoPos();
+  if(impAberta)impDesenhar();
+}
+// quando o topo da tela sai da vista, a caixa fica presa no canto (no celular, logo abaixo do menu)
+function impFixoPos(){
+  const f=$("#impFixo"); if(!f)return;
+  const cel=innerWidth<=980, a=cel?$("#telaApp aside"):null, lim=a?Math.max(0,a.getBoundingClientRect().bottom):0;
+  const alvo=$("#main .topo [data-imp]"), r=alvo&&alvo.getBoundingClientRect();
+  const ve=!!r&&r.width>0&&r.bottom>lim+4&&r.top<innerHeight;
+  const mostrar=!$("#telaApp").hidden&&!ve&&!impAberta;
+  if(f.hidden===mostrar)f.hidden=!mostrar;
+  f.style.top=mostrar&&cel?(lim+8)+"px":"";
+}
+function impMontar(){
+  if($("#impGav"))return;
+  document.body.insertAdjacentHTML("beforeend",`${impBotao(true).replace("<button","<button id=\"impFixo\" hidden")}<div class="imp-fundo" id="impFundo"></div>
+    <section class="imp-gav" id="impGav" role="dialog" aria-modal="true" aria-label="Importante" tabindex="-1"><div class="imp-gh"><div class="imp-l1"><h3>Importante</h3><button type="button" class="imp-x" id="impX" aria-label="Fechar">×</button></div>
+    <div class="imp-res" id="impRes"></div><div class="imp-abas" id="impAbas" role="tablist"></div></div><div class="imp-gb" id="impLista"></div><div class="imp-desf" id="impDesf" hidden></div></section>`);
+  document.addEventListener("click",e=>{const b=e.target.closest("[data-imp]");if(b){e.preventDefault();impAbrir();}});
+  $("#impFundo").onclick=$("#impX").onclick=impFechar;
+  document.addEventListener("keydown",e=>{if(e.key==="Escape"&&impAberta&&!$("#modal"))impFechar();});
+  $("#impAbas").onclick=e=>{const b=e.target.closest("[data-ig]");if(!b)return;impAba=b.dataset.ig;impMostra=10;impDesenhar();$("#impLista").scrollTop=0;};
+  $("#impLista").onclick=impClique; $("#impDesf").onclick=e=>{if(e.target.closest("[data-desf]"))impDesfazer();};
+  let raf=0; const pos=()=>{if(raf)return;raf=requestAnimationFrame(()=>{raf=0;impFixoPos();});};
+  addEventListener("scroll",pos,{passive:true}); addEventListener("resize",pos);
+  new MutationObserver(()=>{cancelAnimationFrame(raf);raf=0;requestAnimationFrame(()=>{const a=$("#main .topo [data-imp]");if(a&&impCalc)impPintar(a);impFixoPos();});}).observe($("#main"),{childList:true});
+  setInterval(impAtualizar,60000);
+}
+function impAbrir(){
+  if(!impCalc)impAtualizar();
+  impAberta=true; impSnap=impVistos?new Set(impVistos):null; impAba="todos"; impMostra=10;
+  document.body.classList.add("imp-aberta"); impDesenhar(); impFixoPos(); setTimeout(()=>{const g=$("#impGav");if(g)g.focus();},60);
+  // depois de aberta, o que estava na lista deixa de ser "novo" (a marca continua até fechar)
+  clearTimeout(impVistoT); impVistoT=setTimeout(()=>{if(!impAberta||!impCalc||impCalc.carregando)return;impVistos=new Set(impCalc.itens.map(i=>i.k));
+    try{localStorage.setItem("ef_imp_vistos_"+L().id,JSON.stringify([...impVistos]));}catch(e){} impCalc=impCalcular(); document.querySelectorAll("[data-imp]").forEach(impPintar);},1500);
+}
+function impFechar(){impAberta=false;impSnap=null;document.body.classList.remove("imp-aberta");impAtualizar();}
+function impAcoes(i){
+  const B=(a,t,cl)=>`<button type="button" class="${cl||""}" data-ia="${a}">${t}</button>`;
+  if(i.tipo==="rec")return B("baixa","✓ Entrou","ck")+(foneDoNome(i.c.entidade)?B("zapc","WhatsApp","wa"):"")+B("data","Mudar data");
+  if(i.tipo==="pag")return B("baixa","✓ Pagou","ck sai")+B("data","Mudar data");
+  if(i.tipo==="par")return B("recpar","✓ Entrou","ck")+B("cobpar",i.x.p.lembrado_em?"Lembrar de novo":"WhatsApp","wa")+B("os","Abrir OS");
+  if(i.tipo==="grp")return (i.c?B("baixa","✓ Entrou","ck"):B("lista","✓ Dar baixa ("+i.lista.length+")","ck"))+(foneDoNome(i.t)?B("zapc","WhatsApp","wa"):"")+(i.cob?"":B("falei","✓ Cobrei"))+(i.c?B("data","Mudar data"):"");
+  if(i.tipo==="lan")return B("receber","✓ Lançar no caixa","ck")+B("parcelar","Combinar data")+B("os","Abrir OS");
+  return (i.zap?B("zapct","WhatsApp","wa"):"")+B("falei","✓ Falei","ck")+B("os","Abrir OS");
+}
+function impDesenhar(){
+  const c=impCalc; if(!c||!$("#impGav"))return;
+  const lista=$("#impLista"), topo=lista.scrollTop, it=c.itens; impPorK={}; it.forEach(i=>impPorK[i.k]=i);
+  $("#impRes").innerHTML=`<div class="r"><small>Cobranças atrasadas</small><b>${brl(c.atr)}</b></div><div class="a"><small>Contas vencidas</small><b>${brl(c.pagv)}</b></div><div class="h"><small>Vence hoje</small><b>${brl(c.hoje)}</b></div>`;
+  $("#impAbas").innerHTML=[["todos","Tudo"],...IMP_G].map(([g,n])=>{const q=g==="todos"?it.length:it.filter(i=>i.g===g).length;
+    return q||g==="todos"||g===impAba?`<button type="button" role="tab" data-ig="${g}" class="${impAba===g?"on":""}" aria-selected="${impAba===g}">${n}<i>${q}</i></button>`:"";}).join("");
+  let h="";
+  for(const [g,n,cor] of IMP_G){ if(impAba!=="todos"&&impAba!==g)continue; const l=it.filter(i=>i.g===g); if(!l.length)continue;
+    const lim=impAba==="todos"?(g==="atr"?impMostra:30):impMostra*3, mostra=l.slice(0,lim);
+    h+=`<div class="imp-sec"><h4><span class="dot" style="background:${cor}"></span>${n}<span class="q">${l.length}</span></h4>`+mostra.map(i=>{
+      const tags=(i.novo?'<span class="tag novo">novo</span>':"")+(g==="atr"||g==="pagv"?'<span class="tag atr">atrasado</span>':"")+(g==="hoje"?'<span class="tag hj">hoje</span>':"")+(i.cob&&g==="atr"?`<span class="tag ok">cobrado ${U.dataCurta(U.iso(new Date(i.cob)))}</span>`:"");
+      return `<div class="imp-it" data-k="${esc(i.k)}"><div class="chk" aria-hidden="true"></div><div class="info"><div class="t">${esc(i.t)}${tags}</div><div class="s">${esc(i.s)}</div><div class="acoes">${impAcoes(i)}</div></div>${i.v?`<div class="v">${brl(i.v)}</div>`:""}</div>`;}).join("")
+      +(l.length>lim?`<button type="button" class="imp-mais" data-ia="mais" data-g="${g}">Ver mais ${l.length-lim}${g==="atr"?" cobranças, juntas por cliente":""}</button>`:"")+`</div>`;
+  }
+  lista.innerHTML=h||(c.carregando?`<div class="imp-vazio">Verificando…</div>`:`<div class="imp-vazio"><b>Tudo em dia ✓</b><br>Nada precisa da sua atenção agora.</div>`);
+  lista.scrollTop=topo;
+  const d=$("#impDesf"), u=impUlt&&impUlt.ate>Date.now()?impUlt:null; d.hidden=!u; d.innerHTML=u?`<span>${esc(u.txt)}</span><button type="button" class="btn mini ghost" data-desf>Desfazer</button>`:"";
+  if(u){clearTimeout(impDesenhar._t);impDesenhar._t=setTimeout(()=>{if(impAberta)impDesenhar();},u.ate-Date.now()+50);}
+}
+function impClique(e){
+  const b=e.target.closest("[data-ia]"); if(!b)return; const a=b.dataset.ia;
+  if(a==="mais"){if(impAba==="todos"&&b.dataset.g!=="atr"){impAba=b.dataset.g;impMostra=10;}else impMostra+=impAba==="todos"?20:10;impDesenhar();return;}
+  const el=b.closest(".imp-it"), i=el&&impPorK[el.dataset.k]; if(!i)return;
+  const os=i.o||(i.x&&i.x.o), c=i.c;
+  if(a==="baixa"&&c)modalBaixa(c);
+  else if(a==="data"&&c)modalConta(c.tipo,c);
+  else if(a==="lista")impModalLista(i);
+  else if(a==="recpar")modalReceberParcela(i.x.p.id);
+  else if(a==="cobpar")cobrarParcela(i.x.p.id,abrirZapJanela());
+  else if(a==="receber")modalReceber(os.id);
+  else if(a==="parcelar")modalParcelar(os.id);
+  else if(a==="os"&&os){impFechar();abrirOS(os.id);}
+  else if(a==="falei")impMarcar(i.tipo==="grp"?"cob:"+i.n:i.k,el,i.tipo==="grp"?"Cobrança marcada como feita.":"Contato marcado como feito.");
+  else if(a==="zapc")impZapCobranca(i);
+  else if(a==="zapct"){const j=abrirZapJanela(); if(i.zap==="pronto")avisarPronto(os,j); else if(i.zap==="orc")enviarOrcamento(os,j); else mandarZap(j,os,T().msg_nota_baixa);}
+}
+// lembrete de conta a receber pelo WhatsApp (o item continua até dar baixa)
+function impZapCobranca(i){
+  const nome=i.tipo==="grp"?i.t:i.c.entidade, l=i.lista||[i.c], fone=foneDoNome(nome), j=abrirZapJanela();
+  const total=r2(l.reduce((s,c)=>s+c.valor,0)), prim=String(nome||"").trim().split(/\s+/)[0]||"";
+  const txt=`Olá${prim?", "+prim:""}! Aqui é da ${L().nome}. `+(l.length>1?`Passando para lembrar das ${l.length} contas em aberto conosco, que somam ${brl(total)}, a mais antiga com vencimento em ${U.dataCurta(l[0].vencimento)}/${l[0].vencimento.slice(0,4)}.`
+    :`Passando para lembrar do pagamento de ${brl(total)}, com vencimento em ${U.dataCurta(l[0].vencimento)}/${l[0].vencimento.slice(0,4)}.`)+" Qualquer dúvida, é só chamar.";
+  zapTexto(j,fone,txt);
+}
+function impModalLista(i){
+  const tot=()=>r2(i.lista.filter(c=>!c.pago_em).reduce((s,c)=>s+c.valor,0));
+  modal(`<h2>${esc(i.t)}</h2><p class="muted" style="margin:-4px 0 12px">${i.lista.length} contas vencidas · ${brl(tot())}. Marque o que já entrou.</p>
+    <div class="imp-ml">${i.lista.map(c=>`<div class="imp-ml-l"><div class="d"><b>${esc(c.descricao)}</b><small>venceu ${U.dataCurta(c.vencimento)}/${c.vencimento.slice(0,4)} · há ${plDias(diasDe(c.vencimento))}</small></div><b class="v">${brl(c.valor)}</b>
+      <button type="button" class="btn mini ok" data-mb="${c.id}">✓ Entrou</button><button type="button" class="btn mini ghost" data-md="${c.id}">Data</button></div>`).join("")}</div>
+    <div class="fim"><button class="btn ghost" data-fechar>Fechar</button></div>`,()=>{
+    const ach=id=>i.lista.find(c=>c.id===id);
+    document.querySelectorAll("[data-mb]").forEach(b=>b.onclick=()=>{const c=ach(b.dataset.mb);if(c)modalBaixa(c);});
+    document.querySelectorAll("[data-md]").forEach(b=>b.onclick=()=>{const c=ach(b.dataset.md);if(c)modalConta(c.tipo,c);});
+  });
+}
+async function impMarcar(ch,el,txt){
+  if(el){el.classList.add("feito");el.querySelectorAll("button").forEach(b=>b.disabled=true);}
+  const r=await tentar(async()=>{const {error}=await sb.from("ofi_contatos_feitos").upsert({barbearia_id:L().id,chave:ch,feito_em:new Date().toISOString()},{onConflict:"barbearia_id,chave"});if(error)throw error;return true;});
+  if(!r){if(el){el.classList.remove("feito");el.querySelectorAll("button").forEach(b=>b.disabled=false);}return;}
+  impFeitos.set(ch,new Date().toISOString()); impUlt={ch,txt,ate:Date.now()+12000};
+  if(el){el.classList.add("saindo");setTimeout(impAtualizar,320);}else impAtualizar();
+}
+async function impDesfazer(){
+  const u=impUlt; if(!u)return; impUlt=null;
+  const r=await tentar(async()=>{const {error}=await sb.from("ofi_contatos_feitos").delete().eq("barbearia_id",L().id).eq("chave",u.ch);if(error)throw error;return true;});
+  if(r)impFeitos.delete(u.ch); impAtualizar();
 }
 
 /* =========================================================
@@ -1096,6 +1286,7 @@ async function carregarContas(){
   const {data,error}=await sb.from("ofi_contas").select("*").eq("barbearia_id",L().id).order("vencimento").limit(5000);
   contas=error?{erro:true}:(data||[]).map(c=>Object.assign(c,{valor:+c.valor}));
   if(view==="financeiro"&&(fAba==="receber"||fAba==="pagar"||(fAba==="fluxo"&&fxAba==="resumo"))&&!$("#modal")&&!digitando())financeiro();
+  impAtualizar();
 }
 OF.on("recarregou",()=>{if(Array.isArray(contas))carregarContas();});
 function sitConta(c){const hj=U.hoje();return c.pago_em?"paga":c.vencimento<hj?"vencida":c.vencimento===hj?"hoje":"aberta";}
@@ -1153,12 +1344,12 @@ function modalConta(tipo,c){
       if(!d){toast("Escreva uma descrição.");return;} if(!(v>0)){toast("Valor inválido.");return;} if(!venc){toast("Escolha o vencimento.");return;}
       const row={descricao:d,entidade:$("#cEnt").value.trim(),valor:v,vencimento:venc,forma:$("#cForma").value,categoria:$("#cCat").value.trim(),obs:$("#cObs").value.trim()};
       const r=await tentar(async()=>{const qy=c?sb.from("ofi_contas").update(row).eq("id",c.id):sb.from("ofi_contas").insert(Object.assign({barbearia_id:L().id,tipo},row));const {error}=await qy;if(error)throw error;return true;},c?"Conta salva.":"Conta criada.");
-      if(r){fecharModal();await carregarContas();financeiro();}};
+      if(r){fecharModal();await carregarContas();render();}};
     const del=$("#cDel"); if(del)del.onclick=async()=>{if(!confirm("Apagar esta conta?"+(c.movimento_id?" O lançamento no caixa continua.":"")))return;
-      const r=await tentar(async()=>{const {error}=await sb.from("ofi_contas").delete().eq("id",c.id);if(error)throw error;return true;},"Conta apagada.");if(r){fecharModal();await carregarContas();financeiro();}};
+      const r=await tentar(async()=>{const {error}=await sb.from("ofi_contas").delete().eq("id",c.id);if(error)throw error;return true;},"Conta apagada.");if(r){fecharModal();await carregarContas();render();}};
     const ds=$("#cDesf"); if(ds)ds.onclick=async()=>{if(!confirm(c.movimento_id?"Desfazer? O lançamento desta conta sai do caixa.":"Desfazer?"))return;
       const r=await tentar(async()=>{if(c.movimento_id&&OF.D.movimentos.some(m=>m.id===c.movimento_id))await OF.delMovimento(c.movimento_id);const {error}=await sb.from("ofi_contas").update({pago_em:null,movimento_id:null}).eq("id",c.id);if(error)throw error;return true;},"Desfeito.");
-      if(r){fecharModal();await carregarContas();financeiro();}};
+      if(r){fecharModal();await carregarContas();render();}};
   });
 }
 function modalBaixa(c){
@@ -1170,7 +1361,7 @@ function modalBaixa(c){
     $("#bOk").onclick=async()=>{const data=$("#bData").value||U.hoje();
       const r=await tentar(async()=>{const mv=await OF.addMovimento({manual:true,data,hora:U.hhmm(U.agoraMin()),tipo:rec?"entrada":"saida",categoria:c.categoria||(rec?"Outros":"Outros"),descricao:c.descricao,cliente:c.entidade,valor:c.valor,forma:$("#bForma").value,interno:false});
         const {error}=await sb.from("ofi_contas").update({pago_em:data,movimento_id:mv.id}).eq("id",c.id);if(error)throw error;return true;},"");
-      if(r){fecharModal();await carregarContas();financeiro();if(window.EFA)EFA.feito(rec?"Recebido":"Pago",brl(c.valor));else toast(rec?"Recebido.":"Pago.");}};
+      if(r){fecharModal();await carregarContas();render();if(window.EFA)EFA.feito(rec?"Recebido":"Pago",brl(c.valor));else toast(rec?"Recebido.":"Pago.");}};
   });
 }
 function noPeriodo(d){const h=U.hoje();if(periodo==="ano")return d.slice(0,4)===h.slice(0,4)&&d<=h;if(periodo==="hoje")return d===h;if(periodo==="7")return d>U.addDias(h,-7)&&d<=h;if(periodo==="mes")return d.slice(0,7)===h.slice(0,7)&&d<=h;if(periodo==="mesant"){const a=U.addDias(h.slice(0,8)+"01",-1);return d.slice(0,7)===a.slice(0,7);}return d>U.addDias(h,-90)&&d<=h;}
