@@ -388,3 +388,6 @@ body.os-aberta .pg-rodape{display:none}
 @media (max-width:640px){.aj-pe .btn{flex:1;justify-content:center}}
 @media (prefers-reduced-motion:reduce){.aj-guia.novo::after,.aj-txt{animation:none!important}}
 @media print{.pg-rodape,.aj-guia{display:none!important}}
+/* e-mail do login no pé do menu: não passa da borda */
+aside .rodape{min-width:0;max-width:100%;overflow:hidden}
+aside .rodape #rodapeQuem{display:inline-block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom}
