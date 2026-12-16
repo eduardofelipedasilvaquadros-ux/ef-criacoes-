@@ -520,6 +520,7 @@ body.tem-barra-cel .bx-desf{bottom:calc(84px + env(safe-area-inset-bottom))}
 /* balcão de OS: lista com abas por etapa */
 .bal-abas{margin:2px 0 12px}
 .bal-t{margin:0}
+#listaBal{overflow:hidden}#listaBal .scroll-x{overflow-y:hidden}
 .bal-t tbody tr{cursor:pointer;transition:background .15s}
 .bal-t tbody tr:hover,.bal-t tbody tr:focus-visible{background:color-mix(in srgb,var(--accent) 7%,transparent);outline:none}
 .bal-t tbody tr td:first-child{box-shadow:inset 3px 0 0 var(--accent)}
