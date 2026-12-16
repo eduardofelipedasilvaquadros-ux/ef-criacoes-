@@ -114,7 +114,7 @@ function logoCanto(){
 }
 function marca(){
   logoCanto(); document.title=L().nome+" · Painel";
-  $("#rodapeQuem").textContent=conta.email||"";
+  $("#rodapeQuem").textContent=conta.email||""; $("#rodapeQuem").title=conta.email||"";
   document.querySelectorAll("aside [data-mod]").forEach(b=>b.hidden=!M()[b.dataset.mod]);
   const atual=document.querySelector(`aside [data-v="${view}"]`); if(atual&&atual.hidden)view="inicio";
 }
