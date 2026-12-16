@@ -65,9 +65,27 @@ Pré-requisito: o passo a passo de `saas/barbearia/README.md` (projeto Supabase,
 3. Convide o dono no Supabase e vincule o e-mail em **Somente EF Criações**. Ali também: módulos, notas incluídas,
    preço da nota extra e a **chave da API de notas** (só grava).
 
+## Trazer dados do sistema antigo (importar planilha)
+
+Painel › Clientes e veículos › **Importar planilha** (só o dono). A oficina exporta os próprios dados do sistema
+anterior (UP Tecnologias ou outro) em Excel/CSV e envia um arquivo por vez: clientes e veículos, peças, serviços
+e OS antigas. Lê `.xlsx`, `.csv` (UTF-8 ou Windows), o `.xls` em HTML que sistemas web baixam e a planilha XML 2003;
+o `.xls` binário antigo pede para salvar como `.xlsx`. Mostra a prévia (colunas ligadas sozinhas, dá para trocar),
+os repetidos e as linhas com problema antes de gravar. Cada importação fica em `ofi_importacoes` e pode ser desfeita
+(apaga só o que ela criou e ninguém usou). OS antigas mantêm data e número de origem (`origem_ref`, não repete),
+entram como pagas sem mexer no caixa e não disparam lembrete de revisão. Banco: `sql/015_importar.sql`.
+
 ## Arquivos
 
 - `oficina.js`: dados, tempo real, link da OS e WhatsApp (usa o núcleo `../barbearia/nucleo.js`)
 - `painel/`: painel da oficina · `os/`: link do cliente
+- `painel/importar.js`: importar planilha do sistema antigo (lê Excel/CSV sem biblioteca de fora)
 - `sql/010_oficina.sql`: tabelas, regras de segurança (RLS), funções públicas do link e contagem de notas
 - `supabase/functions/nota-fiscal/`: emissão de nota no servidor (`index.ts`) e provedores (`provedores.ts`)
+
+### Peças e fornecedores
+- Menu **Peças e fornecedores**, com duas abas. **Peças** usa o mesmo catálogo da OS (`barbearias.produtos`), agora com código, código de barras, custo, estoque, NCM, fornecedor e o aviso `revisar` (peça que pode ser repetida, vinda da importação). Filtros: estoque negativo, sem preço, venda abaixo do custo e podem ser repetidas. **Fornecedores** grava em `ofi_fornecedores` (sql/015): a equipe cadastra e edita, só o dono apaga.
+- Na OS, o catálogo virou uma busca (nome ou código), para funcionar com milhares de peças.
+- O importador aceita vários arquivos de uma vez quando têm as mesmas colunas (a UP divide as peças em arquivos de 100 linhas). A prévia agrupa os avisos (estoque negativo, preço 0, venda abaixo do custo, peça parecida) e mostra as linhas de cada um; nada é corrigido.
+- Serviços importados guardam código e custo. Fornecedores importados casam por CNPJ/CPF e depois pelo nome. Desfazer apaga também os fornecedores do lote e tira os campos que a importação completou nas peças.
+- OS da UP: a placa sai do campo Veículo ("OFICINA - SCANIA - R440 - MHA2D84") e o cliente é achado pela razão social guardada no cadastro.

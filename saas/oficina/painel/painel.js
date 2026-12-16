@@ -114,7 +114,14 @@ document.querySelectorAll("aside .nav").forEach(b=>b.onclick=()=>{
   if(view==="os"&&osSujo&&!confirm("Sair sem salvar a OS?"))return;
   view=b.dataset.v; osAtual=null; osSujo=false; render(); window.scrollTo(0,0);
 });
-const VIEWS={inicio,balcao,os:editorOS,recusados,clientes,caixa,financeiro,relatorios,notas,config};
+const VIEWS={inicio,balcao,os:editorOS,recusados,clientes,pecas,caixa,financeiro,relatorios,notas,config,importar};
+// importar.js: a oficina traz os dados do sistema antigo (planilha que ela mesma exportou)
+function importar(){
+  if(!window.OFIMP){$("#main").innerHTML=topo("Importar planilha")+`<div class="card"><p class="muted" style="margin:0">Recarregue a página para abrir o importador.</p></div>`;return;}
+  OFIMP.tela({el:$("#main"),esc,topo,ehDono,toast,modal,sb,lojaId:L().id,
+    dados:()=>({clientes:OF.D.clientes,veiculos:OF.D.veiculos,produtos:L().produtos||[],servicos:L().servicos||[]}),
+    recarregar:async()=>{try{await OF.recarregar();const {data}=await sb.rpc("loja_do_painel",{p_id:L().id});if(data)OF.setLoja(data);}catch(e){console.error(e);}}});
+}
 // animações (anima.js): listas, números e barra de andamento a cada vez que a tela redesenha
 if(window.EFA)EFA.observar($("#main"),()=>view==="os"?"os:"+(osAtual&&osAtual.id||"nova"):view);
 function render(){
@@ -357,6 +364,8 @@ function totaisOS(o){
   let s=0,p=0; o.itens.forEach((i,k)=>{if(recusado(o,i,k))return;const t=(+i.qtd||0)*(+i.valor||0); if(i.tipo==="peca")p+=t; else s+=t;});
   const d=Math.min(+o.desconto||0,s+p); return {serv:r2(s),pecas:r2(p),desc:r2(d),total:r2(s+p-d)};
 }
+// rótulo único de cada item do catálogo na busca da OS (o nº no fim desempata nomes iguais)
+const rotCat=(tp,s,k)=>`${tp==="peca"?"Peça":"Serviço"}: ${s.nome}${s.codigo?" · cód. "+s.codigo:""} · ${brl(+s.preco||0)}${tp==="peca"&&s.estoque!=null?" · estoque "+String(s.estoque).replace(".",","):""} #${k+1}`;
 function editorOS(){
   const o=osAtual; if(!o){view="balcao";return balcao();}
   const t=totaisOS(o), salvo=!!o.id, nota=salvo&&OF.D.notas.filter(n=>n.os_id===o.id).sort((a,b)=>b.criado_em.localeCompare(a.criado_em))[0];
@@ -390,7 +399,7 @@ function editorOS(){
       <td class="num"><button class="btn mini ghost" data-rmit="${k}">✕</button></td></tr>`).join("")||`<tr><td colspan="6" class="muted">Nenhum item ainda.</td></tr>`}</tbody></table>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;align-items:center"><button class="btn mini" data-addit="servico">+ Serviço</button><button class="btn mini" data-addit="peca">+ Peça</button>
       ${L().kits.length?`<select id="selKit" style="max-width:240px"><option value="">Adicionar kit…</option>${L().kits.map((k,i)=>`<option value="${i}">${esc(k.nome)} · ${brl((k.itens||[]).reduce((s,x)=>s+(+x.qtd||1)*(+x.valor||0),0))}</option>`).join("")}</select>`:""}
-      ${cat.length?`<select id="selCat" style="max-width:300px"><option value="">Adicionar do catálogo…</option>${cat.map(([tp,s],k)=>`<option value="${k}">${tp==="peca"?"Peça":"Serviço"}: ${esc(s.nome)} · ${brl(s.preco)}</option>`).join("")}</select>`:""}
+      ${cat.length?`<input id="inCat" list="dlCat" placeholder="Buscar no catálogo (nome ou código)…" style="max-width:340px" autocomplete="off"><datalist id="dlCat">${cat.map(([tp,s],k)=>`<option value="${esc(rotCat(tp,s,k))}"></option>`).join("")}</datalist>`:""}
       <label style="margin:0 0 0 auto;display:flex;align-items:center;gap:8px;white-space:nowrap">Desconto (R$) <input data-f="desconto" value="${(+o.desconto||0).toFixed(2).replace(".",",")}" inputmode="decimal" style="width:110px"></label></div></div>
 
   <div class="card"><h3>Execução</h3><div class="campo-linha">
@@ -473,8 +482,8 @@ function ligarEditor(){
   m.querySelectorAll("[data-rmit]").forEach(b=>b.onclick=()=>{o.itens.splice(+b.dataset.rmit,1);sujo();editorOS();});
   m.querySelectorAll("[data-addit]").forEach(b=>b.onclick=()=>{o.itens.push({id:U.uid(),tipo:b.dataset.addit,descricao:"",qtd:1,valor:0});sujo();editorOS();
     const ins=m.ownerDocument.querySelectorAll('[data-it$=":descricao"]');ins.length&&ins[ins.length-1].focus();});
-  const sc=$("#selCat"); if(sc)sc.onchange=()=>{if(sc.value==="")return;const cat=[...L().servicos.map(s=>["servico",s]),...L().produtos.map(s=>["peca",s])];const [tp,s]=cat[+sc.value];
-    o.itens.push({id:U.uid(),tipo:tp,descricao:s.nome,qtd:1,valor:s.preco});sujo();editorOS();};
+  const sc=$("#inCat"); if(sc){const esc2=()=>{const cat=[...L().servicos.map(s=>["servico",s]),...L().produtos.map(s=>["peca",s])];const k=cat.findIndex(([tp,s],k)=>rotCat(tp,s,k)===sc.value);if(k<0)return;const [tp,s]=cat[k];
+    o.itens.push({id:U.uid(),tipo:tp,descricao:s.nome,qtd:1,valor:s.preco});sujo();editorOS();const n=$("#inCat");n&&n.focus();};sc.oninput=esc2;sc.onchange=esc2;}
   m.querySelectorAll("[data-gar]").forEach(b=>b.onclick=()=>{o.garantia_de=b.dataset.gar;sujo();editorOS();toast("Marcada como retorno de garantia. Ajuste o valor (pode ficar sem custo) e salve.");});
   const btg=$("#btnTiraGar"); if(btg)btg.onclick=()=>{o.garantia_de=null;sujo();editorOS();};
   m.querySelectorAll("[data-addrec]").forEach(b=>b.onclick=()=>{const x=recusadosPend().find(y=>y.o.id===b.dataset.addrec);if(!x)return;let n=0;
@@ -714,7 +723,7 @@ function clientes(){
   const q=busca.trim().toLowerCase(), qp=normPlaca(busca);
   const vs=OF.D.veiculos, os=OF.D.os;
   const lista=OF.D.clientes.filter(c=>!q||c.nome.toLowerCase().includes(q)||c.telefone.replace(/\D/g,"").includes(q.replace(/\D/g,"")||"#")||vs.some(v=>v.cliente_id===c.id&&qp&&v.placa.includes(qp)));
-  let h=topo("Clientes e veículos",`<input class="busca" id="inBusca" placeholder="Buscar nome, telefone ou placa" value="${esc(busca)}"><button class="btn" id="btnNovoCli">+ Cliente</button>`);
+  let h=topo("Clientes e veículos",`<input class="busca" id="inBusca" placeholder="Buscar nome, telefone ou placa" value="${esc(busca)}">${ehDono()?`<button class="btn ghost" id="btnImportar">Importar planilha</button>`:""}<button class="btn" id="btnNovoCli">+ Cliente</button>`);
   h+=`<div class="cards clientes" style="grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);align-items:start"><div class="card scroll-x lista-cli"><table class="t pilha tcli"><thead><tr><th>Cliente</th><th>WhatsApp</th><th>Veículos</th><th class="num">OS</th><th class="num">Total gasto</th></tr></thead><tbody>
     ${lista.slice(0,300).map(c=>{const vc=vs.filter(v=>v.cliente_id===c.id), oc=os.filter(o=>o.cliente_id===c.id&&o.status==="entregue");
       return `<tr class="click" data-cli="${c.id}" ${clienteSel===c.id?'style="background:var(--accent-soft)"':""}><td class="nm"><b>${esc(c.nome)}</b></td><td class="fn">${esc(c.telefone)}</td><td class="pl">${vc.map(v=>`<span class="chip">${esc(v.placa)}</span>`).join(" ")}</td><td class="num qt">${os.filter(o=>o.cliente_id===c.id).length}<span class="rot"> OS</span></td><td class="num tg">${brl(oc.reduce((s,o)=>s+o.total,0))}</td></tr>`;}).join("")||`<tr><td colspan="5" class="muted">Nenhum cliente${q?" com essa busca":" ainda: eles entram sozinhos ao criar uma OS"}.</td></tr>`}</tbody></table></div>
@@ -723,12 +732,15 @@ function clientes(){
   const ib=$("#inBusca"); ib.oninput=()=>{busca=ib.value;const pos=ib.selectionStart;clientes();const n=$("#inBusca");n.focus();n.setSelectionRange(pos,pos);};
   $("#main").querySelectorAll("[data-cli]").forEach(tr=>tr.onclick=()=>{clienteSel=tr.dataset.cli;clientes();if(matchMedia("(max-width:760px)").matches)$("#detCli").scrollIntoView({behavior:"smooth",block:"start"});});
   $("#btnNovoCli").onclick=()=>modalCliente(null);
+  const bim=$("#btnImportar"); if(bim)bim.onclick=()=>{view="importar";render();window.scrollTo(0,0);};
   ligarDetalhe();
 }
 function detalheCliente(){
   const c=clienteSel&&OF.D.clientes.find(x=>x.id===clienteSel);
   if(!c)return `<div class="card"><p class="muted" style="margin:0">Toque num cliente para ver os veículos e todo o histórico de serviços.</p></div>`;
   const vs=OF.D.veiculos.filter(v=>v.cliente_id===c.id), os=OF.D.os.filter(o=>o.cliente_id===c.id).sort((a,b)=>b.criado_em.localeCompare(a.criado_em));
+  // o painel carrega só os últimos 400 dias; as OS mais velhas (importadas do sistema antigo, por exemplo) vêm na hora, só para ver
+  const ant=Array.isArray(osAntigas[c.id])?osAntigas[c.id].filter(o=>!os.some(x=>x.id===o.id)):[];
   return `<div class="card"><div style="display:flex;gap:8px 10px;align-items:center;flex-wrap:wrap"><h3 style="margin:0">${esc(c.nome)}</h3><button class="btn mini" id="btnEdCli" style="margin-left:auto">Editar</button>
     ${c.telefone?`<a class="btn mini zap" target="_blank" rel="noopener" href="${esc(OF.linkZap(c.telefone,"Olá, "+c.nome.split(" ")[0]+"!"))}">WhatsApp</a>`:""}</div>
     <p class="muted" style="font-size:13px">${esc(c.telefone)}${c.documento?" · "+esc(c.documento):""}${c.email?" · "+esc(c.email):""}</p>
@@ -738,11 +750,21 @@ function detalheCliente(){
       <div class="linkbox"><input id="lnkArea" readonly value="${esc(OF.linkArea(c))}"><button class="btn mini" id="btnCopArea">Copiar</button></div>
       <div style="display:flex;gap:8px;flex-wrap:wrap">${c.telefone?`<button class="btn mini zap" id="btnZapArea">Mandar no WhatsApp</button>`:""}<button class="btn mini ghost" id="btnNovoLinkArea">Gerar link novo</button></div></div>`:""}
     <h3 style="font-size:14px;margin-top:16px">Histórico de serviços</h3><div class="hist">${os.map(o=>`<div class="h" data-abre="${o.id}"><b>#${o.numero}</b> ${U.dataCurta(o.criado_em.slice(0,10))}/${o.criado_em.slice(2,4)} · ${esc(o.placa)} ${pill(o.status)}<span style="margin-left:auto">${brl(o.total)}</span>
-      <div class="muted" style="width:100%;font-size:12.5px">${esc(o.itens.map(i=>i.descricao).join(", ").slice(0,140))}</div></div>`).join("")||'<span class="muted">Nenhuma OS ainda</span>'}</div></div>`;
+      <div class="muted" style="width:100%;font-size:12.5px">${esc(o.itens.map(i=>i.descricao).join(", ").slice(0,140))}</div></div>`).join("")}${ant.map(o=>`<div class="h"><b>#${o.numero}</b> ${U.dataCurta(o.criado_em.slice(0,10))}/${o.criado_em.slice(2,4)} · ${esc(o.placa)} ${pill(o.status)}<span style="margin-left:auto">${brl(+o.total)}</span>
+      <div class="muted" style="width:100%;font-size:12.5px">${esc((o.itens||[]).map(i=>i.descricao).join(", ").slice(0,140))}</div></div>`).join("")}${osAntigas[c.id]==="carregando"?'<span class="muted">Buscando OS mais antigas…</span>':""}${!os.length&&!ant.length&&osAntigas[c.id]!=="carregando"?'<span class="muted">Nenhuma OS ainda</span>':""}</div></div>`;
+}
+let osAntigas={};
+OF.on("recarregou",()=>{osAntigas={};});
+async function buscarAntigas(c){
+  osAntigas[c.id]="carregando";
+  const {data,error}=await sb.from("ofi_os").select("id,numero,criado_em,placa,status,total,itens").eq("barbearia_id",L().id).eq("cliente_id",c.id).lt("criado_em",U.addDias(U.hoje(),-400)).order("criado_em",{ascending:false}).limit(300);
+  osAntigas[c.id]=error?[]:(data||[]);
+  if(view==="clientes"&&clienteSel===c.id&&$("#detCli")&&!$("#modal")){$("#detCli").innerHTML=detalheCliente();ligarDetalhe();}
 }
 function ligarDetalhe(){
   ligarAcoes($("#detCli"));
   const c=clienteSel&&OF.D.clientes.find(x=>x.id===clienteSel); if(!c)return;
+  if(osAntigas[c.id]===undefined)buscarAntigas(c);
   $("#btnEdCli").onclick=()=>modalCliente(c);
   $("#btnOSCli").onclick=()=>{abrirOS(null);usarCliente(c);const v=OF.D.veiculos.find(x=>x.cliente_id===c.id);if(v)usarVeiculo(v);else editorOS();};
   const bca=$("#btnCopArea"); if(bca)bca.onclick=()=>navigator.clipboard.writeText($("#lnkArea").value).then(()=>toast("Link copiado."));
@@ -951,6 +973,134 @@ function notas(){
 let previaPronta=false;
 function postarPrevia(){ const f=$("#ifPrevia"); if(f&&previaPronta&&f.contentWindow)f.contentWindow.postMessage({tipo:"ef-previa",loja:OF.loja},location.origin); }
 window.addEventListener("message",e=>{ if(e.origin===location.origin&&e.data&&e.data.tipo==="ef-previa-pronta"){previaPronta=true;postarPrevia();} });
+/* =========================================================
+   PEÇAS E FORNECEDORES
+   peças: barbearias.produtos (o mesmo catálogo da OS), com código, custo, estoque e fornecedor
+   fornecedores: tabela ofi_fornecedores (sql/015)
+   ========================================================= */
+let pAba="pecas", pBusca="", pFiltro="todas", pMostra=100, fBusca="", forn=null;
+async function carregarForn(){
+  const {data,error}=await sb.from("ofi_fornecedores").select("*").eq("barbearia_id",L().id).order("nome").limit(2000);
+  forn=error?{erro:true}:(data||[]);
+  if(view==="pecas"&&!$("#modal")&&!digitando())pecas();
+}
+OF.on("recarregou",()=>{if(view==="pecas"&&Array.isArray(forn))carregarForn();else forn=null;});
+const fornLista=()=>Array.isArray(forn)?forn:[];
+const fmtNum=v=>(+v||0).toLocaleString("pt-BR",{maximumFractionDigits:3});
+const sit=p=>({neg:p.estoque!=null&&+p.estoque<0,zero:!(+p.preco>0),abaixo:+p.custo>0&&+p.preco>0&&+p.preco<+p.custo,rep:!!p.revisar});
+function pecas(){
+  if(forn===null){forn="carregando";carregarForn();}
+  const abas=`<div class="seg"><button data-paba="pecas" class="${pAba==="pecas"?"on":""}">Peças</button><button data-paba="fornecedores" class="${pAba==="fornecedores"?"on":""}">Fornecedores</button></div>`;
+  if(pAba==="fornecedores")return telaForn(abas);
+  const todas=L().produtos||[], q=normDesc(pBusca);
+  const fil=todas.map((p,i)=>[p,i]).filter(([p])=>{
+    if(q&&!normDesc([p.nome,p.codigo,p.barras].filter(Boolean).join(" ")).includes(q))return false;
+    const s=sit(p); return pFiltro==="todas"||(pFiltro==="negativo"&&s.neg)||(pFiltro==="sem_preco"&&s.zero)||(pFiltro==="abaixo"&&s.abaixo)||(pFiltro==="repetidas"&&s.rep);});
+  const nNeg=todas.filter(p=>sit(p).neg).length, nZero=todas.filter(p=>sit(p).zero).length, nAb=todas.filter(p=>sit(p).abaixo).length, nRep=todas.filter(p=>sit(p).rep).length;
+  const valor=todas.reduce((s,p)=>s+(+p.estoque>0?+p.estoque*(+p.custo||0):0),0);
+  const fn=new Map(fornLista().map(f=>[f.id,f.nome]));
+  let h=topo("Peças e fornecedores",`${abas}<input class="busca" id="inPBusca" placeholder="Buscar nome ou código" value="${esc(pBusca)}">${ehDono()?`<button class="btn ghost" id="btnPImp">Importar planilha</button>`:""}<button class="btn" id="btnNovaPeca">+ Peça</button>`);
+  h+=`<div class="kpis"><div class="kpi"><small>Peças cadastradas</small><b>${todas.length.toLocaleString("pt-BR")}</b><span>no catálogo da OS</span></div>
+    <div class="kpi"><small>Estoque negativo</small><b class="${nNeg?"neg":""}">${nNeg}</b><span>saiu mais do que entrou</span></div>
+    <div class="kpi"><small>Sem preço de venda</small><b>${nZero}</b><span>${nAb} vendidas abaixo do custo</span></div>
+    <div class="kpi"><small>Estoque a custo</small><b>${brl(valor)}</b><span>só o que tem saldo positivo</span></div></div>`;
+  const chip=(k,t,n)=>`<button class="chip ${pFiltro===k?"on":""}" data-pfil="${k}">${t}${n!=null?` (${n})`:""}</button>`;
+  h+=`<div style="display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px">${chip("todas","Todas")}${chip("negativo","Estoque negativo",nNeg)}${chip("sem_preco","Sem preço",nZero)}${chip("abaixo","Venda abaixo do custo",nAb)}${nRep||pFiltro==="repetidas"?chip("repetidas","Podem ser repetidas",nRep):""}</div>`;
+  h+=`<div class="card scroll-x"><table class="t tpecas"><thead><tr><th>Código</th><th>Peça</th><th class="num">Custo</th><th class="num">Venda</th><th class="num">Estoque</th><th>NCM</th><th>Fornecedor</th></tr></thead><tbody>
+    ${fil.slice(0,pMostra).map(([p,i])=>{const s=sit(p);return `<tr class="click" data-peca="${i}"><td class="muted">${esc(p.codigo||"")}</td><td><b>${esc(p.nome)}</b>${s.rep?` <span class="chip" title="${esc(p.revisar)}">revisar</span>`:""}</td>
+      <td class="num">${p.custo!=null?brl(+p.custo):'<span class="muted">—</span>'}</td><td class="num ${s.zero||s.abaixo?"neg":""}" ${s.abaixo?'title="Venda menor que o custo"':""}>${brl(+p.preco||0)}</td>
+      <td class="num ${s.neg?"neg":""}">${p.estoque!=null?fmtNum(p.estoque):'<span class="muted">—</span>'}</td><td class="muted">${esc(p.ncm||"")}</td><td class="muted">${esc(fn.get(p.fornecedor_id)||"")}</td></tr>`;}).join("")
+      ||`<tr><td colspan="7" class="muted">${todas.length?"Nenhuma peça com essa busca.":"Nenhuma peça ainda. Cadastre uma ou importe a planilha do sistema antigo."}</td></tr>`}</tbody></table>
+    ${fil.length>pMostra?`<button class="btn mini" id="btnPMais" style="margin-top:10px">Mostrar mais (${fil.length-pMostra} restantes)</button>`:""}</div>`;
+  $("#main").innerHTML=h; ligarAbas();
+  const ib=$("#inPBusca"); ib.oninput=()=>{pBusca=ib.value;pMostra=100;const pos=ib.selectionStart;pecas();const n=$("#inPBusca");n.focus();n.setSelectionRange(pos,pos);};
+  $("#main").querySelectorAll("[data-pfil]").forEach(b=>b.onclick=()=>{pFiltro=b.dataset.pfil;pMostra=100;pecas();});
+  $("#main").querySelectorAll("[data-peca]").forEach(tr=>tr.onclick=()=>modalPeca(+tr.dataset.peca));
+  $("#btnNovaPeca").onclick=()=>modalPeca(null);
+  const bm=$("#btnPMais"); if(bm)bm.onclick=()=>{pMostra+=200;pecas();};
+  const bi=$("#btnPImp"); if(bi)bi.onclick=()=>{view="importar";render();window.scrollTo(0,0);};
+}
+function ligarAbas(){$("#main").querySelectorAll("[data-paba]").forEach(b=>b.onclick=()=>{pAba=b.dataset.paba;pecas();});}
+function modalPeca(i){
+  const p=i==null?{}:L().produtos[i]; if(i!=null&&!p)return;
+  const num=v=>v==null?"":String(v).replace(".",",");
+  const fs=fornLista().filter(f=>f.ativo!==false||f.id===p.fornecedor_id);
+  modal(`<h2>${i==null?"Nova peça":"Editar peça"}</h2><div class="campos">
+    <div><label>Nome</label><input id="pNome" value="${esc(p.nome||"")}" maxlength="80"></div>
+    <div class="grid2"><div><label>Código</label><input id="pCod" value="${esc(p.codigo||"")}" maxlength="40"></div><div><label>Código de barras</label><input id="pBar" value="${esc(p.barras||"")}" inputmode="numeric" maxlength="14"></div></div>
+    <div class="grid3"><div><label>Custo (R$)</label><input id="pCusto" value="${num(p.custo)}" inputmode="decimal"></div><div><label>Venda (R$)</label><input id="pPreco" value="${num(p.preco)}" inputmode="decimal"></div><div><label>Estoque</label><input id="pEst" value="${num(p.estoque)}" inputmode="decimal"></div></div>
+    <div class="grid2"><div><label>NCM</label><input id="pNcm" value="${esc(p.ncm||"")}" inputmode="numeric" maxlength="8"></div>
+      <div><label>Fornecedor</label><select id="pForn"><option value="">—</option>${fs.map(f=>`<option value="${f.id}" ${f.id===p.fornecedor_id?"selected":""}>${esc(f.nome)}</option>`).join("")}</select></div></div>
+    ${p.revisar?`<div class="alerta" id="pRev">${esc(p.revisar)}. <button class="btn mini" id="pRevOk" type="button">Não é repetida</button></div>`:""}
+    <p class="muted" id="pAviso" style="font-size:12.5px;margin:0"></p></div>
+    <div class="fim">${i!=null?`<button class="btn ghost" id="pRm" style="margin-right:auto">Remover</button>`:""}<button class="btn ghost" data-fechar>Voltar</button><button class="btn prim" id="pOk">Salvar</button></div>`,()=>{
+    const av=()=>{const c=decimal($("#pCusto").value),v=decimal($("#pPreco").value),e=$("#pEst").value.trim();
+      $("#pAviso").textContent=[c>0&&v>0&&v<c?"A venda está menor que o custo.":"",e!==""&&decimal(e)<0?"Estoque negativo.":""].filter(Boolean).join(" ");};
+    ["#pCusto","#pPreco","#pEst"].forEach(s=>$(s).oninput=av); av();
+    let tiraRev=false; const ro=$("#pRevOk"); if(ro)ro.onclick=()=>{tiraRev=true;$("#pRev").textContent="O aviso de peça repetida sai quando você salvar.";};
+    $("#pOk").onclick=async()=>{
+      const nome=$("#pNome").value.trim(); if(!nome){toast("Digite o nome da peça.");return;}
+      const bar=$("#pBar").value.replace(/\D/g,""), ncm=$("#pNcm").value.replace(/\D/g,"");
+      if(bar&&!/^\d{8,14}$/.test(bar)){toast("O código de barras tem de 8 a 14 números.");return;}
+      if(ncm&&ncm.length!==8){toast("O NCM tem 8 números.");return;}
+      const lst=clone(L().produtos), d=i==null?{id:"p"+U.uid()}:lst[i];
+      d.nome=nome; d.preco=Math.max(0,r2(decimal($("#pPreco").value)));
+      const set=(k,v)=>{if(v===""||v==null)delete d[k];else d[k]=v;};
+      set("codigo",$("#pCod").value.trim()); set("barras",bar); set("ncm",ncm); set("fornecedor_id",$("#pForn").value);
+      const c=$("#pCusto").value.trim(), e=$("#pEst").value.trim();
+      set("custo",c===""?"":Math.max(0,r2(decimal(c)))); set("estoque",e===""?"":Math.round(decimal(e)*1000)/1000);
+      if(tiraRev)delete d.revisar;
+      if(i==null)lst.push(d);
+      await salvar({produtos:lst},"Peça salva."); fecharModal(); pecas();};
+    const rm=$("#pRm"); if(rm)rm.onclick=async()=>{if(!confirm("Remover esta peça do catálogo? As OS antigas não mudam."))return;const lst=clone(L().produtos);lst.splice(i,1);await salvar({produtos:lst},"Peça removida.");fecharModal();pecas();};
+  });
+}
+function telaForn(abas){
+  let h=topo("Peças e fornecedores",`${abas}<input class="busca" id="inFBusca" placeholder="Buscar fornecedor, CNPJ ou telefone" value="${esc(fBusca)}">${ehDono()?`<button class="btn ghost" id="btnFImp">Importar planilha</button>`:""}<button class="btn" id="btnNovoForn">+ Fornecedor</button>`);
+  if(forn==="carregando"||forn===null){$("#main").innerHTML=h+`<div class="card"><p class="muted" style="margin:0">Carregando fornecedores…</p></div>`;ligarAbas();return;}
+  if(forn.erro){$("#main").innerHTML=h+`<div class="card"><p class="muted" style="margin:0">Não deu para abrir os fornecedores agora. Recarregue a página e tente de novo.</p></div>`;ligarAbas();
+    $("#btnNovoForn").hidden=true;return;}
+  const q=normDesc(fBusca), qd=fBusca.replace(/\D/g,"");
+  const usa=new Map(); (L().produtos||[]).forEach(p=>{if(p.fornecedor_id)usa.set(p.fornecedor_id,(usa.get(p.fornecedor_id)||0)+1);});
+  const lst=forn.filter(f=>!q||normDesc([f.nome,f.razao_social,f.contato].join(" ")).includes(q)||(qd.length>=3&&((f.documento||"").includes(qd)||(f.telefone||"").replace(/\D/g,"").includes(qd))));
+  h+=`<div class="card scroll-x"><table class="t"><thead><tr><th>Fornecedor</th><th>CNPJ / CPF</th><th>Telefone</th><th>E-mail</th><th>Contato</th><th class="num">Peças</th></tr></thead><tbody>
+    ${lst.map(f=>`<tr class="click" data-forn="${f.id}" ${f.ativo===false?'style="opacity:.55"':""}><td><b>${esc(f.nome)}</b>${f.razao_social?`<div class="muted" style="font-size:12.5px">${esc(f.razao_social)}</div>`:""}${f.ativo===false?' <span class="chip">inativo</span>':""}</td>
+      <td class="muted">${esc(fmtDoc(f.documento))}</td><td>${esc(f.telefone||"")}</td><td class="muted">${esc(f.email||"")}</td><td class="muted">${esc(f.contato||"")}</td><td class="num">${usa.get(f.id)||""}</td></tr>`).join("")
+      ||`<tr><td colspan="6" class="muted">${forn.length?"Nenhum fornecedor com essa busca.":"Nenhum fornecedor ainda. Cadastre um ou importe a planilha do sistema antigo."}</td></tr>`}</tbody></table></div>`;
+  $("#main").innerHTML=h; ligarAbas();
+  const ib=$("#inFBusca"); ib.oninput=()=>{fBusca=ib.value;const pos=ib.selectionStart;pecas();const n=$("#inFBusca");n.focus();n.setSelectionRange(pos,pos);};
+  $("#main").querySelectorAll("[data-forn]").forEach(tr=>tr.onclick=()=>modalForn(forn.find(f=>f.id===tr.dataset.forn)));
+  $("#btnNovoForn").onclick=()=>modalForn(null);
+  const bi=$("#btnFImp"); if(bi)bi.onclick=()=>{view="importar";render();window.scrollTo(0,0);};
+}
+const fmtDoc=d=>!d?"":d.length===14?d.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/,"$1.$2.$3/$4-$5"):d.length===11?d.replace(/^(\d{3})(\d{3})(\d{3})(\d{2})$/,"$1.$2.$3-$4"):d;
+function modalForn(f){
+  const c=(id,rot,k,max,extra)=>`<div><label>${rot}</label><input id="${id}" value="${esc(f?(k==="documento"?fmtDoc(f[k]):f[k])||"":"")}" maxlength="${max}" ${extra||""}></div>`;
+  const usadas=f?(L().produtos||[]).filter(p=>p.fornecedor_id===f.id).length:0;
+  modal(`<h2>${f?"Editar fornecedor":"Novo fornecedor"}</h2><div class="campos">
+    ${c("fNome","Nome","nome",100)}${c("fRazao","Razão social","razao_social",120)}
+    <div class="grid2">${c("fDoc","CNPJ ou CPF","documento",18,'inputmode="numeric"')}${c("fIe","Inscrição estadual","ie",30)}</div>
+    <div class="grid2">${c("fFone","Telefone","telefone",25,'inputmode="tel"')}${c("fEmail","E-mail","email",120,'type="email"')}</div>
+    ${c("fCont","Contato / vendedor","contato",60)}
+    <div><label>Observações</label><textarea id="fObs" rows="2" maxlength="500">${esc(f&&f.obs||"")}</textarea></div>
+    <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="fAtivo" ${!f||f.ativo!==false?"checked":""} style="width:auto"> Ativo</label>
+    ${usadas?`<p class="muted" style="font-size:12.5px;margin:0">${usadas} peça${usadas>1?"s":""} ligada${usadas>1?"s":""} a este fornecedor.</p>`:""}</div>
+    <div class="fim">${f&&ehDono()?`<button class="btn ghost" id="fRm" style="margin-right:auto">Apagar</button>`:""}<button class="btn ghost" data-fechar>Voltar</button><button class="btn prim" id="fOk">Salvar</button></div>`,()=>{
+    $("#fOk").onclick=async()=>{
+      const d={nome:$("#fNome").value.trim(),razao_social:$("#fRazao").value.trim(),documento:$("#fDoc").value.replace(/\D/g,""),ie:$("#fIe").value.trim(),
+        telefone:$("#fFone").value.trim(),email:$("#fEmail").value.trim(),contato:$("#fCont").value.trim(),obs:$("#fObs").value.trim(),ativo:$("#fAtivo").checked};
+      if(!d.nome){toast("Digite o nome do fornecedor.");return;}
+      if(d.documento&&d.documento.length!==11&&d.documento.length!==14){toast("CNPJ tem 14 números e CPF tem 11.");return;}
+      const r=await tentar(async()=>{const q=f?sb.from("ofi_fornecedores").update(d).eq("id",f.id):sb.from("ofi_fornecedores").insert(Object.assign({barbearia_id:L().id},d));
+        const {error}=await q; if(error){if(error.code==="23505")throw new Error("Já existe um fornecedor com esse CNPJ/CPF.");throw error;} return true;},"Fornecedor salvo.");
+      if(r){fecharModal();await carregarForn();}};
+    const rm=$("#fRm"); if(rm)rm.onclick=async()=>{
+      if(!confirm(usadas?`Apagar este fornecedor? As ${usadas} peças dele ficam sem fornecedor.`:"Apagar este fornecedor?"))return;
+      const r=await tentar(async()=>{const {error}=await sb.from("ofi_fornecedores").delete().eq("id",f.id);if(error)throw error;
+        if(usadas){const lst=clone(L().produtos);lst.forEach(p=>{if(p.fornecedor_id===f.id)delete p.fornecedor_id;});await OF.salvarLoja({produtos:lst});}return true;},"Fornecedor apagado.");
+      if(r){fecharModal();await carregarForn();}};
+  });
+}
 async function salvar(campos,msg){ await tentar(()=>OF.salvarLoja(campos),msg); postarPrevia(); }
 const HEXok=c=>/^#[0-9a-fA-F]{6}$/.test(c||"");
 function config(){
@@ -1001,7 +1151,8 @@ function config(){
     <p class="muted" style="font-size:12.5px;margin:8px 0 0">Depois que o cliente dá a nota no link da OS, aparece o botão “Avaliar no Google” para todos, com qualquer nota. Pegue o link no Perfil da Empresa no Google, em “Pedir avaliações”.</p></div>
 
   <div class="cards" style="grid-template-columns:repeat(auto-fill,minmax(380px,1fr))"><div class="card scroll-x"><h3>Catálogo de serviços (mão de obra)</h3>${tabela("servicos",l.servicos)}</div>
-    <div class="card scroll-x"><h3>Catálogo de peças</h3>${tabela("produtos",l.produtos)}</div></div>
+    <div class="card"><h3>Catálogo de peças</h3><p class="muted" style="margin-top:0">${l.produtos.length.toLocaleString("pt-BR")} peça${l.produtos.length===1?"":"s"} cadastrada${l.produtos.length===1?"":"s"}. Código, custo, estoque e fornecedor ficam na página Peças e fornecedores.</p><button class="btn" id="btnIrPecas" type="button">Abrir peças</button></div></div>
+  ${ehDono()?`<div class="card"><h3>Trazer dados do sistema antigo</h3><p class="muted" style="margin-top:0">Clientes, veículos, peças, serviços e OS antigas, a partir da planilha que o sistema anterior exporta. Você vê tudo antes de gravar.</p><button class="btn" id="btnImportarCfg" type="button">Importar planilha</button></div>`:""}
 
   <div class="card scroll-x"><h3>Kits de serviço</h3><p class="muted" style="font-size:13px;margin:0 0 12px">Um kit põe vários itens de uma vez no orçamento (ex.: revisão de 10 mil km). Na OS, escolha em “Adicionar kit”.</p>
     <div class="kits">${l.kits.map((k,ki)=>`<div class="kit"><div class="kit-top"><input value="${esc(k.nome)}" data-kn="${ki}" maxlength="60" placeholder="Nome do kit"><span class="muted">${brl((k.itens||[]).reduce((s,i)=>s+(+i.qtd||1)*(+i.valor||0),0))}</span><button class="btn mini ghost" data-krm="${ki}">Remover kit</button></div>
@@ -1024,6 +1175,7 @@ function config(){
   m.querySelectorAll("[data-preset]").forEach(b=>b.onclick=()=>salvar({tema:Object.assign({},t,{preset:b.dataset.preset})}).then(config));
   m.querySelectorAll("[data-modo]").forEach(b=>b.onclick=()=>salvar({tema:Object.assign({},t,{modo:b.dataset.modo})}).then(config));
   $("#selFonte").onchange=e=>salvar({tema:Object.assign({},t,{fonte:e.target.value})}).then(config);
+  const bic=$("#btnImportarCfg"); if(bic)bic.onclick=()=>{view="importar";render();window.scrollTo(0,0);};
   $("#btnCorAplicar").onclick=()=>{const n=Object.assign({},t,{cor1:$("#cor1").value,cor2:$("#cor2").value});delete n.cores;salvar({tema:n},"Cores aplicadas.").then(config);};
   const bl=$("#btnCorLimpar"); if(bl)bl.onclick=()=>{const n=Object.assign({},t);delete n.cor1;delete n.cor2;delete n.cores;salvar({tema:n}).then(config);};
   $("#btnCorLogo").onclick=()=>{const src=OF.logoArte()||OF.logo(); if(!src){toast("Envie a logo primeiro.");return;}
@@ -1057,6 +1209,7 @@ function config(){
     lst[+k][c]=c==="nome"?i.value.trim():Math.max(0,decimal(i.value));salvar({[tp]:lst},"Salvo.");});
   m.querySelectorAll("[data-rm]").forEach(b=>b.onclick=()=>{const [tp,k]=b.dataset.rm.split(":");const lst=clone(OF.loja[tp]);lst.splice(+k,1);salvar({[tp]:lst}).then(config);});
   m.querySelectorAll("[data-novo]").forEach(b=>b.onclick=()=>{const tp=b.dataset.novo;const lst=clone(OF.loja[tp]);lst.push({id:(tp==="servicos"?"s":"p")+U.uid(),nome:tp==="servicos"?"Novo serviço":"Nova peça",preco:0});salvar({[tp]:lst}).then(config);});
+  const bip2=$("#btnIrPecas"); if(bip2)bip2.onclick=()=>{view="pecas";pAba="pecas";render();window.scrollTo(0,0);};
   if(window.EFEntrarRosto)EFEntrarRosto.montar($("#cardRosto"));
   // kits (barbearias.kits, sql/014)
   const kits=()=>clone(OF.loja.kits), salvaKits=(lst,msg)=>salvar({kits:lst},msg);
@@ -1126,7 +1279,7 @@ function pedirRender(){
   clearTimeout(redesenhar);
   redesenhar=setTimeout(()=>{ if($("#telaApp").hidden)return; badges(); if($("#modal")||digitando())return;
     if(view==="os"){ if(!osSujo&&osAtual&&osAtual.id){const o=OF.D.os.find(x=>x.id===osAtual.id);if(o)abrirOS(o.id);} return; }
-    if(view!=="config")render(); },150);
+    if(view!=="config"&&view!=="importar")render(); },150);
 }
 OF.on("os",ev=>{
   if(ev.tipo==="mudou"&&ev.antes&&["orcamento","aguardando"].includes(ev.antes.status)&&["aprovada","recusada"].includes(ev.item.status)){

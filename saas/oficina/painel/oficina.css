@@ -179,3 +179,24 @@ tr.it-recusado input,tr.it-recusado select{text-decoration:line-through;opacity:
 .aval .estr.pos{color:#f5b301}
 .aval p{margin:4px 0;font-size:13.5px}
 .area-cli{display:grid;gap:8px;margin-top:14px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--card2)}
+
+/* ---------- importar planilha (importar.js) ---------- */
+.imp-tipos{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px;margin:14px 0}
+.imp-tipo{display:grid;gap:6px;text-align:left;cursor:pointer;font:inherit;color:inherit;border:1px solid var(--line,rgba(255,255,255,.1))}
+.imp-tipo:hover{border-color:var(--accent)}
+.imp-tipo span{font-size:13px}
+.imp-drop{display:grid;gap:6px;place-items:center;text-align:center;border:2px dashed var(--line,rgba(255,255,255,.18));border-radius:14px;padding:34px 16px;cursor:pointer;margin:6px 0 0}
+.imp-drop.on,.imp-drop:hover{border-color:var(--accent);background:var(--accent-soft)}
+.imp-linha{display:flex;gap:12px;flex-wrap:wrap}.imp-linha>div{flex:1 1 240px;min-width:0}
+.imp-mapa select{width:100%;min-width:180px}.imp-mapa td:last-child{font-size:12.5px;max-width:320px}
+.imp-cont{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:14px}
+.imp-cont>div{border-radius:12px;background:var(--accent-soft);padding:10px 12px;display:grid}
+.imp-cont b{font-size:22px}.imp-cont span{font-size:12.5px;color:var(--muted)}
+.imp-cont .neg b{color:var(--bad)}
+.imp-prev td{vertical-align:top}
+.imp-opc{display:flex;gap:10px;align-items:flex-start;margin:0 0 12px;cursor:pointer}
+.imp-opc span{display:grid;gap:2px}.imp-opc small{font-size:12.5px}
+.imp-acoes{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:8px}
+.imp-barra{height:8px;border-radius:99px;background:var(--accent-soft);overflow:hidden;margin-top:12px}
+.imp-barra>i{display:block;height:100%;width:0;background:var(--accent);transition:width .3s}
+.imp-res{margin:6px 0 12px;padding-left:18px;line-height:1.7}
