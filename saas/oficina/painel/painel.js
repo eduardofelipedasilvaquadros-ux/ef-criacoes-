@@ -597,20 +597,22 @@ function bxListaFechar(pr){
     const B=(a,t,cl)=>`<button type="button" class="b ${cl||"gh"}" data-bxa="${a}" data-os="${o.id}">${t}</button>`;
     return bxItem(i,sd>0.009?B("pago","Entregue e pago","pri")+B("prazo","Entregue a prazo")+B("os","OS"):B("entregar","✓ Entregue","pri")+B("os","OS"));}).join("");
 }
+// só troca o que mudou, para o toque no celular não cair num botão que acabou de ser redesenhado
+function bxPor(el,h){if(el&&el._h!==h){el.innerHTML=h;el._h=h;}}
 function bxPintar(){
   if(view!=="baixa"||!$("#bxCorpo"))return;
   bxConferir();
   const c=impCalc, rec=bxReceber(), pr=bxProntas(), nImp=c?c.itens.length:0;
   const hoje=r2(rec.filter(i=>i.g==="hoje").reduce((s,i)=>s+(i.v||0),0)), atr=r2(rec.filter(i=>i.g==="atr").reduce((s,i)=>s+(i.v||0),0));
-  $("#bxRes").innerHTML=`<div><small>Vence hoje</small><b>${brl(hoje)}</b></div><div class="neg"><small>Atrasado</small><b>${brl(atr)}</b></div>`;
-  $("#bxAbas").innerHTML=[["receber","Receber",rec.length],["fechar","Fechar OS",pr.length],["imp","Importante",nImp]].map(([k,n,q])=>`<button type="button" role="tab" data-bx="${k}" class="${bxAba===k?"on":""}" aria-selected="${bxAba===k}">${n}<i>${q}</i></button>`).join("");
+  bxPor($("#bxRes"),`<div><small>Vence hoje</small><b>${brl(hoje)}</b></div><div class="neg"><small>Atrasado</small><b>${brl(atr)}</b></div>`);
+  bxPor($("#bxAbas"),[["receber","Receber",rec.length],["fechar","Fechar OS",pr.length],["imp","Importante",nImp]].map(([k,n,q])=>`<button type="button" role="tab" data-bx="${k}" class="${bxAba===k?"on":""}" aria-selected="${bxAba===k}">${n}<i>${q}</i></button>`).join(""));
   const corpo=$("#bxCorpo");
-  if(bxAba==="fechar")corpo.innerHTML=bxListaFechar(pr);
-  else if(!c||(c.carregando&&!c.itens.length))corpo.innerHTML=`<div class="impt-vazio">Verificando…</div>`;
-  else if(bxAba==="receber")corpo.innerHTML=bxListaReceber(rec);
-  else{impPorK={};c.itens.forEach(i=>impPorK[i.k]=i);corpo.innerHTML=`<div class="bx-imp">${impSecoes(c.itens,"todos",bxImpMostra)||`<div class="impt-vazio"><b>Tudo em dia ✓</b><br>Nada precisa da sua atenção agora.</div>`}</div>`;}
+  if(bxAba==="fechar")bxPor(corpo,bxListaFechar(pr));
+  else if(!c||(c.carregando&&!c.itens.length))bxPor(corpo,`<div class="impt-vazio">Verificando…</div>`);
+  else if(bxAba==="receber")bxPor(corpo,bxListaReceber(rec));
+  else{impPorK={};c.itens.forEach(i=>impPorK[i.k]=i);bxPor(corpo,`<div class="bx-imp">${impSecoes(c.itens,"todos",bxImpMostra)||`<div class="impt-vazio"><b>Tudo em dia ✓</b><br>Nada precisa da sua atenção agora.</div>`}</div>`);}
   const d=$("#bxDesf"), ub=bxUlt&&bxUlt.ate>Date.now()?bxUlt:null, ui=!ub&&impUlt&&impUlt.ate>Date.now()?impUlt:null, u=ub||ui;
-  d.hidden=!u; d.innerHTML=u?`<span>${esc(u.txt)}</span><button type="button" class="btn mini ghost" data-desf="${ub?"bx":"imp"}">Desfazer</button>`:"";
+  d.hidden=!u; bxPor(d,u?`<span>${esc(u.txt)}</span><button type="button" class="btn mini ghost" data-desf="${ub?"bx":"imp"}">Desfazer</button>`:"");
   clearTimeout(bxPintar._t); if(u)bxPintar._t=setTimeout(bxPintar,Math.max(200,u.ate-Date.now()+50));
 }
 // guarda como estava antes de uma baixa, para saber o que ela mudou e poder desfazer
