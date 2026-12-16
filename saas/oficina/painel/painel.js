@@ -293,7 +293,7 @@ function itemPend(k,o){
     enviar:`<button class="btn mini zap" data-zap="orcamento:${o.id}">Enviar orçamento</button>`,
     cobrar:`<button class="btn mini zap" data-zap="orcamento:${o.id}">Lembrar cliente</button>`,
     pronto:`<button class="btn mini zap" data-zap="pronto:${o.id}">Avisar carro pronto</button>`,
-    atraso:`<button class="btn mini" data-abre="${o.id}">Abrir</button>`,
+    atraso:"",
     receber:`<button class="btn mini ok" data-receber="${o.id}">Receber ${brl(saldo(o))}</button>`,
     revisao:`<button class="btn mini zap" data-zap="revisao:${o.id}">Chamar para revisão</button>`,
     pesquisa:`<button class="btn mini zap" data-zap="pesquisa:${o.id}">Pedir avaliação</button>`,
@@ -302,11 +302,17 @@ function itemPend(k,o){
   }[k];
   const av=k==="notabaixa"&&avaliacaoDe(o.id), rc=k==="oferta"&&OF.recusadosDe(o);
   const extra=av?` · ${estrelas(av.nota)}${av.comentario?" “"+esc(av.comentario.slice(0,90))+"”":""}`:rc?` · ${esc(rc.map(i=>i.descricao).join(", ").slice(0,90))} (${brl(rc.reduce((s,i)=>s+(+i.qtd||1)*(+i.valor||0),0))})`:k==="recus"&&o.motivo_recusa?` · “${esc(o.motivo_recusa)}”`:k==="atraso"?` · previsão ${U.dataCurta(o.previsao)}`:k==="revisao"?` · entregue ${U.dataCurta(String(o.entregue_em).slice(0,10))}`:"";
-  return `<div class="pend-i" data-k="p-${k}-${o.id}"><div class="txt"><b>OS ${o.numero} · ${esc(o.placa||"sem placa")}</b> ${pill(o.status)}<div class="muted">${esc(o.cliente_nome||"Cliente")} · ${esc(o.veiculo_desc||"")} · ${brl(o.total)}${extra}</div></div>
-    <div class="acts">${b}${k!=="atraso"&&k!=="recus"?`<button class="btn mini ghost" data-abre="${o.id}">Abrir</button>`:""}</div></div>`;
+  // a linha inteira abre a OS; os botões fazem só a ação deles
+  const ent=String(o.criado_em||"").slice(0,10), dias=ent?Math.max(0,Math.round((new Date(U.hoje()+"T12:00:00")-new Date(ent+"T12:00:00"))/864e5)):null;
+  const nIt=(o.itens||[]).length;
+  const info=[ent?`Entrada ${U.dataCurta(ent)}${dias===0?" (hoje)":dias===1?" (ontem)":` (há ${dias} dias)`}`:"",
+    o.previsao&&k!=="atraso"?`Previsão ${U.dataCurta(o.previsao)}`:"", nIt?`${nIt} ite${nIt===1?"m":"ns"}`:"", o.km!=null&&o.km!==""?`${(+o.km).toLocaleString("pt-BR")} km`:""].filter(Boolean).join(" · ");
+  return `<div class="pend-i click" data-k="p-${k}-${o.id}" data-abre="${o.id}" role="button" tabindex="0" title="Abrir a OS ${o.numero}"><div class="txt"><b>OS ${o.numero} · ${esc(o.placa||"sem placa")}</b> ${pill(o.status)}<div class="muted">${esc(o.cliente_nome||"Cliente")} · ${esc(o.veiculo_desc||"")} · ${brl(o.total)}${extra}</div>${info?`<div class="muted pend-info">${esc(info)}</div>`:""}</div>
+    ${b?`<div class="acts">${b}</div>`:""}<span class="pend-seta" aria-hidden="true">›</span></div>`;
 }
 function ligarAcoes(raiz){
   raiz.querySelectorAll("[data-abre]").forEach(b=>b.onclick=e=>{e.stopPropagation();abrirOS(b.dataset.abre);});
+  raiz.querySelectorAll(".pend-i[data-abre]").forEach(b=>b.onkeydown=e=>{if((e.key==="Enter"||e.key===" ")&&e.target===b){e.preventDefault();abrirOS(b.dataset.abre);}});
   raiz.querySelectorAll("[data-st]").forEach(b=>b.onclick=async e=>{e.stopPropagation();const [id,st]=b.dataset.st.split(":");await tentar(()=>OF.salvarOS(id,{status:st}),"OS em “"+OF.STATUS[st]+"”.");render();});
   raiz.querySelectorAll("[data-zap]").forEach(b=>b.onclick=e=>{e.stopPropagation();const [tp,id]=b.dataset.zap.split(":");const o=OF.D.os.find(x=>x.id===id);if(!o)return;const j=abrirZapJanela();
     if(tp==="orcamento")enviarOrcamento(o,j); else if(tp==="pronto")avisarPronto(o,j); else if(tp==="reaprovar")pedirReaprovacao(o,j); else if(tp==="revisao")lembrarRevisao(o,j);

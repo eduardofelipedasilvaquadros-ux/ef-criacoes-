@@ -212,3 +212,11 @@ tr.it-recusado input,tr.it-recusado select{text-decoration:line-through;opacity:
 .modal.larga>#detCli>.card{background:none;border:0;padding:0;box-shadow:none}
 .fechar-x{min-width:34px;justify-content:center}
 @media (max-width:560px){.pag{justify-content:center}.pag-cont{width:100%;text-align:center}}
+
+/* início: a linha da pendência abre a OS */
+.pend-i.click{cursor:pointer;transition:background .15s,box-shadow .15s}
+.pend-i.click:hover,.pend-i.click:focus-visible{background:color-mix(in srgb,var(--accent) 7%,transparent);box-shadow:inset 3px 0 0 var(--accent);outline:none}
+.pend-i .pend-info{font-size:12.5px;margin-top:3px;opacity:.85}
+.pend-seta{color:var(--muted);font-size:20px;line-height:1;transition:transform .15s,color .15s}
+.pend-i.click:hover .pend-seta{color:var(--accent);transform:translateX(3px)}
+@media (prefers-reduced-motion:reduce){.pend-i.click,.pend-seta{transition:none}}
