@@ -100,6 +100,7 @@ $("#formSenha").onsubmit=async e=>{
   const {data}=await sb.auth.getSession(); roteiro(data.session);
 };
 $("#btnSairLojas").onclick=()=>sb.auth.signOut();
+window.efSair=()=>sb.auth.signOut();
 
 /* =========================================================
    NAVEGAÇÃO

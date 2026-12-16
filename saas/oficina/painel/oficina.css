@@ -565,3 +565,30 @@ body.tem-barra-cel .bx-desf{bottom:calc(84px + env(safe-area-inset-bottom))}
 @keyframes spBrilho{to{left:130%}}
 @keyframes spPt{0%,100%{opacity:.25;transform:translateY(0)}50%{opacity:1;transform:translateY(-5px)}}
 @media (prefers-reduced-motion:reduce){#splash .sp-logo,#splash .sp-nome,#splash .sp-pts i,#splash .sp-logo::after{animation:none}}
+
+/* ---------- celular: barra de baixo com o Dar baixa no meio (barra.js) ---------- */
+@media (max-width:760px){
+  .barra-cel.ofi-barra{align-items:flex-end;padding:4px 2px calc(6px + env(safe-area-inset-bottom));background:color-mix(in srgb,var(--bg2,var(--bg)) 94%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+  .ofi-barra>button{min-height:50px}
+  .ofi-barra>button.on::before{content:"";position:absolute;top:-5px;left:32%;right:32%;height:3px;border-radius:0 0 3px 3px;background:var(--accent)}
+  .ofi-barra button i{background:var(--accent);color:#1b1205}
+  .ofi-barra button i.ponto{min-width:0;width:9px;height:9px;padding:0;top:6px;left:calc(50% + 7px)}
+  .ofi-meio{flex:0 0 76px;display:flex;flex-direction:column;align-items:center;gap:2px;font:700 11px var(--font-body);color:var(--accent);padding-bottom:4px}
+  .ofi-barra .ofi-fab{flex:none;width:60px;height:60px;min-height:0;border-radius:50%;padding:0;margin-top:-28px;background:var(--accent);color:#1b1205;display:flex;align-items:center;justify-content:center;
+    border:4px solid var(--bg);box-shadow:0 8px 22px -6px color-mix(in srgb,var(--accent) 70%,transparent);transition:transform .12s}
+  .ofi-barra .ofi-fab:active{transform:scale(.94)}
+  .ofi-barra .ofi-fab svg{width:28px;height:28px}
+  .ofi-barra .ofi-fab.on{box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 38%,transparent),0 8px 22px -6px color-mix(in srgb,var(--accent) 70%,transparent)}
+  .ofi-barra .ofi-fab i{top:-5px;left:auto;right:-7px;background:#fff;color:#1b1205}
+  body.tem-barra-cel .bx-desf{bottom:calc(90px + env(safe-area-inset-bottom))}
+  body.tem-barra-cel .pg-rodape{bottom:calc(92px + env(safe-area-inset-bottom))}
+  body.os-aberta .ofi-barra{display:none}
+}
+.ofi-mais .mais-folha{padding:8px 12px calc(16px + env(safe-area-inset-bottom))}
+.ofi-mais .ofi-mt{font-size:13px;color:var(--muted);margin:0 4px 6px}
+.ofi-grade{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.ofi-mais .ofi-grade button{position:relative;flex-direction:column;justify-content:center;gap:6px;text-align:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 4px;font-size:12.5px;min-height:84px}
+.ofi-mais .ofi-grade button.on{border-color:var(--accent);color:var(--accent)}
+.ofi-mais .ofi-grade button svg{color:currentColor;width:23px;height:23px}
+.ofi-mais .ofi-grade button i{position:absolute;top:6px;right:8px;font-style:normal;background:var(--accent);color:#1b1205;font-size:10.5px;font-weight:700;line-height:17px;min-width:17px;height:17px;padding:0 5px;border-radius:99px}
+.ofi-mais .ofi-sair{margin-top:8px;justify-content:center;color:var(--muted)!important;font-size:14px!important}
