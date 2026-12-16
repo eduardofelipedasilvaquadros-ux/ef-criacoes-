@@ -411,7 +411,7 @@ function impCalcular(){
   return {itens:out,carregando,novos:impVistos?out.filter(i=>!impVistos.has(i.k)).length:0,atr:soma("atr"),pagv:soma("pagv"),hoje:soma("hoje")};
 }
 function impBotao(fixo){try{return impBotao0(fixo);}catch(e){return "";}}
-function impBotao0(fixo){return `<button type="button" class="imp${fixo?" imp-fixo":""}" data-imp aria-haspopup="dialog">${impMiolo()}</button>`;}
+function impBotao0(fixo){return `<button type="button" class="impt${fixo?" impt-fixo":""}" data-imp aria-haspopup="dialog">${impMiolo()}</button>`;}
 function impMiolo(){const c=impCalc, n=c?c.itens.length:0;
   const sub=!c||(c.carregando&&!n)?"verificando…":n?(c.novos?c.novos+" novo"+(c.novos>1?"s":"")+" · ":"")+"precisa da sua atenção":"tudo em dia";
   return `<span class="sino" aria-hidden="true">${n||!c?"!":"✓"}</span><span class="tx">Importante<small>${sub}</small></span><span class="n">${n?n:"✓"}</span>`;}
@@ -439,9 +439,9 @@ function impFixoPos(){
 }
 function impMontar(){
   if($("#impGav"))return;
-  document.body.insertAdjacentHTML("beforeend",`${impBotao(true).replace("<button","<button id=\"impFixo\" hidden")}<div class="imp-fundo" id="impFundo"></div>
-    <section class="imp-gav" id="impGav" role="dialog" aria-modal="true" aria-label="Importante" tabindex="-1"><div class="imp-gh"><div class="imp-l1"><h3>Importante</h3><button type="button" class="imp-x" id="impX" aria-label="Fechar">×</button></div>
-    <div class="imp-res" id="impRes"></div><div class="imp-abas" id="impAbas" role="tablist"></div></div><div class="imp-gb" id="impLista"></div><div class="imp-desf" id="impDesf" hidden></div></section>`);
+  document.body.insertAdjacentHTML("beforeend",`${impBotao(true).replace("<button","<button id=\"impFixo\" hidden")}<div class="impt-fundo" id="impFundo"></div>
+    <section class="impt-gav" id="impGav" role="dialog" aria-modal="true" aria-label="Importante" tabindex="-1"><div class="impt-gh"><div class="impt-l1"><h3>Importante</h3><button type="button" class="impt-x" id="impX" aria-label="Fechar">×</button></div>
+    <div class="impt-res" id="impRes"></div><div class="impt-abas" id="impAbas" role="tablist"></div></div><div class="impt-gb" id="impLista"></div><div class="impt-desf" id="impDesf" hidden></div></section>`);
   document.addEventListener("click",e=>{const b=e.target.closest("[data-imp]");if(b){e.preventDefault();impAbrir();}});
   $("#impFundo").onclick=$("#impX").onclick=impFechar;
   document.addEventListener("keydown",e=>{if(e.key==="Escape"&&impAberta&&!$("#modal"))impFechar();});
@@ -455,12 +455,12 @@ function impMontar(){
 function impAbrir(){
   if(!impCalc)impAtualizar();
   impAberta=true; impSnap=impVistos?new Set(impVistos):null; impAba="todos"; impMostra=10;
-  document.body.classList.add("imp-aberta"); impDesenhar(); impFixoPos(); setTimeout(()=>{const g=$("#impGav");if(g)g.focus();},60);
+  document.body.classList.add("impt-aberta"); impDesenhar(); impFixoPos(); setTimeout(()=>{const g=$("#impGav");if(g)g.focus();},60);
   // depois de aberta, o que estava na lista deixa de ser "novo" (a marca continua até fechar)
   clearTimeout(impVistoT); impVistoT=setTimeout(()=>{if(!impAberta||!impCalc||impCalc.carregando)return;impVistos=new Set(impCalc.itens.map(i=>i.k));
     try{localStorage.setItem("ef_imp_vistos_"+L().id,JSON.stringify([...impVistos]));}catch(e){} impCalc=impCalcular(); document.querySelectorAll("[data-imp]").forEach(impPintar);},1500);
 }
-function impFechar(){impAberta=false;impSnap=null;document.body.classList.remove("imp-aberta");impAtualizar();}
+function impFechar(){impAberta=false;impSnap=null;document.body.classList.remove("impt-aberta");impAtualizar();}
 function impAcoes(i){
   const B=(a,t,cl)=>`<button type="button" class="${cl||""}" data-ia="${a}">${t}</button>`;
   if(i.tipo==="rec")return B("baixa","✓ Entrou","ck")+(foneDoNome(i.c.entidade)?B("zapc","WhatsApp","wa"):"")+B("data","Mudar data");
@@ -479,12 +479,12 @@ function impDesenhar(){
   let h="";
   for(const [g,n,cor] of IMP_G){ if(impAba!=="todos"&&impAba!==g)continue; const l=it.filter(i=>i.g===g); if(!l.length)continue;
     const lim=impAba==="todos"?(g==="atr"?impMostra:30):impMostra*3, mostra=l.slice(0,lim);
-    h+=`<div class="imp-sec"><h4><span class="dot" style="background:${cor}"></span>${n}<span class="q">${l.length}</span></h4>`+mostra.map(i=>{
+    h+=`<div class="impt-sec"><h4><span class="dot" style="background:${cor}"></span>${n}<span class="q">${l.length}</span></h4>`+mostra.map(i=>{
       const tags=(i.novo?'<span class="tag novo">novo</span>':"")+(g==="atr"||g==="pagv"?'<span class="tag atr">atrasado</span>':"")+(g==="hoje"?'<span class="tag hj">hoje</span>':"")+(i.cob&&g==="atr"?`<span class="tag ok">cobrado ${U.dataCurta(U.iso(new Date(i.cob)))}</span>`:"");
-      return `<div class="imp-it" data-k="${esc(i.k)}"><div class="chk" aria-hidden="true"></div><div class="info"><div class="t">${esc(i.t)}${tags}</div><div class="s">${esc(i.s)}</div><div class="acoes">${impAcoes(i)}</div></div>${i.v?`<div class="v">${brl(i.v)}</div>`:""}</div>`;}).join("")
-      +(l.length>lim?`<button type="button" class="imp-mais" data-ia="mais" data-g="${g}">Ver mais ${l.length-lim}${g==="atr"?" cobranças, juntas por cliente":""}</button>`:"")+`</div>`;
+      return `<div class="impt-it" data-k="${esc(i.k)}"><div class="chk" aria-hidden="true"></div><div class="info"><div class="t">${esc(i.t)}${tags}</div><div class="s">${esc(i.s)}</div><div class="acoes">${impAcoes(i)}</div></div>${i.v?`<div class="v">${brl(i.v)}</div>`:""}</div>`;}).join("")
+      +(l.length>lim?`<button type="button" class="impt-mais" data-ia="mais" data-g="${g}">Ver mais ${l.length-lim}${g==="atr"?" cobranças, juntas por cliente":""}</button>`:"")+`</div>`;
   }
-  lista.innerHTML=h||(c.carregando?`<div class="imp-vazio">Verificando…</div>`:`<div class="imp-vazio"><b>Tudo em dia ✓</b><br>Nada precisa da sua atenção agora.</div>`);
+  lista.innerHTML=h||(c.carregando?`<div class="impt-vazio">Verificando…</div>`:`<div class="impt-vazio"><b>Tudo em dia ✓</b><br>Nada precisa da sua atenção agora.</div>`);
   lista.scrollTop=topo;
   const d=$("#impDesf"), u=impUlt&&impUlt.ate>Date.now()?impUlt:null; d.hidden=!u; d.innerHTML=u?`<span>${esc(u.txt)}</span><button type="button" class="btn mini ghost" data-desf>Desfazer</button>`:"";
   if(u){clearTimeout(impDesenhar._t);impDesenhar._t=setTimeout(()=>{if(impAberta)impDesenhar();},u.ate-Date.now()+50);}
@@ -492,7 +492,7 @@ function impDesenhar(){
 function impClique(e){
   const b=e.target.closest("[data-ia]"); if(!b)return; const a=b.dataset.ia;
   if(a==="mais"){if(impAba==="todos"&&b.dataset.g!=="atr"){impAba=b.dataset.g;impMostra=10;}else impMostra+=impAba==="todos"?20:10;impDesenhar();return;}
-  const el=b.closest(".imp-it"), i=el&&impPorK[el.dataset.k]; if(!i)return;
+  const el=b.closest(".impt-it"), i=el&&impPorK[el.dataset.k]; if(!i)return;
   const os=i.o||(i.x&&i.x.o), c=i.c;
   if(a==="baixa"&&c)modalBaixa(c);
   else if(a==="data"&&c)modalConta(c.tipo,c);
@@ -517,7 +517,7 @@ function impZapCobranca(i){
 function impModalLista(i){
   const tot=()=>r2(i.lista.filter(c=>!c.pago_em).reduce((s,c)=>s+c.valor,0));
   modal(`<h2>${esc(i.t)}</h2><p class="muted" style="margin:-4px 0 12px">${i.lista.length} contas vencidas · ${brl(tot())}. Marque o que já entrou.</p>
-    <div class="imp-ml">${i.lista.map(c=>`<div class="imp-ml-l"><div class="d"><b>${esc(c.descricao)}</b><small>venceu ${U.dataCurta(c.vencimento)}/${c.vencimento.slice(0,4)} · há ${plDias(diasDe(c.vencimento))}</small></div><b class="v">${brl(c.valor)}</b>
+    <div class="impt-ml">${i.lista.map(c=>`<div class="impt-ml-l"><div class="d"><b>${esc(c.descricao)}</b><small>venceu ${U.dataCurta(c.vencimento)}/${c.vencimento.slice(0,4)} · há ${plDias(diasDe(c.vencimento))}</small></div><b class="v">${brl(c.valor)}</b>
       <button type="button" class="btn mini ok" data-mb="${c.id}">✓ Entrou</button><button type="button" class="btn mini ghost" data-md="${c.id}">Data</button></div>`).join("")}</div>
     <div class="fim"><button class="btn ghost" data-fechar>Fechar</button></div>`,()=>{
     const ach=id=>i.lista.find(c=>c.id===id);
