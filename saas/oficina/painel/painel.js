@@ -155,17 +155,24 @@ const ehDono=()=>conta.efAdmin||(conta.lojas.find(l=>l.id===L().id)||{}).papel==
 /* =========================================================
    WHATSAPP (botão wa.me: abre o WhatsApp com a mensagem pronta)
    ========================================================= */
-function abrirZapJanela(){ return window.open("about:blank","_blank"); }   // abre já no clique (o navegador bloqueia depois)
+// no celular abre o app do WhatsApp; no computador usa sempre a mesma aba do WhatsApp Web (nome "efzap")
+const zapCel=()=>/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+function abrirZapJanela(){ return zapCel()?window.open("about:blank","_blank"):window.open("","efzap"); }   // abre já no clique (o navegador bloqueia depois)
+// fecha só a aba que acabou de abrir em branco; a aba do WhatsApp que já estava aberta fica
+function fecharZap(j){ if(!j)return; try{ const h=j.location.href; if(!h||h==="about:blank")j.close(); }catch(e){} }
 function mandarZap(janela,o,modelo,extra){
   // usa o WhatsApp da OS; se estiver vazio, o do cadastro do cliente
   const cad=o.cliente_id?(OF.D.clientes||[]).find(c=>c.id===o.cliente_id):null;
   const fone=String(o.cliente_telefone||"").trim()||(cad&&cad.telefone)||""; const url=OF.linkZap(fone,OF.preencher(modelo,o,extra));
-  if(!OF.foneZap(fone)){ if(janela)janela.close(); toast("Este cliente está sem WhatsApp. Coloque o número no campo WhatsApp da OS e salve, ou na ficha dele em Clientes e veículos."); return false; }
-  if(janela){janela.opener=null;janela.location.href=url;} else window.open(url,"_blank","noopener");
+  if(!OF.foneZap(fone)){ fecharZap(janela); toast("Este cliente está sem WhatsApp. Coloque o número no campo WhatsApp da OS e salve, ou na ficha dele em Clientes e veículos."); return false; }
+  const urlPc="https://web.whatsapp.com/send?phone="+OF.foneZap(fone)+"&text="+encodeURIComponent(OF.preencher(modelo,o,extra));
+  if(zapCel()){ if(janela){janela.opener=null;janela.location.href=url;} else window.open(url,"_blank","noopener"); }
+  else if(janela){ try{janela.opener=null;}catch(e){} janela.location.href=urlPc; try{janela.focus();}catch(e){} }
+  else window.open(urlPc,"efzap");
   return true;
 }
 async function enviarOrcamento(o,janela){
-  if(!(o.total>0)){ if(janela)janela.close(); toast("Coloque os itens do orçamento antes de enviar."); return; }
+  if(!(o.total>0)){ fecharZap(janela); toast("Coloque os itens do orçamento antes de enviar."); return; }
   if(!mandarZap(janela,o,T().msg_orcamento))return;
   if(o.status==="orcamento"||o.status==="recusada") await tentar(()=>OF.salvarOS(o.id,{status:"aguardando",enviado_em:new Date().toISOString()}),"Orçamento enviado. A OS foi para “Aguardando cliente”.");
   render();
@@ -217,7 +224,7 @@ function recusadosPend(){
     .filter(x=>x.itens.length).sort((a,b)=>String(b.quando).localeCompare(String(a.quando)));
 }
 async function oferecerRecusados(o,janela){
-  const x=recusadosPend().find(y=>y.o.id===o.id); if(!x){if(janela)janela.close();return;}
+  const x=recusadosPend().find(y=>y.o.id===o.id); if(!x){fecharZap(janela);return;}
   if(!mandarZap(janela,o,T().msg_oferta,{itens:x.itens.map(i=>i.descricao).join(", ")}))return;
   await tentar(()=>OF.salvarOS(o.id,{recusados_oferecidos_em:new Date().toISOString()}),"Oferta enviada. A OS #"+o.numero+" fica marcada como oferecida."); render();
 }
@@ -555,11 +562,11 @@ function ligarEditor(){
     if(st==="entregue"&&sdAt>0.009&&!confirm("Ainda tem "+brl(sdAt)+" a receber. Marcar como entregue mesmo assim?"))return;
     o.status=st; await salvarOS(); });
   $("#btnSalvarOS").onclick=()=>salvarOS();
-  const bz=$("#btnZapOrc"); if(bz)bz.onclick=async()=>{const j=abrirZapJanela();const ok=await salvarOS(true);if(!ok){j&&j.close();return;}enviarOrcamento(OF.D.os.find(x=>x.id===o.id),j);};
-  const brp=$("#btnZapReaprovar"); if(brp)brp.onclick=async()=>{const j=abrirZapJanela();if(osSujo){const ok=await salvarOS(true);if(!ok){j&&j.close();return;}}pedirReaprovacao(OF.D.os.find(x=>x.id===o.id),j);};
+  const bz=$("#btnZapOrc"); if(bz)bz.onclick=async()=>{const j=abrirZapJanela();const ok=await salvarOS(true);if(!ok){fecharZap(j);return;}enviarOrcamento(OF.D.os.find(x=>x.id===o.id),j);};
+  const brp=$("#btnZapReaprovar"); if(brp)brp.onclick=async()=>{const j=abrirZapJanela();if(osSujo){const ok=await salvarOS(true);if(!ok){fecharZap(j);return;}}pedirReaprovacao(OF.D.os.find(x=>x.id===o.id),j);};
   const bpq=$("#btnZapPesq"); if(bpq)bpq.onclick=()=>{const j=abrirZapJanela();pedirAvaliacao(OF.D.os.find(x=>x.id===o.id),j);};
   const brv=$("#btnZapRevisao"); if(brv)brv.onclick=()=>{const j=abrirZapJanela();lembrarRevisao(OF.D.os.find(x=>x.id===o.id),j);};
-  const bp=$("#btnZapPronto"); if(bp)bp.onclick=async()=>{const j=abrirZapJanela();const ok=await salvarOS(true);if(!ok){j&&j.close();return;}avisarPronto(OF.D.os.find(x=>x.id===o.id),j);};
+  const bp=$("#btnZapPronto"); if(bp)bp.onclick=async()=>{const j=abrirZapJanela();const ok=await salvarOS(true);if(!ok){fecharZap(j);return;}avisarPronto(OF.D.os.find(x=>x.id===o.id),j);};
   const br=$("#btnReceber"); if(br)br.onclick=async()=>{if(osSujo&&!(await salvarOS(true)))return;modalReceber(o.id);};
   const bn=$("#btnNota"); if(bn)bn.onclick=async()=>{if(osSujo&&!(await salvarOS(true)))return;emitirNota(o.id);};
   const bv=$("#btnVerNota"); if(bv)bv.onclick=()=>{view="notas";osAtual=null;osSujo=false;render();};
@@ -691,7 +698,7 @@ function itemParcela(k,x){
     <div class="acts"><button class="btn mini zap" data-cobrar="${p.id}">${p.lembrado_em?"Lembrar de novo":"Lembrar no WhatsApp"}</button><button class="btn mini ok" data-recpar="${p.id}">Receber</button></div></div>`;
 }
 async function cobrarParcela(id,janela){
-  const p=OF.D.parcelas.find(x=>x.id===id), o=p&&OF.D.os.find(x=>x.id===p.os_id); if(!o){if(janela)janela.close();return;}
+  const p=OF.D.parcelas.find(x=>x.id===id), o=p&&OF.D.os.find(x=>x.id===p.os_id); if(!o){fecharZap(janela);return;}
   if(!mandarZap(janela,o,T().msg_cobranca,{parcela:p.numero+"/"+p.de,valor:brl(p.valor),vencimento:U.dataCurta(p.vencimento)}))return;
   await tentar(()=>OF.parcelaLembrada(p.id),"Lembrete enviado."); render();
 }
