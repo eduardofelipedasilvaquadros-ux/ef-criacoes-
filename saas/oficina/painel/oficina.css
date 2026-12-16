@@ -545,6 +545,7 @@ body.tem-barra-cel .bx-desf{bottom:calc(84px + env(safe-area-inset-bottom))}
   .bal-t .ve{flex:1 1 100%;min-width:0;order:2}
   .bal-t .cl{flex:1 1 100%;order:3;color:var(--muted);font-size:13px}
   .bal-t .dt{order:1}.bal-t .et{order:4}.bal-t .pv{order:5;font-size:12.5px}.bal-t .vl{order:6}
+  #listaBal{background:none;border:0;box-shadow:none;overflow:visible}
   .bal-abas{flex-wrap:nowrap;overflow-x:auto;margin:0 -16px 12px;padding:0 16px 4px}
   .bal-abas .chip{white-space:nowrap;flex:0 0 auto}
 }
