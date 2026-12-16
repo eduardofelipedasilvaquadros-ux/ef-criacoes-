@@ -393,9 +393,10 @@ aside .rodape{min-width:0;max-width:100%;overflow:hidden}
 aside .rodape #rodapeQuem{display:inline-block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom}
 
 /* ===== caixa "Importante" (topo de todas as telas + gaveta da direita) ===== */
-.topo h1{margin-right:0}
-.topo>.impt{margin-right:auto}
-.os-pop .topo>.impt{display:none}.os-pop .topo h1{margin-right:auto}
+/* a caixa fica no canto direito, abaixo da linha de busca/botões; quando rola, a cópia fixa segue no topo */
+.topo>.impt-lin{margin-left:auto;display:flex;justify-content:flex-end}
+.topo>.impt-lin.so{flex:1 1 100%;margin-left:0;margin-top:-4px}
+.os-pop .topo>.impt-lin{display:none}
 .impt{display:inline-flex;align-items:center;gap:10px;padding:7px 12px 7px 8px;border-radius:12px;border:0;color:#fff;font:700 14px var(--font-body);cursor:pointer;
   background:linear-gradient(135deg,#E5484D,#F28C28);box-shadow:0 0 0 0 rgba(229,72,77,.55);animation:impPulso 2.2s infinite;position:relative;text-align:left}
 .impt:hover{filter:brightness(1.08)}
@@ -416,9 +417,9 @@ aside .rodape #rodapeQuem{display:inline-block;max-width:100%;overflow:hidden;te
   .impt-fixo .n{margin-left:auto}
 }
 @media (max-width:760px){
-  .topo>.impt{order:3;flex:1 1 100%;margin-right:0}
-  .topo>.aj-guia,.topo>.aj-mini{order:4}
-  .topo>.impt .n{margin-left:auto}
+  .topo>.impt-lin{flex:1 1 100%;margin-left:0}
+  .topo>.impt-lin .impt{flex:1}
+  .topo>.impt-lin .impt .n{margin-left:auto}
 }
 .impt-fundo{position:fixed;inset:0;background:rgba(0,0,0,.55);opacity:0;pointer-events:none;transition:opacity .2s;z-index:46}
 .impt-gav{position:fixed;top:0;right:0;bottom:0;width:480px;max-width:100%;background:var(--bg2,var(--bg));border-left:1px solid var(--line);z-index:47;
@@ -474,3 +475,8 @@ body.impt-aberta .impt-gav{transform:none;visibility:visible}
 @media (max-width:560px){.impt-ml-l{grid-template-columns:1fr auto}.impt-ml-l .d{grid-column:1/3}.impt-ml-l .v{grid-column:1}}
 @media (max-width:520px){.impt-gav{width:100%;border-left:0}.impt-res b{font-size:13px}}
 @media print{.impt,.impt-fixo,.impt-gav,.impt-fundo{display:none!important}}
+
+/* ordem das OS no balcão */
+.ord-os{display:inline-flex;align-items:center;gap:8px;margin:0;color:var(--muted);font-size:13px;font-weight:600}
+.ord-os select{width:auto;padding:8px 10px;border-radius:10px}
+@media (max-width:760px){.ord-os{flex:1 1 100%}.ord-os select{flex:1}}
