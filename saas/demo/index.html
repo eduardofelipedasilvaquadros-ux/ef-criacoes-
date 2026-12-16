@@ -109,10 +109,16 @@ D.pronto.then(async()=>{
     $("#passos").innerHTML="<span>1. Agende um horário no celular</span><span>2. Veja chegar no painel na hora</span><span>3. Confirme no WhatsApp com 1 toque</span>";
     $("#mCelT").textContent="O que seu cliente vê"; $("#mCelD").textContent="O link para agendar o horário pelo celular."; $("#mCel").textContent="Abrir o link de agendamento";
   }
-  // ?tela=cliente: link só do celular do cliente (para o barbeiro ver como fica), em tela cheia
-  if(new URLSearchParams(location.search).get("tela")==="cliente"){ location.replace(cel); return; }
   const pai=D.marcarUrl(new URL((ofi?"../oficina/painel/":"../barbearia/painel/"),location.href).href);
-  $("#fCel").src=cel; $("#fPai").src=pai; $("#mCel").href=cel; $("#mPai").href=pai;
+  // ?tela=cliente / ?tela=painel: uma tela só, em tela cheia (celular). Abre num quadro desta página,
+  // porque o modo demo só liga dentro da página da demo (aberto sozinho, o painel pede login)
+  const tela=new URLSearchParams(location.search).get("tela");
+  if(tela==="cliente"||tela==="painel"){
+    document.body.innerHTML=`<iframe title="${tela==="cliente"?"Tela do cliente":"Painel"}" style="position:fixed;inset:0;width:100%;height:100%;border:0;display:block;background:#0b0c0e"></iframe>`;
+    document.body.querySelector("iframe").src=tela==="cliente"?cel:pai; return;
+  }
+  const soTela=t=>{const u=new URL(location.href);u.searchParams.set("tela",t);return u.href;};
+  $("#fCel").src=cel; $("#fPai").src=pai; $("#mCel").href=soTela("cliente"); $("#mPai").href=soTela("painel");
   $("#mPaiT").textContent="O seu painel"; $("#mPaiD").textContent=ofi?"Ordens de serviço, caixa, financeiro e notas.":"Agenda, caixa, financeiro e equipe.";
   const ef=String((window.EF_SAAS||{}).EF_WHATSAPP||"").replace(/\D/g,"");
   if(ef){ $("#cta").hidden=false; $("#cta").href="https://wa.me/"+BB.foneZap(ef)+"?text="+encodeURIComponent("Olá! Vi a demonstração da "+l.nome+" e quero usar o sistema.");
