@@ -1,17 +1,19 @@
 /* =========================================================
    Barra de baixo no celular (painel da oficina)
-   Início · Balcão · [Dar baixa, botão laranja do meio] · Caixa · Mais
+   O botão grande do meio mostra a tela aberta (começa no Dar baixa);
+   as outras telas principais (Início, Balcão, Dar baixa, Caixa) ficam
+   nos lados, sempre na mesma ordem, e o resto fica no Mais.
    Ela só aperta os mesmos botões do menu lateral (que continua no
    computador), então nada muda na lógica das telas.
    ========================================================= */
 (function () {
   "use strict";
-  const ESQ = ["inicio", "balcao"], DIR = ["caixa", "clientes"], MEIO = "baixa";
+  const PRINC = ["inicio", "balcao", "baixa"], DIR = ["caixa", "clientes"], MEIO = "baixa";
   const ICONE_MAIS = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>';
   const ICONE_OK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg>';
   const ICONE_SAIR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M15 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4M10 8l-4 4 4 4M6 12h10"/></svg>';
   const CURTO = { balcao: "Balcão", recusados: "Recusados", clientes: "Clientes", pecas: "Peças", notas: "Notas fiscais", config: "Ajustes" };
-  let barra = null;
+  let barra = null, ultimoMeio = "";
 
   function navs() { return Array.from(document.querySelectorAll("#telaApp aside .nav[data-v]")); }
   function visivel(b) { return b && !b.hidden && b.style.display !== "none"; }
@@ -26,20 +28,23 @@
       app.appendChild(barra); document.body.classList.add("tem-barra-cel");
     }
     const todos = navs(), acha = v => todos.find(b => b.dataset.v === v);
-    const meio = acha(MEIO);
-    const esq = ESQ.map(acha).filter(visivel);
-    // à direita: Caixa; se a oficina não tiver o Caixa ligado, entra Clientes
-    const dir = [DIR.map(acha).find(visivel)].filter(Boolean);
-    const princ = [...esq, meio, ...dir];
-    const resto = todos.filter(b => !princ.includes(b) && visivel(b));
+    // as 4 telas principais (sem o Caixa ligado, entra Clientes)
+    const princ = [...PRINC.map(acha).filter(visivel), DIR.map(acha).find(visivel)].filter(Boolean);
+    // o botão do meio mostra a tela aberta; ao abrir o app começa no Dar baixa
+    const ativo = todos.find(b => visivel(b) && b.classList.contains("on")) || acha(MEIO);
+    const meio = visivel(ativo) ? ativo : princ[0];
+    // os lados: as outras telas principais, sempre na mesma ordem (no máximo 3)
+    const lados = princ.filter(b => b !== meio).slice(0, 3);
+    // na gaveta Mais, a tela principal que ficou sem lugar (o Caixa) vem primeiro
+    const sobra = todos.filter(b => b !== meio && !lados.includes(b) && visivel(b));
+    const resto = [...sobra.filter(b => princ.includes(b)), ...sobra.filter(b => !princ.includes(b))];
     const pend = resto.some(b => badge(b));
-    const maisOn = resto.some(b => b.classList.contains("on"));
-    const bt = b => { const n = badge(b); return `<button type="button" data-ir="${b.dataset.v}" class="${b.classList.contains("on") ? "on" : ""}" aria-label="${rotulo(b)}${n ? ", " + n : ""}">${svg(b)}${n ? `<i>${n}</i>` : ""}<span>${rotulo(b)}</span></button>`; };
-    const nM = badge(meio);
-    barra.innerHTML = esq.map(bt).join("") +
-      (visivel(meio) ? `<div class="ofi-meio"><button type="button" data-ir="${MEIO}" class="ofi-fab ${meio.classList.contains("on") ? "on" : ""}" aria-label="Dar baixa${nM ? ", " + nM : ""}">${ICONE_OK}${nM ? `<i>${nM}</i>` : ""}</button><span>Dar baixa</span></div>` : "") +
-      dir.map(bt).join("") +
-      `<button type="button" data-mais class="${maisOn ? "on" : ""}" aria-label="Mais telas${pend ? ", tem pendência" : ""}">${ICONE_MAIS}${pend ? `<i class="ponto"></i>` : ""}<span>Mais</span></button>`;
+    const bt = b => { const n = badge(b); return `<button type="button" data-ir="${b.dataset.v}" aria-label="${rotulo(b)}${n ? ", " + n : ""}">${svg(b)}${n ? `<i>${n}</i>` : ""}<span>${rotulo(b)}</span></button>`; };
+    const nM = badge(meio), trocou = ultimoMeio && ultimoMeio !== meio.dataset.v; ultimoMeio = meio.dataset.v;
+    barra.innerHTML = lados.slice(0, 2).map(bt).join("") +
+      `<div class="ofi-meio"><button type="button" data-ir="${meio.dataset.v}" class="ofi-fab on${trocou ? " pop" : ""}" aria-label="${rotulo(meio)}, tela aberta${nM ? ", " + nM : ""}" aria-current="page">${meio.dataset.v === MEIO ? ICONE_OK : svg(meio)}${nM ? `<i>${nM}</i>` : ""}</button><span>${rotulo(meio)}</span></div>` +
+      lados.slice(2).map(bt).join("") +
+      `<button type="button" data-mais aria-label="Mais telas${pend ? ", tem pendência" : ""}">${ICONE_MAIS}${pend ? `<i class="ponto"></i>` : ""}<span>Mais</span></button>`;
     barra.querySelectorAll("[data-ir]").forEach(x => x.onclick = () => { fecharMais(); const b = acha(x.dataset.ir); b && b.click(); });
     barra.querySelector("[data-mais]").onclick = () => (document.getElementById("maisCel") ? fecharMais() : abrirMais(resto));
   }
