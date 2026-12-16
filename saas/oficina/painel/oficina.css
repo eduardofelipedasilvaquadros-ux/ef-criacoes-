@@ -4,22 +4,22 @@
 .kcol>h3{margin:0;padding:11px 13px;font-size:13.5px;display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--line)}
 .kcol>h3 .n{margin-left:auto;background:var(--card2);border-radius:99px;padding:1px 8px;font-size:12px;color:var(--muted)}
 .kcol .kb{padding:9px;display:grid;gap:8px;align-content:start}
-.oscard{min-width:0;overflow:hidden;background:var(--card);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:12px;padding:10px 11px 9px;cursor:pointer;display:grid;gap:5px;font-size:13.5px;
+.oscard{min-width:0;overflow:hidden;background:var(--card);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:12px;padding:10px 14px 10px 12px;cursor:pointer;display:grid;gap:5px;font-size:13.5px;
   transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease;will-change:transform}
 .oscard:hover,.oscard:focus-visible{transform:translateY(-3px);box-shadow:0 10px 22px -12px rgba(0,0,0,.55);border-color:var(--accent);outline:none}
 .oscard:active{transform:translateY(-1px)}
 .oscard .l1{display:flex;align-items:center;gap:6px;min-width:0}
 .oscard .nu{font-size:13px}
 .oscard .pl{font-family:ui-monospace,Menlo,Consolas,monospace;font-weight:700;letter-spacing:.5px;background:var(--card2);border:1px solid var(--line);border-radius:6px;padding:1px 6px;font-size:12px;white-space:nowrap}
-.oscard .dt{margin-left:auto;color:var(--muted);font-size:11.5px;white-space:nowrap}
+.oscard .dt{margin-left:auto;color:var(--muted);font-size:11.5px;white-space:nowrap;padding-right:1px}
 .oscard .ve{font-weight:600;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .oscard .cl{color:var(--muted);font-size:12.5px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .oscard .tags{display:flex;flex-wrap:wrap;gap:4px}
 .oscard .tags .chip{font-size:11.5px}
-.oscard .pe{display:flex;align-items:baseline;justify-content:space-between;gap:8px;border-top:1px dashed var(--line);padding-top:6px;margin-top:1px;font-size:12px;color:var(--muted)}
+.oscard .pe{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:2px 8px;border-top:1px dashed var(--line);padding-top:6px;margin-top:1px;font-size:12px;color:var(--muted)}
 .oscard .pe .ar{color:var(--warn)}
 .oscard .pe>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
-.oscard .vl{font-weight:700;font-size:14px;color:var(--text);white-space:nowrap}
+.oscard .vl{font-weight:700;font-size:13.5px;color:var(--text);white-space:nowrap;margin-left:auto;padding-right:1px}
 .oscard .mt{color:var(--muted);font-size:12.5px}
 @media (prefers-reduced-motion:reduce){.oscard{transition:none}.oscard:hover,.oscard:focus-visible{transform:none}}
 .oscard.novo{animation:pisca 1.2s ease-in-out 4;border-color:var(--ok)}
@@ -254,3 +254,47 @@ body.os-aberta{overflow:hidden}
 .foto-peca .ft img{width:100%;height:100%;object-fit:cover}
 .foto-peca .bts{display:grid;gap:8px;justify-items:start}
 .p-mini{width:26px;height:26px;border-radius:6px;object-fit:cover;vertical-align:middle;margin-right:8px;border:1px solid var(--line)}
+
+/* logo da loja no canto (arte larga) */
+aside .marca.com-arte{flex-direction:column;align-items:flex-start;gap:6px;padding:6px 10px 16px}
+aside .marca.com-arte img{width:auto;height:auto;max-width:100%;max-height:78px;border:0;border-radius:0;object-fit:contain;filter:drop-shadow(0 6px 14px rgba(0,0,0,.35))}
+aside .marca.com-arte b{display:none}
+aside .marca.com-arte small{letter-spacing:.3px}
+/* peças: filtros maiores e quadros que abrem a lista */
+.pfiltros{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px}
+.pfiltros .chip{padding:9px 16px;font-size:14px;border-radius:999px;cursor:pointer;transition:border-color .15s,background .15s}
+.pfiltros .chip .n{display:inline-block;margin-left:4px;padding:1px 8px;border-radius:99px;background:var(--card2);font-size:12px;color:var(--muted)}
+.pfiltros .chip.on .n{background:var(--accent);color:#fff}
+.pfiltros .chip:hover{border-color:var(--accent)}
+button.kpi{font:inherit;color:inherit;text-align:left;width:100%;cursor:pointer;border:1px solid var(--line);background:var(--card);display:block}
+.kpi-click small,.kpi-click b,.kpi-click span{display:block}
+.kpi-click:hover,.kpi-click:focus-visible{transform:translateY(-2px);border-color:var(--accent);outline:none}
+.kpi-click.on{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
+/* financeiro: abas */
+.fin-abas{margin:0 0 14px}
+.fin-abas button{padding:9px 16px;font-size:14px}
+.fx-barra{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin:0 0 14px}
+.fx-ctl{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.fx-sel{width:auto;min-width:110px}
+.fx-graf{display:flex;gap:6px;align-items:flex-end;height:180px}
+.fx-col{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;height:100%;justify-content:flex-end}
+.fx-col small{font-size:10.5px;color:var(--muted)}
+.fx-bar{display:flex;gap:2px;align-items:flex-end;height:100%;width:100%;justify-content:center}
+.fx-bar i{display:block;width:44%;border-radius:4px 4px 0 0}
+.fx-bar i.e,.fx-leg .e{background:var(--ok);color:var(--ok)}
+.fx-bar i.s{background:var(--bad);opacity:.75}.fx-leg .s{color:var(--bad)}
+.fx-leg{font-size:12px;margin:8px 0 0}.fx-leg .e{background:none}
+.fx-3{grid-template-columns:repeat(auto-fit,minmax(260px,1fr));align-items:start}
+.t tr.fx-tot td{font-weight:700;border-top:2px solid var(--line)}
+.t tr.fx-sub td{font-weight:700;background:var(--card2)}
+.t tr.fx-grupo td{font-weight:700;text-transform:uppercase;font-size:12px;letter-spacing:.6px;color:var(--accent);padding-top:14px}
+.fx-dem th,.fx-dem td{white-space:nowrap;font-size:12.5px}
+.fx-dem td:first-child{position:sticky;left:0;background:var(--card);z-index:1}
+.fx-det td{background:var(--card2)}
+.fx-li{display:flex;gap:10px;justify-content:space-between;padding:4px 0;font-size:13px;border-bottom:1px dashed var(--line)}
+.fx-li span:first-child{flex:1;min-width:0}
+.fx-li:last-child{border-bottom:0}
+/* contas a receber / a pagar */
+.cst{display:inline-block;font-size:12px;font-weight:700;padding:3px 9px;border-radius:99px;background:var(--card2);color:var(--muted);white-space:nowrap}
+.cst.ok{background:rgba(76,195,138,.15);color:var(--ok)}.cst.bad{background:rgba(229,103,95,.15);color:var(--bad)}.cst.warn{background:rgba(240,170,60,.16);color:var(--warn)}
+@media (max-width:760px){.fin-abas{display:grid;grid-template-columns:repeat(2,1fr);width:100%}.fx-barra{flex-direction:column;align-items:stretch}.fx-graf{height:140px}}

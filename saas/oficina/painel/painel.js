@@ -104,8 +104,16 @@ $("#btnSairLojas").onclick=()=>sb.auth.signOut();
 /* =========================================================
    NAVEGAÇÃO
    ========================================================= */
+// logo no canto: a arte larga da loja (logo grande do modo escuro/claro) aparece inteira; sem ela, ícone redondo + nome
+function logoCanto(){
+  const arte=OF.logoArte(), ic=OF.logo(), m=document.querySelector("aside .marca"), img=$("#asideLogo");
+  const larga=!!(L().logo_arte_url||((L().tema||{}).artes||{}).escuro);
+  if(m)m.classList.toggle("com-arte",!!(arte&&larga));
+  img.src=arte&&larga?arte:ic; img.hidden=!(arte&&larga?arte:ic); img.alt=L().nome||"";
+  $("#asideNome").textContent=L().nome;
+}
 function marca(){
-  $("#asideLogo").src=OF.logo(); $("#asideLogo").hidden=!OF.logo(); $("#asideNome").textContent=L().nome; document.title=L().nome+" · Painel";
+  logoCanto(); document.title=L().nome+" · Painel";
   $("#rodapeQuem").textContent=conta.email||"";
   document.querySelectorAll("aside [data-mod]").forEach(b=>b.hidden=!M()[b.dataset.mod]);
   const atual=document.querySelector(`aside [data-v="${view}"]`); if(atual&&atual.hidden)view="inicio";
@@ -904,8 +912,192 @@ function modalMov(tipo){
       if(r){fecharModal();render();if(window.EFA)EFA.feito(tipo==="entrada"?"Entrada lançada":"Saída lançada",brl(v)+" · "+c);}};
   });
 }
+/* =========================================================
+   FINANCEIRO em abas: Visão geral, Fluxo de caixa, A receber, A pagar
+   ========================================================= */
+let fAba="visao";
+const abasFin=()=>`<div class="seg fin-abas">${[["visao","Visão geral"],["fluxo","Fluxo de caixa"],["receber","A receber"],["pagar","A pagar"]].map(([k,v])=>`<button data-faba="${k}" class="${fAba===k?"on":""}">${v}</button>`).join("")}</div>`;
+function ligarAbasFin(){$("#main").querySelectorAll("[data-faba]").forEach(b=>b.onclick=()=>{fAba=b.dataset.faba;contMostra=100;financeiro();window.scrollTo(0,0);});}
+// planilha (CSV com ; que o Excel abre direto)
+function baixarCSV(nome,linhas){
+  const q=v=>{let s=String(v==null?"":v);if(/^[=+\-@]/.test(s)&&!/^-?\d+(,\d+)?$/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"';};
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["﻿"+linhas.map(l=>l.map(q).join(";")).join("\n")],{type:"text/csv"}));a.download=nome+"-"+L().slug+".csv";document.body.appendChild(a);a.click();a.remove();
+}
+const nCSV=v=>(+v||0).toFixed(2).replace(".",",");
+
+/* ---------- Fluxo de caixa ---------- */
+let fxAba="saldo", fxAno=null, fxMes=null, fxDia=null;
+const MES_L=["Janeiro","Fevereiro","Março","Abril","Maio","Junho","Julho","Agosto","Setembro","Outubro","Novembro","Dezembro"];
+const ehEnt=m=>m.tipo==="entrada"&&!m.interno, ehSai=m=>m.tipo==="saida"&&m.categoria!=="Sangria";
+function fluxo(){
+  const mv=OF.D.movimentos, hj=U.hoje();
+  const anos=[...new Set(mv.map(m=>m.data.slice(0,4)).concat(hj.slice(0,4)))].sort();
+  if(!fxAno||!anos.includes(fxAno))fxAno=hj.slice(0,4);
+  const doAno=mv.filter(m=>m.data.slice(0,4)===fxAno);
+  const mesesCom=[...new Set(doAno.map(m=>+m.data.slice(5,7)))].sort((a,b)=>a-b);
+  if(fxMes===null||(fxMes&&!mesesCom.includes(fxMes)&&fxAba==="diario"))fxMes=fxAno===hj.slice(0,4)&&mesesCom.includes(+hj.slice(5,7))?+hj.slice(5,7):(mesesCom[mesesCom.length-1]||+hj.slice(5,7));
+  const somE=l=>l.filter(ehEnt).reduce((s,m)=>s+m.valor,0), somS=l=>l.filter(ehSai).reduce((s,m)=>s+m.valor,0);
+  const sub=`<div class="seg fx-abas">${[["saldo","Saldo"],["resumo","Resumo"],["diario","Diário"],["estat","Estatísticas"],["demo","Demonstrativo"]].map(([k,v])=>`<button data-fx="${k}" class="${fxAba===k?"on":""}">${v}</button>`).join("")}</div>`;
+  const selAno=`<select id="fxAno" class="fx-sel">${anos.map(a=>`<option ${a===fxAno?"selected":""}>${a}</option>`).join("")}</select>`;
+  const precisaMes=fxAba==="resumo"||fxAba==="diario";
+  const selMes=precisaMes?`<select id="fxMes" class="fx-sel">${fxAba==="resumo"?`<option value="0" ${!fxMes?"selected":""}>Ano todo</option>`:""}${MES_L.map((n,i)=>`<option value="${i+1}" ${fxMes===i+1?"selected":""}>${n}${mesesCom.includes(i+1)?"":" (sem lançamentos)"}</option>`).join("")}</select>`:"";
+  if(fxAba==="diario"&&!fxMes)fxMes=mesesCom[mesesCom.length-1]||1;
+  let corpo="", csv=null, nome="fluxo-"+fxAba+"-"+fxAno;
+  const kpis=(l)=>{const e=somE(l),s=somS(l);return `<div class="kpis"><div class="kpi"><small>Entradas</small><b class="pos">${brl(e)}</b><span>${l.filter(ehEnt).length} lançamentos</span></div>
+    <div class="kpi"><small>Saídas</small><b class="neg">${brl(s)}</b><span>${l.filter(ehSai).length} lançamentos</span></div>
+    <div class="kpi"><small>Resultado</small><b class="${e-s>=0?"pos":"neg"}">${brl(e-s)}</b><span>entradas − saídas</span></div>
+    <div class="kpi"><small>Margem</small><b>${e?Math.round((e-s)/e*100)+"%":"—"}</b><span>do que entrou, quanto ficou</span></div></div>`;};
+  if(fxAba==="saldo"){
+    let acum=0; const linhas=MES_L.map((n,i)=>{const l=doAno.filter(m=>+m.data.slice(5,7)===i+1);const e=somE(l),s=somS(l);acum+=e-s;return {n,e,s,r:e-s,acum,tem:l.length>0};});
+    const mx=Math.max(1,...linhas.map(x=>Math.max(x.e,x.s)));
+    corpo=kpis(doAno)+`<div class="card"><h3>Mês a mês, ${fxAno}</h3><div class="fx-graf">${linhas.map(x=>`<div class="fx-col" title="${x.n}: entradas ${brl(x.e)}, saídas ${brl(x.s)}"><div class="fx-bar"><i class="e" style="height:${Math.max(x.e?3:0,x.e/mx*100)}%"></i><i class="s" style="height:${Math.max(x.s?3:0,x.s/mx*100)}%"></i></div><small>${x.n.slice(0,3)}</small></div>`).join("")}</div>
+      <p class="muted fx-leg"><span class="e">■</span> entradas &nbsp; <span class="s">■</span> saídas</p></div>
+      <div class="card scroll-x" style="margin-top:16px"><table class="t"><thead><tr><th>Mês</th><th class="num">Entradas</th><th class="num">Saídas</th><th class="num">Resultado</th><th class="num">Saldo acumulado</th></tr></thead><tbody>
+      ${linhas.map(x=>`<tr class="${x.tem?"":"muted"}"><td><b>${x.n}</b></td><td class="num pos">${brl(x.e)}</td><td class="num neg">${brl(x.s)}</td><td class="num ${x.r>=0?"pos":"neg"}">${brl(x.r)}</td><td class="num"><b>${brl(x.acum)}</b></td></tr>`).join("")}
+      <tr class="fx-tot"><td>Total</td><td class="num">${brl(somE(doAno))}</td><td class="num">${brl(somS(doAno))}</td><td class="num">${brl(somE(doAno)-somS(doAno))}</td><td></td></tr></tbody></table></div>`;
+    csv=[["Mês","Entradas","Saídas","Resultado","Saldo acumulado"]].concat(linhas.map(x=>[x.n,nCSV(x.e),nCSV(x.s),nCSV(x.r),nCSV(x.acum)]));
+  }
+  if(fxAba==="resumo"){
+    const l=fxMes?doAno.filter(m=>+m.data.slice(5,7)===fxMes):doAno, rot=fxMes?MES_L[fxMes-1]+" de "+fxAno:fxAno;
+    const agrupa=(lista,ch)=>{const o={};lista.forEach(m=>{const k=ch(m)||"Sem categoria";o[k]=(o[k]||0)+m.valor;});return Object.entries(o).sort((a,b)=>b[1]-a[1]);};
+    const ce=agrupa(l.filter(ehEnt),m=>m.categoria), cs=agrupa(l.filter(ehSai),m=>m.categoria), cf=agrupa(l.filter(ehEnt),m=>FORMAS[m.forma]||m.forma);
+    const tE=somE(l)||1, tS=somS(l)||1;
+    const bl=(lista,tot)=>barras(lista.map(([n,v])=>[n,v,Math.round(v/tot*100)+"%"]),brl);
+    corpo=kpis(l)+`<div class="cards fx-3"><div class="card"><h3>Entradas por categoria</h3>${bl(ce,tE)}</div><div class="card"><h3>Saídas por categoria</h3>${bl(cs,tS)}</div><div class="card"><h3>Entradas por forma de pagamento</h3>${bl(cf,tE)}</div></div>`;
+    nome="fluxo-resumo-"+(fxMes?fxAno+"-"+U.pad(fxMes):fxAno);
+    csv=[["Período",rot],[],["Tipo","Grupo","Valor","%"]].concat(ce.map(([n,v])=>["Entrada (categoria)",n,nCSV(v),Math.round(v/tE*100)+"%"]),cs.map(([n,v])=>["Saída (categoria)",n,nCSV(v),Math.round(v/tS*100)+"%"]),cf.map(([n,v])=>["Entrada (forma)",n,nCSV(v),Math.round(v/tE*100)+"%"]));
+  }
+  if(fxAba==="diario"){
+    const pref=fxAno+"-"+U.pad(fxMes), l=doAno.filter(m=>m.data.startsWith(pref)), dias=[...new Set(l.map(m=>m.data))].sort();
+    const antes=mv.filter(m=>m.data<pref+"-01"); let acum=somE(antes)-somS(antes);
+    const linhas=dias.map(d=>{const ld=l.filter(m=>m.data===d);const e=somE(ld),s=somS(ld);acum+=e-s;return {d,ld,e,s,acum};});
+    corpo=kpis(l)+`<div class="card scroll-x"><h3>${MES_L[fxMes-1]} de ${fxAno} · dia a dia <span class="muted" style="font-weight:400;font-size:12.5px">toque no dia para ver os lançamentos</span></h3><table class="t fx-dia"><thead><tr><th>Dia</th><th class="num">Entradas</th><th class="num">Saídas</th><th class="num">Saldo do dia</th><th class="num">Acumulado</th></tr></thead><tbody>
+      ${linhas.map(x=>`<tr class="click" data-fxd="${x.d}"><td><b>${U.dataCurta(x.d)}</b> <span class="muted">${U.DIAS_C?U.DIAS_C[U.parse(x.d).getDay()]:""}</span></td><td class="num pos">${brl(x.e)}</td><td class="num neg">${brl(x.s)}</td><td class="num ${x.e-x.s>=0?"pos":"neg"}">${brl(x.e-x.s)}</td><td class="num"><b>${brl(x.acum)}</b></td></tr>
+        ${fxDia===x.d?`<tr class="fx-det"><td colspan="5">${x.ld.map(m=>`<div class="fx-li"><span>${esc(m.categoria)} · ${esc(m.descricao)}${m.cliente?" · "+esc(m.cliente):""}</span><span class="muted">${FORMAS[m.forma]||esc(m.forma)}</span><b class="${m.tipo==="entrada"?"pos":"neg"}">${m.tipo==="entrada"?"":"− "}${brl(m.valor)}</b></div>`).join("")}</td></tr>`:""}`).join("")||'<tr><td colspan="5" class="muted">Nada lançado neste mês.</td></tr>'}</tbody></table></div>`;
+    nome="fluxo-diario-"+pref;
+    csv=[["Data","Entradas","Saídas","Saldo do dia","Acumulado"]].concat(linhas.map(x=>[x.d.split("-").reverse().join("/"),nCSV(x.e),nCSV(x.s),nCSV(x.e-x.s),nCSV(x.acum)]));
+  }
+  if(fxAba==="estat"){
+    const ent=doAno.filter(ehEnt), sai=doAno.filter(ehSai), diasE=new Set(ent.map(m=>m.data)).size;
+    const maior=ent.reduce((a,m)=>!a||m.valor>a.valor?m:a,null);
+    const porSem=[0,1,2,3,4,5,6].map(i=>[["Domingo","Segunda","Terça","Quarta","Quinta","Sexta","Sábado"][i],ent.filter(m=>U.parse(m.data).getDay()===i).reduce((s,m)=>s+m.valor,0)]);
+    const cli={};ent.forEach(m=>{const k=(m.cliente||"").trim();if(k&&k!=="N/A")cli[k]=(cli[k]||0)+m.valor;});
+    const topCli=Object.entries(cli).sort((a,b)=>b[1]-a[1]).slice(0,8);
+    const mesE=MES_L.map((n,i)=>somE(doAno.filter(m=>+m.data.slice(5,7)===i+1))).filter(v=>v>0);
+    corpo=`<div class="kpis"><div class="kpi"><small>Média por mês</small><b>${brl(mesE.length?somE(doAno)/mesE.length:0)}</b><span>entradas, em ${mesE.length} ${mesE.length===1?"mês":"meses"} com movimento</span></div>
+      <div class="kpi"><small>Média por dia</small><b>${brl(diasE?somE(doAno)/diasE:0)}</b><span>em ${diasE} dias com entrada</span></div>
+      <div class="kpi"><small>Valor médio recebido</small><b>${brl(ent.length?somE(doAno)/ent.length:0)}</b><span>${ent.length} recebimentos</span></div>
+      <div class="kpi"><small>Maior entrada</small><b>${brl(maior?maior.valor:0)}</b><span>${maior?U.dataCurta(maior.data)+" · "+esc(maior.descricao):"—"}</span></div></div>
+      <div class="cards fx-3"><div class="card"><h3>Entradas por dia da semana</h3>${barras(porSem.filter(x=>x[1]>0),brl)}</div>
+      <div class="card"><h3>Clientes que mais pagaram</h3>${barras(topCli,brl)}</div>
+      <div class="card"><h3>Saídas: quantas e quanto</h3><div class="resumo"><div><span>Lançamentos de saída</span><b>${sai.length}</b></div><div><span>Média por saída</span><b>${brl(sai.length?somS(doAno)/sai.length:0)}</b></div><div><span>Saídas sobre entradas</span><b>${somE(doAno)?Math.round(somS(doAno)/somE(doAno)*100)+"%":"—"}</b></div></div></div></div>`;
+    csv=[["Indicador","Valor"],["Entradas no ano",nCSV(somE(doAno))],["Saídas no ano",nCSV(somS(doAno))],["Média por mês",nCSV(mesE.length?somE(doAno)/mesE.length:0)],["Média por dia com entrada",nCSV(diasE?somE(doAno)/diasE:0)],["Valor médio recebido",nCSV(ent.length?somE(doAno)/ent.length:0)],[],["Dia da semana","Entradas"]].concat(porSem.map(x=>[x[0],nCSV(x[1])]),[[],["Cliente","Pagou"]],topCli.map(x=>[x[0],nCSV(x[1])]));
+  }
+  if(fxAba==="demo"){
+    const cats=(f)=>[...new Set(doAno.filter(f).map(m=>m.categoria))].sort();
+    const val=(f,c,i)=>doAno.filter(m=>f(m)&&(c==null||m.categoria===c)&&(i==null||+m.data.slice(5,7)===i)).reduce((s,m)=>s+m.valor,0);
+    const linha=(rot,f,c,cl)=>`<tr class="${cl||""}"><td>${esc(rot)}</td>${MES_L.map((n,i)=>{const v=val(f,c,i+1);return `<td class="num">${v?brl(v):'<span class="muted">—</span>'}</td>`;}).join("")}<td class="num"><b>${brl(val(f,c,null))}</b></td></tr>`;
+    const res=`<tr class="fx-tot"><td>Resultado</td>${MES_L.map((n,i)=>{const v=val(ehEnt,null,i+1)-val(ehSai,null,i+1);return `<td class="num ${v>=0?"pos":"neg"}">${brl(v)}</td>`;}).join("")}<td class="num">${brl(somE(doAno)-somS(doAno))}</td></tr>`;
+    corpo=`<div class="card scroll-x"><h3>Demonstrativo de ${fxAno} <span class="muted" style="font-weight:400;font-size:12.5px">o que entrou e saiu, por categoria e mês</span></h3><table class="t fx-dem"><thead><tr><th>Categoria</th>${MES_L.map(n=>`<th class="num">${n.slice(0,3)}</th>`).join("")}<th class="num">Total</th></tr></thead><tbody>
+      <tr class="fx-grupo"><td colspan="14">Receitas</td></tr>${cats(ehEnt).map(c=>linha(c,ehEnt,c)).join("")}${linha("Total de receitas",ehEnt,null,"fx-sub")}
+      <tr class="fx-grupo"><td colspan="14">Despesas</td></tr>${cats(ehSai).map(c=>linha(c,ehSai,c)).join("")}${linha("Total de despesas",ehSai,null,"fx-sub")}${res}</tbody></table></div>`;
+    const lCSV=(rot,f,c)=>[rot].concat(MES_L.map((n,i)=>nCSV(val(f,c,i+1))),[nCSV(val(f,c,null))]);
+    csv=[["Categoria"].concat(MES_L,["Total"]),["RECEITAS"]].concat(cats(ehEnt).map(c=>lCSV(c,ehEnt,c)),[lCSV("Total de receitas",ehEnt,null),["DESPESAS"]],cats(ehSai).map(c=>lCSV(c,ehSai,c)),[lCSV("Total de despesas",ehSai,null),["Resultado"].concat(MES_L.map((n,i)=>nCSV(val(ehEnt,null,i+1)-val(ehSai,null,i+1))),[nCSV(somE(doAno)-somS(doAno))])]);
+  }
+  let h=topo("Financeiro")+abasFin();
+  h+=`<div class="fx-barra">${sub}<div class="fx-ctl">${selAno}${selMes}<button class="btn" id="btnFxExp" title="Baixa uma planilha que abre no Excel">⬇ Exportar (Excel)</button></div></div>`+corpo;
+  $("#main").innerHTML=h; ligarAbasFin();
+  $("#main").querySelectorAll("[data-fx]").forEach(b=>b.onclick=()=>{fxAba=b.dataset.fx;fxDia=null;if(fxAba==="diario"&&!fxMes)fxMes=null;fluxo();});
+  $("#fxAno").onchange=e=>{fxAno=e.target.value;fxMes=null;fxDia=null;fluxo();};
+  const sm=$("#fxMes"); if(sm)sm.onchange=e=>{fxMes=+e.target.value;fxDia=null;fluxo();};
+  $("#main").querySelectorAll("[data-fxd]").forEach(tr=>tr.onclick=()=>{fxDia=fxDia===tr.dataset.fxd?null:tr.dataset.fxd;fluxo();});
+  $("#btnFxExp").onclick=()=>baixarCSV(nome,csv||[]);
+}
+
+/* ---------- A receber / A pagar (tabela ofi_contas, sql/ofi_019) ---------- */
+let contas=null, contFiltro="aberto", contBusca="", contMostra=100;
+async function carregarContas(){
+  const {data,error}=await sb.from("ofi_contas").select("*").eq("barbearia_id",L().id).order("vencimento").limit(5000);
+  contas=error?{erro:true}:(data||[]).map(c=>Object.assign(c,{valor:+c.valor}));
+  if(view==="financeiro"&&(fAba==="receber"||fAba==="pagar")&&!$("#modal")&&!digitando())financeiro();
+}
+OF.on("recarregou",()=>{if(Array.isArray(contas))carregarContas();});
+function sitConta(c){const hj=U.hoje();return c.pago_em?"paga":c.vencimento<hj?"vencida":c.vencimento===hj?"hoje":"aberta";}
+const SIT_C={paga:["Paga","ok"],vencida:["Vencida","bad"],hoje:["Vence hoje","warn"],aberta:["Em aberto",""]};
+function telaContas(tipo){
+  if(contas===null){contas="carregando";carregarContas();}
+  const rec=tipo==="receber", hj=U.hoje(), sete=U.addDias(hj,7), trinta=U.addDias(hj,30), mesI=hj.slice(0,7);
+  const novo=`<button class="btn prim" id="btnNovaConta">+ Conta a ${rec?"receber":"pagar"}</button>`;
+  let h=topo("Financeiro")+abasFin();
+  if(contas==="carregando"){$("#main").innerHTML=h+`<div class="card"><p class="muted" style="margin:0">Carregando…</p></div>`;ligarAbasFin();return;}
+  if(contas&&contas.erro){$("#main").innerHTML=h+`<div class="card"><p class="muted" style="margin:0">Não deu para abrir as contas agora. Recarregue a página.</p></div>`;ligarAbasFin();return;}
+  const todas=contas.filter(c=>c.tipo===tipo), ab=todas.filter(c=>!c.pago_em);
+  const venc=ab.filter(c=>c.vencimento<hj), prox=ab.filter(c=>c.vencimento>=hj&&c.vencimento<=sete), pagasMes=todas.filter(c=>c.pago_em&&c.pago_em.slice(0,7)===mesI);
+  const soma=l=>l.reduce((s,c)=>s+c.valor,0), q=normDesc(contBusca);
+  const fil=todas.filter(c=>{const s=sitConta(c);
+    if(q&&!normDesc([c.descricao,c.entidade,c.categoria].join(" ")).includes(q))return false;
+    return contFiltro==="todas"||(contFiltro==="aberto"&&!c.pago_em)||(contFiltro==="vencidas"&&s==="vencida")||(contFiltro==="30"&&!c.pago_em&&c.vencimento>=hj&&c.vencimento<=trinta)||(contFiltro==="pagas"&&!!c.pago_em);})
+    .sort((a,b)=>contFiltro==="pagas"?(b.pago_em||"").localeCompare(a.pago_em||""):a.vencimento.localeCompare(b.vencimento));
+  const ch=(k,t,n)=>`<button class="chip ${contFiltro===k?"on":""}" data-cfil="${k}">${t}${n!=null?` <span class="n">${n}</span>`:""}</button>`;
+  h=topo("Financeiro",`<input class="busca" id="inCBusca" placeholder="Buscar ${rec?"cliente":"fornecedor"} ou descrição" value="${esc(contBusca)}">`+novo)+abasFin();
+  h+=`<div class="kpis"><button type="button" class="kpi kpi-click ${contFiltro==="vencidas"?"on":""}" data-cfil="vencidas"><small>${rec?"Vencido, sem receber":"Vencido, sem pagar"}</small><b class="${venc.length?"neg":""}">${brl(soma(venc))}</b><span>${venc.length} parcela(s)</span></button>
+    <button type="button" class="kpi kpi-click ${contFiltro==="30"?"on":""}" data-cfil="30"><small>Vence nos próximos 7 dias</small><b>${brl(soma(prox))}</b><span>${prox.length} parcela(s)</span></button>
+    <button type="button" class="kpi kpi-click ${contFiltro==="aberto"?"on":""}" data-cfil="aberto"><small>Total em aberto</small><b>${brl(soma(ab))}</b><span>${ab.length} parcela(s)</span></button>
+    <button type="button" class="kpi kpi-click ${contFiltro==="pagas"?"on":""}" data-cfil="pagas"><small>${rec?"Recebido":"Pago"} neste mês</small><b class="pos">${brl(soma(pagasMes))}</b><span>${pagasMes.length} parcela(s)</span></button></div>`;
+  h+=`<div class="pfiltros">${ch("aberto","Em aberto",ab.length)}${ch("vencidas","Vencidas",venc.length)}${ch("30","Próximos 30 dias",ab.filter(c=>c.vencimento>=hj&&c.vencimento<=trinta).length)}${ch("pagas",rec?"Recebidas":"Pagas",todas.length-ab.length)}${ch("todas","Todas",todas.length)}</div>`;
+  h+=`<div class="card scroll-x"><table class="t pilha tcontas"><thead><tr><th>Vencimento</th><th>Descrição</th><th>${rec?"Cliente":"Fornecedor"}</th><th>Forma</th><th class="num">Valor</th><th>Situação</th><th></th></tr></thead><tbody>
+    ${fil.slice(0,contMostra).map(c=>{const s=sitConta(c),[st,cl]=SIT_C[s];return `<tr class="click" data-conta="${c.id}"><td><b>${U.dataCurta(c.vencimento)}</b><span class="muted">/${c.vencimento.slice(2,4)}</span></td><td>${esc(c.descricao)}${c.categoria?`<div class="muted" style="font-size:12px">${esc(c.categoria)}</div>`:""}</td><td>${esc(c.entidade||"")}</td><td class="muted">${FORMAS[c.forma]||esc(c.forma||"")}</td>
+      <td class="num"><b>${brl(c.valor)}</b></td><td><span class="cst ${cl}">${st}${c.pago_em?" "+U.dataCurta(c.pago_em):""}</span></td><td class="num">${c.pago_em?"":`<button class="btn mini ok" data-baixa="${c.id}">${rec?"Receber":"Pagar"}</button>`}</td></tr>`;}).join("")
+      ||`<tr><td colspan="7" class="muted">${todas.length?"Nada com esse filtro.":rec?"Nenhuma conta a receber ainda. Use “+ Conta a receber”.":"Nenhuma conta a pagar ainda. Use “+ Conta a pagar”."}</td></tr>`}</tbody></table>
+    ${fil.length>contMostra?`<button class="btn mini" id="btnCMais" style="margin-top:10px">Mostrar mais (${fil.length-contMostra} restantes)</button>`:""}</div>`;
+  if(rec){const r=aReceber();if(r.length)h+=`<div class="card" style="margin-top:16px"><h3>Parcelas das OS combinadas no balcão (${brl(r.reduce((s,o)=>s+saldo(o),0))})</h3>${aReceberAgrupado(r)}</div>`;}
+  $("#main").innerHTML=h; ligarAbasFin(); ligarAcoes($("#main"));
+  const ib=$("#inCBusca"); ib.oninput=()=>{contBusca=ib.value;contMostra=100;const pos=ib.selectionStart;financeiro();const n=$("#inCBusca");n.focus();n.setSelectionRange(pos,pos);};
+  $("#main").querySelectorAll("[data-cfil]").forEach(b=>b.onclick=()=>{contFiltro=b.dataset.cfil;contMostra=100;financeiro();});
+  $("#main").querySelectorAll("[data-conta]").forEach(tr=>tr.onclick=e=>{if(e.target.closest("[data-baixa]"))return;modalConta(tipo,contas.find(c=>c.id===tr.dataset.conta));});
+  $("#main").querySelectorAll("[data-baixa]").forEach(b=>b.onclick=()=>modalBaixa(contas.find(c=>c.id===b.dataset.baixa)));
+  $("#btnNovaConta").onclick=()=>modalConta(tipo,null);
+  const bm=$("#btnCMais"); if(bm)bm.onclick=()=>{contMostra+=200;financeiro();};
+}
+function modalConta(tipo,c){
+  const rec=tipo==="receber", cats=rec?CAT_ENTRADA:CAT_SAIDA;
+  modal(`<h2>${c?"Conta a "+(rec?"receber":"pagar"):"Nova conta a "+(rec?"receber":"pagar")}</h2><div class="campos">
+    <div><label>Descrição</label><input id="cDesc" maxlength="300" value="${esc(c?c.descricao:"")}" placeholder="${rec?"Ex.: OS 320, parcela 2/4":"Ex.: Boleto do fornecedor"}"></div>
+    <div><label>${rec?"Cliente":"Fornecedor"}</label><input id="cEnt" maxlength="150" value="${esc(c?c.entidade:"")}"></div>
+    <div class="grid2"><div><label>Valor</label><input id="cVal" inputmode="decimal" value="${c?String(c.valor.toFixed(2)).replace(".",","):""}"></div><div><label>Vencimento</label><input id="cVenc" type="date" value="${c?c.vencimento:U.hoje()}"></div></div>
+    <div class="grid2"><div><label>Forma</label><select id="cForma"><option value="">—</option>${Object.keys(FORMAS).map(f=>`<option value="${f}" ${c&&c.forma===f?"selected":""}>${FORMAS[f]}</option>`).join("")}</select></div>
+      <div><label>Categoria</label><input id="cCat" list="cCats" maxlength="80" value="${esc(c?c.categoria:"")}"><datalist id="cCats">${cats.map(x=>`<option>${x}</option>`).join("")}</datalist></div></div>
+    <div><label>Observação</label><input id="cObs" maxlength="500" value="${esc(c?c.obs:"")}"></div>
+    ${c&&c.pago_em?`<p class="muted" style="margin:0">${rec?"Recebida":"Paga"} em ${U.dataCurta(c.pago_em)}/${c.pago_em.slice(0,4)}${c.movimento_id?", lançada no caixa":""}.</p>`:""}</div>
+    <div class="fim">${c&&ehDono()?`<button class="btn ghost" id="cDel" style="margin-right:auto">Apagar</button>`:""}${c&&c.pago_em?`<button class="btn ghost" id="cDesf">Desfazer ${rec?"recebimento":"pagamento"}</button>`:""}<button class="btn ghost" data-fechar>Voltar</button><button class="btn prim" id="cOk">Salvar</button></div>`,()=>{
+    $("#cOk").onclick=async()=>{const v=dinheiro($("#cVal").value), d=$("#cDesc").value.trim(), venc=$("#cVenc").value;
+      if(!d){toast("Escreva uma descrição.");return;} if(!(v>0)){toast("Valor inválido.");return;} if(!venc){toast("Escolha o vencimento.");return;}
+      const row={descricao:d,entidade:$("#cEnt").value.trim(),valor:v,vencimento:venc,forma:$("#cForma").value,categoria:$("#cCat").value.trim(),obs:$("#cObs").value.trim()};
+      const r=await tentar(async()=>{const qy=c?sb.from("ofi_contas").update(row).eq("id",c.id):sb.from("ofi_contas").insert(Object.assign({barbearia_id:L().id,tipo},row));const {error}=await qy;if(error)throw error;return true;},c?"Conta salva.":"Conta criada.");
+      if(r){fecharModal();await carregarContas();financeiro();}};
+    const del=$("#cDel"); if(del)del.onclick=async()=>{if(!confirm("Apagar esta conta?"+(c.movimento_id?" O lançamento no caixa continua.":"")))return;
+      const r=await tentar(async()=>{const {error}=await sb.from("ofi_contas").delete().eq("id",c.id);if(error)throw error;return true;},"Conta apagada.");if(r){fecharModal();await carregarContas();financeiro();}};
+    const ds=$("#cDesf"); if(ds)ds.onclick=async()=>{if(!confirm(c.movimento_id?"Desfazer? O lançamento desta conta sai do caixa.":"Desfazer?"))return;
+      const r=await tentar(async()=>{if(c.movimento_id&&OF.D.movimentos.some(m=>m.id===c.movimento_id))await OF.delMovimento(c.movimento_id);const {error}=await sb.from("ofi_contas").update({pago_em:null,movimento_id:null}).eq("id",c.id);if(error)throw error;return true;},"Desfeito.");
+      if(r){fecharModal();await carregarContas();financeiro();}};
+  });
+}
+function modalBaixa(c){
+  const rec=c.tipo==="receber";
+  modal(`<h2>${rec?"Receber":"Pagar"} ${brl(c.valor)}</h2><p class="muted" style="margin:-4px 0 12px">${esc(c.descricao)}${c.entidade?" · "+esc(c.entidade):""} · venc. ${U.dataCurta(c.vencimento)}</p><div class="campos">
+    <div class="grid2"><div><label>Data</label><input id="bData" type="date" value="${U.hoje()}" max="${U.hoje()}"></div><div><label>Forma</label><select id="bForma">${Object.keys(FORMAS).map(f=>`<option value="${f}" ${(c.forma||"pix")===f?"selected":""}>${FORMAS[f]}</option>`).join("")}</select></div></div></div>
+    <p class="muted" style="font-size:12.5px;margin:4px 0 0">Vai para o caixa como ${rec?"entrada":"saída"} nessa data.</p>
+    <div class="fim"><button class="btn ghost" data-fechar>Voltar</button><button class="btn ok" id="bOk">${rec?"Confirmar recebimento":"Confirmar pagamento"}</button></div>`,()=>{
+    $("#bOk").onclick=async()=>{const data=$("#bData").value||U.hoje();
+      const r=await tentar(async()=>{const mv=await OF.addMovimento({manual:true,data,hora:U.hhmm(U.agoraMin()),tipo:rec?"entrada":"saida",categoria:c.categoria||(rec?"Outros":"Outros"),descricao:c.descricao,cliente:c.entidade,valor:c.valor,forma:$("#bForma").value,interno:false});
+        const {error}=await sb.from("ofi_contas").update({pago_em:data,movimento_id:mv.id}).eq("id",c.id);if(error)throw error;return true;},"");
+      if(r){fecharModal();await carregarContas();financeiro();if(window.EFA)EFA.feito(rec?"Recebido":"Pago",brl(c.valor));else toast(rec?"Recebido.":"Pago.");}};
+  });
+}
 function noPeriodo(d){const h=U.hoje();if(periodo==="ano")return d.slice(0,4)===h.slice(0,4)&&d<=h;if(periodo==="hoje")return d===h;if(periodo==="7")return d>U.addDias(h,-7)&&d<=h;if(periodo==="mes")return d.slice(0,7)===h.slice(0,7)&&d<=h;if(periodo==="mesant"){const a=U.addDias(h.slice(0,8)+"01",-1);return d.slice(0,7)===a.slice(0,7);}return d>U.addDias(h,-90)&&d<=h;}
 function financeiro(){
+  if(fAba==="fluxo")return fluxo();
+  if(fAba==="receber"||fAba==="pagar")return telaContas(fAba);
   const ms=OF.D.movimentos.filter(m=>noPeriodo(m.data)).sort((a,b)=>(b.data+b.hora).localeCompare(a.data+a.hora));
   const ent=ms.filter(m=>m.tipo==="entrada"&&!m.interno).reduce((s,m)=>s+m.valor,0), sai=ms.filter(m=>m.tipo==="saida"&&m.categoria!=="Sangria").reduce((s,m)=>s+m.valor,0);
   const ents=OF.D.os.filter(o=>o.status==="entregue"&&o.entregue_em&&noPeriodo(U.iso(new Date(o.entregue_em))));
@@ -917,7 +1109,7 @@ function financeiro(){
   const mx=Math.max(1,...dias.map(x=>Math.max(x[1],x[2])));
   const porCat={};ms.filter(m=>m.tipo==="saida"&&m.categoria!=="Sangria").forEach(m=>{porCat[m.categoria]=(porCat[m.categoria]||0)+m.valor;});
   const seg=`<div class="seg">${[["hoje","Hoje"],["7","7 dias"],["mes","Este mês"],["mesant","Mês passado"],["90","90 dias"],["ano","Este ano"]].map(([k,v])=>`<button data-p="${k}" class="${periodo===k?"on":""}">${v}</button>`).join("")}</div>`;
-  let h=topo("Financeiro",seg+`<button class="btn" id="btnCSV">Exportar planilha</button>`);
+  let h=topo("Financeiro",seg+`<button class="btn" id="btnCSV">Exportar planilha</button>`)+abasFin();
   h+=`<div class="kpis"><div class="kpi"><small>Entradas</small><b class="pos">${brl(ent)}</b><span>recebido no período</span></div>
     <div class="kpi"><small>Saídas</small><b class="neg">${brl(sai)}</b><span>despesas (sem sangria)</span></div>
     <div class="kpi"><small>Resultado</small><b class="${ent-sai>=0?"pos":"neg"}">${brl(ent-sai)}</b><span>entradas − saídas</span></div>
@@ -932,6 +1124,7 @@ function financeiro(){
   <div class="card scroll-x" style="margin-top:16px"><h3>Movimentos</h3><table class="t pilha"><thead><tr><th>Data</th><th>Categoria</th><th>Descrição</th><th>Forma</th><th class="num">Valor</th></tr></thead><tbody>
     ${ms.slice(0,400).map(m=>`<tr><td>${U.dataCurta(m.data)} ${m.hora}</td><td>${esc(m.categoria)}</td><td>${esc(m.descricao)}${m.cliente?" · "+esc(m.cliente):""}</td><td>${FORMAS[m.forma]||esc(m.forma)}</td><td class="num ${m.tipo==="entrada"?"pos":"neg"}">${m.tipo==="entrada"?"":"− "}${brl(m.valor)}</td></tr>`).join("")||'<tr><td colspan="5" class="muted">Nada no período.</td></tr>'}</tbody></table></div>`;
   $("#main").innerHTML=h;
+  ligarAbasFin();
   $("#main").querySelectorAll("[data-p]").forEach(b=>b.onclick=()=>{periodo=b.dataset.p;financeiro();});
   $("#btnCSV").onclick=()=>{
     const q=v=>{let s=String(v==null?"":v);if(/^[=+\-@]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"';};
@@ -1052,17 +1245,16 @@ function pecas(){
   const todas=L().produtos||[], q=normDesc(pBusca);
   const fil=todas.map((p,i)=>[p,i]).filter(([p])=>{
     if(q&&!normDesc([p.nome,p.codigo,p.barras].filter(Boolean).join(" ")).includes(q))return false;
-    const s=sit(p); return pFiltro==="todas"||(pFiltro==="negativo"&&s.neg)||(pFiltro==="sem_preco"&&s.zero)||(pFiltro==="abaixo"&&s.abaixo)||(pFiltro==="repetidas"&&s.rep);});
-  const nNeg=todas.filter(p=>sit(p).neg).length, nZero=todas.filter(p=>sit(p).zero).length, nAb=todas.filter(p=>sit(p).abaixo).length, nRep=todas.filter(p=>sit(p).rep).length;
+    const s=sit(p); return pFiltro==="todas"||(pFiltro==="estoque"&&+p.estoque>0)||(pFiltro==="negativo"&&s.neg)||(pFiltro==="sem_preco"&&s.zero)||(pFiltro==="abaixo"&&s.abaixo)||(pFiltro==="repetidas"&&s.rep);});
+  const nEst=todas.filter(p=>+p.estoque>0).length, nNeg=todas.filter(p=>sit(p).neg).length, nZero=todas.filter(p=>sit(p).zero).length, nAb=todas.filter(p=>sit(p).abaixo).length, nRep=todas.filter(p=>sit(p).rep).length;
   const valor=todas.reduce((s,p)=>s+(+p.estoque>0?+p.estoque*(+p.custo||0):0),0);
   const fn=new Map(fornLista().map(f=>[f.id,f.nome]));
   let h=topo("Peças e fornecedores",`${abas}<input class="busca" id="inPBusca" placeholder="Buscar nome ou código" value="${esc(pBusca)}">${ehDono()?`<button class="btn ghost" id="btnPImp">Importar planilha</button>`:""}<button class="btn" id="btnNovaPeca">+ Peça</button>`);
-  h+=`<div class="kpis"><div class="kpi"><small>Peças cadastradas</small><b>${todas.length.toLocaleString("pt-BR")}</b><span>no catálogo da OS</span></div>
-    <div class="kpi"><small>Estoque negativo</small><b class="${nNeg?"neg":""}">${nNeg}</b><span>saiu mais do que entrou</span></div>
-    <div class="kpi"><small>Sem preço de venda</small><b>${nZero}</b><span>${nAb} vendidas abaixo do custo</span></div>
-    <div class="kpi"><small>Estoque a custo</small><b>${brl(valor)}</b><span>só o que tem saldo positivo</span></div></div>`;
-  const chip=(k,t,n)=>`<button class="chip ${pFiltro===k?"on":""}" data-pfil="${k}">${t}${n!=null?` (${n})`:""}</button>`;
-  h+=`<div style="display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px">${chip("todas","Todas")}${chip("negativo","Estoque negativo",nNeg)}${chip("sem_preco","Sem preço",nZero)}${chip("abaixo","Venda abaixo do custo",nAb)}${nRep||pFiltro==="repetidas"?chip("repetidas","Podem ser repetidas",nRep):""}</div>`;
+  // os quadros abrem a lista já filtrada
+  const kq=(k,t,b,sub,cl)=>`<button type="button" class="kpi kpi-click ${pFiltro===k?"on":""}" data-pfil="${k}" title="Ver na lista"><small>${t}</small><b class="${cl||""}">${b}</b><span>${sub}</span></button>`;
+  h+=`<div class="kpis">${kq("todas","Peças cadastradas",todas.length.toLocaleString("pt-BR"),"no catálogo da OS")}${kq("negativo","Estoque negativo",nNeg,"saiu mais do que entrou",nNeg?"neg":"")}${kq("sem_preco","Sem preço de venda",nZero,nAb+" vendidas abaixo do custo")}${kq("estoque","Estoque a custo",brl(valor),"só o que tem saldo positivo ("+nEst+")")}</div>`;
+  const chip=(k,t,n)=>`<button class="chip ${pFiltro===k?"on":""}" data-pfil="${k}">${t}${n!=null?` <span class="n">${n}</span>`:""}</button>`;
+  h+=`<div class="pfiltros">${chip("todas","Todas",todas.length)}${chip("estoque","Em estoque",nEst)}${chip("negativo","Estoque negativo",nNeg)}${chip("sem_preco","Sem preço",nZero)}${chip("abaixo","Venda abaixo do custo",nAb)}${nRep||pFiltro==="repetidas"?chip("repetidas","Podem ser repetidas",nRep):""}</div>`;
   h+=`<div class="card scroll-x"><table class="t tpecas"><thead><tr><th>Código</th><th>Peça</th><th class="num">Custo</th><th class="num">Venda</th><th class="num">Estoque</th><th>NCM</th><th>Fornecedor</th></tr></thead><tbody>
     ${fil.slice(0,pMostra).map(([p,i])=>{const s=sit(p);return `<tr class="click" data-peca="${i}"><td class="muted">${esc(p.codigo||"")}</td><td>${p.foto?`<img class="p-mini" src="${esc(p.foto)}" alt="" loading="lazy">`:""}<b>${esc(p.nome)}</b>${s.rep?` <span class="chip" title="${esc(p.revisar)}">revisar</span>`:""}</td>
       <td class="num">${p.custo!=null?brl(+p.custo):'<span class="muted">—</span>'}</td><td class="num ${s.zero||s.abaixo?"neg":""}" ${s.abaixo?'title="Venda menor que o custo"':""}>${brl(+p.preco||0)}</td>
@@ -1369,7 +1561,7 @@ OF.on("nota",ev=>{ if(ev.item&&ev.antes&&ev.antes.status!==ev.item.status){ toas
 ["cliente","veiculo","movimento","parcela","recarregou"].forEach(e=>OF.on(e,pedirRender));
 // nota nova do cliente chega na hora (pesquisa de satisfação)
 OF.on("avaliacao",ev=>{ if(ev.tipo==="novo"&&ev.item){const o=OF.D.os.find(x=>x.id===ev.item.os_id);toast(`${o?(o.cliente_nome||"Cliente"):"Cliente"} deu ${ev.item.nota} estrela${ev.item.nota>1?"s":""}${o?" para a OS #"+o.numero:""}.`);if(ev.item.nota<=3)bip();} pedirRender(); });
-OF.on("loja",()=>{ if(!$("#telaApp").hidden){ $("#asideLogo").src=OF.logo(); $("#asideLogo").hidden=!OF.logo(); $("#asideNome").textContent=OF.loja.nome; } });
+OF.on("loja",()=>{ if(!$("#telaApp").hidden)logoCanto(); });
 OF.on("aovivo",v=>{const el=$("#asideVivo");el.classList.toggle("on",v);el.querySelector("span").textContent=v?"ao vivo":"reconectando…";});
 setInterval(()=>{const r=$("#relogio");if(r)r.textContent=U.hhmm(U.agoraMin());},15000);
 window.addEventListener("beforeunload",e=>{if(view==="os"&&osSujo){e.preventDefault();e.returnValue="";}});
