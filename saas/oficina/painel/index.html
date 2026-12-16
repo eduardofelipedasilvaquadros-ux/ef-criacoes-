@@ -19,7 +19,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@600;700;800&family=Oswald:wght@500;600;700&display=swap">
 <link rel="stylesheet" href="../../barbearia/tema.css?v=20261208k">
 <link rel="stylesheet" href="../../barbearia/painel/painel.css?v=20261216em">
-<link rel="stylesheet" href="oficina.css?v=20261216os4">
+<link rel="stylesheet" href="oficina.css?v=20261216sp1">
 <link rel="stylesheet" href="../../barbearia/anima.css?v=20261211an">
 <script src="../../barbearia/config.js?v=20261208k"></script>
 <script src="../../barbearia/vendor/supabase-2.119.2.js?v=20261208k"></script>
@@ -33,6 +33,14 @@
 <script src="../oficina.js?v=20261216msg"></script>
 </head>
 <body>
+<!-- tela de carregamento com a logo da oficina (só aparece depois do primeiro acesso, quando a logo já está guardada no aparelho) -->
+<div id="splash" hidden aria-hidden="true"><div class="sp-logo"><img id="spImg" alt=""></div><div class="sp-nome" id="spNome"></div><div class="sp-pts"><i></i><i></i><i></i></div></div>
+<script>(function(){var d=null;try{d=JSON.parse(localStorage.getItem("ef_splash")||"null")}catch(e){}
+var el=document.getElementById("splash"),t0=Date.now(),fim=false;
+window.efSplashFim=function(){if(fim)return;fim=true;var w=Math.max(0,1800-(Date.now()-t0));setTimeout(function(){el.classList.add("sai");setTimeout(function(){el.hidden=true},500)},w)};
+if(!d||!d.logo){fim=true;return;}
+document.getElementById("spImg").src=d.logo;document.getElementById("spNome").textContent=d.nome||"";el.hidden=false;
+setTimeout(window.efSplashFim,6000);})();</script>
 
 <div class="layout" id="telaCarregando" aria-busy="true" aria-label="Carregando">
   <aside><div class="sk" style="height:44px;margin-bottom:12px"></div><div class="sk" style="height:34px;margin-top:6px"></div><div class="sk" style="height:34px;margin-top:6px"></div><div class="sk" style="height:34px;margin-top:6px"></div><div class="sk" style="height:34px;margin-top:6px"></div><div class="sk" style="height:34px;margin-top:6px"></div><div class="sk" style="height:34px;margin-top:6px"></div><div class="sk" style="height:34px;margin-top:6px"></div></aside>
@@ -103,6 +111,6 @@
 <script src="../../barbearia/anima.js?v=20261211an"></script>
 <script src="importar.js?v=20261216na"></script>
 <script src="ajuda.js?v=20261216imp"></script>
-<script src="painel.js?v=20261216os4"></script>
+<script src="painel.js?v=20261216sp1"></script>
 </body>
 </html>

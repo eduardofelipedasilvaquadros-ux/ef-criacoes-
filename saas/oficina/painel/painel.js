@@ -10,7 +10,7 @@ if (window.top !== window.self && !(window.EF_DEMO && EF_DEMO.quadroPermitido())
 const U=OF.U, sb=OF.sb, esc=U.esc;
 const $=s=>document.querySelector(s);
 const TELAS=["Carregando","Login","Senha","Lojas","App"];
-const mostrar=t=>TELAS.forEach(x=>$("#tela"+x).hidden=x!==t);
+const mostrar=t=>{TELAS.forEach(x=>$("#tela"+x).hidden=x!==t);if(t!=="Carregando"&&window.efSplashFim)window.efSplashFim();};
 const FORMAS={pix:"Pix",dinheiro:"Dinheiro",debito:"Débito",credito:"Crédito",boleto:"Boleto",transferencia:"Transferência",cheque:"Cheque",outro:"Outro"};
 const clone=o=>JSON.parse(JSON.stringify(o));
 const qs=new URLSearchParams(location.search);
@@ -114,6 +114,7 @@ function logoCanto(){
 }
 function marca(){
   logoCanto(); document.title=L().nome+" · Painel"; iconeApp();
+  try{const lg=OF.logoArte()||OF.logo(); if(lg)localStorage.setItem("ef_splash",JSON.stringify({logo:lg,nome:L().nome||""})); else localStorage.removeItem("ef_splash");}catch(e){}
   $("#rodapeQuem").textContent=conta.email||""; $("#rodapeQuem").title=conta.email||"";
   document.querySelectorAll("aside [data-mod]").forEach(b=>b.hidden=!M()[b.dataset.mod]);
   const atual=document.querySelector(`aside [data-v="${view}"]`); if(atual&&atual.hidden)view="inicio";
