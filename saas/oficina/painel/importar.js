@@ -629,7 +629,9 @@ function montar(tipo, linhas, ini, mapa, linhaBase) {
       obs: [txt(v(l0, "obs"), 860), prev && st !== "entregue" ? "Previsão de entrega: " + prev.split("-").reverse().join("/") : ""].filter(Boolean).join(" · "),
       mecanico: txt(v(l0, "mecanico"), 60), itens, desconto: r2(desconto) };
     if (placaOk(pl)) d.veiculo = { marca: vmarca, modelo: txt(vtxt, 60), ano: txt(v(l0, "ano"), 9) };
-    if (nome) d.cliente = { nome, telefone: telefone(v(l0, "telefone")), documento: documento(docB) };
+    // "N/A", "sem nome", "consumidor"…: não vira cliente; a OS fica com o dono do carro, se houver
+    if (nome && naoCliente(nome) === "sem nome de cliente") avisos.push(d.placa ? "sem nome de cliente, fica com o dono do carro" : "sem nome de cliente");
+    else if (nome) d.cliente = { nome, telefone: telefone(v(l0, "telefone")), documento: documento(docB) };
     out.push({ linha: g.linha, dados: problema ? null : d, problema, avisos, ref });
   }
   return out.sort((a, b) => a.linha - b.linha);
