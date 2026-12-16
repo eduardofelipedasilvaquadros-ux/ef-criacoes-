@@ -578,6 +578,7 @@ body.tem-barra-cel .bx-desf{bottom:calc(84px + env(safe-area-inset-bottom))}
     border:4px solid var(--bg);box-shadow:0 8px 22px -6px color-mix(in srgb,var(--accent) 70%,transparent);transition:transform .12s}
   .ofi-barra .ofi-fab:active{transform:scale(.94)}
   .ofi-barra .ofi-fab svg{width:28px;height:28px}
+  .ofi-barra .ofi-fab.on,.barra-cel.ofi-barra .ofi-fab{color:#1b1205}
   .ofi-barra .ofi-fab.on{box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 38%,transparent),0 8px 22px -6px color-mix(in srgb,var(--accent) 70%,transparent)}
   .ofi-barra .ofi-fab i{top:-5px;left:auto;right:-7px;background:#fff;color:#1b1205}
   body.tem-barra-cel .bx-desf{bottom:calc(90px + env(safe-area-inset-bottom))}
