@@ -157,7 +157,9 @@ const ehDono=()=>conta.efAdmin||(conta.lojas.find(l=>l.id===L().id)||{}).papel==
    ========================================================= */
 // no celular abre o app do WhatsApp; no computador usa sempre a mesma aba do WhatsApp Web (nome "efzap")
 const zapCel=()=>/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
-function abrirZapJanela(){ return zapCel()?window.open("about:blank","_blank"):window.open("","efzap"); }   // abre já no clique (o navegador bloqueia depois)
+// no computador: "app" = abre o WhatsApp instalado (sempre a mesma janela); "web" = WhatsApp Web numa aba
+const zapPc=()=>{try{return localStorage.getItem("ef_zap_pc")||"web";}catch(e){return "web";}};
+function abrirZapJanela(){ if(zapCel())return window.open("about:blank","_blank"); if(zapPc()==="app")return null; return window.open("","efzap"); }   // abre já no clique (o navegador bloqueia depois)
 // fecha só a aba que acabou de abrir em branco; a aba do WhatsApp que já estava aberta fica
 function fecharZap(j){ if(!j)return; try{ const h=j.location.href; if(!h||h==="about:blank")j.close(); }catch(e){} }
 function mandarZap(janela,o,modelo,extra){
@@ -167,6 +169,7 @@ function mandarZap(janela,o,modelo,extra){
   if(!OF.foneZap(fone)){ fecharZap(janela); toast("Este cliente está sem WhatsApp. Coloque o número no campo WhatsApp da OS e salve, ou na ficha dele em Clientes e veículos."); return false; }
   const urlPc="https://web.whatsapp.com/send?phone="+OF.foneZap(fone)+"&text="+encodeURIComponent(OF.preencher(modelo,o,extra));
   if(zapCel()){ if(janela){janela.opener=null;janela.location.href=url;} else window.open(url,"_blank","noopener"); }
+  else if(zapPc()==="app"){ const a=document.createElement("a"); a.href="whatsapp://send?phone="+OF.foneZap(fone)+"&text="+encodeURIComponent(OF.preencher(modelo,o,extra)); document.body.appendChild(a); a.click(); a.remove(); toast("Abrindo no app do WhatsApp…"); }
   else if(janela){ try{janela.opener=null;}catch(e){} janela.location.href=urlPc; try{janela.focus();}catch(e){} }
   else window.open(urlPc,"efzap");
   return true;
@@ -1446,7 +1449,11 @@ function config(){
     ${fis("descricao_padrao","Descrição padrão na nota","Serviços de mecânica automotiva",'maxlength="200"')}</div>
     <p class="muted" style="font-size:12.5px;margin:8px 0 0">Confirme o código e a alíquota com o contador. 14.01 da LC 116 cobre conserto e manutenção de veículos (cTribNac 140101).</p></div>
 
-  <div class="card"><h3>Textos do link da OS e mensagens do WhatsApp</h3><div class="campo-linha">
+  <div class="card"><h3>Textos do link da OS e mensagens do WhatsApp</h3>
+    <div style="margin:4px 0 14px"><label>Neste computador, enviar as mensagens pelo</label>
+      <select id="zapModoPc"><option value="web"${zapPc()==="web"?" selected":""}>WhatsApp Web (abre no navegador)</option><option value="app"${zapPc()==="app"?" selected":""}>App do WhatsApp instalado no computador (usa sempre a mesma janela)</option></select>
+      <p class="muted" style="font-size:12.5px;margin:6px 0 0">O WhatsApp Web não deixa o sistema reaproveitar a aba dele, então cada envio abre uma aba nova. Com o app do WhatsApp para Windows ou Mac instalado, escolha a segunda opção: a mensagem abre pronta na mesma janela do app. No celular, sempre usa o app.</p></div>
+    <div class="campo-linha">
     ${texto("titulo_os","Título do documento")}${texto("aviso_os","Aviso no link do cliente")}${texto("rodape","Rodapé")}</div>
     <div style="display:grid;gap:12px;margin-top:12px">${texto("msg_orcamento","Mensagem do orçamento",1)}${texto("msg_aprovado","Mensagem de orçamento aprovado",1)}${texto("msg_reaprovar","Mensagem pedindo nova aprovação (orçamento mudou)",1)}${texto("msg_pronto","Mensagem de carro pronto",1)}${texto("msg_revisao","Mensagem de lembrete de revisão",1)}${texto("msg_cliente_avisa","Mensagem que o cliente manda para a oficina",1)}
       ${texto("msg_oferta","Oferecer de novo o que o cliente recusou ({itens} = o que ficou para depois)",1)}${texto("msg_cobranca","Lembrete de parcela ({parcela}, {valor}, {vencimento})",1)}
@@ -1508,6 +1515,7 @@ function config(){
     if(k==="codigo_servico"){v=v.replace(/\D/g,"");if(v&&v.length!==6){toast("O código tem 6 números (ex.: 140101).");return;}}
     if(k==="aliquota_iss"){v=v===""?"":decimal(v);if(v!==""&&(v<0||v>5)){toast("ISS fica entre 0% e 5%.");return;}}
     salvar({fiscal:Object.assign({},OF.loja.fiscal,{[k]:v})},"Salvo.");});
+  const zm=m.querySelector("#zapModoPc"); if(zm)zm.onchange=()=>{try{localStorage.setItem("ef_zap_pc",zm.value);}catch(e){} toast(zm.value==="app"?"Pronto: as mensagens vão abrir no app do WhatsApp.":"Pronto: as mensagens vão abrir no WhatsApp Web.");};
   m.querySelectorAll("[data-texto]").forEach(i=>i.onchange=()=>{const n=Object.assign({},OF.loja.textos);n[i.dataset.texto]=i.dataset.texto==="link_google"?i.value.trim():i.value;
     if(i.dataset.texto==="link_google"&&n.link_google&&!/^https:\/\/[^\s"<>]+$/.test(n.link_google)){toast("O link do Google precisa começar com https://");return;}
     const so={};Object.keys(n).forEach(k=>{if(n[k]!==OF.TEXTOS_PADRAO[k])so[k]=n[k];});salvar({textos:so},"Salvo.");});
