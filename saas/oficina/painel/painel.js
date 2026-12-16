@@ -148,7 +148,9 @@ function badges(){
   set("#bdgReceber",aReceber().length);
   set("#bdgRecus",recusadosPend().filter(x=>!x.o.recusados_oferecidos_em).length);
 }
-function topo(t,extra){return `<div class="topo"><h1>${t}</h1>${impBotao()}<span class="relogio">${U.dataLonga(U.hoje())} · <span id="relogio">${U.hhmm(U.agoraMin())}</span></span>${extra||""}${botaoGuia()}</div>`;}
+function topo(t,extra){return `<div class="topo"><h1>${t}</h1><span class="relogio">${U.dataLonga(U.hoje())} · <span id="relogio">${U.hhmm(U.agoraMin())}</span></span>${extra||""}${botaoGuia()}<div class="impt-lin">${impBotao()}</div></div>`;}
+// a caixa Importante fica no canto direito, numa linha abaixo dos botões do topo
+function impLinha(){const lin=$("#main .topo>.impt-lin"),h=$("#main .topo>h1");if(!lin||!h)return;lin.classList.remove("so");if(innerWidth>760&&Math.abs(lin.offsetTop-h.offsetTop)<8)lin.classList.add("so");}
 function botaoGuia(){let v=false;try{v=!!localStorage.getItem("ef_guia_visto");}catch(e){}return `<button class="btn ghost aj-guia${v?"":" novo"}" data-guia title="Primeiros passos no sistema">Guia do sistema</button><button class="btn mini ghost aj-mini" data-ajuda title="Ajuda desta tela" aria-label="Ajuda desta tela">?</button>`;}
 async function tentar(fn,ok){ try{ const r=await fn(); if(ok)toast(ok); return r; }catch(e){ console.error(e); toast(OF.erroAmigavel(e)); return null; } }
 const ehDono=()=>conta.efAdmin||(conta.lojas.find(l=>l.id===L().id)||{}).papel==="dono";
@@ -418,6 +420,7 @@ function impMiolo(){const c=impCalc, n=c?c.itens.length:0;
 function impPintar(el){const n=impCalc?impCalc.itens.length:0;el.classList.toggle("zero",!!impCalc&&!n);el.innerHTML=impMiolo();el.setAttribute("aria-label","Importante: "+(n?n+" itens precisam da sua atenção":"tudo em dia"));}
 function impAtualizar(){try{impAtualizar0();}catch(e){console.error("importante",e);}}
 function impAtualizar0(){
+  impLinha();
   if(!OF.loja||$("#telaApp").hidden)return;
   impMontar();
   if(contas===null){contas="carregando";carregarContas();}
@@ -448,8 +451,8 @@ function impMontar(){
   $("#impAbas").onclick=e=>{const b=e.target.closest("[data-ig]");if(!b)return;impAba=b.dataset.ig;impMostra=10;impDesenhar();$("#impLista").scrollTop=0;};
   $("#impLista").onclick=impClique; $("#impDesf").onclick=e=>{if(e.target.closest("[data-desf]"))impDesfazer();};
   let raf=0; const pos=()=>{if(raf)return;raf=requestAnimationFrame(()=>{raf=0;impFixoPos();});};
-  addEventListener("scroll",pos,{passive:true}); addEventListener("resize",pos);
-  new MutationObserver(()=>{cancelAnimationFrame(raf);raf=0;requestAnimationFrame(()=>{const a=$("#main .topo [data-imp]");if(a&&impCalc)impPintar(a);impFixoPos();});}).observe($("#main"),{childList:true});
+  addEventListener("scroll",pos,{passive:true}); addEventListener("resize",()=>{impLinha();pos();});
+  new MutationObserver(()=>{cancelAnimationFrame(raf);raf=0;requestAnimationFrame(()=>{impLinha();const a=$("#main .topo [data-imp]");if(a&&impCalc)impPintar(a);impFixoPos();});}).observe($("#main"),{childList:true});
   setInterval(impAtualizar,60000);
 }
 function impAbrir(){
@@ -558,16 +561,21 @@ function cardOS(o){
 }
 function balcao(){
   const os=OF.D.os.filter(bate);
-  let h=topo("Balcão de OS",`<input class="busca" id="inBusca" placeholder="Buscar placa, cliente ou nº" value="${esc(busca)}"><button class="btn prim" id="btnNovaOS">+ Nova OS</button>`);
-  h+=`<div class="kanban">${COLUNAS.map(([k,n,sts])=>{const l=os.filter(o=>sts.includes(o.status)).sort((a,b)=>b.atualizado_em.localeCompare(a.atualizado_em));
+  let ordOS="novas"; try{ordOS=localStorage.getItem("ef_ord_os")==="antigas"?"antigas":"novas";}catch(e){}
+  const dir=ordOS==="antigas"?1:-1;
+  // ordem pela data de entrada (a data do cartão); empate pelo número da OS
+  const porData=(a,b)=>dir*(String(a.criado_em||"").localeCompare(String(b.criado_em||""))||((a.numero||0)-(b.numero||0)));
+  let h=topo("Balcão de OS",`<input class="busca" id="inBusca" placeholder="Buscar placa, cliente ou nº" value="${esc(busca)}"><label class="ord-os" title="Ordem das OS pela data de entrada"><span>Ordem</span><select id="ordOS"><option value="novas"${ordOS==="novas"?" selected":""}>Mais novas primeiro</option><option value="antigas"${ordOS==="antigas"?" selected":""}>Mais antigas primeiro</option></select></label><button class="btn prim" id="btnNovaOS">+ Nova OS</button>`);
+  h+=`<div class="kanban">${COLUNAS.map(([k,n,sts])=>{const l=os.filter(o=>sts.includes(o.status)).sort(porData);
     return `<div class="kcol"><h3>${n}<span class="n">${l.length}</span></h3><div class="kb">${l.map(cardOS).join("")||'<div class="muted" style="font-size:12.5px;padding:6px">Nenhuma</div>'}</div></div>`;}).join("")}</div>`;
-  const fech=os.filter(o=>["entregue","cancelada"].includes(o.status)).sort((a,b)=>b.atualizado_em.localeCompare(a.atualizado_em));
+  const fech=os.filter(o=>["entregue","cancelada"].includes(o.status)).sort((a,b)=>dir*(String(a.entregue_em||a.criado_em||"").localeCompare(String(b.entregue_em||b.criado_em||""))||((a.numero||0)-(b.numero||0))));
   h+=`<div class="card" style="margin-top:16px"><div style="display:flex;align-items:center;gap:10px"><h3 style="margin:0">Entregues e canceladas</h3><button class="btn mini ghost" id="btnFech" style="margin-left:auto">${verFechadas?"Esconder":"Mostrar ("+fech.length+")"}</button></div>
     ${verFechadas?`<div class="scroll-x"><table class="t pilha" style="margin-top:10px"><thead><tr><th>OS</th><th>Placa</th><th>Veículo</th><th>Cliente</th><th>Situação</th><th>Entregue</th><th class="num">Total</th><th class="num">Saldo</th></tr></thead><tbody>
     ${fech.slice(0,200).map(o=>`<tr class="click" data-abre="${o.id}" data-k="f-${o.id}"><td>#${o.numero}</td><td>${esc(o.placa)}</td><td>${esc(o.veiculo_desc)}</td><td>${esc(o.cliente_nome)}</td><td>${pill(o.status)}</td><td>${o.entregue_em?dataHora(o.entregue_em):""}</td><td class="num">${brl(o.total)}</td><td class="num ${saldo(o)>0.009&&o.status==="entregue"?"neg":""}">${o.status==="entregue"?brl(saldo(o)):""}</td></tr>`).join("")}</tbody></table></div>`:""}</div>`;
   $("#main").innerHTML=h;
   const ib=$("#inBusca"); ib.oninput=()=>{busca=ib.value;const pos=ib.selectionStart;balcao();const n=$("#inBusca");n.focus();n.setSelectionRange(pos,pos);};
   $("#btnNovaOS").onclick=()=>abrirOS(null);
+  $("#ordOS").onchange=e=>{try{localStorage.setItem("ef_ord_os",e.target.value)}catch(x){}balcao();};
   $("#btnFech").onclick=()=>{verFechadas=!verFechadas;balcao();};
   ligarAcoes($("#main"));
 }
@@ -961,9 +969,21 @@ async function emitirNota(osId){
 /* =========================================================
    CLIENTES E VEÍCULOS (histórico por placa)
    ========================================================= */
+// OS com mais de 400 dias não ficam carregadas no painel: soma por cliente direto no banco, para OS e Total gasto
+let osVelhas=null, osVelhasLoja=null;
+async function carregarOsVelhas(){
+  const loja=L().id; osVelhasLoja=loja; const m={}; let de=0;
+  try{for(;;){const {data,error}=await sb.from("ofi_os").select("id,cliente_id,status,total").eq("barbearia_id",loja).lt("criado_em",U.addDias(U.hoje(),-400)).order("id").range(de,de+999);
+      if(error)throw error;
+      (data||[]).forEach(o=>{if(!o.cliente_id||OF.D.os.some(x=>x.id===o.id))return;const v=m[o.cliente_id]||(m[o.cliente_id]={n:0,t:0});v.n++;if(o.status==="entregue")v.t+=+o.total||0;});
+      if(!data||data.length<1000)break; de+=1000;}
+  }catch(e){console.error("os antigas",e);return;}
+  if(osVelhasLoja!==loja)return; osVelhas=m; if(view==="clientes"&&Object.keys(m).length)clientes();
+}
 function clientes(){
   const q=busca.trim().toLowerCase(), qp=normPlaca(busca);
   const vs=OF.D.veiculos, os=OF.D.os;
+  if(!osVelhas||osVelhasLoja!==L().id){osVelhas={};carregarOsVelhas();}
   const lista=OF.D.clientes.filter(c=>!q||c.nome.toLowerCase().includes(q)||c.telefone.replace(/\D/g,"").includes(q.replace(/\D/g,"")||"#")||vs.some(v=>v.cliente_id===c.id&&qp&&v.placa.includes(qp)));
   let h=topo("Clientes e veículos",`<input class="busca" id="inBusca" placeholder="Buscar nome, telefone ou placa" value="${esc(busca)}">${ehDono()?`<button class="btn ghost" id="btnImportar">Importar planilha</button>`:""}<button class="btn" id="btnNovoCli">+ Cliente</button>`);
   if(![25,50,100,200].includes(cliPP))cliPP=100;
@@ -971,7 +991,7 @@ function clientes(){
   const ini=(cliPag-1)*cliPP;
   h+=`<div class="card scroll-x lista-cli" id="listaCli"><table class="t pilha tcli"><thead><tr><th>Cliente</th><th>WhatsApp</th><th>Veículos</th><th class="num">OS</th><th class="num">Total gasto</th></tr></thead><tbody>
     ${lista.slice(ini,ini+cliPP).map(c=>{const vc=vs.filter(v=>v.cliente_id===c.id), oc=os.filter(o=>o.cliente_id===c.id&&o.status==="entregue");
-      return `<tr class="click" data-cli="${c.id}" ${clienteSel===c.id?'style="background:var(--accent-soft)"':""}><td class="nm"><b>${esc(c.nome)}</b></td><td class="fn">${esc(c.telefone)}</td><td class="pl">${vc.map(v=>`<span class="chip">${esc(v.placa)}</span>`).join(" ")}</td><td class="num qt">${os.filter(o=>o.cliente_id===c.id).length}<span class="rot"> OS</span></td><td class="num tg">${brl(oc.reduce((s,o)=>s+o.total,0))}</td></tr>`;}).join("")||`<tr><td colspan="5" class="muted">Nenhum cliente${q?" com essa busca":" ainda: eles entram sozinhos ao criar uma OS"}.</td></tr>`}</tbody></table></div>${paginacao(lista.length,cliPag,paginas,cliPP,ini)}`;
+      return `<tr class="click" data-cli="${c.id}" ${clienteSel===c.id?'style="background:var(--accent-soft)"':""}><td class="nm"><b>${esc(c.nome)}</b></td><td class="fn">${esc(c.telefone)}</td><td class="pl">${vc.map(v=>`<span class="chip">${esc(v.placa)}</span>`).join(" ")}</td><td class="num qt">${os.filter(o=>o.cliente_id===c.id).length+((osVelhas[c.id]||{}).n||0)}<span class="rot"> OS</span></td><td class="num tg">${brl(r2(oc.reduce((s,o)=>s+o.total,0)+((osVelhas[c.id]||{}).t||0)))}</td></tr>`;}).join("")||`<tr><td colspan="5" class="muted">Nenhum cliente${q?" com essa busca":" ainda: eles entram sozinhos ao criar uma OS"}.</td></tr>`}</tbody></table></div>${paginacao(lista.length,cliPag,paginas,cliPP,ini)}`;
   $("#main").innerHTML=h;
   const ib=$("#inBusca"); ib.oninput=()=>{busca=ib.value;cliPag=1;const pos=ib.selectionStart;clientes();const n=$("#inBusca");n.focus();n.setSelectionRange(pos,pos);};
   $("#main").querySelectorAll("[data-cli]").forEach(tr=>tr.onclick=()=>abrirCliente(tr.dataset.cli));
