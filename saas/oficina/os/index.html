@@ -109,6 +109,9 @@ tr.it:not(.fora) .desc{font-weight:600}
 .gar{display:flex;gap:10px;align-items:center;border:1px solid var(--ok);background:rgba(34,197,94,.08);border-radius:14px;padding:10px 12px;font-size:14px}
 .gar b{color:var(--ok)}
 .tag.gar-t{background:rgba(59,130,246,.14);color:#60a5fa;border:1px solid #60a5fa}
+.topo.com-arte{flex-direction:column;align-items:flex-start;gap:6px}
+.topo.com-arte img{width:auto;height:auto;max-width:100%;max-height:72px;border-radius:0;box-shadow:none;object-fit:contain;background:none;filter:drop-shadow(0 6px 14px rgba(0,0,0,.35))}
+.topo.com-arte h1{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 </style>
 </head>
 <body>
@@ -153,7 +156,7 @@ function render(){
   const l=D.loja, o=D.os, T=Object.assign({},TXT_PADRAO,l.textos||{});
   BB.aplicarTema(Object.assign({preset:"grafite-laranja",modo:"escuro",fonte:"forte"},l.tema||{}));
   document.title=(T.titulo_os||"OS")+" #"+o.numero+" · "+l.nome;
-  const logo=BB.urlArq(l.logo_url)||BB.urlArq(l.logo_arte_url);
+  const arte=BB.urlArq(BB.arteDoModo(l)), logo=arte||BB.urlArq(l.logo_url);
   const nv=NIVEL[o.status]??0;
   const modo=modoAprovar(o), ap=o.aprovacao||null;
   let [fr,cls]=FRASE[o.status]||[o.status,""];
@@ -197,7 +200,7 @@ function render(){
       <span>Confira os itens marcados como <b style="font-size:inherit">novo</b> ou <b style="font-size:inherit">mudou</b> e aprove de novo.</span>
       <span class="val">${ap?`<s class="velho">${brl(ap.total)}</s>`:""}<span id="totMud">${brl(totalTela)}</span></span></div>`:"";
   $("#app").innerHTML=`<div class="wrap">
-    <div class="topo">${logo?`<img src="${esc(logo)}" alt="">`:""}<div><h1>${esc(l.nome)}</h1><small>${esc(l.cidade||l.slogan||"")}</small></div></div>
+    <div class="topo${arte?" com-arte":""}">${logo?`<img src="${esc(logo)}" alt="${esc(l.nome||"")}">`:""}<div><h1>${esc(l.nome)}</h1><small>${esc(l.cidade||l.slogan||"")}</small></div></div>
     <div class="card"><div class="muted" style="font-size:13px">${esc(T.titulo_os)} #${o.numero}${o.cliente?" · "+esc(o.cliente):""}</div>
       ${o.retorno_garantia?`<div style="margin-top:6px"><span class="tag gar-t" style="margin:0">Retorno de garantia</span></div>`:""}
       <div class="carro" style="margin:8px 0">${o.placa?`<span class="placa">${esc(o.placa.slice(0,3)+"-"+o.placa.slice(3))}</span>`:""}<b>${esc(o.veiculo||"")}</b>${o.km!=null?`<span class="muted">${Number(o.km).toLocaleString("pt-BR")} km</span>`:""}</div>

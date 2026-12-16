@@ -54,6 +54,9 @@ body{min-height:100vh}
 .centro{min-height:70vh;display:grid;place-items:center;text-align:center;padding:20px}
 @keyframes ef-sobe{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.card{animation:none}}
+.topo.com-arte{flex-direction:column;align-items:flex-start;gap:6px}
+.topo.com-arte img{width:auto;height:auto;max-width:100%;max-height:72px;border-radius:0;box-shadow:none;object-fit:contain;background:none;filter:drop-shadow(0 6px 14px rgba(0,0,0,.35))}
+.topo.com-arte h1{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 </style>
 </head>
 <body>
@@ -74,7 +77,7 @@ function render(D){
   const l=D.loja||{}, T=l.textos||{}, hoje=U.hoje();
   BB.aplicarTema(Object.assign({preset:"grafite-laranja",modo:"escuro",fonte:"forte"},l.tema||{}));
   document.title="Meus carros · "+(l.nome||"");
-  const logo=BB.urlArq(l.logo_url);
+  const arte=BB.urlArq(BB.arteDoModo(l)), logo=arte||BB.urlArq(l.logo_url);
   const linkOS=t=>"../os/?t="+encodeURIComponent(t);
   const zap=(msg)=>l.whatsapp?BB.linkZap(l.whatsapp,msg):"";
   const carros=(D.veiculos||[]).map(v=>{
@@ -97,7 +100,7 @@ function render(D){
   const lista=(D.os||[]).map(o=>`<a class="os" href="${esc(linkOS(o.link))}"><div class="t"><b>OS #${o.numero} · ${esc(o.placa||"")}</b><small>${dataTs(o.criado_em)} · ${esc(o.veiculo||"")}${o.garantia_ate&&o.garantia_ate>=hoje?" · 🛡 garantia até "+data(o.garantia_ate):""}</small></div>
     <span class="st ${COR[o.status]||""}">${esc(NOMES[o.status]||o.status)}</span><span class="v">${brl(o.total)}</span></a>`).join("");
   $("#app").innerHTML=`<div class="wrap">
-    <div class="topo">${logo?`<img src="${esc(logo)}" alt="">`:""}<div><h1>${esc(l.nome||"")}</h1><small>${esc(l.cidade||l.slogan||"")}</small></div></div>
+    <div class="topo${arte?" com-arte":""}">${logo?`<img src="${esc(logo)}" alt="${esc(l.nome||"")}">`:""}<div><h1>${esc(l.nome||"")}</h1><small>${esc(l.cidade||l.slogan||"")}</small></div></div>
     <div class="ola">Olá, ${esc(D.cliente||"")}!</div>
     ${carros||`<div class="card muted">Nenhum carro cadastrado ainda.</div>`}
     <div class="card"><h2>Suas ordens de serviço</h2>${lista||`<p class="muted" style="margin:0">Nenhuma ainda.</p>`}</div>
