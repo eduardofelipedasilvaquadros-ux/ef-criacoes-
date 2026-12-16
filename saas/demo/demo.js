@@ -248,6 +248,12 @@
       }
     });
     despesas(T, l, r, [["Peças (fornecedor)", 2400, "Compra de peças"], ["Aluguel", 2200, "Aluguel do barracão"], ["Energia", 480, "Energia elétrica"], ["Ferramentas", 350, "Ferramentas e insumos"]]);
+    // contas a receber e a pagar (Financeiro, sql/ofi_019): exemplos fictícios
+    [["receber", "Venda de peças (2/3)", "Transportes Exemplo Ltda", -6, 1850, "boleto", "Venda de peça"], ["receber", "OS 118 (1/2)", "Carlos Exemplo", 3, 940, "pix", "Ordem de serviço"],
+     ["receber", "OS 121 (2/4)", "Frota Modelo", 12, 1275.5, "boleto", "Ordem de serviço"], ["receber", "Venda de peças (3/3)", "Transportes Exemplo Ltda", 24, 1850, "boleto", "Venda de peça"],
+     ["pagar", "Boleto distribuidora de peças (1/2)", "Distribuidora Exemplo", -2, 1320.4, "boleto", "Peças (fornecedor)"], ["pagar", "Aluguel do barracão", "Imobiliária Exemplo", 8, 2200, "pix", "Aluguel"],
+     ["pagar", "Boleto distribuidora de peças (2/2)", "Distribuidora Exemplo", 28, 1320.4, "boleto", "Peças (fornecedor)"]]
+      .forEach(([tipo, descricao, entidade, d, valor, forma, categoria]) => T.ofi_contas.push({ id: uuid(), barbearia_id: l.id, tipo, descricao, entidade, categoria, forma, vencimento: addDias(hj, d), valor, pago_em: null, movimento_id: null, obs: "", ref_externa: null, criado_em: agora() }));
   }
   // aprovação item a item (SQL 011): chave = id do item, ou a posição para itens antigos
   function chaveIt(i, k) { return i.id || ("#" + (k + 1)); }
@@ -277,7 +283,7 @@
     n.atualizado_em = agora();
     return n;
   }
-  const TABELAS = ["barbearias", "membros", "agendamentos", "reservas", "movimentos", "ofi_clientes", "ofi_veiculos", "ofi_os", "ofi_notas", "ofi_parcelas", "ofi_avaliacoes", "clientes", "planos", "assinaturas", "assinatura_pagamentos"];
+  const TABELAS = ["barbearias", "membros", "agendamentos", "reservas", "movimentos", "ofi_clientes", "ofi_veiculos", "ofi_os", "ofi_notas", "ofi_parcelas", "ofi_avaliacoes", "ofi_contas", "clientes", "planos", "assinaturas", "assinatura_pagamentos"];
   function vazio() { const T = {}; TABELAS.forEach(t => { T[t] = []; }); return T; }
   function semear(T, l) {
     const r = rnd(l.slug + hoje());
