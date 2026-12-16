@@ -322,3 +322,12 @@ button.kpi{font:inherit;color:inherit;text-align:left;width:100%;cursor:pointer;
 .fx-comp>div{padding:6px 16px;border-left:1px solid var(--line)}.fx-comp>div:first-child{border-left:0;padding-left:0}
 .fx-comp small{display:block;color:var(--muted);font-size:12.5px;margin-bottom:4px}.fx-comp b{font-size:18px}
 @media(max-width:700px){.fx-comp{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:12px}.fx-comp>div:nth-child(3){border-left:0;padding-left:0}}
+
+.kpi.fx-kr{position:relative}
+.fx-anel{position:absolute;top:10px;right:10px;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:10.5px;font-weight:700;background:conic-gradient(currentColor calc(var(--q)*1%),var(--line) 0)}
+.fx-anel::before{content:"";position:absolute;inset:4px;border-radius:50%;background:var(--card)}
+.fx-anel{isolation:isolate}.fx-anel{z-index:0}.fx-anel::before{z-index:-1}
+.fx-anel.pos{color:var(--ok,#16a34a)}.fx-anel.neg{color:var(--bad,#dc2626)}
+.fx-parc{display:inline-block;margin-left:6px;padding:0 6px;border-radius:6px;font-size:11px;font-weight:700;background:var(--card2);color:var(--muted);vertical-align:1px}
+.fx-ent{display:block;font-size:11.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.02em;margin-top:2px}
+.kpi.fx-kr small{padding-right:44px}
