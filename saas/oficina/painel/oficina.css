@@ -312,3 +312,13 @@ button.kpi{font:inherit;color:inherit;text-align:left;width:100%;cursor:pointer;
 .per-custom[hidden]{display:none}
 .per-custom label{margin:0;font-size:12.5px;color:var(--muted)}
 .per-custom .btn{grid-column:1/-1;justify-self:end}
+
+/* Resumo do fluxo de caixa */
+.kpis.fx-kpis5{grid-template-columns:repeat(5,minmax(0,1fr))}
+@media(max-width:1100px){.kpis.fx-kpis5{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.fx-pct{font-style:normal;font-size:11px;font-weight:700;margin-left:6px;padding:1px 7px;border-radius:99px;background:var(--card2)}
+.fx-nota{padding:12px 16px;margin-bottom:16px;font-size:13.5px}
+.fx-comp{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0}
+.fx-comp>div{padding:6px 16px;border-left:1px solid var(--line)}.fx-comp>div:first-child{border-left:0;padding-left:0}
+.fx-comp small{display:block;color:var(--muted);font-size:12.5px;margin-bottom:4px}.fx-comp b{font-size:18px}
+@media(max-width:700px){.fx-comp{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:12px}.fx-comp>div:nth-child(3){border-left:0;padding-left:0}}
