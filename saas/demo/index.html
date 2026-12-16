@@ -92,7 +92,7 @@ D.pronto.then(async()=>{
   $("#abreCel").onclick=()=>abrirCel(true); $("#fechaCel").onclick=()=>abrirCel(false);
   BB.setLoja(l);
   document.title="Demonstração · "+l.nome;
-  $("#logo").src=BB.C.logo||""; $("#nome").textContent=l.nome; $("#sub").textContent=(ofi?"Sistema para oficina":"Sistema para barbearia")+" · EF Criações";
+  if(BB.C.logo)$("#logo").src=BB.C.logo; else $("#logo").hidden=true; $("#nome").textContent=l.nome; $("#sub").textContent=(ofi?"Sistema para oficina":"Sistema para barbearia")+" · EF Criações";
   let cel;
   if(ofi){
     const {data}=await supabase.createClient().from("ofi_os").select("*").eq("barbearia_id",l.id).eq("status","aguardando").order("numero");
