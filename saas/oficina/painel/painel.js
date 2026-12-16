@@ -977,19 +977,21 @@ function fluxo(){
     const abR=abertas.filter(c=>c.tipo==="receber"), abP=abertas.filter(c=>c.tipo==="pagar"), soma=x=>x.reduce((t,c)=>t+c.valor,0);
     const rec=somE(l), pag=somS(l), aRec=soma(abR), aPag=soma(abP), antes=mv.filter(m=>m.data<ini), ant=somE(antes)-somS(antes);
     const saldoP=(fxIncAnt?ant:0)+rec-pag, prev=saldoP+aRec-aPag, pct=(x,t)=>t?(x/t<0.01&&x>0?"<1%":Math.round(x/t*100)+"%"):"0%";
+    const anel=(x,t,c)=>{const q=t?Math.min(100,x/t*100):0;return `<i class="fx-anel ${c}" style="--q:${q.toFixed(1)}" title="${pct(x,t)} já quitado">${pct(x,t)}</i>`;};
     const agrupa=(lista,ch)=>{const o={};lista.forEach(m=>{const k=ch(m)||"Sem categoria";o[k]=(o[k]||0)+m.valor;});return Object.entries(o).sort((x,y)=>y[1]-x[1]);};
     const ce=agrupa(l.filter(ehEnt),m=>m.categoria), cs=agrupa(l.filter(ehSai),m=>m.categoria), cf=agrupa(l.filter(ehEnt),m=>FORMAS[m.forma]||m.forma);
     const tE=rec||1, tS=pag||1, hj2=U.hoje();
     const bl=(lista,tot)=>barras(lista.map(([n,v])=>[n,v,Math.round(v/tot*100)+"%"]),brl);
     // extrato: o que já foi pago (caixa) + o que vence no período e está em aberto
     const ext=l.filter(m=>ehEnt(m)||ehSai(m)).map(m=>({d:m.data,desc:m.descricao,cat:m.categoria,ent:m.cliente,forma:FORMAS[m.forma]||m.forma||"",v:m.valor,e:m.tipo==="entrada",sit:m.tipo==="entrada"?"Recebido":"Pago",cl:"ok"}))
-      .concat(abertas.map(c=>({d:c.vencimento,desc:c.descricao,cat:c.categoria,ent:c.entidade,forma:FORMAS[c.forma]||c.forma||"",v:c.valor,e:c.tipo==="receber",sit:c.vencimento<hj2?"Vencido":(c.tipo==="receber"?"A receber":"A pagar"),cl:c.vencimento<hj2?"bad":""})))
+      .concat(abertas.map(c=>({d:c.vencimento,desc:c.descricao,cat:c.categoria,ent:c.entidade,forma:FORMAS[c.forma]||c.forma||"",v:c.valor,e:c.tipo==="receber",sit:c.vencimento<hj2?"Atrasado":(c.tipo==="receber"?"A receber":"A pagar"),cl:c.vencimento<hj2?"bad":""})))
       .sort((x,y)=>x.d.localeCompare(y.d));
     const MAXX=400;
+    const lanc=x=>{const d=String(x.desc||""), mm=d.match(/^(.*?)\s*\((\d+\/\d+)\)\s*$/), t=mm?mm[1]:d, par=mm?`<span class="fx-parc" title="Parcela ${mm[2]}">${mm[2]}</span>`:"", en=x.ent&&x.ent!=="N/A"?`<small class="fx-ent">${esc(x.ent)}</small>`:"";return `<b>${esc(t)}</b>${par}${en}`;};
     corpo=`<div class="kpis fx-kpis5">
       <button class="kpi kpi-click${fxIncAnt?" on":""}" id="fxAnt" title="Saldo de tudo o que entrou e saiu antes deste período"><small>Saldo anterior</small><b>${fxIncAnt?brl(ant):"—"}</b><span>${fxIncAnt?"incluído no saldo · clique para tirar":"clique para incluir no saldo"}</span></button>
-      <div class="kpi"><small>Recebimentos <i class="fx-pct pos">${pct(rec,rec+aRec)}</i></small><b class="pos">${brl(rec+aRec)}</b><span>${brl(rec)} já recebidos</span></div>
-      <div class="kpi"><small>Pagamentos <i class="fx-pct neg">${pct(pag,pag+aPag)}</i></small><b class="neg">${brl(pag+aPag)}</b><span>${brl(pag)} já pagos</span></div>
+      <div class="kpi fx-kr">${anel(rec,rec+aRec,"pos")}<small>Recebimentos</small><b class="pos">${brl(rec+aRec)}</b><span>${brl(rec)} já recebidos</span></div>
+      <div class="kpi fx-kr">${anel(pag,pag+aPag,"neg")}<small>Pagamentos</small><b class="neg">${brl(pag+aPag)}</b><span>${brl(pag)} já pagos</span></div>
       <div class="kpi"><small>Saldo</small><b class="${saldoP>=0?"pos":"neg"}">${brl(saldoP)}</b><span>com o que já foi quitado</span></div>
       <div class="kpi"><small>Saldo previsto</small><b class="${prev>=0?"pos":"neg"}">${brl(prev)}</b><span>somando o que falta quitar</span></div></div>
       ${cOk?"":`<p class="muted" style="margin:0 0 12px">Carregando as contas a receber e a pagar…</p>`}
@@ -998,9 +1000,9 @@ function fluxo(){
         <div class="fx-comp"><div><small>Recebido</small><b class="pos">${brl(rec)}</b></div><div><small>A receber</small><b class="pos">${brl(aRec)}</b></div><div><small>Pago</small><b class="neg">${brl(pag)}</b></div><div><small>A pagar</small><b class="neg">${brl(aPag)}</b></div></div></div>
       <div class="cards fx-3" style="margin-top:16px"><div class="card"><h3>Entradas por categoria</h3>${bl(ce,tE)}</div><div class="card"><h3>Saídas por categoria</h3>${bl(cs,tS)}</div><div class="card"><h3>Entradas por forma de pagamento</h3>${bl(cf,tE)}</div></div>
       <div class="card scroll-x" style="margin-top:16px"><h3>Extrato de ${rot}</h3><p class="muted" style="margin:-4px 0 10px;font-size:12.5px">${ext.length} lançamentos no período: o que entrou e saiu do caixa e o que vence no período, juntos.</p>
-        <table class="t"><thead><tr><th>Data</th><th>Lançamento</th><th>Categoria</th><th>Cliente ou fornecedor</th><th>Forma</th><th>Situação</th><th class="num">Valor</th></tr></thead><tbody>
-        ${ext.slice(0,MAXX).map(x=>`<tr><td><b>${U.dataCurta(x.d)}</b></td><td>${esc(x.desc||"")}</td><td class="muted">${esc(x.cat||"")}</td><td>${esc(x.ent&&x.ent!=="N/A"?x.ent:"")}</td><td class="muted">${esc(x.forma)}</td><td><span class="cst ${x.cl}">${x.sit}</span></td><td class="num ${x.e?"pos":"neg"}">${x.e?"":"− "}${brl(x.v)}</td></tr>`).join("")||'<tr><td colspan="7" class="muted">Nada no período.</td></tr>'}
-        ${ext.length>MAXX?`<tr><td colspan="7" class="muted">Mostrando ${MAXX} de ${ext.length}. Exporte a planilha para ver todos.</td></tr>`:""}</tbody></table></div>`;
+        <table class="t"><thead><tr><th>Data</th><th>Lançamento</th><th>Plano de contas</th><th>Forma</th><th>Situação</th><th class="num">Valor</th></tr></thead><tbody>
+        ${ext.slice(0,MAXX).map(x=>`<tr><td><b>${U.dataCurta(x.d)}</b></td><td>${lanc(x)}</td><td class="muted">${esc(x.cat||"")}</td><td class="muted">${esc(x.forma)}</td><td><span class="cst ${x.cl}">${x.sit}</span></td><td class="num ${x.e?"pos":"neg"}">${x.e?"":"− "}${brl(x.v)}</td></tr>`).join("")||'<tr><td colspan="6" class="muted">Nada no período.</td></tr>'}
+        ${ext.length>MAXX?`<tr><td colspan="6" class="muted">Mostrando ${MAXX} de ${ext.length}. Exporte a planilha para ver todos.</td></tr>`:""}</tbody></table></div>`;
     nome="fluxo-resumo-"+(fxMes?fxAno+"-"+U.pad(fxMes):fxAno);
     csv=[["Período",rot],["Saldo anterior",fxIncAnt?nCSV(ant):""],["Recebimentos",nCSV(rec+aRec)],["Já recebido",nCSV(rec)],["A receber",nCSV(aRec)],["Pagamentos",nCSV(pag+aPag)],["Já pago",nCSV(pag)],["A pagar",nCSV(aPag)],["Saldo",nCSV(saldoP)],["Saldo previsto",nCSV(prev)],[],["Data","Lançamento","Categoria","Cliente ou fornecedor","Forma","Situação","Valor"]]
       .concat(ext.map(x=>[x.d.split("-").reverse().join("/"),x.desc||"",x.cat||"",x.ent||"",x.forma,x.sit,(x.e?"":"-")+nCSV(x.v)]));
