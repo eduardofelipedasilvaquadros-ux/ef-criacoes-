@@ -916,7 +916,9 @@ function assistente(tipo) {
       await passo("base", async () => {
         const p = Object.assign({}, m, { nicho, nome, slug, whatsapp: zap, cidade: $("#wCid").value.trim(), instagram: $("#wInsta").value.trim().replace(/^@/, ""),
           situacao: ehDemo() ? "demo" : "teste", vencimento: ehDemo() ? null : U.addDias(hoje(), dias), mensalidade: mens, contato, logo_url: "", logo_arte_url: "" },
-          nicho === "barbearia" ? { modulos: Object.assign({}, m.modulos, { vende_produtos: $("#wVende").checked }), produtos: $("#wVende").checked ? produtosDoCadastro() : m.produtos } : {});
+          nicho === "barbearia" ? { modulos: Object.assign({}, m.modulos, { vende_produtos: $("#wVende").checked }), produtos: $("#wVende").checked ? produtosDoCadastro() : m.produtos } : {},
+          // oficina cliente: começa limpa (sem peças e serviços de exemplo); a demo mantém os exemplos
+          nicho === "oficina" && !ehDemo() ? { produtos: [], servicos: [] } : {});
         const { data: id, error } = await sb.rpc("ef_salvar_barbearia", { p }); if (error) throw error;
         criado = { id, nicho, nome, slug, whatsapp: zap, contato, situacao: p.situacao, vencimento: p.vencimento, mensalidade: mens, dominio: null };
       });
