@@ -157,8 +157,10 @@ const ehDono=()=>conta.efAdmin||(conta.lojas.find(l=>l.id===L().id)||{}).papel==
    ========================================================= */
 function abrirZapJanela(){ return window.open("about:blank","_blank"); }   // abre já no clique (o navegador bloqueia depois)
 function mandarZap(janela,o,modelo,extra){
-  const fone=o.cliente_telefone; const url=OF.linkZap(fone,OF.preencher(modelo,o,extra));
-  if(!OF.foneZap(fone)){ if(janela)janela.close(); toast("Cadastre o WhatsApp do cliente para enviar."); return false; }
+  // usa o WhatsApp da OS; se estiver vazio, o do cadastro do cliente
+  const cad=o.cliente_id?(OF.D.clientes||[]).find(c=>c.id===o.cliente_id):null;
+  const fone=String(o.cliente_telefone||"").trim()||(cad&&cad.telefone)||""; const url=OF.linkZap(fone,OF.preencher(modelo,o,extra));
+  if(!OF.foneZap(fone)){ if(janela)janela.close(); toast("Este cliente está sem WhatsApp. Coloque o número no campo WhatsApp da OS e salve, ou na ficha dele em Clientes e veículos."); return false; }
   if(janela){janela.opener=null;janela.location.href=url;} else window.open(url,"_blank","noopener");
   return true;
 }
