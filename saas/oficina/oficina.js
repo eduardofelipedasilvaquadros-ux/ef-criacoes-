@@ -13,16 +13,16 @@
     titulo_os: "Ordem de serviço",
     rodape: "Sistema desenvolvido por EF Criações",
     aviso_os: "Qualquer dúvida sobre o orçamento, chame a gente no WhatsApp.",
-    msg_orcamento: "Olá, {cliente}! Aqui é da {loja}. O orçamento do seu {veiculo} ({placa}) ficou em {total}. Veja os detalhes e aprove por aqui: {link}",
-    msg_pronto: "Olá, {cliente}! Seu {veiculo} ({placa}) está pronto para retirar na {loja}. Total: {total}. Acompanhe a OS: {link}",
+    msg_orcamento: "Olá, {cliente}! Aqui é da *{loja}*.\n\nO orçamento do seu *{veiculo}* ({placa}) está pronto.\nTotal: *{total}*\n\nVeja os detalhes e aprove pelo link:\n{link}",
+    msg_pronto: "Olá, {cliente}! Aqui é da *{loja}*.\n\nSeu *{veiculo}* ({placa}) está pronto para retirar.\nTotal: *{total}*\n\nAcompanhe a OS pelo link:\n{link}",
     msg_aprovado: "Olá, {cliente}! Recebemos a aprovação do orçamento da OS {numero}. Já vamos começar o serviço no seu {veiculo}.",
-    msg_reaprovar: "Olá, {cliente}! Precisamos mudar o orçamento do seu {veiculo} ({placa}). O novo total é {total}. Veja o que mudou e aprove por aqui: {link}",
+    msg_reaprovar: "Olá, {cliente}! Aqui é da *{loja}*.\n\nPrecisamos mudar o orçamento do seu *{veiculo}* ({placa}).\nNovo total: *{total}*\n\nVeja o que mudou e aprove pelo link:\n{link}",
     msg_cliente_avisa: "Olá! Sobre a OS {numero} do {veiculo} ({placa}).",
     msg_revisao: "Olá, {cliente}! Aqui é da {loja}. Já está na hora da revisão do seu {veiculo} ({placa}): o último serviço aqui foi em {data_servico}. Quer agendar? É só responder esta mensagem.",
     msg_oferta: "Olá, {cliente}! Aqui é da {loja}. Na OS {numero} do seu {veiculo} ({placa}) ficou para depois: {itens}. Quer aproveitar e fazer agora? Posso mandar o orçamento atualizado.",
     msg_cobranca: "Olá, {cliente}! Aqui é da {loja}. Passando para lembrar da parcela {parcela} da OS {numero} ({placa}), no valor de {valor}, com vencimento em {vencimento}. Qualquer dúvida, é só chamar.",
-    msg_pesquisa: "Olá, {cliente}! Obrigado por escolher a {loja}. Como foi o serviço no seu {veiculo}? Leva 10 segundos para dar sua nota: {link}",
-    msg_area: "Olá, {cliente}! Este é o seu link na {loja}: lá você vê seus carros, as ordens de serviço, as garantias e a próxima revisão. Guarde nos favoritos: {link_area}",
+    msg_pesquisa: "Olá, {cliente}! Obrigado por escolher a *{loja}*.\n\nComo foi o serviço no seu {veiculo}? Leva 10 segundos para dar sua nota:\n{link}",
+    msg_area: "Olá, {cliente}! Este é o seu link na *{loja}*.\n\nLá você vê seus carros, as ordens de serviço, as garantias e a próxima revisão. Guarde nos favoritos:\n{link_area}",
     msg_nota_baixa: "Olá, {cliente}! Aqui é da {loja}. Vi sua nota sobre o serviço no seu {veiculo} e sinto muito que não ficou como você esperava. Pode me contar o que aconteceu? Quero resolver.",
     link_google: ""     // link "avaliar no Google" da oficina (aparece depois da nota do cliente)
   };
@@ -296,7 +296,9 @@
     const v = Object.assign({ cliente: o ? String(o.cliente_nome || "").split(" ")[0] : "", loja: L ? L.nome : "", placa: o ? o.placa : "",
       veiculo: o ? (o.veiculo_desc || "carro") : "", numero: o ? String(o.numero) : "", total: o ? U.brl(o.total) : "", link: o ? linkOS(o) : "",
       data_servico: o && (o.entregue_em || o.pronto_em) ? U.dataCurta(String(o.entregue_em || o.pronto_em).slice(0, 10)) : "" }, extra || {});
-    return String(modelo || "").replace(/\{(\w+)\}/g, (m, k) => v[k] != null ? v[k] : m);
+    // campo vazio não deixa sobra na mensagem: "()", "**" ou "Olá, !"
+    return String(modelo || "").replace(/\{(\w+)\}/g, (m, k) => v[k] != null ? v[k] : m)
+      .replace(/\*\s*\*/g, "").replace(/ ?\(\s*\)/g, "").replace(/, !/g, "!").replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
   }
 
   /* ---------- itens recusados e garantia (sql/014) ---------- */
