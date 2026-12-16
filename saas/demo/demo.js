@@ -283,7 +283,7 @@
     n.atualizado_em = agora();
     return n;
   }
-  const TABELAS = ["barbearias", "membros", "agendamentos", "reservas", "movimentos", "ofi_clientes", "ofi_veiculos", "ofi_os", "ofi_notas", "ofi_parcelas", "ofi_avaliacoes", "ofi_contas", "clientes", "planos", "assinaturas", "assinatura_pagamentos"];
+  const TABELAS = ["barbearias", "membros", "agendamentos", "reservas", "movimentos", "ofi_clientes", "ofi_veiculos", "ofi_os", "ofi_notas", "ofi_parcelas", "ofi_avaliacoes", "ofi_contas", "ofi_contatos_feitos", "clientes", "planos", "assinaturas", "assinatura_pagamentos"];
   function vazio() { const T = {}; TABELAS.forEach(t => { T[t] = []; }); return T; }
   function semear(T, l) {
     const r = rnd(l.slug + hoje());
