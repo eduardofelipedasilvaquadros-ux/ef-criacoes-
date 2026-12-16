@@ -938,7 +938,7 @@ function baixarCSV(nome,linhas){
 const nCSV=v=>(+v||0).toFixed(2).replace(".",",");
 
 /* ---------- Fluxo de caixa ---------- */
-let fxAba="saldo", fxAno=null, fxMes=null, fxDia=null;
+let fxAba="saldo", fxAno=null, fxMes=null, fxDia=null, fxIncAnt=false;
 const MES_L=["Janeiro","Fevereiro","Março","Abril","Maio","Junho","Julho","Agosto","Setembro","Outubro","Novembro","Dezembro"];
 const ehEnt=m=>m.tipo==="entrada"&&!m.interno, ehSai=m=>m.tipo==="saida"&&m.categoria!=="Sangria";
 function fluxo(){
@@ -970,14 +970,40 @@ function fluxo(){
     csv=[["Mês","Entradas","Saídas","Resultado","Saldo acumulado"]].concat(linhas.map(x=>[x.n,nCSV(x.e),nCSV(x.s),nCSV(x.r),nCSV(x.acum)]));
   }
   if(fxAba==="resumo"){
+    if(contas===null){contas="carregando";carregarContas();}
     const l=fxMes?doAno.filter(m=>+m.data.slice(5,7)===fxMes):doAno, rot=fxMes?MES_L[fxMes-1]+" de "+fxAno:fxAno;
-    const agrupa=(lista,ch)=>{const o={};lista.forEach(m=>{const k=ch(m)||"Sem categoria";o[k]=(o[k]||0)+m.valor;});return Object.entries(o).sort((a,b)=>b[1]-a[1]);};
+    const ini=fxMes?fxAno+"-"+U.pad(fxMes)+"-01":fxAno+"-01-01", fim=fxMes?fxAno+"-"+U.pad(fxMes)+"-"+U.pad(fimMes(+fxAno,fxMes-1)):fxAno+"-12-31";
+    const cOk=Array.isArray(contas), abertas=cOk?contas.filter(c=>!c.pago_em&&c.vencimento>=ini&&c.vencimento<=fim):[];
+    const abR=abertas.filter(c=>c.tipo==="receber"), abP=abertas.filter(c=>c.tipo==="pagar"), soma=x=>x.reduce((t,c)=>t+c.valor,0);
+    const rec=somE(l), pag=somS(l), aRec=soma(abR), aPag=soma(abP), antes=mv.filter(m=>m.data<ini), ant=somE(antes)-somS(antes);
+    const saldoP=(fxIncAnt?ant:0)+rec-pag, prev=saldoP+aRec-aPag, pct=(x,t)=>t?(x/t<0.01&&x>0?"<1%":Math.round(x/t*100)+"%"):"0%";
+    const agrupa=(lista,ch)=>{const o={};lista.forEach(m=>{const k=ch(m)||"Sem categoria";o[k]=(o[k]||0)+m.valor;});return Object.entries(o).sort((x,y)=>y[1]-x[1]);};
     const ce=agrupa(l.filter(ehEnt),m=>m.categoria), cs=agrupa(l.filter(ehSai),m=>m.categoria), cf=agrupa(l.filter(ehEnt),m=>FORMAS[m.forma]||m.forma);
-    const tE=somE(l)||1, tS=somS(l)||1;
+    const tE=rec||1, tS=pag||1, hj2=U.hoje();
     const bl=(lista,tot)=>barras(lista.map(([n,v])=>[n,v,Math.round(v/tot*100)+"%"]),brl);
-    corpo=kpis(l)+`<div class="cards fx-3"><div class="card"><h3>Entradas por categoria</h3>${bl(ce,tE)}</div><div class="card"><h3>Saídas por categoria</h3>${bl(cs,tS)}</div><div class="card"><h3>Entradas por forma de pagamento</h3>${bl(cf,tE)}</div></div>`;
+    // extrato: o que já foi pago (caixa) + o que vence no período e está em aberto
+    const ext=l.filter(m=>ehEnt(m)||ehSai(m)).map(m=>({d:m.data,desc:m.descricao,cat:m.categoria,ent:m.cliente,forma:FORMAS[m.forma]||m.forma||"",v:m.valor,e:m.tipo==="entrada",sit:m.tipo==="entrada"?"Recebido":"Pago",cl:"ok"}))
+      .concat(abertas.map(c=>({d:c.vencimento,desc:c.descricao,cat:c.categoria,ent:c.entidade,forma:FORMAS[c.forma]||c.forma||"",v:c.valor,e:c.tipo==="receber",sit:c.vencimento<hj2?"Vencido":(c.tipo==="receber"?"A receber":"A pagar"),cl:c.vencimento<hj2?"bad":""})))
+      .sort((x,y)=>x.d.localeCompare(y.d));
+    const MAXX=400;
+    corpo=`<div class="kpis fx-kpis5">
+      <button class="kpi kpi-click${fxIncAnt?" on":""}" id="fxAnt" title="Saldo de tudo o que entrou e saiu antes deste período"><small>Saldo anterior</small><b>${fxIncAnt?brl(ant):"—"}</b><span>${fxIncAnt?"incluído no saldo · clique para tirar":"clique para incluir no saldo"}</span></button>
+      <div class="kpi"><small>Recebimentos <i class="fx-pct pos">${pct(rec,rec+aRec)}</i></small><b class="pos">${brl(rec+aRec)}</b><span>${brl(rec)} já recebidos</span></div>
+      <div class="kpi"><small>Pagamentos <i class="fx-pct neg">${pct(pag,pag+aPag)}</i></small><b class="neg">${brl(pag+aPag)}</b><span>${brl(pag)} já pagos</span></div>
+      <div class="kpi"><small>Saldo</small><b class="${saldoP>=0?"pos":"neg"}">${brl(saldoP)}</b><span>com o que já foi quitado</span></div>
+      <div class="kpi"><small>Saldo previsto</small><b class="${prev>=0?"pos":"neg"}">${brl(prev)}</b><span>somando o que falta quitar</span></div></div>
+      ${cOk?"":`<p class="muted" style="margin:0 0 12px">Carregando as contas a receber e a pagar…</p>`}
+      <div class="card fx-nota">Saldo previsto no fim de ${rot}: <b>${brl(prev)}</b>. Em aberto: ${brl(aRec)} a receber e ${brl(aPag)} a pagar.</div>
+      <div class="card"><h3>Totais do período</h3><p class="muted" style="margin:-4px 0 10px;font-size:12.5px">O que já foi quitado e o que ainda está em aberto, de cada lado.</p>
+        <div class="fx-comp"><div><small>Recebido</small><b class="pos">${brl(rec)}</b></div><div><small>A receber</small><b class="pos">${brl(aRec)}</b></div><div><small>Pago</small><b class="neg">${brl(pag)}</b></div><div><small>A pagar</small><b class="neg">${brl(aPag)}</b></div></div></div>
+      <div class="cards fx-3" style="margin-top:16px"><div class="card"><h3>Entradas por categoria</h3>${bl(ce,tE)}</div><div class="card"><h3>Saídas por categoria</h3>${bl(cs,tS)}</div><div class="card"><h3>Entradas por forma de pagamento</h3>${bl(cf,tE)}</div></div>
+      <div class="card scroll-x" style="margin-top:16px"><h3>Extrato de ${rot}</h3><p class="muted" style="margin:-4px 0 10px;font-size:12.5px">${ext.length} lançamentos no período: o que entrou e saiu do caixa e o que vence no período, juntos.</p>
+        <table class="t"><thead><tr><th>Data</th><th>Lançamento</th><th>Categoria</th><th>Cliente ou fornecedor</th><th>Forma</th><th>Situação</th><th class="num">Valor</th></tr></thead><tbody>
+        ${ext.slice(0,MAXX).map(x=>`<tr><td><b>${U.dataCurta(x.d)}</b></td><td>${esc(x.desc||"")}</td><td class="muted">${esc(x.cat||"")}</td><td>${esc(x.ent&&x.ent!=="N/A"?x.ent:"")}</td><td class="muted">${esc(x.forma)}</td><td><span class="cst ${x.cl}">${x.sit}</span></td><td class="num ${x.e?"pos":"neg"}">${x.e?"":"− "}${brl(x.v)}</td></tr>`).join("")||'<tr><td colspan="7" class="muted">Nada no período.</td></tr>'}
+        ${ext.length>MAXX?`<tr><td colspan="7" class="muted">Mostrando ${MAXX} de ${ext.length}. Exporte a planilha para ver todos.</td></tr>`:""}</tbody></table></div>`;
     nome="fluxo-resumo-"+(fxMes?fxAno+"-"+U.pad(fxMes):fxAno);
-    csv=[["Período",rot],[],["Tipo","Grupo","Valor","%"]].concat(ce.map(([n,v])=>["Entrada (categoria)",n,nCSV(v),Math.round(v/tE*100)+"%"]),cs.map(([n,v])=>["Saída (categoria)",n,nCSV(v),Math.round(v/tS*100)+"%"]),cf.map(([n,v])=>["Entrada (forma)",n,nCSV(v),Math.round(v/tE*100)+"%"]));
+    csv=[["Período",rot],["Saldo anterior",fxIncAnt?nCSV(ant):""],["Recebimentos",nCSV(rec+aRec)],["Já recebido",nCSV(rec)],["A receber",nCSV(aRec)],["Pagamentos",nCSV(pag+aPag)],["Já pago",nCSV(pag)],["A pagar",nCSV(aPag)],["Saldo",nCSV(saldoP)],["Saldo previsto",nCSV(prev)],[],["Data","Lançamento","Categoria","Cliente ou fornecedor","Forma","Situação","Valor"]]
+      .concat(ext.map(x=>[x.d.split("-").reverse().join("/"),x.desc||"",x.cat||"",x.ent||"",x.forma,x.sit,(x.e?"":"-")+nCSV(x.v)]));
   }
   if(fxAba==="diario"){
     const pref=fxAno+"-"+U.pad(fxMes), l=doAno.filter(m=>m.data.startsWith(pref)), dias=[...new Set(l.map(m=>m.data))].sort();
@@ -1021,6 +1047,7 @@ function fluxo(){
   $("#main").innerHTML=h; ligarAbasFin();
   $("#main").querySelectorAll("[data-fx]").forEach(b=>b.onclick=()=>{fxAba=b.dataset.fx;fxDia=null;if(fxAba==="diario"&&!fxMes)fxMes=null;fluxo();});
   $("#fxAno").onchange=e=>{fxAno=e.target.value;fxMes=null;fxDia=null;fluxo();};
+  const fa=$("#fxAnt"); if(fa)fa.onclick=()=>{fxIncAnt=!fxIncAnt;fluxo();};
   const sm=$("#fxMes"); if(sm)sm.onchange=e=>{fxMes=+e.target.value;fxDia=null;fluxo();};
   $("#main").querySelectorAll("[data-fxd]").forEach(tr=>tr.onclick=()=>{fxDia=fxDia===tr.dataset.fxd?null:tr.dataset.fxd;fluxo();});
   $("#btnFxExp").onclick=()=>baixarCSV(nome,csv||[]);
@@ -1064,7 +1091,7 @@ function ligarPeriodo(){
 async function carregarContas(){
   const {data,error}=await sb.from("ofi_contas").select("*").eq("barbearia_id",L().id).order("vencimento").limit(5000);
   contas=error?{erro:true}:(data||[]).map(c=>Object.assign(c,{valor:+c.valor}));
-  if(view==="financeiro"&&(fAba==="receber"||fAba==="pagar")&&!$("#modal")&&!digitando())financeiro();
+  if(view==="financeiro"&&(fAba==="receber"||fAba==="pagar"||(fAba==="fluxo"&&fxAba==="resumo"))&&!$("#modal")&&!digitando())financeiro();
 }
 OF.on("recarregou",()=>{if(Array.isArray(contas))carregarContas();});
 function sitConta(c){const hj=U.hoje();return c.pago_em?"paga":c.vencimento<hj?"vencida":c.vencimento===hj?"hoje":"aberta";}
