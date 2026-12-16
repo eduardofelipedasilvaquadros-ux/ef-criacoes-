@@ -344,7 +344,7 @@ function itemPend(k,o){
 }
 function ligarAcoes(raiz){
   raiz.querySelectorAll("[data-abre]").forEach(b=>b.onclick=e=>{e.stopPropagation();abrirOS(b.dataset.abre);});
-  raiz.querySelectorAll(".pend-i[data-abre],.oscard[data-abre]").forEach(b=>b.onkeydown=e=>{if((e.key==="Enter"||e.key===" ")&&e.target===b){e.preventDefault();abrirOS(b.dataset.abre);}});
+  raiz.querySelectorAll(".pend-i[data-abre],.oscard[data-abre],.bal-t tr[data-abre]").forEach(b=>b.onkeydown=e=>{if((e.key==="Enter"||e.key===" ")&&e.target===b){e.preventDefault();abrirOS(b.dataset.abre);}});
   raiz.querySelectorAll("[data-st]").forEach(b=>b.onclick=async e=>{e.stopPropagation();const [id,st]=b.dataset.st.split(":");await tentar(()=>OF.salvarOS(id,{status:st}),"OS em “"+OF.STATUS[st]+"”.");render();});
   raiz.querySelectorAll("[data-zap]").forEach(b=>b.onclick=e=>{e.stopPropagation();const [tp,id]=b.dataset.zap.split(":");const o=OF.D.os.find(x=>x.id===id);if(!o)return;const j=abrirZapJanela();
     if(tp==="orcamento")enviarOrcamento(o,j); else if(tp==="pronto")avisarPronto(o,j); else if(tp==="reaprovar")pedirReaprovacao(o,j); else if(tp==="revisao")lembrarRevisao(o,j);
@@ -678,6 +678,7 @@ function bxClique(e){
 /* =========================================================
    BALCÃO DE OS (quadro em tempo real)
    ========================================================= */
+let balAba=(()=>{try{return localStorage.getItem("ef_bal_aba")||"todas"}catch(e){return "todas"}})(), balPag=1, balPP=+(localStorage.getItem("ef_bal_pp"))||25;
 const COLUNAS=[["orcamento","Orçamento",["orcamento","recusada"]],["aguardando","Aguardando cliente",["aguardando"]],["aprovada","Aprovada",["aprovada"]],
   ["em_servico","Em serviço",["em_servico"]],["aguardando_peca","Aguardando peça",["aguardando_peca"]],["pronto","Pronto",["pronto"]]];
 const bate=o=>{if(!busca)return true;const q=busca.toLowerCase(), qp=normPlaca(busca);return (qp&&o.placa.includes(qp))||String(o.numero)===busca.trim()||(o.cliente_nome||"").toLowerCase().includes(q)||(o.veiculo_desc||"").toLowerCase().includes(q);};
@@ -693,6 +694,17 @@ function cardOS(o){
     ${selos?`<div class="tags">${selos}</div>`:""}
     <div class="pe">${rodape}<b class="vl">${brl(o.total)}</b></div></div>`;
 }
+function linhaOS(o){
+  const ent=String(o.criado_em||"").slice(0,10), fim=["pronto","entregue","cancelada"].includes(o.status), atr=o.previsao&&o.previsao<U.hoje()&&!fim;
+  const selos=[o.garantia_de?`<span class="selo-ofi azul">Retorno de garantia</span>`:"",
+    o.reaprovar?`<span class="selo-ofi amarelo">Falta nova aprovação</span>`:(o.itens_recusados||[]).length&&o.status!=="recusada"?`<span class="chip">${o.itens_recusados.length} recusado(s)</span>`:""].filter(Boolean).join("");
+  const prev=o.status==="pronto"&&saldo(o)>0.009?`<span class="ar">A receber ${brl(saldo(o))}</span>`:o.previsao&&!fim?`<span class="${atr?"neg":""}">${atr?"Atrasada ":""}${U.dataCurta(o.previsao)}</span>`:`<span class="muted">—</span>`;
+  return `<tr class="click st-${o.status} ${destaque.has(o.id)?"novo":""}" data-abre="${o.id}" data-k="os-${o.id}" tabindex="0" aria-label="Abrir OS ${o.numero}">
+    <td class="nu"><b>#${o.numero}</b></td><td class="pl"><span class="pl-chip">${esc(o.placa||"—")}</span></td>
+    <td class="ve">${esc(o.veiculo_desc||"Veículo")}${selos?`<div class="tags">${selos}</div>`:""}</td>
+    <td class="cl">${esc(o.cliente_nome||"")}${o.mecanico?`<span class="mec muted">${o.cliente_nome?" · ":""}${esc(o.mecanico)}</span>`:""}</td>
+    <td class="dt muted">${ent?U.dataCurta(ent):""}</td><td class="et">${pill(o.status)}</td><td class="pv">${prev}</td><td class="num vl"><b>${brl(o.total)}</b></td></tr>`;
+}
 function balcao(){
   const os=OF.D.os.filter(bate);
   let ordOS="novas"; try{ordOS=localStorage.getItem("ef_ord_os")==="antigas"?"antigas":"novas";}catch(e){}
@@ -700,17 +712,29 @@ function balcao(){
   // ordem pela data de entrada (a data do cartão); empate pelo número da OS
   const porData=(a,b)=>dir*(String(a.criado_em||"").localeCompare(String(b.criado_em||""))||((a.numero||0)-(b.numero||0)));
   let h=topo("Balcão de OS",`<input class="busca" id="inBusca" placeholder="Buscar placa, cliente ou nº" value="${esc(busca)}"><label class="ord-os" title="Ordem das OS pela data de entrada"><span>Ordem</span><select id="ordOS"><option value="novas"${ordOS==="novas"?" selected":""}>Mais novas primeiro</option><option value="antigas"${ordOS==="antigas"?" selected":""}>Mais antigas primeiro</option></select></label><button class="btn prim" id="btnNovaOS">+ Nova OS</button>`);
-  h+=`<div class="kanban">${COLUNAS.map(([k,n,sts])=>{const l=os.filter(o=>sts.includes(o.status)).sort(porData);
-    return `<div class="kcol"><h3>${n}<span class="n">${l.length}</span></h3><div class="kb">${l.map(cardOS).join("")||'<div class="muted" style="font-size:12.5px;padding:6px">Nenhuma</div>'}</div></div>`;}).join("")}</div>`;
+  // lista com abas por etapa (substitui o quadro de colunas, que ficava enorme com muitas OS)
+  const abertas=os.filter(o=>COLUNAS.some(c=>c[2].includes(o.status))).sort(porData);
+  if(balAba!=="todas"&&!COLUNAS.some(c=>c[0]===balAba))balAba="todas";
+  const daAba=balAba==="todas"?abertas:abertas.filter(o=>COLUNAS.find(c=>c[0]===balAba)[2].includes(o.status));
+  const chipA=(k,t,n)=>`<button class="chip ${balAba===k?"on":""}" data-bala="${k}">${t} <span class="n">${n}</span></button>`;
+  h+=`<div class="pfiltros bal-abas">${chipA("todas","Todas abertas",abertas.length)}${COLUNAS.map(([k,n,sts])=>chipA(k,n,abertas.filter(o=>sts.includes(o.status)).length)).join("")}</div>`;
+  if(![25,50,100,200].includes(balPP))balPP=25;
+  const balPags=Math.max(1,Math.ceil(daAba.length/balPP)); if(balPag>balPags)balPag=balPags; if(balPag<1)balPag=1;
+  const bIni=(balPag-1)*balPP;
+  h+=`<div class="card" id="listaBal" style="padding:0"><div class="scroll-x"><table class="t pilha bal-t"><thead><tr><th>OS</th><th>Placa</th><th>Veículo</th><th>Cliente</th><th>Entrada</th><th>Etapa</th><th>Previsão</th><th class="num">Total</th></tr></thead><tbody>
+    ${daAba.slice(bIni,bIni+balPP).map(linhaOS).join("")||`<tr><td colspan="8" class="muted">${busca?"Nenhuma OS com essa busca nesta etapa.":"Nenhuma OS nesta etapa."}</td></tr>`}</tbody></table></div></div>${paginacao(daAba.length,balPag,balPags,balPP,bIni,"balPP","OS")}`;
   const fech=os.filter(o=>["entregue","cancelada"].includes(o.status)).sort((a,b)=>dir*(String(a.entregue_em||a.criado_em||"").localeCompare(String(b.entregue_em||b.criado_em||""))||((a.numero||0)-(b.numero||0))));
   h+=`<div class="card" style="margin-top:16px"><div style="display:flex;align-items:center;gap:10px"><h3 style="margin:0">Entregues e canceladas</h3><button class="btn mini ghost" id="btnFech" style="margin-left:auto">${verFechadas?"Esconder":"Mostrar ("+fech.length+")"}</button></div>
     ${verFechadas?`<div class="scroll-x"><table class="t pilha" style="margin-top:10px"><thead><tr><th>OS</th><th>Placa</th><th>Veículo</th><th>Cliente</th><th>Situação</th><th>Entregue</th><th class="num">Total</th><th class="num">Saldo</th></tr></thead><tbody>
     ${fech.slice(0,200).map(o=>`<tr class="click" data-abre="${o.id}" data-k="f-${o.id}"><td>#${o.numero}</td><td>${esc(o.placa)}</td><td>${esc(o.veiculo_desc)}</td><td>${esc(o.cliente_nome)}</td><td>${pill(o.status)}</td><td>${o.entregue_em?dataHora(o.entregue_em):""}</td><td class="num">${brl(o.total)}</td><td class="num ${saldo(o)>0.009&&o.status==="entregue"?"neg":""}">${o.status==="entregue"?brl(saldo(o)):""}</td></tr>`).join("")}</tbody></table></div>`:""}</div>`;
   $("#main").innerHTML=h;
-  const ib=$("#inBusca"); ib.oninput=()=>{busca=ib.value;const pos=ib.selectionStart;balcao();const n=$("#inBusca");n.focus();n.setSelectionRange(pos,pos);};
+  const ib=$("#inBusca"); ib.oninput=()=>{busca=ib.value;balPag=1;const pos=ib.selectionStart;balcao();const n=$("#inBusca");n.focus();n.setSelectionRange(pos,pos);};
   $("#btnNovaOS").onclick=()=>abrirOS(null);
   $("#ordOS").onchange=e=>{try{localStorage.setItem("ef_ord_os",e.target.value)}catch(x){}balcao();};
   $("#btnFech").onclick=()=>{verFechadas=!verFechadas;balcao();};
+  $("#main").querySelectorAll("[data-bala]").forEach(b=>b.onclick=()=>{balAba=b.dataset.bala;balPag=1;try{localStorage.setItem("ef_bal_aba",balAba)}catch(e){}balcao();});
+  $("#main").querySelectorAll("[data-pag]").forEach(b=>b.onclick=()=>{balPag=+b.dataset.pag;balcao();const l=$("#listaBal");l&&l.scrollIntoView({block:"start"});});
+  const bpp=$("#balPP"); if(bpp)bpp.onchange=()=>{balPP=+bpp.value;balPag=1;try{localStorage.setItem("ef_bal_pp",balPP)}catch(e){}balcao();};
   ligarAcoes($("#main"));
 }
 
