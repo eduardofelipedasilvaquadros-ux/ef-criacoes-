@@ -1177,7 +1177,7 @@ function relatorios(){
     <div class="kpi"><small>Orçamentos aprovados</small><b>${taxa==null?"—":Math.round(taxa*100)+"%"}</b><span>${aprov.length} de ${resp.length} respondidos</span></div>
     <div class="kpi"><small>Nota dos clientes</small><b>${nota==null?"—":nota.toFixed(1).replace(".",",")+" ★"}</b><span>${avs.length} avaliações${avs.length?" · "+Math.round(cinco/avs.length*100)+"% deram 5":""}</span></div>
     <div class="kpi"><small>Retornos de garantia</small><b class="${retornos.length?"neg":""}">${retornos.length}</b><span>${ents.length?(retornos.length/ents.length*100).toFixed(1).replace(".",",")+"% das entregas":"no período"}</span></div></div>
-  <div class="cards rel" style="grid-template-columns:repeat(auto-fill,minmax(340px,1fr));align-items:start">
+  <div class="cards rel" style="grid-template-columns:repeat(auto-fill,minmax(340px,1fr));grid-auto-rows:1fr;align-items:stretch">
   <div class="card"><h3>Aprovação de orçamento</h3><div class="resumo"><div><span>Aprovados (total ou em parte)</span><b class="pos">${aprov.length} · ${brl(valAprov)}</b></div><div><span>Recusados inteiros</span><b class="neg">${recInteiro.length}</b></div>
     <div><span>Valor que o cliente recusou</span><b>${brl(valRec)}</b></div></div>
     <p class="muted" style="font-size:12.5px;margin:10px 0 0">O que foi recusado fica em “Serviços recusados” para você oferecer de novo.</p></div>
