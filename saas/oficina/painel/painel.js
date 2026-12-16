@@ -148,7 +148,8 @@ function badges(){
   set("#bdgReceber",aReceber().length);
   set("#bdgRecus",recusadosPend().filter(x=>!x.o.recusados_oferecidos_em).length);
 }
-function topo(t,extra){return `<div class="topo"><h1>${t}</h1><span class="relogio">${U.dataLonga(U.hoje())} · <span id="relogio">${U.hhmm(U.agoraMin())}</span></span>${extra||""}</div>`;}
+function topo(t,extra){return `<div class="topo"><h1>${t}</h1><span class="relogio">${U.dataLonga(U.hoje())} · <span id="relogio">${U.hhmm(U.agoraMin())}</span></span>${extra||""}${botaoGuia()}</div>`;}
+function botaoGuia(){let v=false;try{v=!!localStorage.getItem("ef_guia_visto");}catch(e){}return `<button class="btn ghost aj-guia${v?"":" novo"}" data-guia title="Primeiros passos no sistema">Guia do sistema</button><button class="btn mini ghost aj-mini" data-ajuda title="Ajuda desta tela" aria-label="Ajuda desta tela">?</button>`;}
 async function tentar(fn,ok){ try{ const r=await fn(); if(ok)toast(ok); return r; }catch(e){ console.error(e); toast(OF.erroAmigavel(e)); return null; } }
 const ehDono=()=>conta.efAdmin||(conta.lojas.find(l=>l.id===L().id)||{}).papel==="dono";
 
@@ -1610,6 +1611,56 @@ function ligarFichaEF(){
 function modal(html,depois){fecharModal();const d=document.createElement("div");d.className="modal-bg";d.id="modal";d.innerHTML=`<div class="modal">${html}</div>`;
   d.onclick=e=>{if(e.target===d||e.target.closest("[data-fechar]"))fecharModal();};document.body.appendChild(d);depois&&depois();const f=d.querySelector("input");f&&f.focus();}
 function fecharModal(){const m=$("#modal");m&&m.remove();}
+/* =========================================================
+   AJUDA: botão no rodapé de cada página (manual da página) e Guia no topo (primeiros passos)
+   ========================================================= */
+function chaveAjuda(){
+  if(view==="os")return "os";
+  if(view==="financeiro")return "financeiro."+fAba;
+  if(view==="pecas")return "pecas."+pAba;
+  return view;
+}
+const AJ_VISTO="ef_ajuda_vista", GUIA_VISTO="ef_guia_visto";
+function abrirAjuda(){
+  const A=window.OFAJUDA;if(!A){toast("Recarregue a página para abrir a ajuda.");return;}
+  const p=A.P[chaveAjuda()]||A.P[view]||A.P.inicio;
+  try{localStorage.setItem(AJ_VISTO,"1");}catch(e){}
+  document.querySelectorAll(".aj-flut").forEach(b=>b.classList.add("visto"));
+  modal(`<div class="aj-cab"><span class="aj-ico">?</span><div><small>Ajuda desta página</small><h2>${esc(p.t)}</h2></div><button class="btn mini ghost fechar-x" data-fechar aria-label="Fechar" title="Fechar (Esc)">✕</button></div>
+    <p class="aj-o">${esc(p.o)}</p>
+    <h3 class="aj-h">O que tem na tela</h3>
+    <ul class="aj-partes">${p.partes.map(([n,d])=>`<li><b>${esc(n)}</b><span>${esc(d)}</span></li>`).join("")}</ul>
+    <h3 class="aj-h">Dicas</h3>
+    <ul class="aj-dicas">${p.dicas.map(d=>`<li>${esc(d)}</li>`).join("")}</ul>
+    <div class="aj-pe"><button class="btn ghost" data-guia>Ver o guia geral do sistema</button><button class="btn prim" data-fechar>Entendi</button></div>`);
+  $("#modal .modal").classList.add("larga","aj-modal");
+}
+function abrirGuia(i){
+  const A=window.OFAJUDA;if(!A){toast("Recarregue a página para abrir o guia.");return;}
+  const G=A.G;i=Math.max(0,Math.min(G.length-1,i||0));const s=G[i];
+  try{localStorage.setItem(GUIA_VISTO,"1");}catch(e){}
+  document.querySelectorAll(".aj-guia").forEach(b=>b.classList.remove("novo"));
+  modal(`<div class="aj-cab"><span class="aj-ico">${i+1}</span><div><small>Guia do sistema · passo ${i+1} de ${G.length}</small><h2>${esc(s.t)}</h2></div><button class="btn mini ghost fechar-x" data-fechar aria-label="Fechar" title="Fechar (Esc)">✕</button></div>
+    <div class="aj-pontos">${G.map((g,k)=>`<button class="${k===i?"on":k<i?"feito":""}" data-gpasso="${k}" title="${esc(g.t)}" aria-label="Passo ${k+1}"></button>`).join("")}</div>
+    <p class="aj-o">${esc(s.x)}</p>
+    <div class="aj-pe"><button class="btn ghost" data-gpasso="${i-1}" ${i?"":"disabled"}>Anterior</button><button class="btn" data-gir="${s.v}">Ir para esta página</button>${i<G.length-1?`<button class="btn prim" data-gpasso="${i+1}">Próximo</button>`:`<button class="btn prim" data-fechar>Concluir</button>`}</div>`);
+  $("#modal .modal").classList.add("aj-modal");
+}
+function rodapeAjuda(){
+  const m=$("#main");if(!m||m.querySelector(":scope>.pg-rodape"))return;
+  const f=document.createElement("footer");f.className="pg-rodape";
+  let visto=false;try{visto=!!localStorage.getItem(AJ_VISTO);}catch(e){}
+  f.innerHTML=`<button class="aj-flut${visto?" visto":""}" data-ajuda aria-label="Ajuda desta página"><span class="aj-bolha">?</span><span class="aj-txt">Ajuda desta página</span></button>`;
+  m.appendChild(f);
+}
+document.addEventListener("click",e=>{
+  const t=e.target.closest("[data-ajuda],[data-guia],[data-gpasso],[data-gir]");if(!t)return;
+  if(t.hasAttribute("data-ajuda"))abrirAjuda();
+  else if(t.hasAttribute("data-guia"))abrirGuia(0);
+  else if(t.hasAttribute("data-gpasso"))abrirGuia(+t.dataset.gpasso);
+  else if(t.dataset.gir){fecharModal();if(view==="os"&&$("#osPop")){toast("Feche a OS para mudar de página.");return;}view=t.dataset.gir;render();window.scrollTo(0,0);}
+});
+(function(){const m=$("#main");if(!m)return;new MutationObserver(()=>{if(!m.querySelector(":scope>.pg-rodape"))rodapeAjuda();}).observe(m,{childList:true});rodapeAjuda();})();
 function toast(t){if(window.EFA)return EFA.toast(t,4200);document.querySelectorAll(".toast").forEach(x=>x.remove());const d=document.createElement("div");d.className="toast";d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),4200);}
 function bip(){try{const a=new (window.AudioContext||window.webkitAudioContext)();const o=a.createOscillator(),g=a.createGain();o.connect(g);g.connect(a.destination);o.frequency.value=880;g.gain.setValueAtTime(.12,a.currentTime);g.gain.exponentialRampToValueAtTime(.001,a.currentTime+.5);o.start();o.stop(a.currentTime+.5);}catch(e){}}
 

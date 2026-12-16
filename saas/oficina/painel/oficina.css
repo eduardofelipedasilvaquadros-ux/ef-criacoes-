@@ -331,3 +331,33 @@ button.kpi{font:inherit;color:inherit;text-align:left;width:100%;cursor:pointer;
 .fx-parc{display:inline-block;margin-left:6px;padding:0 6px;border-radius:6px;font-size:11px;font-weight:700;background:var(--card2);color:var(--muted);vertical-align:1px}
 .fx-ent{display:block;font-size:11.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.02em;margin-top:2px}
 .kpi.fx-kr small{padding-right:44px}
+
+/* ajuda: botão no rodapé da página + guia do sistema no topo */
+.pg-rodape{position:sticky;bottom:18px;z-index:6;display:flex;justify-content:flex-end;margin-top:28px;pointer-events:none}
+.aj-flut{pointer-events:auto;display:inline-flex;align-items:center;gap:8px;padding:5px 14px 5px 5px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--text);box-shadow:0 8px 24px rgba(0,0,0,.28);cursor:pointer;font:inherit;font-size:13.5px;font-weight:600;transition:transform .2s,box-shadow .2s,border-color .2s}
+.aj-flut:hover,.aj-flut:focus-visible{transform:translateY(-2px);border-color:var(--accent);box-shadow:0 10px 28px rgba(0,0,0,.35)}
+.aj-bolha{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--accent);color:var(--on-accent,#fff);font-weight:700;font-size:16px;line-height:1}
+.aj-guia{position:relative}
+.aj-mini{display:none;min-width:34px;justify-content:center;font-weight:700}
+.os-pop .aj-guia{display:none}.os-pop .aj-mini{display:inline-flex}
+.aj-guia.novo::after{content:"";position:absolute;top:-3px;right:-3px;width:10px;height:10px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 2px var(--bg);animation:ajPisca 2s ease-in-out infinite}
+@keyframes ajPisca{50%{transform:scale(1.35);opacity:.6}}
+.aj-modal .aj-cab{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+.aj-modal .aj-cab>div{flex:1;min-width:0}
+.aj-modal .aj-cab small{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.06em}
+.aj-modal .aj-cab h2{margin:2px 0 0}
+.aj-ico{flex:none;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:var(--accent);color:var(--on-accent,#fff);font-weight:700;font-size:18px}
+.aj-o{margin:0 0 14px;line-height:1.55}
+.aj-h{margin:16px 0 8px;font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.aj-partes{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.aj-partes li{display:grid;gap:2px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card2)}
+.aj-partes li span{color:var(--muted);font-size:13.5px;line-height:1.45}
+.aj-dicas{margin:0;padding-left:20px;display:grid;gap:6px;line-height:1.5}
+.aj-pe{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:18px}
+.aj-pontos{display:flex;gap:6px;margin:0 0 14px}
+.aj-pontos button{flex:1;height:5px;border:0;border-radius:3px;background:var(--line);cursor:pointer;padding:0}
+.aj-pontos button.feito{background:color-mix(in srgb,var(--accent) 45%,var(--line))}
+.aj-pontos button.on{background:var(--accent)}
+@media (max-width:640px){.pg-rodape{bottom:12px}.aj-pe .btn{flex:1;justify-content:center}}
+@media (prefers-reduced-motion:reduce){.aj-guia.novo::after{animation:none!important}}
+@media print{.pg-rodape,.aj-guia{display:none!important}}
