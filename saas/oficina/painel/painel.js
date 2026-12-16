@@ -1370,7 +1370,7 @@ function config(){
   const l=L(), t=l.tema, Tx=l.textos, f=l.fiscal;
   const campo=(k,rot,ph,max)=>`<div><label>${rot}</label><input data-loja="${k}" value="${esc(l[k]||"")}" placeholder="${esc(ph||"")}" maxlength="${max||120}"></div>`;
   const fis=(k,rot,ph,extra)=>`<div><label>${rot}</label><input data-fis="${k}" value="${esc(f[k]==null?"":f[k])}" placeholder="${esc(ph||"")}" ${extra||""}></div>`;
-  const texto=(k,rot,area)=>`<div><label>${rot}</label>${area?`<textarea data-texto="${k}" rows="3" maxlength="500">${esc(Tx[k]||"")}</textarea>`:`<input data-texto="${k}" value="${esc(Tx[k]||"")}" maxlength="160">`}</div>`;
+  const texto=(k,rot,area)=>`<div><label>${rot}</label>${area?`<textarea data-texto="${k}" rows="${/^msg_/.test(k)?7:3}" maxlength="500">${esc(Tx[k]||"")}</textarea>`:`<input data-texto="${k}" value="${esc(Tx[k]||"")}" maxlength="160">`}</div>`;
   const tabela=(tipo,lista)=>`<table class="t tcat"><thead><tr><th>Nome</th><th>Preço (R$)</th><th></th></tr></thead><tbody>
     ${lista.map((s,i)=>`<tr><td><input value="${esc(s.nome)}" data-ed="${tipo}:${i}:nome" maxlength="80"></td><td><input value="${String(s.preco).replace(".",",")}" inputmode="decimal" data-ed="${tipo}:${i}:preco" style="max-width:110px"></td><td class="num"><button class="btn mini ghost" data-rm="${tipo}:${i}">Remover</button></td></tr>`).join("")}</tbody></table>
     <button class="btn mini" data-novo="${tipo}" style="margin-top:10px">+ Adicionar</button>`;
