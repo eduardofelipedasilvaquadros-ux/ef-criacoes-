@@ -23,7 +23,7 @@ const dataHora=t=>{if(!t)return"";const d=new Date(t);return U.dataCurta(U.iso(d
 const placaOk=p=>/^[A-Z]{3}[0-9][A-Z0-9][0-9]{2}$/.test(p);
 const normPlaca=p=>String(p||"").toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,7);
 const saldo=o=>r2(o.total-o.pago_valor);
-let view="inicio", osAtual=null, osSujo=false, periodo="mes", busca="", clienteSel=null, verFechadas=false, destaque=new Set();
+let view="inicio", osAtual=null, osSujo=false, periodo="mes", busca="", clienteSel=null, cliPag=1, cliPP=+(localStorage.getItem("ef_cli_pp"))||100, verFechadas=false, destaque=new Set();
 let conta={lojas:[],efAdmin:false,email:""};
 
 if(BB.configErro){ document.body.innerHTML=`<div class="carregando"><div><h2>Falta configurar</h2><p class="muted">${esc(BB.configErro)}</p></div></div>`; return; }
@@ -724,17 +724,40 @@ function clientes(){
   const vs=OF.D.veiculos, os=OF.D.os;
   const lista=OF.D.clientes.filter(c=>!q||c.nome.toLowerCase().includes(q)||c.telefone.replace(/\D/g,"").includes(q.replace(/\D/g,"")||"#")||vs.some(v=>v.cliente_id===c.id&&qp&&v.placa.includes(qp)));
   let h=topo("Clientes e veículos",`<input class="busca" id="inBusca" placeholder="Buscar nome, telefone ou placa" value="${esc(busca)}">${ehDono()?`<button class="btn ghost" id="btnImportar">Importar planilha</button>`:""}<button class="btn" id="btnNovoCli">+ Cliente</button>`);
-  h+=`<div class="cards clientes" style="grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);align-items:start"><div class="card scroll-x lista-cli"><table class="t pilha tcli"><thead><tr><th>Cliente</th><th>WhatsApp</th><th>Veículos</th><th class="num">OS</th><th class="num">Total gasto</th></tr></thead><tbody>
-    ${lista.slice(0,300).map(c=>{const vc=vs.filter(v=>v.cliente_id===c.id), oc=os.filter(o=>o.cliente_id===c.id&&o.status==="entregue");
-      return `<tr class="click" data-cli="${c.id}" ${clienteSel===c.id?'style="background:var(--accent-soft)"':""}><td class="nm"><b>${esc(c.nome)}</b></td><td class="fn">${esc(c.telefone)}</td><td class="pl">${vc.map(v=>`<span class="chip">${esc(v.placa)}</span>`).join(" ")}</td><td class="num qt">${os.filter(o=>o.cliente_id===c.id).length}<span class="rot"> OS</span></td><td class="num tg">${brl(oc.reduce((s,o)=>s+o.total,0))}</td></tr>`;}).join("")||`<tr><td colspan="5" class="muted">Nenhum cliente${q?" com essa busca":" ainda: eles entram sozinhos ao criar uma OS"}.</td></tr>`}</tbody></table></div>
-    <div id="detCli">${detalheCliente()}</div></div>`;
+  if(![25,50,100,200].includes(cliPP))cliPP=100;
+  const paginas=Math.max(1,Math.ceil(lista.length/cliPP)); if(cliPag>paginas)cliPag=paginas; if(cliPag<1)cliPag=1;
+  const ini=(cliPag-1)*cliPP;
+  h+=`<div class="card scroll-x lista-cli" id="listaCli"><table class="t pilha tcli"><thead><tr><th>Cliente</th><th>WhatsApp</th><th>Veículos</th><th class="num">OS</th><th class="num">Total gasto</th></tr></thead><tbody>
+    ${lista.slice(ini,ini+cliPP).map(c=>{const vc=vs.filter(v=>v.cliente_id===c.id), oc=os.filter(o=>o.cliente_id===c.id&&o.status==="entregue");
+      return `<tr class="click" data-cli="${c.id}" ${clienteSel===c.id?'style="background:var(--accent-soft)"':""}><td class="nm"><b>${esc(c.nome)}</b></td><td class="fn">${esc(c.telefone)}</td><td class="pl">${vc.map(v=>`<span class="chip">${esc(v.placa)}</span>`).join(" ")}</td><td class="num qt">${os.filter(o=>o.cliente_id===c.id).length}<span class="rot"> OS</span></td><td class="num tg">${brl(oc.reduce((s,o)=>s+o.total,0))}</td></tr>`;}).join("")||`<tr><td colspan="5" class="muted">Nenhum cliente${q?" com essa busca":" ainda: eles entram sozinhos ao criar uma OS"}.</td></tr>`}</tbody></table></div>${paginacao(lista.length,cliPag,paginas,cliPP,ini)}`;
   $("#main").innerHTML=h;
-  const ib=$("#inBusca"); ib.oninput=()=>{busca=ib.value;const pos=ib.selectionStart;clientes();const n=$("#inBusca");n.focus();n.setSelectionRange(pos,pos);};
-  $("#main").querySelectorAll("[data-cli]").forEach(tr=>tr.onclick=()=>{clienteSel=tr.dataset.cli;clientes();if(matchMedia("(max-width:760px)").matches)$("#detCli").scrollIntoView({behavior:"smooth",block:"start"});});
+  const ib=$("#inBusca"); ib.oninput=()=>{busca=ib.value;cliPag=1;const pos=ib.selectionStart;clientes();const n=$("#inBusca");n.focus();n.setSelectionRange(pos,pos);};
+  $("#main").querySelectorAll("[data-cli]").forEach(tr=>tr.onclick=()=>abrirCliente(tr.dataset.cli));
+  $("#main").querySelectorAll("[data-pag]").forEach(b=>b.onclick=()=>{cliPag=+b.dataset.pag;clientes();const l=$("#listaCli");l&&l.scrollIntoView({block:"start"});});
+  const spp=$("#cliPP"); if(spp)spp.onchange=()=>{cliPP=+spp.value;cliPag=1;try{localStorage.setItem("ef_cli_pp",cliPP)}catch(e){}clientes();};
   $("#btnNovoCli").onclick=()=>modalCliente(null);
   const bim=$("#btnImportar"); if(bim)bim.onclick=()=>{view="importar";render();window.scrollTo(0,0);};
-  ligarDetalhe();
 }
+// números de página no estilo 1 … 4 5 6 … 20
+function paginacao(total,pag,paginas,pp,ini){
+  if(!total)return "";
+  const nums=[];
+  if(paginas<=7){for(let i=1;i<=paginas;i++)nums.push(i);}
+  else{let a=Math.max(2,pag-2),b=Math.min(paginas-1,pag+2);if(pag<=4){a=2;b=5;}if(pag>=paginas-3){a=paginas-4;b=paginas-1;}
+    nums.push(1);if(a>2)nums.push("…");for(let i=a;i<=b;i++)nums.push(i);if(b<paginas-1)nums.push("…");nums.push(paginas);}
+  return `<div class="pag"><span class="muted">Por página</span><select id="cliPP" aria-label="Clientes por página">${[25,50,100,200].map(n=>`<option value="${n}" ${n===pp?"selected":""}>${n}</option>`).join("")}</select>
+    <span class="muted pag-cont">${ini+1}–${Math.min(ini+pp,total)} de ${total}</span>
+    <div class="pag-nums"><button class="btn mini ghost" data-pag="${pag-1}" ${pag<=1?"disabled":""} aria-label="Página anterior">‹</button>${nums.map(n=>n==="…"?`<span class="muted pag-gap">…</span>`:`<button class="btn mini ${n===pag?"prim":"ghost"}" data-pag="${n}" ${n===pag?'aria-current="page"':""}>${n}</button>`).join("")}<button class="btn mini ghost" data-pag="${pag+1}" ${pag>=paginas?"disabled":""} aria-label="Próxima página">›</button></div></div>`;
+}
+// ficha do cliente numa janela por cima da lista
+function abrirCliente(id){
+  const c=OF.D.clientes.find(x=>x.id===id); if(!c)return;
+  clienteSel=id;
+  modal(`<div id="detCli" data-cli-pop="${id}">${detalheCliente()}</div>`,()=>{const m=$("#modal .modal");m&&m.classList.add("larga");ligarDetalhe();});
+  setTimeout(()=>{const x=$("#modal .fechar-x");x&&x.focus();});
+  $("#main").querySelectorAll("[data-cli]").forEach(tr=>tr.style.background=tr.dataset.cli===id?"var(--accent-soft)":"");
+}
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&$("#modal"))fecharModal();});
 function detalheCliente(){
   const c=clienteSel&&OF.D.clientes.find(x=>x.id===clienteSel);
   if(!c)return `<div class="card"><p class="muted" style="margin:0">Toque num cliente para ver os veículos e todo o histórico de serviços.</p></div>`;
@@ -742,7 +765,7 @@ function detalheCliente(){
   // o painel carrega só os últimos 400 dias; as OS mais velhas (importadas do sistema antigo, por exemplo) vêm na hora, só para ver
   const ant=Array.isArray(osAntigas[c.id])?osAntigas[c.id].filter(o=>!os.some(x=>x.id===o.id)):[];
   return `<div class="card"><div style="display:flex;gap:8px 10px;align-items:center;flex-wrap:wrap"><h3 style="margin:0">${esc(c.nome)}</h3><button class="btn mini" id="btnEdCli" style="margin-left:auto">Editar</button>
-    ${c.telefone?`<a class="btn mini zap" target="_blank" rel="noopener" href="${esc(OF.linkZap(c.telefone,"Olá, "+c.nome.split(" ")[0]+"!"))}">WhatsApp</a>`:""}</div>
+    ${c.telefone?`<a class="btn mini zap" target="_blank" rel="noopener" href="${esc(OF.linkZap(c.telefone,"Olá, "+c.nome.split(" ")[0]+"!"))}">WhatsApp</a>`:""}<button class="btn mini ghost fechar-x" data-fechar aria-label="Fechar" title="Fechar (Esc)">✕</button></div>
     <p class="muted" style="font-size:13px">${esc(c.telefone)}${c.documento?" · "+esc(c.documento):""}${c.email?" · "+esc(c.email):""}</p>
     <h3 style="font-size:14px">Veículos</h3><div class="hist">${vs.map(v=>`<div class="h" data-vei="${v.id}"><span class="chip on">${esc(v.placa)}</span>${esc([v.marca,v.modelo,v.ano].filter(Boolean).join(" "))}<span class="muted" style="margin-left:auto">${v.km!=null?v.km.toLocaleString("pt-BR")+" km":""}</span></div>`).join("")||'<span class="muted">Nenhum</span>'}</div>
     <div style="display:flex;gap:8px;margin-top:12px"><button class="btn mini prim" id="btnOSCli">+ Nova OS para este cliente</button></div>
@@ -759,18 +782,19 @@ async function buscarAntigas(c){
   osAntigas[c.id]="carregando";
   const {data,error}=await sb.from("ofi_os").select("id,numero,criado_em,placa,status,total,itens").eq("barbearia_id",L().id).eq("cliente_id",c.id).lt("criado_em",U.addDias(U.hoje(),-400)).order("criado_em",{ascending:false}).limit(300);
   osAntigas[c.id]=error?[]:(data||[]);
-  if(view==="clientes"&&clienteSel===c.id&&$("#detCli")&&!$("#modal")){$("#detCli").innerHTML=detalheCliente();ligarDetalhe();}
+  const el=$("#detCli"); if(view==="clientes"&&clienteSel===c.id&&el&&el.dataset.cliPop===c.id){el.innerHTML=detalheCliente();ligarDetalhe();}
 }
 function ligarDetalhe(){
   ligarAcoes($("#detCli"));
+  $("#detCli").querySelectorAll("[data-abre]").forEach(b=>b.addEventListener("click",fecharModal));
   const c=clienteSel&&OF.D.clientes.find(x=>x.id===clienteSel); if(!c)return;
   if(osAntigas[c.id]===undefined)buscarAntigas(c);
   $("#btnEdCli").onclick=()=>modalCliente(c);
-  $("#btnOSCli").onclick=()=>{abrirOS(null);usarCliente(c);const v=OF.D.veiculos.find(x=>x.cliente_id===c.id);if(v)usarVeiculo(v);else editorOS();};
+  $("#btnOSCli").onclick=()=>{fecharModal();abrirOS(null);usarCliente(c);const v=OF.D.veiculos.find(x=>x.cliente_id===c.id);if(v)usarVeiculo(v);else editorOS();};
   const bca=$("#btnCopArea"); if(bca)bca.onclick=()=>navigator.clipboard.writeText($("#lnkArea").value).then(()=>toast("Link copiado."));
   const bza=$("#btnZapArea"); if(bza)bza.onclick=()=>{const j=abrirZapJanela();mandarZap(j,{cliente_nome:c.nome,cliente_telefone:c.telefone},T().msg_area,{link_area:OF.linkArea(c),veiculo:"",placa:"",numero:"",total:"",link:""});};
   const bnl=$("#btnNovoLinkArea"); if(bnl)bnl.onclick=async()=>{if(!confirm("Gerar um link novo? O link antigo para de funcionar na hora."))return;
-    const r=await tentar(()=>OF.novoLinkCliente(c.id),"Link novo gerado. Mande para o cliente.");if(r)clientes();};
+    const r=await tentar(()=>OF.novoLinkCliente(c.id),"Link novo gerado. Mande para o cliente.");if(r){clientes();abrirCliente(c.id);}};
   $("#detCli").querySelectorAll("[data-vei]").forEach(d=>d.onclick=()=>modalVeiculo(OF.D.veiculos.find(v=>v.id===d.dataset.vei)));
 }
 function modalCliente(c){
@@ -779,10 +803,11 @@ function modalCliente(c){
     <div><label>CPF/CNPJ</label><input id="mDoc" value="${esc(c?c.documento:"")}" inputmode="numeric" maxlength="18"></div>
     <div><label>E-mail</label><input id="mEmail" value="${esc(c?c.email:"")}" type="email" maxlength="120"></div>
     <div><label>Observações</label><textarea id="mObs" rows="2" maxlength="500">${esc(c?c.obs:"")}</textarea></div></div>
-    <div class="fim"><button class="btn ghost" data-fechar>Voltar</button><button class="btn prim" id="mOk">Salvar</button></div>`,()=>{
+    <div class="fim"><button class="btn ghost" ${c?'id="mVoltar"':"data-fechar"}>Voltar</button><button class="btn prim" id="mOk">Salvar</button></div>`,()=>{
+    if(c)$("#mVoltar").onclick=()=>abrirCliente(c.id);
     $("#mOk").onclick=async()=>{const d={nome:$("#mNome").value.trim(),telefone:$("#mFone").value.trim(),documento:$("#mDoc").value.replace(/\D/g,""),email:$("#mEmail").value.trim(),obs:$("#mObs").value.trim()};
       if(!d.nome){toast("Digite o nome.");return;}
-      const r=await tentar(()=>c?OF.salvarCliente(c.id,d):OF.novoCliente(d),"Cliente salvo."); if(r){clienteSel=r.id;fecharModal();clientes();}};
+      const r=await tentar(()=>c?OF.salvarCliente(c.id,d):OF.novoCliente(d),"Cliente salvo."); if(r){clienteSel=r.id;fecharModal();clientes();abrirCliente(r.id);}};
   });
 }
 function modalVeiculo(v){
@@ -791,9 +816,10 @@ function modalVeiculo(v){
     <div class="grid3"><div><label>Ano</label><input id="mAno" value="${esc(v.ano)}" maxlength="9"></div><div><label>Cor</label><input id="mCor" value="${esc(v.cor)}" maxlength="30"></div><div><label>KM</label><input id="mKm" value="${v.km==null?"":v.km}" inputmode="numeric"></div></div>
     <div><label>Combustível</label><input id="mComb" value="${esc(v.combustivel||"")}" maxlength="30" placeholder="Flex"></div>
     <div><label>Dono</label><select id="mDono"><option value="">—</option>${OF.D.clientes.map(c=>`<option value="${c.id}" ${c.id===v.cliente_id?"selected":""}>${esc(c.nome)}</option>`).join("")}</select></div></div>
-    <div class="fim"><button class="btn ghost" data-fechar>Voltar</button><button class="btn prim" id="mOk">Salvar</button></div>`,()=>{
+    <div class="fim"><button class="btn ghost" id="mVoltar">Voltar</button><button class="btn prim" id="mOk">Salvar</button></div>`,()=>{
+    $("#mVoltar").onclick=()=>{if(clienteSel&&view==="clientes")abrirCliente(clienteSel);else fecharModal();};
     $("#mOk").onclick=async()=>{const km=$("#mKm").value.replace(/\D/g,"");const r=await tentar(()=>OF.salvarVeiculo(v.id,{marca:$("#mMarca").value.trim(),modelo:$("#mModelo").value.trim(),ano:$("#mAno").value.trim(),cor:$("#mCor").value.trim(),combustivel:$("#mComb").value.trim(),km:km===""?null:+km,cliente_id:$("#mDono").value||null}),"Veículo salvo.");
-      if(r){fecharModal();clientes();}};
+      if(r){fecharModal();clientes();if(clienteSel)abrirCliente(clienteSel);}};
   });
 }
 
