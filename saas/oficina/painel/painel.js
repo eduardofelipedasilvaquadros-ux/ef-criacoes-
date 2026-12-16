@@ -337,7 +337,7 @@ function cardOS(o){
   const ent=String(o.criado_em||"").slice(0,10), fim=["pronto","entregue","cancelada"].includes(o.status), atr=o.previsao&&o.previsao<U.hoje()&&!fim;
   const selos=[o.garantia_de?`<span class="selo-ofi azul">Retorno de garantia</span>`:"", o.status==="recusada"?pill("recusada"):"",
     o.reaprovar?`<span class="selo-ofi amarelo">Falta nova aprovação</span>`:(o.itens_recusados||[]).length&&o.status!=="recusada"?`<span class="chip">${o.itens_recusados.length} recusado(s)</span>`:""].filter(Boolean).join("");
-  const rodape=o.status==="pronto"&&saldo(o)>0.009?`<span class="ar">A receber ${brl(saldo(o))}</span>`:o.previsao&&!fim?`<span class="${atr?"neg":""}">${atr?"Atrasada · ":"Previsão "}${U.dataCurta(o.previsao)}</span>`:`<span></span>`;
+  const rodape=o.status==="pronto"&&saldo(o)>0.009?`<span class="ar">A receber ${brl(saldo(o))}</span>`:o.previsao&&!fim?`<span class="${atr?"neg":""}">${atr?"Atrasada ":"Prev. "}${U.dataCurta(o.previsao)}</span>`:`<span></span>`;
   return `<div class="oscard st-${o.status} ${destaque.has(o.id)?"novo":""}" data-abre="${o.id}" data-k="os-${o.id}" tabindex="0" role="button" aria-label="Abrir OS ${o.numero}">
     <div class="l1"><b class="nu">#${o.numero}</b><span class="pl">${esc(o.placa||"—")}</span>${ent?`<span class="dt" title="Entrada">${U.dataCurta(ent)}</span>`:""}</div>
     <div class="ve">${esc(o.veiculo_desc||"Veículo")}</div>
