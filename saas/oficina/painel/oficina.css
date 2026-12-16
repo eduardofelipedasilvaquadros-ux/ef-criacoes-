@@ -536,16 +536,16 @@ body.tem-barra-cel .bx-desf{bottom:calc(84px + env(safe-area-inset-bottom))}
 .bal-t .ve .tags .chip,.bal-t .ve .tags .selo-ofi{font-size:11px}
 .bal-t .pv .ar{color:var(--warn)}
 @media (max-width:760px){
-  .bal-t tbody tr td:first-child{box-shadow:none}
-  .bal-t tbody tr{border-left:4px solid var(--accent)}
-  .bal-t tr.st-aprovada,.bal-t tr.st-pronto{border-left-color:var(--ok)}
-  .bal-t tr.st-recusada{border-left-color:var(--bad)}
-  .bal-t tr.st-em_servico{border-left-color:var(--info,#6FA8F5)}
-  .bal-t tr.st-aguardando,.bal-t tr.st-aguardando_peca{border-left-color:var(--warn)}
+  .t.pilha.bal-t tbody tr td{box-shadow:none!important}
+  .t.pilha.bal-t tbody tr{border-left:4px solid var(--accent)}
+  .t.pilha.bal-t tr.st-aprovada,.t.pilha.bal-t tr.st-pronto{border-left-color:var(--ok)}
+  .t.pilha.bal-t tr.st-recusada{border-left-color:var(--bad)}
+  .t.pilha.bal-t tr.st-em_servico{border-left-color:var(--info)}
+  .t.pilha.bal-t tr.st-aguardando,.t.pilha.bal-t tr.st-aguardando_peca{border-left-color:var(--warn)}
   .bal-t .ve{flex:1 1 100%;min-width:0;order:2}
   .bal-t .cl{flex:1 1 100%;order:3;color:var(--muted);font-size:13px}
   .bal-t .dt{order:1}.bal-t .et{order:4}.bal-t .pv{order:5;font-size:12.5px}.bal-t .vl{order:6}
-  #listaBal{background:none;border:0;box-shadow:none;overflow:visible}
+  #listaBal.card{background:none;border:0;box-shadow:none;overflow:visible;padding:0}
   .bal-abas{flex-wrap:nowrap;overflow-x:auto;margin:0 -16px 12px;padding:0 16px 4px}
   .bal-abas .chip{white-space:nowrap;flex:0 0 auto}
 }
