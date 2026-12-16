@@ -745,9 +745,18 @@ const ERROS = {
   IMPORTACAO_ANTIGA: "Essa importação começou há mais de um dia. Comece de novo.", CATALOGO_CHEIO: "O catálogo passaria de 3.000 itens.",
   SEM_PERMISSAO: "Só o dono da oficina pode importar.", LOTE_GRANDE: "Lote grande demais.",
   XLS_ANTIGO: "Esse é o .xls antigo do Excel. Abra no Excel e salve como .xlsx (Pasta de Trabalho do Excel) ou CSV, e envie de novo.",
-  ARQUIVO_ESTRAGADO: "Não consegui abrir esse arquivo. Salve de novo como .xlsx ou CSV.", ARQUIVO_GRANDE: "Arquivo maior que 25 MB. Exporte por período."
+  ARQUIVO_ESTRAGADO: "Não consegui abrir esse arquivo. Salve de novo como .xlsx ou CSV.", ARQUIVO_GRANDE: "Arquivo maior que 25 MB. Exporte por período.",
+  TIPO_INVALIDO: "Tipo de planilha desconhecido. Recomece a importação.", IMPORTACAO_NAO_ENCONTRADA: "Essa importação não existe mais. Recomece.",
+  LINHAS_INVALIDAS: "A planilha veio vazia ou num formato que não entendi."
 };
-const erroTexto = e => { const m = String((e && (e.message || e.msg)) || e || ""); const k = Object.keys(ERROS).find(x => m.includes(x)); return k ? ERROS[k] : m.slice(0, 160); };
+// erros do banco que não têm código nosso: traduz para o que a oficina entende
+const ERROS_BANCO = [
+  ["not-null", "falta uma informação obrigatória nesta linha"], ["duplicate key", "já existe no app"], ["unique", "já existe no app"],
+  ["foreign key", "cliente ou carro desta linha não foi encontrado"], ["value too long", "algum texto desta linha é longo demais"],
+  ["invalid input syntax", "algum valor desta linha está num formato errado (data, número ou valor)"], ["out of range", "algum número desta linha é grande demais"],
+  ["overflow", "algum número desta linha é grande demais"], ["check constraint", "algum valor desta linha não é aceito"]
+];
+const erroTexto = e => { const m = String((e && (e.message || e.msg)) || e || ""); const k = Object.keys(ERROS).find(x => m.includes(x)); if (k) return ERROS[k]; const b = ERROS_BANCO.find(([x]) => m.toLowerCase().includes(x)); if (b) return b[1]; console.warn("importar:", m); return "não consegui gravar esta linha. Confira os dados dela na planilha."; };
 
 /* =========================================================
    Tela
