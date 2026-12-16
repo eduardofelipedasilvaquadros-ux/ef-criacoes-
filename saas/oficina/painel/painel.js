@@ -791,13 +791,14 @@ function clientes(){
   const bim=$("#btnImportar"); if(bim)bim.onclick=()=>{view="importar";render();window.scrollTo(0,0);};
 }
 // números de página no estilo 1 … 4 5 6 … 20
-function paginacao(total,pag,paginas,pp,ini){
+function paginacao(total,pag,paginas,pp,ini,sel,rot){
+  sel=sel||"cliPP"; rot=rot||"Clientes";
   if(!total)return "";
   const nums=[];
   if(paginas<=7){for(let i=1;i<=paginas;i++)nums.push(i);}
   else{let a=Math.max(2,pag-2),b=Math.min(paginas-1,pag+2);if(pag<=4){a=2;b=5;}if(pag>=paginas-3){a=paginas-4;b=paginas-1;}
     nums.push(1);if(a>2)nums.push("…");for(let i=a;i<=b;i++)nums.push(i);if(b<paginas-1)nums.push("…");nums.push(paginas);}
-  return `<div class="pag"><span class="muted">Por página</span><select id="cliPP" aria-label="Clientes por página">${[25,50,100,200].map(n=>`<option value="${n}" ${n===pp?"selected":""}>${n}</option>`).join("")}</select>
+  return `<div class="pag"><span class="muted">Por página</span><select id="${sel}" aria-label="${rot} por página">${[25,50,100,200].map(n=>`<option value="${n}" ${n===pp?"selected":""}>${n}</option>`).join("")}</select>
     <span class="muted pag-cont">${ini+1}–${Math.min(ini+pp,total)} de ${total}</span>
     <div class="pag-nums"><button class="btn mini ghost" data-pag="${pag-1}" ${pag<=1?"disabled":""} aria-label="Página anterior">‹</button>${nums.map(n=>n==="…"?`<span class="muted pag-gap">…</span>`:`<button class="btn mini ${n===pag?"prim":"ghost"}" data-pag="${n}" ${n===pag?'aria-current="page"':""}>${n}</button>`).join("")}<button class="btn mini ghost" data-pag="${pag+1}" ${pag>=paginas?"disabled":""} aria-label="Próxima página">›</button></div></div>`;
 }
@@ -1306,7 +1307,7 @@ window.addEventListener("message",e=>{ if(e.origin===location.origin&&e.data&&e.
    peças: barbearias.produtos (o mesmo catálogo da OS), com código, custo, estoque e fornecedor
    fornecedores: tabela ofi_fornecedores (sql/015)
    ========================================================= */
-let pAba="pecas", pBusca="", pFiltro="todas", pMostra=100, fBusca="", forn=null;
+let pAba="pecas", pBusca="", pFiltro="todas", pPag=1, pPP=+(localStorage.getItem("ef_peca_pp"))||100, fBusca="", forn=null;
 async function carregarForn(){
   const {data,error}=await sb.from("ofi_fornecedores").select("*").eq("barbearia_id",L().id).order("nome").limit(2000);
   forn=error?{erro:true}:(data||[]);
@@ -1333,18 +1334,22 @@ function pecas(){
   h+=`<div class="kpis">${kq("todas","Peças cadastradas",todas.length.toLocaleString("pt-BR"),"no catálogo da OS")}${kq("negativo","Estoque negativo",nNeg,"saiu mais do que entrou",nNeg?"neg":"")}${kq("sem_preco","Sem preço de venda",nZero,nAb+" vendidas abaixo do custo")}${kq("estoque","Estoque a custo",brl(valor),"só o que tem saldo positivo ("+nEst+")")}</div>`;
   const chip=(k,t,n)=>`<button class="chip ${pFiltro===k?"on":""}" data-pfil="${k}">${t}${n!=null?` <span class="n">${n}</span>`:""}</button>`;
   h+=`<div class="pfiltros">${chip("todas","Todas",todas.length)}${chip("estoque","Em estoque",nEst)}${chip("negativo","Estoque negativo",nNeg)}${chip("sem_preco","Sem preço",nZero)}${chip("abaixo","Venda abaixo do custo",nAb)}${nRep||pFiltro==="repetidas"?chip("repetidas","Podem ser repetidas",nRep):""}</div>`;
-  h+=`<div class="card scroll-x"><table class="t tpecas"><thead><tr><th>Código</th><th>Peça</th><th class="num">Custo</th><th class="num">Venda</th><th class="num">Estoque</th><th>NCM</th><th>Fornecedor</th></tr></thead><tbody>
-    ${fil.slice(0,pMostra).map(([p,i])=>{const s=sit(p);return `<tr class="click" data-peca="${i}"><td class="muted">${esc(p.codigo||"")}</td><td>${p.foto?`<img class="p-mini" src="${esc(p.foto)}" alt="" loading="lazy">`:""}<b>${esc(p.nome)}</b>${s.rep?` <span class="chip" title="${esc(p.revisar)}">revisar</span>`:""}</td>
+  if(![25,50,100,200].includes(pPP))pPP=100;
+  const pPags=Math.max(1,Math.ceil(fil.length/pPP)); if(pPag>pPags)pPag=pPags; if(pPag<1)pPag=1;
+  const pIni=(pPag-1)*pPP;
+  h+=`<div class="card scroll-x" id="listaPecas"><table class="t tpecas"><thead><tr><th>Código</th><th>Peça</th><th class="num">Custo</th><th class="num">Venda</th><th class="num">Estoque</th><th>NCM</th><th>Fornecedor</th></tr></thead><tbody>
+    ${fil.slice(pIni,pIni+pPP).map(([p,i])=>{const s=sit(p);return `<tr class="click" data-peca="${i}"><td class="muted">${esc(p.codigo||"")}</td><td>${p.foto?`<img class="p-mini" src="${esc(p.foto)}" alt="" loading="lazy">`:""}<b>${esc(p.nome)}</b>${s.rep?` <span class="chip" title="${esc(p.revisar)}">revisar</span>`:""}</td>
       <td class="num">${p.custo!=null?brl(+p.custo):'<span class="muted">—</span>'}</td><td class="num ${s.zero||s.abaixo?"neg":""}" ${s.abaixo?'title="Venda menor que o custo"':""}>${brl(+p.preco||0)}</td>
       <td class="num ${s.neg?"neg":""}">${p.estoque!=null?fmtNum(p.estoque):'<span class="muted">—</span>'}</td><td class="muted">${esc(p.ncm||"")}</td><td class="muted">${esc(fn.get(p.fornecedor_id)||"")}</td></tr>`;}).join("")
       ||`<tr><td colspan="7" class="muted">${todas.length?"Nenhuma peça com essa busca.":"Nenhuma peça ainda. Cadastre uma ou importe a planilha do sistema antigo."}</td></tr>`}</tbody></table>
-    ${fil.length>pMostra?`<button class="btn mini" id="btnPMais" style="margin-top:10px">Mostrar mais (${fil.length-pMostra} restantes)</button>`:""}</div>`;
+    </div>${paginacao(fil.length,pPag,pPags,pPP,pIni,"pecaPP","Peças")}`;
   $("#main").innerHTML=h; ligarAbas();
-  const ib=$("#inPBusca"); ib.oninput=()=>{pBusca=ib.value;pMostra=100;const pos=ib.selectionStart;pecas();const n=$("#inPBusca");n.focus();n.setSelectionRange(pos,pos);};
-  $("#main").querySelectorAll("[data-pfil]").forEach(b=>b.onclick=()=>{pFiltro=b.dataset.pfil;pMostra=100;pecas();});
+  const ib=$("#inPBusca"); ib.oninput=()=>{pBusca=ib.value;pPag=1;const pos=ib.selectionStart;pecas();const n=$("#inPBusca");n.focus();n.setSelectionRange(pos,pos);};
+  $("#main").querySelectorAll("[data-pfil]").forEach(b=>b.onclick=()=>{pFiltro=b.dataset.pfil;pPag=1;pecas();});
   $("#main").querySelectorAll("[data-peca]").forEach(tr=>tr.onclick=()=>modalPeca(+tr.dataset.peca));
   $("#btnNovaPeca").onclick=()=>modalPeca(null);
-  const bm=$("#btnPMais"); if(bm)bm.onclick=()=>{pMostra+=200;pecas();};
+  $("#main").querySelectorAll("[data-pag]").forEach(b=>b.onclick=()=>{pPag=+b.dataset.pag;pecas();const l=$("#listaPecas");l&&l.scrollIntoView({block:"start"});});
+  const spp=$("#pecaPP"); if(spp)spp.onchange=()=>{pPP=+spp.value;pPag=1;try{localStorage.setItem("ef_peca_pp",pPP)}catch(e){}pecas();};
   const bi=$("#btnPImp"); if(bi)bi.onclick=()=>{view="importar";render();window.scrollTo(0,0);};
 }
 function ligarAbas(){$("#main").querySelectorAll("[data-paba]").forEach(b=>b.onclick=()=>{pAba=b.dataset.paba;pecas();});}
