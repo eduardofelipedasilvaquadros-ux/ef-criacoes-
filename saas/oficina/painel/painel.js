@@ -1632,6 +1632,8 @@ function abrirAjuda(){
     <ul class="aj-partes">${p.partes.map(([n,d])=>`<li><b>${esc(n)}</b><span>${esc(d)}</span></li>`).join("")}</ul>
     <h3 class="aj-h">Dicas</h3>
     <ul class="aj-dicas">${p.dicas.map(d=>`<li>${esc(d)}</li>`).join("")}</ul>
+    ${p.d?`<details class="aj-det"><summary><span><b>Especificações completas da página</b><small>Cada campo, filtro e botão, e como ajustar</small></span></summary>
+      ${p.d.map(([h,l])=>`<h4>${esc(h)}</h4><dl>${l.map(([n,x])=>`<dt>${esc(n)}</dt><dd>${esc(x)}</dd>`).join("")}</dl>`).join("")}</details>`:""}
     <div class="aj-pe"><button class="btn ghost" data-guia>Ver o guia geral do sistema</button><button class="btn prim" data-fechar>Entendi</button></div>`);
   $("#modal .modal").classList.add("larga","aj-modal");
 }
@@ -1650,7 +1652,7 @@ function rodapeAjuda(){
   const m=$("#main");if(!m||m.querySelector(":scope>.pg-rodape"))return;
   const f=document.createElement("footer");f.className="pg-rodape";
   let visto=false;try{visto=!!localStorage.getItem(AJ_VISTO);}catch(e){}
-  f.innerHTML=`<button class="aj-flut${visto?" visto":""}" data-ajuda aria-label="Ajuda desta página"><span class="aj-bolha">?</span><span class="aj-txt">Ajuda desta página</span></button>`;
+  f.innerHTML=`<button class="aj-flut${visto?" visto":""}" data-ajuda aria-label="Ajuda desta página"><span class="aj-bolha">?</span><span class="aj-txt">Precisa de ajuda?</span></button>`;
   m.appendChild(f);
 }
 document.addEventListener("click",e=>{

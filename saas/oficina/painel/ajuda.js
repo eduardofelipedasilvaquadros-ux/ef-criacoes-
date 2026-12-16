@@ -5,7 +5,7 @@ const P={
 inicio:{t:"Início",
   o:"É o resumo do dia. Mostra o que precisa da sua atenção agora, sem você ter que procurar.",
   partes:[["Números do topo","OS abertas, carros prontos para retirar, o que entrou no caixa hoje e o que falta receber das OS."],
-    ["Pendências","Listas do que está esperando alguém: orçamento para enviar, cliente que aprovou ou recusou, carro pronto sem aviso, parcela vencida."],
+    ["Pendências","Listas do que está esperando alguém: orçamento para enviar, cliente que aprovou ou recusou, carro pronto sem aviso, parcela vencida, revisão e avaliação."],
     ["+ Nova OS","Abre uma ordem de serviço nova direto daqui."]],
   dicas:["Comece o dia por aqui: quando todas as listas ficam vazias, aparece \"Tudo em dia\".",
     "Clique em qualquer item da lista para abrir a OS dele.",
@@ -62,7 +62,7 @@ caixa:{t:"Caixa",
   dicas:["No fim do dia, confira se o dinheiro na gaveta bate com o valor mostrado.",
     "Uma despesa (como compra de peça ou almoço) entra pelo botão de saída."]},
 "financeiro.visao":{t:"Financeiro · Visão geral",
-  o:"Mostra como está o dinheiro da oficina no mês: o que entrou, o que saiu e o resultado.",
+  o:"Mostra como está o dinheiro da oficina no período escolhido: o que entrou, o que saiu e o resultado.",
   partes:[["Abas","Visão geral, Fluxo de caixa, A receber e A pagar."],
     ["Resumo do período","Entradas, saídas e saldo, com as categorias que mais pesam."]],
   dicas:["Para ver mês a mês ou o extrato completo, use a aba Fluxo de caixa."]},
@@ -110,7 +110,7 @@ config:{t:"Configurações",
     ["Dados fiscais","O que a nota de serviço precisa."],
     ["Trazer dados do sistema antigo","Importa planilhas de clientes, peças, serviços e OS."]],
   dicas:["Confira o WhatsApp da oficina: ele vai no rodapé das mensagens.",
-    "Mexeu em algo? Salve no botão do próprio cartão."]},
+    "Cada campo grava sozinho quando você sai dele."]},
 importar:{t:"Importar planilha",
   o:"Traz os dados do sistema antigo a partir de uma planilha que a oficina mesma exportou.",
   partes:[["Escolher o arquivo","Clientes, veículos, peças, serviços, fornecedores ou OS."],
@@ -128,5 +128,102 @@ const G=[
   {t:"Receba e controle o dinheiro",v:"caixa",x:"Na entrega, use Receber na OS. Dá para dividir em parcelas. O Caixa mostra o dia; o Financeiro mostra o mês, o que falta receber e o que falta pagar."},
   {t:"Comece cada dia pelo Início",v:"inicio",x:"O Início junta o que precisa de você: orçamentos para enviar, respostas de clientes, carros prontos e parcelas vencidas."}
 ];
+/* detalhe completo de cada página: seções com cada campo, filtro, botão e ajuste */
+const D={
+inicio:[
+ ["Números do topo",[["OS abertas","Conta as OS que ainda não foram entregues nem canceladas."],["Prontos para retirar","Carros com a OS na etapa Pronto."],["Recebido hoje","Soma das entradas do caixa de hoje (suprimento de troco não entra)."],["A receber","Saldo das OS prontas ou entregues que ainda não foram pagas por inteiro."]]],
+ ["Listas de pendências",[["Orçamento mudou: falta nova aprovação","O orçamento foi alterado depois de aprovado. Botão Pedir nova aprovação manda o link de novo."],["Cliente aprovou o orçamento","Botões Começar serviço (muda a etapa) e Avisar (manda mensagem ao cliente)."],["Cliente recusou","Recusas dos últimos 7 dias, com o motivo. Ajustar orçamento abre a OS."],["Orçamentos prontos para enviar","OS em Orçamento com valor. Enviar orçamento abre o WhatsApp com o link."],["Sem resposta há mais de 1 dia","Orçamento enviado e o cliente não respondeu. Lembrar cliente manda de novo."],["Carro pronto, cliente não avisado","Avisar carro pronto manda a mensagem e tira o carro da lista."],["Previsão de entrega vencida","OS em andamento com a data de entrega já passada. Abra a OS para trocar a data."],["Parcelas vencidas e que vencem hoje","Parcelas combinadas no balcão. Dá para receber ou lembrar o cliente pelo WhatsApp."],["A receber sem data combinada","OS com saldo sem parcelas. Receber abre o pagamento."],["Avaliações","Cliente que deu nota baixa (ligar para resolver) e entregues dos últimos 7 dias para pedir avaliação. Aparece só com a pesquisa ligada."],["Recusados e revisão","Serviços recusados há 30 dias ou mais para oferecer de novo, e carros na época de voltar para a revisão."]]],
+ ["Como usar",[["Abrir a OS","Clique em qualquer linha da lista. Os botões da linha fazem só a ação deles."],["+ Nova OS","Abre uma OS em branco."],["Tudo em dia","Quando não há nada pendente, as listas somem."]]]
+],
+balcao:[
+ ["Quadro",[["Colunas","Orçamento (inclui as recusadas), Aguardando cliente, Aprovada, Em serviço, Aguardando peça e Pronto. O número ao lado do nome conta as OS da coluna."],["Ordem dos cartões","Os que mudaram por último ficam em cima."],["Cartão","Mostra nº, placa, data de entrada, veículo, cliente, mecânico, selos (retorno de garantia, recusada, falta nova aprovação) e o valor."],["Rodapé do cartão","Previsão de entrega (em vermelho quando atrasada) ou o valor a receber quando o carro está pronto."]]],
+ ["Busca e botões",[["Buscar placa, cliente ou nº","Filtra o quadro enquanto você digita. Aceita placa com ou sem traço, nome, veículo ou o número da OS."],["+ Nova OS","Abre uma OS em branco."],["Entregues e canceladas","Mostrar abre a tabela com as últimas 200, com situação, data de entrega, total e saldo. Esconder fecha."]]],
+ ["Como mudar a etapa",[["Na OS","Abra o cartão e clique na etapa em Execução. O quadro atualiza na hora."],["Pelo cliente","Quando o cliente aprova ou recusa pelo link, a OS muda de coluna sozinha."]]]
+],
+os:[
+ ["Cliente e veículo",[["Placa","Digite ABC1234 ou ABC1D23. Se o carro já existe, puxa o cliente e o carro. O botão Buscar, quando ligado, preenche marca e modelo pela placa."],["Nome do cliente e WhatsApp","Ao digitar, sugere clientes já cadastrados. O WhatsApp é para onde vão o orçamento e os avisos."],["CPF/CNPJ e e-mail","Opcionais. O CPF/CNPJ vai na nota de serviço."],["Marca, modelo, ano, cor, combustível e KM","Dados do carro. O KM fica no histórico do veículo."],["Avisos","Mostra se o carro está na garantia de outra OS e se tem serviços recusados antes, com botão para colocar de novo no orçamento."]]],
+ ["Problema e diagnóstico",[["O que o cliente relatou","O defeito contado no balcão."],["Diagnóstico","O que a oficina encontrou. Aparece para o cliente no link."],["Observação interna","Só a oficina vê."]]],
+ ["Orçamento: serviços e peças",[["Linha do item","Tipo (Serviço ou Peça), descrição, quantidade e valor unitário. O total da linha soma sozinho. O ✕ tira a linha."],["+ Serviço e + Peça","Criam uma linha em branco."],["Buscar no catálogo","Digite o nome ou código e escolha da lista: a linha vem com o preço do catálogo."],["Adicionar kit","Põe vários itens de uma vez (os kits ficam em Configurações)."],["Desconto (R$)","Tirado do total. Não passa do valor dos itens."],["Itens recusados","Ficam riscados e não somam. Desmarcar põe o item de volta."]]],
+ ["Execução",[["Mecânico responsável","Nome de quem faz o serviço (usado nos relatórios)."],["Previsão de entrega","Data combinada. Vencida, aparece no Início."],["Garantia (dias)","Prazo de garantia do serviço, contado da entrega. Padrão de 90 dias."],["Etapa","Orçamento, Aguardando cliente, Aprovada, Em serviço, Aguardando peça, Pronto, Entregue ou Cancelada. O cliente vê a etapa no link na hora."],["Marcar como retorno de garantia","Liga esta OS a uma anterior do mesmo carro."]]],
+ ["Botões do fim",[["Criar OS e Salvar alterações","Gravam a OS. Sem salvar, nada vai para o cliente."],["Enviar orçamento no WhatsApp","Manda o link do orçamento e passa a OS para Aguardando cliente."],["Pedir nova aprovação","Aparece quando o orçamento mudou depois de aprovado."],["Avisar carro pronto, pedir avaliação e lembrete de revisão","Mensagens prontas no WhatsApp. O ✓ mostra que já foi mandada."],["Receber pagamento","Lança o valor no caixa. Dá para dividir em parcelas com datas."],["Imprimir OS e Emitir nota de serviço","Folha para o cliente e a nota da mão de obra."],["Link da OS e Copiar","O endereço que o cliente abre para ver e aprovar."],["Apagar OS","Remove a OS. Pede confirmação."]]]
+],
+recusados:[
+ ["Números do topo",[["Recusado em aberto","Soma do que foi recusado nos últimos 12 meses e ainda não foi vendido nem dispensado."],["Carros","Quantos carros têm algo para oferecer."],["Ainda não oferecidos e Já oferecidos","Divide a lista pelo que já foi lembrado ao cliente."]]],
+ ["Filtros",[["Todos, Até 30 dias, 30 a 90 dias e Mais de 90","Separa pela idade da recusa."]]],
+ ["Botões de cada cartão",[["Oferecer no WhatsApp","Manda a mensagem com os itens recusados. Depois o botão vira Oferecer de novo e mostra a data."],["Criar orçamento","Abre uma OS nova já com esses itens."],["Ver OS","Abre a OS original."],["Dispensar","Tira os itens desta lista para sempre. Pede confirmação."]]],
+ ["Ajustes",[["Texto da mensagem","Em Configurações, no texto \"Oferecer de novo o que o cliente recusou\"."]]]
+],
+clientes:[
+ ["Lista",[["Buscar nome, telefone ou placa","Filtra enquanto você digita."],["Colunas","Cliente, WhatsApp, placas dos carros, quantidade de OS e total gasto nas OS entregues."],["Por página","Escolha 25, 50, 100 ou 200. Fica gravado neste computador. As setas e números trocam de página."]]],
+ ["Ficha do cliente",[["Abrir","Clique na linha: abre a ficha em uma janela."],["Editar","Muda nome, WhatsApp, CPF/CNPJ, e-mail e observações."],["WhatsApp","Abre a conversa com o cliente."],["Veículos","Cada carro com placa, marca, modelo e KM. Clique para editar."],["Histórico de serviços","As OS do cliente. Clique para abrir."],["+ Nova OS para este cliente","Abre uma OS já com o cliente."],["Área do cliente","Quando ligada: link fixo com os carros, as OS e as garantias. Copiar, Mandar no WhatsApp ou Gerar link novo (o antigo para de funcionar)."]]],
+ ["Botões do topo",[["+ Cliente","Cadastro novo."],["Importar planilha","Traz clientes do sistema antigo. Só o dono vê."]]]
+],
+"pecas.pecas":[
+ ["Cartões do topo",[["Peças cadastradas","Total do catálogo."],["Estoque negativo","Peças em que saiu mais do que entrou."],["Sem preço de venda","Peças com preço zerado: não dá para orçar direito."],["Estoque a custo","Quanto vale o que está na prateleira pelo custo."],["Clique","Cada cartão filtra a lista."]]],
+ ["Filtros e busca",[["Todas, Em estoque e Estoque negativo","Os filtros principais."],["Sem preço e Venda abaixo do custo","Peças para corrigir o preço."],["Podem ser repetidas","Nomes muito parecidos com outra peça. Aparece só quando existe."],["Buscar nome ou código","Filtra enquanto você digita."],["Mostrar mais","A lista mostra 100 por vez."]]],
+ ["Editar peça",[["Nome e código","Como aparece na busca da OS."],["Código de barras e NCM","Para leitor e nota."],["Custo e venda (R$)","O preço de venda é o que entra no orçamento."],["Estoque","Quantidade na prateleira."],["Fornecedor","De quem a oficina compra."],["Foto da peça","Enviar ou Remover foto."],["Não é repetida","Tira o aviso de repetida."],["Remover","Tira do catálogo. OS antigas não mudam."]]],
+ ["Botões do topo",[["+ Peça","Cadastro novo."],["Importar planilha","Traz a lista do sistema antigo. Só o dono vê."]]]
+],
+"pecas.fornecedores":[
+ ["Lista",[["Buscar fornecedor, CNPJ ou telefone","Filtra enquanto você digita."],["Colunas","Fornecedor, CNPJ/CPF, telefone, e-mail, contato e quantas peças são dele."]]],
+ ["Ficha do fornecedor",[["Campos","Nome, CNPJ/CPF, contato, telefone, e-mail e observações."],["Peças","Mostra as peças ligadas a ele."],["Apagar","Remove o fornecedor. Pede confirmação, e as peças dele ficam sem fornecedor."]]],
+ ["Botões",[["+ Fornecedor","Cadastro novo."],["Ligar peça","Na ficha da peça, escolha o fornecedor."]]]
+],
+caixa:[
+ ["Números do topo",[["Entradas e Saídas","Somas de hoje."],["Saldo do dia","Entradas menos saídas."],["Dinheiro na gaveta","Só o que entrou e saiu em espécie hoje."]]],
+ ["Partes da tela",[["Por forma de pagamento","Quanto entrou em Pix, dinheiro, débito, crédito, boleto, transferência, cheque e outro."],["Lançamentos de hoje","Hora, descrição, categoria, forma e valor. O ✕ apaga um lançamento: só o dono vê e pede confirmação."],["A receber","OS com saldo. Receber lança o pagamento, Combinar data cria as parcelas, Lembrar manda a cobrança no WhatsApp."]]],
+ ["Lançar entrada ou saída",[["Categoria","Entrada: ordem de serviço, venda de peça, suprimento (troco) ou outros. Saída: peças, aluguel, energia, água, internet, salários, impostos, ferramentas, combustível, sangria ou outros."],["Descrição, valor, forma e data","A data pode ser de hoje ou de antes."],["Suprimento e sangria","Mexem na gaveta, mas não contam como faturamento nem despesa."]]],
+ ["Receber uma OS",[["Valor e forma","Pode ser parte do saldo."],["Combinar parcelas","Escolha quantas parcelas, intervalo (todo mês, a cada 15 dias ou toda semana), 1º vencimento e valor. Salvar datas grava. Tirar as datas volta ao saldo sem data."]]]
+],
+"financeiro.visao":[
+ ["Período",[["Hoje, 7 dias, Este mês, Mês passado, 90 dias e Este ano","Troca tudo o que a aba mostra."]]],
+ ["Partes da tela",[["Entradas, Saídas e Resultado","Somas do período. Suprimento e sangria não contam."],["Carros entregues","Quantas OS foram entregues no período."],["Gráfico","Mês a mês no ano, ou os últimos 14 dias nos períodos curtos."],["Faturamento das OS entregues","Serviços e peças das OS entregues."],["Despesas por categoria","Para onde foi o dinheiro."],["Movimentos","A lista de lançamentos do período."]]]
+],
+"financeiro.fluxo":[
+ ["Topo",[["Saldo, Resumo, Diário, Estatísticas e Demonstrativo","As cinco formas de ver o fluxo."],["Ano e mês","Escolha o ano. No Resumo e no Diário, também o mês (o Resumo aceita Ano todo)."],["Exportar (Excel)","Baixa a tela aberta em planilha."]]],
+ ["Saldo",[["Mês a mês","Entradas, saídas, saldo do mês e saldo acumulado do ano."]]],
+ ["Resumo",[["Saldo anterior","Clique para somar ou não o que sobrou dos meses de antes."],["Recebimentos e Pagamentos","O total do mês com o anel de % já quitado."],["Saldo e Saldo previsto","O saldo de hoje e o que fica quando tudo for recebido e pago."],["Totais do período e categorias","Quanto entrou e saiu, por plano de contas."],["Extrato","Cada lançamento e cada parcela (2/5, 3/5…), com cliente, forma e situação: Pago, A vencer ou Atrasado."]]],
+ ["Diário",[["Dia a dia","Entradas, saídas e saldo de cada dia do mês. Clique no dia para ver os lançamentos dele."]]],
+ ["Estatísticas",[["Médias","Média por dia e por mês, maior entrada e valor médio recebido."],["Gráficos","Entradas por forma de pagamento e por dia da semana, clientes que mais pagaram e saídas por categoria."]]],
+ ["Demonstrativo",[["Resultado do ano","Entradas e saídas por categoria, mês a mês, com resultado e margem."]]]
+],
+"financeiro.receber":[
+ ["Período",[["Botão de período","Hoje, Esta semana, Mês passado, Este mês, Próximo mês, Todo o período ou Escolha o período (De e Até, depois Aplicar)."]]],
+ ["Cartões do topo (clique para filtrar)",[["Vencido, sem receber","Parcelas com data passada."],["Vence nos próximos 7 dias","Ou A vencer no período, quando há período escolhido."],["Total em aberto","Tudo que falta receber."],["Recebido","No mês, ou no período escolhido."]]],
+ ["Filtros e lista",[["Em aberto, Vencidas, Próximos 30 dias (ou A vencer), Recebidas e Todas","Separam a lista."],["Buscar","Por descrição ou cliente."],["Colunas","Vencimento, descrição e categoria, cliente, forma, valor e situação."],["Mostrar mais","A lista mostra 100 por vez."],["Parcelas das OS combinadas no balcão","No fim, as parcelas criadas pela OS."]]],
+ ["Botões",[["+ Conta a receber","Descrição, cliente, categoria, forma, vencimento, valor e observação."],["Clique na linha","Abre para editar ou Apagar."],["Receber","Dá baixa: a entrada vai para o caixa com a data e a forma escolhidas."]]]
+],
+"financeiro.pagar":[
+ ["Período",[["Botão de período","Hoje, Esta semana, Mês passado, Este mês, Próximo mês, Todo o período ou Escolha o período (De e Até, depois Aplicar)."]]],
+ ["Cartões do topo (clique para filtrar)",[["Vencido, sem pagar","Contas com data passada."],["Vence nos próximos 7 dias","Ou A vencer no período."],["Total em aberto","Tudo que falta pagar."],["Pago","No mês, ou no período escolhido."]]],
+ ["Filtros e lista",[["Em aberto, Vencidas, Próximos 30 dias (ou A vencer), Pagas e Todas","Separam a lista."],["Buscar","Por descrição ou fornecedor."],["Colunas","Vencimento, descrição e categoria, fornecedor, forma, valor e situação."]]],
+ ["Botões",[["+ Conta a pagar","Descrição, fornecedor, categoria, forma, vencimento, valor e observação."],["Clique na linha","Abre para editar ou Apagar."],["Pagar","Dá baixa: a saída vai para o caixa com a data e a forma escolhidas."]]]
+],
+relatorios:[
+ ["Período",[["7 dias, Este mês, Mês passado, 90 dias e Este ano","Troca todos os números da página."]]],
+ ["Números do topo",[["Ticket médio","Valor médio das OS entregues, com quantos carros e o total."],["Orçamentos aprovados","Em % dos orçamentos que o cliente respondeu."],["Retornos de garantia","Carros que voltaram na garantia, em % das entregas."]]],
+ ["Cartões",[["Aprovação de orçamento","Aprovados (total ou em parte) com o valor, e os recusados inteiros."],["Serviços e peças que mais vendem","Os itens campeões com quantidade e valor."],["Mão de obra por mecânico","Quanto de serviço cada mecânico fez."],["Tempo em cada etapa","Quanto as OS ficam paradas em cada etapa, até a entrega."],["Nota dos clientes e Últimas avaliações","Média das notas e os comentários. Aparece com a pesquisa ligada."]]]
+],
+notas:[
+ ["Uso deste mês",[["Barra","Notas usadas contra as incluídas no plano e o preço da nota extra."]]],
+ ["Lista",[["Colunas","Número, data, OS, cliente, valor e situação (autorizada, em processamento, com erro ou cancelada)."],["Atualizar","Pergunta à prefeitura a situação da nota."],["Cancelar","Pede o motivo, com pelo menos 15 letras."]]],
+ ["Como emitir",[["Na OS","Botão Emitir nota de serviço. A nota sai com a mão de obra e o CPF/CNPJ do cliente."],["Peças","Peça vendida pede nota de produto, que depende do regime: combine com o contador."],["Antes de emitir","Preencha os dados fiscais em Configurações. A EF liga a emissão junto com o certificado digital."]]]
+],
+config:[
+ ["Como salvar",[["Sozinho","Cada campo grava quando você sai dele, e aparece \"Salvo.\""]]],
+ ["Visual (logo, cores e fonte)",[["Logo","Ícone quadrado (512×512) e logo grande, de fundo transparente, para o topo do link. Enviar logo ou Limpar a logo atual."],["Fundo","Escuro ou Claro."],["Fonte dos títulos","Forte, Moderna ou Clássica."],["Cores da marca","Escolha a principal e a secundária e clique em Usar estas cores, ou Pegar da logo. Voltar às cores do tema desfaz. Avisa se a cor ficar sem contraste."],["Prévia","O link da OS aparece ao lado com as mudanças."]]],
+ ["Dados da oficina",[["Campos","Nome, frase de efeito, cidade, endereço, telefone, WhatsApp (só números com DDD), Instagram (sem @) e link do Google Maps. Aparecem no link do cliente."]]],
+ ["Dados fiscais",[["Campos","Razão social, CNPJ, inscrição municipal, regime, código do serviço, alíquota do ISS e descrição padrão. Confirme com o contador."]]],
+ ["Textos e WhatsApp",[["Enviar pelo","WhatsApp Web (abre aba nova a cada envio) ou App do WhatsApp instalado no computador (usa a mesma janela). Vale só para este computador."],["Textos do link","Título do documento, aviso e rodapé."],["Mensagens","Orçamento, aprovado, nova aprovação, carro pronto, revisão, oferta de recusados, cobrança de parcela, pedido de avaliação, nota baixa e área do cliente."],["Palavras trocadas","{cliente}, {veiculo}, {placa}, {numero}, {total}, {link}, {data_servico} e {loja} viram os dados de cada OS."]]],
+ ["Catálogos, kits e Google",[["Catálogo de serviços","Nome e preço da mão de obra. + Adicionar e Remover."],["Catálogo de peças","Abrir peças leva para a página de peças."],["Kits de serviço","Vários itens de uma vez. + Novo kit, + Item, Remover kit ou Começar com 3 exemplos."],["Avaliação no Google","Link do Perfil da Empresa. Depois da nota no link, aparece o botão Avaliar no Google."]]],
+ ["Outros",[["Trazer dados do sistema antigo","Importar planilha (só o dono)."],["Sua conta","Trocar senha, Trocar de oficina e Sair."]]]
+],
+importar:[
+ ["Passo a passo",[["1. Tipo","Clientes e veículos, Peças e produtos, Serviços, Fornecedores ou Ordens de serviço antigas."],["2. Arquivo","A planilha que o sistema antigo exporta. Se tiver mais de uma aba, escolha a aba e a linha dos títulos."],["3. Colunas","Diga qual coluna é cada informação. O que não usar fica em \"(não usar)\"."],["4. Prévia","Mostra o que entra novo, o que já existe e as linhas que ficam de fora, com o motivo."]]],
+ ["Como gravar",[["Completar quem já existe","Preenche só os campos vazios de clientes e carros já cadastrados."],["Importar também os que não parecem cliente","Inclui linhas como \"orçamento\" ou \"peças compradas\"."],["Atualizar o preço dos que já existem","Para peças e serviços."],["OS entregues entram como pagas","Não mexe no caixa de hoje, só evita que OS antigas virem \"a receber\"."],["Lembrete de revisão das OS antigas","Desligado, as OS antigas não entram na lista de revisão."]]],
+ ["Depois",[["Importações feitas","Lista das importações. Desfazer esta importação apaga o que entrou."],["Importar outro arquivo e Recomeçar","Começam de novo."]]]
+]
+};
+Object.keys(D).forEach(k=>{if(P[k])P[k].d=D[k];});
 window.OFAJUDA={P,G};
 })();
