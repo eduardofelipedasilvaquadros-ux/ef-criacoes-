@@ -62,7 +62,7 @@ async function abrirLoja(id){
   try{ await OF.iniciarPainel(id); }
   catch(e){ console.error(e); toast(OF.erroAmigavel(e)); mostrar("Login"); return; }
   try{localStorage.setItem("ef_painel_oficina",id)}catch(e){}
-  const pv=qs.get("v"); if(pv&&VIEWS[pv])view=pv;
+  const pv=qs.get("v"); if(pv&&VIEWS[pv])view=pv; else if(ehApp())view="baixa";
   const po=qs.get("os"); if(po){const o=OF.D.os.find(x=>x.id===po||String(x.numero)===po);if(o){abrirOS(o.id);}}
   mostrar("App"); marca(); render();
 }
@@ -113,7 +113,7 @@ function logoCanto(){
   $("#asideNome").textContent=L().nome;
 }
 function marca(){
-  logoCanto(); document.title=L().nome+" · Painel";
+  logoCanto(); document.title=L().nome+" · Painel"; iconeApp();
   $("#rodapeQuem").textContent=conta.email||""; $("#rodapeQuem").title=conta.email||"";
   document.querySelectorAll("aside [data-mod]").forEach(b=>b.hidden=!M()[b.dataset.mod]);
   const atual=document.querySelector(`aside [data-v="${view}"]`); if(atual&&atual.hidden)view="inicio";
@@ -124,7 +124,7 @@ document.querySelectorAll("aside .nav").forEach(b=>b.onclick=()=>{
 });
 // a OS abre em janela grande por cima da tela de onde veio
 function fecharOS(){if(osSujo&&!confirm("Sair sem salvar a OS?"))return false;osAtual=null;osSujo=false;view=osDe;render();return true;}
-const VIEWS={inicio,balcao,os:editorOS,recusados,clientes,pecas,caixa,financeiro,relatorios,notas,config,importar};
+const VIEWS={inicio,baixa,balcao,os:editorOS,recusados,clientes,pecas,caixa,financeiro,relatorios,notas,config,importar};
 // importar.js: a oficina traz os dados do sistema antigo (planilha que ela mesma exportou)
 function importar(){
   if(!window.OFIMP){$("#main").innerHTML=topo("Importar planilha")+`<div class="card"><p class="muted" style="margin:0">Recarregue a página para abrir o importador.</p></div>`;return;}
@@ -146,6 +146,7 @@ function badges(){
   set("#bdgInicio",pendencias().reduce((s,g)=>s+g.itens.length,0));
   set("#bdgAbertas",OF.D.os.filter(o=>OF.ABERTAS.includes(o.status)).length);
   set("#bdgReceber",aReceber().length);
+  set("#bdgBaixa",OF.D.os.filter(o=>o.status==="pronto").length+(impCalc?impCalc.itens.filter(i=>i.g==="hoje"&&(i.tipo==="rec"||i.tipo==="par")).length:0));
   set("#bdgRecus",recusadosPend().filter(x=>!x.o.recusados_oferecidos_em).length);
 }
 function topo(t,extra){return `<div class="topo"><h1>${t}</h1><span class="relogio">${U.dataLonga(U.hoje())} · <span id="relogio">${U.hhmm(U.agoraMin())}</span></span>${extra||""}${botaoGuia()}<div class="impt-lin">${impBotao()}</div></div>`;}
@@ -429,6 +430,8 @@ function impAtualizar0(){
   document.querySelectorAll("[data-imp]").forEach(impPintar);
   impFixoPos();
   if(impAberta)impDesenhar();
+  if(view==="baixa")bxPintar();
+  const bb=$("#bdgBaixa"); if(bb){const n=OF.D.os.filter(o=>o.status==="pronto").length+impCalc.itens.filter(i=>i.g==="hoje"&&(i.tipo==="rec"||i.tipo==="par")).length;bb.textContent=n||"";bb.hidden=!n;}
 }
 // quando o topo da tela sai da vista, a caixa fica presa no canto (no celular, logo abaixo do menu)
 function impFixoPos(){
@@ -479,18 +482,23 @@ function impDesenhar(){
   $("#impRes").innerHTML=`<div class="r"><small>Cobranças atrasadas</small><b>${brl(c.atr)}</b></div><div class="a"><small>Contas vencidas</small><b>${brl(c.pagv)}</b></div><div class="h"><small>Vence hoje</small><b>${brl(c.hoje)}</b></div>`;
   $("#impAbas").innerHTML=[["todos","Tudo"],...IMP_G].map(([g,n])=>{const q=g==="todos"?it.length:it.filter(i=>i.g===g).length;
     return q||g==="todos"||g===impAba?`<button type="button" role="tab" data-ig="${g}" class="${impAba===g?"on":""}" aria-selected="${impAba===g}">${n}<i>${q}</i></button>`:"";}).join("");
+  const h=impSecoes(it,impAba,impMostra);
+  lista.innerHTML=h||(c.carregando?`<div class="impt-vazio">Verificando…</div>`:`<div class="impt-vazio"><b>Tudo em dia ✓</b><br>Nada precisa da sua atenção agora.</div>`);
+  lista.scrollTop=topo;
+  const d=$("#impDesf"), u=impUlt&&impUlt.ate>Date.now()?impUlt:null; d.hidden=!u; d.innerHTML=u?`<span>${esc(u.txt)}</span><button type="button" class="btn mini ghost" data-desf>Desfazer</button>`:"";
+  if(u){clearTimeout(impDesenhar._t);impDesenhar._t=setTimeout(()=>{if(impAberta)impDesenhar();},u.ate-Date.now()+50);}
+}
+// as seções da lista (a gaveta e a aba Importante da tela Dar baixa usam a mesma)
+function impSecoes(it,aba,mostraN){
   let h="";
-  for(const [g,n,cor] of IMP_G){ if(impAba!=="todos"&&impAba!==g)continue; const l=it.filter(i=>i.g===g); if(!l.length)continue;
-    const lim=impAba==="todos"?(g==="atr"?impMostra:30):impMostra*3, mostra=l.slice(0,lim);
+  for(const [g,n,cor] of IMP_G){ if(aba!=="todos"&&aba!==g)continue; const l=it.filter(i=>i.g===g); if(!l.length)continue;
+    const lim=aba==="todos"?(g==="atr"?mostraN:30):mostraN*3, mostra=l.slice(0,lim);
     h+=`<div class="impt-sec"><h4><span class="dot" style="background:${cor}"></span>${n}<span class="q">${l.length}</span></h4>`+mostra.map(i=>{
       const tags=(i.novo?'<span class="tag novo">novo</span>':"")+(g==="atr"||g==="pagv"?'<span class="tag atr">atrasado</span>':"")+(g==="hoje"?'<span class="tag hj">hoje</span>':"")+(i.cob&&g==="atr"?`<span class="tag ok">cobrado ${U.dataCurta(U.iso(new Date(i.cob)))}</span>`:"");
       return `<div class="impt-it" data-k="${esc(i.k)}"><div class="chk" aria-hidden="true"></div><div class="info"><div class="t">${esc(i.t)}${tags}</div><div class="s">${esc(i.s)}</div><div class="acoes">${impAcoes(i)}</div></div>${i.v?`<div class="v">${brl(i.v)}</div>`:""}</div>`;}).join("")
       +(l.length>lim?`<button type="button" class="impt-mais" data-ia="mais" data-g="${g}">Ver mais ${l.length-lim}${g==="atr"?" cobranças, juntas por cliente":""}</button>`:"")+`</div>`;
   }
-  lista.innerHTML=h||(c.carregando?`<div class="impt-vazio">Verificando…</div>`:`<div class="impt-vazio"><b>Tudo em dia ✓</b><br>Nada precisa da sua atenção agora.</div>`);
-  lista.scrollTop=topo;
-  const d=$("#impDesf"), u=impUlt&&impUlt.ate>Date.now()?impUlt:null; d.hidden=!u; d.innerHTML=u?`<span>${esc(u.txt)}</span><button type="button" class="btn mini ghost" data-desf>Desfazer</button>`:"";
-  if(u){clearTimeout(impDesenhar._t);impDesenhar._t=setTimeout(()=>{if(impAberta)impDesenhar();},u.ate-Date.now()+50);}
+  return h;
 }
 function impClique(e){
   const b=e.target.closest("[data-ia]"); if(!b)return; const a=b.dataset.ia;
@@ -539,6 +547,130 @@ async function impDesfazer(){
   const u=impUlt; if(!u)return; impUlt=null;
   const r=await tentar(async()=>{const {error}=await sb.from("ofi_contatos_feitos").delete().eq("barbearia_id",L().id).eq("chave",u.ch);if(error)throw error;return true;});
   if(r)impFeitos.delete(u.ch); impAtualizar();
+}
+
+/* =========================================================
+   DAR BAIXA (tela do celular): receber o que entrou e fechar as OS prontas.
+   No iPhone, o painel vira app pela "Adicionar à Tela de Início" e abre direto aqui.
+   Cada baixa usa as mesmas janelas do resto do painel (lança no caixa uma vez só) e pode ser desfeita.
+   ========================================================= */
+let bxAba="receber", bxMax={atr:20,nl:20}, bxImpMostra=10, bxAntes=null, bxUlt=null;
+function ehApp(){try{return !!(navigator.standalone||(window.matchMedia&&matchMedia("(display-mode: standalone)").matches));}catch(e){return false;}}
+// ícone e nome do app no iPhone: a logo da oficina num quadrado preto (se a imagem não deixar, usa a própria logo)
+function iconeApp(){
+  const nm=document.getElementById("metaAppNome"); if(nm)nm.content=String(L().nome||"Oficina").slice(0,24);
+  const ln=document.getElementById("appIcone"), src=OF.logo(); if(!ln||!src)return;
+  const img=new Image(); img.crossOrigin="anonymous";
+  img.onload=()=>{try{const c=document.createElement("canvas");c.width=c.height=180;const x=c.getContext("2d");x.fillStyle="#000";x.fillRect(0,0,180,180);
+      const m=18,k=Math.min((180-2*m)/img.width,(180-2*m)/img.height),w=img.width*k,h=img.height*k;x.drawImage(img,(180-w)/2,(180-h)/2,w,h);ln.href=c.toDataURL("image/png");}catch(e){ln.href=src;}};
+  img.onerror=()=>{ln.href=src;}; img.src=src;
+}
+function bxProntas(){return OF.D.os.filter(o=>o.status==="pronto").sort((a,b)=>String(a.pronto_em||a.atualizado_em||"").localeCompare(String(b.pronto_em||b.atualizado_em||"")));}
+function bxReceber(){const c=impCalc;return c?c.itens.filter(i=>(i.g==="hoje"&&(i.tipo==="rec"||i.tipo==="par"))||i.g==="atr"||i.g==="nl"):[];}
+function baixa(){
+  $("#main").innerHTML=topo("Dar baixa")+`<div class="bx"><div class="bx-res" id="bxRes"></div><div class="bx-abas" id="bxAbas" role="tablist"></div><div id="bxCorpo"></div></div><div class="bx-desf" id="bxDesf" hidden></div>`;
+  $("#bxAbas").onclick=e=>{const b=e.target.closest("[data-bx]");if(!b)return;bxAba=b.dataset.bx;bxMax={atr:20,nl:20};bxImpMostra=10;bxPintar();window.scrollTo(0,0);};
+  $("#bxCorpo").onclick=bxClique;
+  $("#bxDesf").onclick=e=>{const b=e.target.closest("[data-desf]");if(!b)return;if(b.dataset.desf==="imp")impDesfazer();else bxDesfazer();};
+  bxPintar();
+}
+function bxItem(i,botoes,extra){return `<div class="bx-it" data-k="${esc(i.k)}"><div class="l1"><b>${esc(i.t)}</b>${i.v?`<b class="v">${brl(i.v)}</b>`:""}</div><div class="l2">${esc(i.s||"")}${extra||""}</div><div class="bts">${botoes}</div></div>`;}
+function bxListaReceber(rec){
+  const B=(a,t,cl)=>`<button type="button" class="b ${cl||"gh"}" data-bxa="${a}">${t}</button>`;
+  const bts=i=>{
+    if(i.tipo==="rec")return B("baixa","✓ Recebido","ok")+(foneDoNome(i.c.entidade)?B("zapc","WhatsApp"):"")+B("data","Outra data");
+    if(i.tipo==="par")return B("recpar","✓ Recebido","ok")+B("cobpar","WhatsApp")+B("os","OS");
+    if(i.tipo==="grp")return (i.c?B("baixa","✓ Recebido","ok"):B("lista","✓ Recebido ("+i.lista.length+")","ok"))+(foneDoNome(i.t)?B("zapc","WhatsApp"):"")+(i.c?B("data","Outra data"):"");
+    if(i.tipo==="lan")return B("receber","✓ Recebido","ok")+B("parcelar","Combinar data")+B("os","OS");
+    return "";};
+  const tag=i=>i.g==="hoje"?' <span class="tag hj">hoje</span>':i.cob?` <span class="tag ok">cobrado ${U.dataCurta(U.iso(new Date(i.cob)))}</span>`:"";
+  const sec=(g,tit,l)=>!l.length?"":`<div class="bx-sec">${tit} · ${l.length}</div>`+(g?l.slice(0,bxMax[g]):l).map(i=>bxItem(i,bts(i),tag(i))).join("")
+    +(g&&l.length>bxMax[g]?`<button type="button" class="impt-mais" data-bxa="mais" data-g="${g}">Ver mais (faltam ${l.length-bxMax[g]})</button>`:"");
+  const h=sec("","Vence hoje",rec.filter(i=>i.g==="hoje"))+sec("atr","Atrasados",rec.filter(i=>i.g==="atr"))+sec("nl","OS entregues sem pagamento no caixa",rec.filter(i=>i.g==="nl"));
+  return h||`<div class="impt-vazio"><b>Nada para receber agora ✓</b><br>Nenhuma conta vencendo hoje nem atrasada.</div>`;
+}
+function bxListaFechar(pr){
+  if(!pr.length)return `<div class="impt-vazio"><b>Nenhuma OS pronta ✓</b><br>Quando o carro ficar pronto, ele aparece aqui para fechar.</div>`;
+  return `<div class="bx-sec">Prontas para entregar · ${pr.length}</div>`+pr.map(o=>{const sd=saldo(o), pr0=String(o.pronto_em||"").slice(0,10);
+    const i={k:"os:"+o.id,t:`OS ${o.numero}${o.placa?" · "+o.placa:""}`,v:o.total,
+      s:`${o.cliente_nome||"Cliente"}${o.veiculo_desc?" · "+o.veiculo_desc:""}${pr0?" · pronta "+(pr0===U.hoje()?"hoje":"desde "+U.dataCurta(pr0)):""}${sd<=0.009?" · já pago":+o.pago_valor>0?" · falta "+brl(sd):""}`};
+    const B=(a,t,cl)=>`<button type="button" class="b ${cl||"gh"}" data-bxa="${a}" data-os="${o.id}">${t}</button>`;
+    return bxItem(i,sd>0.009?B("pago","Entregue e pago","pri")+B("prazo","Entregue a prazo")+B("os","OS"):B("entregar","✓ Entregue","pri")+B("os","OS"));}).join("");
+}
+function bxPintar(){
+  if(view!=="baixa"||!$("#bxCorpo"))return;
+  bxConferir();
+  const c=impCalc, rec=bxReceber(), pr=bxProntas(), nImp=c?c.itens.length:0;
+  const hoje=r2(rec.filter(i=>i.g==="hoje").reduce((s,i)=>s+(i.v||0),0)), atr=r2(rec.filter(i=>i.g==="atr").reduce((s,i)=>s+(i.v||0),0));
+  $("#bxRes").innerHTML=`<div><small>Vence hoje</small><b>${brl(hoje)}</b></div><div class="neg"><small>Atrasado</small><b>${brl(atr)}</b></div>`;
+  $("#bxAbas").innerHTML=[["receber","Receber",rec.length],["fechar","Fechar OS",pr.length],["imp","Importante",nImp]].map(([k,n,q])=>`<button type="button" role="tab" data-bx="${k}" class="${bxAba===k?"on":""}" aria-selected="${bxAba===k}">${n}<i>${q}</i></button>`).join("");
+  const corpo=$("#bxCorpo");
+  if(bxAba==="fechar")corpo.innerHTML=bxListaFechar(pr);
+  else if(!c||(c.carregando&&!c.itens.length))corpo.innerHTML=`<div class="impt-vazio">Verificando…</div>`;
+  else if(bxAba==="receber")corpo.innerHTML=bxListaReceber(rec);
+  else{impPorK={};c.itens.forEach(i=>impPorK[i.k]=i);corpo.innerHTML=`<div class="bx-imp">${impSecoes(c.itens,"todos",bxImpMostra)||`<div class="impt-vazio"><b>Tudo em dia ✓</b><br>Nada precisa da sua atenção agora.</div>`}</div>`;}
+  const d=$("#bxDesf"), ub=bxUlt&&bxUlt.ate>Date.now()?bxUlt:null, ui=!ub&&impUlt&&impUlt.ate>Date.now()?impUlt:null, u=ub||ui;
+  d.hidden=!u; d.innerHTML=u?`<span>${esc(u.txt)}</span><button type="button" class="btn mini ghost" data-desf="${ub?"bx":"imp"}">Desfazer</button>`:"";
+  clearTimeout(bxPintar._t); if(u)bxPintar._t=setTimeout(bxPintar,Math.max(200,u.ate-Date.now()+50));
+}
+// guarda como estava antes de uma baixa, para saber o que ela mudou e poder desfazer
+function bxMarcar(){bxAntes={t:Date.now(),mv:new Set(OF.D.movimentos.map(m=>m.id)),pa:new Map(OF.D.parcelas.map(p=>[p.id,p.movimento_id])),st:new Map(OF.D.os.map(o=>[o.id,o.status]))};}
+function bxConferir(){
+  const a=bxAntes; if(!a)return; if(Date.now()-a.t>180000){bxAntes=null;return;} if($("#modal"))return;
+  const ids=new Map();
+  OF.D.movimentos.filter(m=>!a.mv.has(m.id)).forEach(m=>ids.set(m.id,m.tipo==="entrada"?m.valor:0));
+  OF.D.parcelas.filter(p=>p.movimento_id&&a.pa.has(p.id)&&!a.pa.get(p.id)).forEach(p=>{if(!ids.has(p.movimento_id))ids.set(p.movimento_id,p.valor);});
+  const st=OF.D.os.filter(o=>o.status==="entregue"&&a.st.has(o.id)&&a.st.get(o.id)!=="entregue").map(o=>[o.id,a.st.get(o.id)]);
+  if(!ids.size&&!st.length)return;
+  bxAntes=null;
+  const tot=r2([...ids.values()].reduce((s,v)=>s+(+v||0),0));
+  bxUlt={mvs:[...ids.keys()],st,ate:Date.now()+15000,txt:[tot>0?brl(tot)+" lançado no caixa":"",st.length?(st.length>1?st.length+" OS entregues":"OS entregue"):""].filter(Boolean).join(" · ")};
+}
+async function bxDesfazer(){
+  const u=bxUlt; if(!u)return; bxUlt=null; bxPintar();
+  const ok=await tentar(async()=>{
+    for(const id of u.mvs){
+      for(const c of (Array.isArray(contas)?contas:[]).filter(c=>c.movimento_id===id)){const {error}=await sb.from("ofi_contas").update({pago_em:null,movimento_id:null}).eq("id",c.id);if(error)throw error;}
+      if(OF.D.movimentos.some(m=>m.id===id))await OF.delMovimento(id);
+      else{const {error}=await sb.from("movimentos").delete().eq("id",id).eq("barbearia_id",L().id);if(error)throw error;}
+      OF.D.parcelas.forEach(p=>{if(p.movimento_id===id)p.movimento_id=null;});
+    }
+    for(const [id,ant] of u.st)await OF.salvarOS(id,{status:ant,entregue_em:null});
+    return true;},"Desfeito.");
+  if(ok){await carregarContas();if(!OF.aoVivo)await OF.recarregar();}
+  render();
+}
+async function bxEntregar(o){
+  bxMarcar();
+  await tentar(()=>OF.salvarOS(o.id,{status:"entregue"}),window.EFA?"":"OS #"+o.numero+" entregue.");
+  render(); if(window.EFA)EFA.feito("OS entregue","OS #"+o.numero+(o.placa?" · "+o.placa:""));
+}
+function bxClique(e){
+  const b=e.target.closest("[data-bxa],[data-ia]"); if(!b)return;
+  if(b.dataset.ia){ // aba Importante: as mesmas ações da caixa
+    if(b.dataset.ia==="mais"){if(b.dataset.g==="atr"){bxImpMostra+=20;bxPintar();}else{impAbrir();impAba=b.dataset.g;impDesenhar();}return;}
+    bxMarcar(); impClique(e); return;}
+  const a=b.dataset.bxa;
+  if(a==="mais"){bxMax[b.dataset.g]+=20;bxPintar();return;}
+  const os=b.dataset.os&&OF.D.os.find(o=>o.id===b.dataset.os);
+  if(os){
+    if(a==="pago"){bxMarcar();modalReceber(os.id);}
+    else if(a==="prazo"){bxMarcar();modalParcelar(os.id,()=>tentar(()=>OF.salvarOS(os.id,{status:"entregue"})));}
+    else if(a==="entregar")bxEntregar(os);
+    else if(a==="os")abrirOS(os.id);
+    return;}
+  const el=b.closest(".bx-it"), i=el&&impCalc&&impCalc.itens.find(x=>x.k===el.dataset.k); if(!i)return;
+  const c=i.c, o=i.o||(i.x&&i.x.o);
+  if(["baixa","lista","recpar","receber","parcelar"].includes(a))bxMarcar();
+  if(a==="baixa"&&c)modalBaixa(c);
+  else if(a==="data"&&c)modalConta(c.tipo,c);
+  else if(a==="lista")impModalLista(i);
+  else if(a==="recpar")modalReceberParcela(i.x.p.id);
+  else if(a==="cobpar")cobrarParcela(i.x.p.id,abrirZapJanela());
+  else if(a==="receber"&&o)modalReceber(o.id);
+  else if(a==="parcelar"&&o)modalParcelar(o.id);
+  else if(a==="os"&&o)abrirOS(o.id);
+  else if(a==="zapc")impZapCobranca(i);
 }
 
 /* =========================================================
@@ -920,7 +1052,7 @@ function modalReceberParcela(id){
   });
 }
 // combina as datas do saldo: uma data só (fiado) ou várias parcelas
-function modalParcelar(id){
+function modalParcelar(id,aoSalvar){
   const o=OF.D.os.find(x=>x.id===id); if(!o)return;
   const pagas=parcelasDe(id).filter(p=>p.movimento_id), abertas=parcelasDe(id).filter(p=>!p.movimento_id);
   const sd=saldo(o);
@@ -951,7 +1083,7 @@ function modalParcelar(id){
       if(linhas.some(l=>!(l.valor>0)||!l.vencimento)){toast("Cada parcela precisa de valor e data.");return;}
       $("#mOk").disabled=true;
       const r=await tentar(()=>OF.parcelar(o.id,linhas.map(l=>({valor:r2(l.valor),vencimento:l.vencimento,forma:l.forma}))),linhas.length===1?"Data combinada.":linhas.length+" parcelas combinadas.");
-      if(r){fecharModal();render();} else $("#mOk").disabled=false;};
+      if(r){fecharModal();if(aoSalvar)await aoSalvar();render();} else $("#mOk").disabled=false;};
   });
 }
 function maisMeses(ini,n){const d=U.parse(ini),dia=d.getDate();d.setDate(1);d.setMonth(d.getMonth()+n);d.setDate(Math.min(dia,new Date(d.getFullYear(),d.getMonth()+1,0).getDate()));return U.iso(d);}
