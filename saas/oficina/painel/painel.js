@@ -115,6 +115,7 @@ function logoCanto(){
 }
 function marca(){
   logoCanto(); document.title=L().nome+" · Painel"; iconeApp();
+  try{localStorage.setItem("ef_tema_oficina",JSON.stringify(L().tema||{}));}catch(e){}
   try{const lg=OF.logoArte()||OF.logo(); if(lg)localStorage.setItem("ef_splash",JSON.stringify({logo:lg,nome:L().nome||""})); else localStorage.removeItem("ef_splash");}catch(e){}
   $("#rodapeQuem").textContent=conta.email||""; $("#rodapeQuem").title=conta.email||"";
   document.querySelectorAll("aside [data-mod]").forEach(b=>b.hidden=!M()[b.dataset.mod]);
@@ -144,11 +145,11 @@ function render(){
   tirarPopOS(); VIEWS[view](); impAtualizar();
 }
 function badges(){
-  const set=(id,n)=>{const el=$(id);if(!el)return;el.textContent=n||"";el.hidden=!n;};
+  const set=(id,n)=>{const el=$(id);if(!el)return;el.textContent=n>99?"99+":(n||"");el.hidden=!n;};
   set("#bdgInicio",pendencias().reduce((s,g)=>s+g.itens.length,0));
   set("#bdgAbertas",OF.D.os.filter(o=>OF.ABERTAS.includes(o.status)).length);
   set("#bdgReceber",aReceber().length);
-  set("#bdgBaixa",OF.D.os.filter(o=>o.status==="pronto").length+(impCalc?impCalc.itens.filter(i=>i.g==="hoje"&&(i.tipo==="rec"||i.tipo==="par")).length:0));
+  set("#bdgBaixa",nBaixa());
   set("#bdgRecus",recusadosPend().filter(x=>!x.o.recusados_oferecidos_em).length);
 }
 function topo(t,extra){return `<div class="topo"><h1>${t}</h1><span class="relogio">${U.dataLonga(U.hoje())} · <span id="relogio">${U.hhmm(U.agoraMin())}</span></span>${extra||""}${botaoGuia()}<div class="impt-lin">${impBotao()}</div></div>`;}
@@ -282,6 +283,8 @@ function recusados(){
    INÍCIO: pendências do dia (como o painel EF Vendas)
    ========================================================= */
 function aReceber(){return OF.D.os.filter(o=>["pronto","entregue"].includes(o.status)&&saldo(o)>0.009);}
+// contas a receber lançadas no Financeiro (ou trazidas do sistema antigo) que ainda não foram pagas
+function contasReceber(){return Array.isArray(contas)?contas.filter(c=>c.tipo==="receber"&&!c.pago_em):[];}
 function pendencias(){
   const os=OF.D.os, agora=Date.now(), hj=U.hoje();
   return [
@@ -305,13 +308,13 @@ function inicio(){
   const os=OF.D.os, hj=U.hoje();
   const abertas=os.filter(o=>OF.ABERTAS.includes(o.status)).length, prontas=os.filter(o=>o.status==="pronto").length;
   const fat=OF.D.movimentos.filter(m=>m.data===hj&&m.tipo==="entrada"&&!m.interno).reduce((s,m)=>s+m.valor,0);
-  const rec=aReceber().reduce((s,o)=>s+saldo(o),0);
+  const cr=contasReceber(), rec=aReceber().reduce((s,o)=>s+saldo(o),0)+cr.reduce((s,c)=>s+c.valor,0);
   const gs=pendencias().filter(g=>g.itens.length);
   let h=topo("Início",`<button class="btn prim" id="btnNovaOS">+ Nova OS</button>`);
   h+=`<div class="kpis"><div class="kpi"><small>OS abertas</small><b data-conta="i-abertas" data-fmt="n" data-v="${abertas}">${abertas}</b><span>no balcão agora</span></div>
    <div class="kpi"><small>Prontos para retirar</small><b data-conta="i-prontas" data-fmt="n" data-v="${prontas}">${prontas}</b><span>carros na oficina</span></div>
    <div class="kpi"><small>Recebido hoje</small><b data-conta="i-hoje" data-v="${fat}">${brl(fat)}</b><span>no caixa</span></div>
-   <div class="kpi"><small>A receber</small><b data-conta="i-receber" data-v="${rec}">${brl(rec)}</b><span>${aReceber().length} OS com saldo</span></div></div>`;
+   <div class="kpi"><small>A receber</small><b data-conta="i-receber" data-v="${rec}">${brl(rec)}</b><span>${[aReceber().length+" OS com saldo",cr.length?cr.length+" conta"+(cr.length>1?"s":"")+" no Financeiro":""].filter(Boolean).join(" · ")}</span></div></div>`;
   h+=gs.length?`<div class="pends">${gs.map(g=>`<div class="pend-g"><h3>${esc(g.tit)} <span class="n">${g.itens.length}</span><small>${esc(g.dica)}</small></h3>
     ${g.itens.slice(0,30).map(o=>g.render?g.render(o):itemPend(g.k,o)).join("")}</div>`).join("")}</div>`
    :`<div class="card tudo-ok"><h3>Tudo em dia</h3><p class="muted" style="margin:0">Nenhuma pendência agora. As novidades aparecem aqui sozinhas.</p></div>`;
@@ -433,7 +436,7 @@ function impAtualizar0(){
   impFixoPos();
   if(impAberta)impDesenhar();
   if(view==="baixa")bxPintar();
-  const bb=$("#bdgBaixa"); if(bb){const n=OF.D.os.filter(o=>o.status==="pronto").length+impCalc.itens.filter(i=>i.g==="hoje"&&(i.tipo==="rec"||i.tipo==="par")).length;bb.textContent=n||"";bb.hidden=!n;}
+  const bb=$("#bdgBaixa"); if(bb){const n=nBaixa();bb.textContent=n>99?"99+":(n||"");bb.hidden=!n;bb.title=n?"Receber e fechar OS: o mesmo total das abas do Dar baixa":"";}
 }
 // quando o topo da tela sai da vista, a caixa fica presa no canto (no celular, logo abaixo do menu)
 function impFixoPos(){
@@ -567,6 +570,8 @@ function iconeApp(){
       const m=18,k=Math.min((180-2*m)/img.width,(180-2*m)/img.height),w=img.width*k,h=img.height*k;x.drawImage(img,(180-w)/2,(180-h)/2,w,h);ln.href=c.toDataURL("image/png");}catch(e){ln.href=src;}};
   img.onerror=()=>{ln.href=src;}; img.src=src;
 }
+// número do Dar baixa: o que está nas abas Receber e Fechar OS (assim o número de fora bate com o de dentro)
+function nBaixa(){return OF.D.os.filter(o=>o.status==="pronto").length+bxReceber().length;}
 function bxProntas(){return OF.D.os.filter(o=>o.status==="pronto").sort((a,b)=>String(a.pronto_em||a.atualizado_em||"").localeCompare(String(b.pronto_em||b.atualizado_em||"")));}
 function bxReceber(){const c=impCalc;return c?c.itens.filter(i=>(i.g==="hoje"&&(i.tipo==="rec"||i.tipo==="par"))||i.g==="atr"||i.g==="nl"):[];}
 function baixa(){
@@ -1264,10 +1269,11 @@ function caixa(){
     ${mv.map(m=>`<tr data-k="m-${m.id}"><td>${m.hora}</td><td><b>${esc(m.categoria)}</b><div class="muted" style="font-size:12.5px">${esc(m.descricao)}${m.cliente?" · "+esc(m.cliente):""}</div></td><td>${FORMAS[m.forma]||esc(m.forma)}</td>
       <td class="num ${m.tipo==="entrada"?"pos":"neg"}">${m.tipo==="entrada"?"":"− "}${brl(m.valor)}</td><td class="num">${ehDono()?`<button class="btn mini ghost" data-delmv="${m.id}">✕</button>`:""}</td></tr>`).join("")||'<tr><td colspan="5" class="muted">Nada lançado hoje.</td></tr>'}</tbody></table>
     <h3 style="margin-top:16px">Por forma de pagamento</h3><div class="chips">${Object.keys(FORMAS).map(f=>{const v=mv.filter(m=>m.tipo==="entrada"&&!m.interno&&m.forma===f).reduce((s,m)=>s+m.valor,0);return v?`<span class="chip on">${FORMAS[f]} ${brl(v)}</span>`:"";}).join("")||'<span class="muted">—</span>'}</div></div>
-  <div class="card"><h3>A receber (${brl(rec.reduce((s,o)=>s+saldo(o),0))})</h3>${aReceberAgrupado(rec)}</div></div>`;
+  <div class="card"><h3>A receber (${brl(rec.reduce((s,o)=>s+saldo(o),0)+contasReceber().reduce((s,c)=>s+c.valor,0))})</h3>${aReceberAgrupado(rec)}${contasReceberResumo()}</div></div>`;
   $("#main").innerHTML=h;
   ligarAcoes($("#main"));
   $("#main").querySelectorAll("[data-mov]").forEach(b=>b.onclick=()=>modalMov(b.dataset.mov));
+  const vf=$("#btnVerContasRec"); if(vf)vf.onclick=()=>{fAba="receber";contFiltro="aberto";view="financeiro";render();window.scrollTo(0,0);};
   $("#main").querySelectorAll("[data-delmv]").forEach(b=>b.onclick=async()=>{if(!confirm("Apagar este lançamento?"))return;if(window.EFA)await EFA.sair(b.closest("tr"));await tentar(()=>OF.delMovimento(b.dataset.delmv),"Lançamento apagado.");render();});
 }
 // a receber separado por vencimento: vencidas, hoje, próximos 7 dias, depois, sem data
@@ -1279,7 +1285,17 @@ function aReceberAgrupado(rec){
   const sem=rec.filter(o=>!temParcelas(o.id));
   let h=grupos.map(([t,f])=>{const l=pa.filter(f);return l.length?`<div class="rec-g"><h4>${t} <span class="muted">${brl(l.reduce((s,x)=>s+x.p.valor,0))}</span></h4>${l.map(linhaP).join("")}</div>`:"";}).join("");
   if(sem.length)h+=`<div class="rec-g"><h4>Sem data combinada <span class="muted">${brl(sem.reduce((s,o)=>s+saldo(o),0))}</span></h4>${sem.map(o=>`<div class="pend-i" style="padding:9px 0" data-k="r-${o.id}"><div class="txt"><b>OS ${o.numero} · ${esc(o.placa)}</b> ${pill(o.status)}<div class="muted">${esc(o.cliente_nome)} · saldo ${brl(saldo(o))}</div></div><div class="acts"><button class="btn mini ghost" data-parcelar="${o.id}">Combinar data</button><button class="btn mini ok" data-receber="${o.id}">Receber</button></div></div>`).join("")}</div>`;
-  return h||'<p class="muted" style="margin:0">Nada pendente.</p>';
+  return h||(contasReceber().length?"":'<p class="muted" style="margin:0">Nada pendente.</p>');
+}
+// as contas a receber do Financeiro, separadas por vencimento (o detalhe fica no Financeiro)
+function contasReceberResumo(){
+  if(contas==="carregando"||contas===null)return '<p class="muted" style="margin:10px 0 0;font-size:13px">Carregando as contas a receber…</p>';
+  const cr=contasReceber(); if(!cr.length)return "";
+  const hj=U.hoje(), sete=U.addDias(hj,7);
+  const gs=[["Vencidas",c=>c.vencimento<hj,"neg"],["Vencem hoje",c=>c.vencimento===hj,""],["Próximos 7 dias",c=>c.vencimento>hj&&c.vencimento<=sete,""],["Mais para frente",c=>c.vencimento>sete,""]];
+  return `<div class="rec-g rec-contas"><h4>Contas a receber <span class="muted">${brl(cr.reduce((s,c)=>s+c.valor,0))}</span></h4>
+    ${gs.map(([t,f,cl])=>{const l=cr.filter(f);return l.length?`<div class="rc-l"><span>${t} · ${l.length}</span><b class="${cl}">${brl(l.reduce((s,c)=>s+c.valor,0))}</b></div>`:"";}).join("")}
+    <button class="btn mini" id="btnVerContasRec" style="margin-top:10px">Ver no Financeiro</button></div>`;
 }
 const CAT_SAIDA=["Peças (fornecedor)","Aluguel","Energia","Água","Internet/telefone","Salários","Impostos","Ferramentas","Combustível","Sangria","Outros"];
 const CAT_ENTRADA=["Ordem de serviço","Venda de peça","Suprimento","Outros"];
@@ -1466,6 +1482,7 @@ async function carregarContas(){
   const {data,error}=await sb.from("ofi_contas").select("*").eq("barbearia_id",L().id).order("vencimento").limit(5000);
   contas=error?{erro:true}:(data||[]).map(c=>Object.assign(c,{valor:+c.valor}));
   if(view==="financeiro"&&(fAba==="receber"||fAba==="pagar"||(fAba==="fluxo"&&fxAba==="resumo"))&&!$("#modal")&&!digitando())financeiro();
+  if((view==="caixa"||view==="inicio")&&!$("#modal")&&!digitando())render();
   impAtualizar();
 }
 OF.on("recarregou",()=>{if(Array.isArray(contas))carregarContas();});
@@ -1625,7 +1642,7 @@ function relatorios(){
     <div class="kpi"><small>Orçamentos aprovados</small><b>${taxa==null?"—":Math.round(taxa*100)+"%"}</b><span>${aprov.length} de ${resp.length} respondidos</span></div>
     <div class="kpi"><small>Nota dos clientes</small><b>${nota==null?"—":nota.toFixed(1).replace(".",",")+" ★"}</b><span>${avs.length} avaliações${avs.length?" · "+Math.round(cinco/avs.length*100)+"% deram 5":""}</span></div>
     <div class="kpi"><small>Retornos de garantia</small><b class="${retornos.length?"neg":""}">${retornos.length}</b><span>${ents.length?(retornos.length/ents.length*100).toFixed(1).replace(".",",")+"% das entregas":"no período"}</span></div></div>
-  <div class="cards rel" style="grid-template-columns:repeat(auto-fill,minmax(340px,1fr));grid-auto-rows:1fr;align-items:stretch">
+  <div class="cards rel" style="grid-template-columns:repeat(auto-fill,minmax(340px,1fr));align-items:start">
   <div class="card"><h3>Aprovação de orçamento</h3><div class="resumo"><div><span>Aprovados (total ou em parte)</span><b class="pos">${aprov.length} · ${brl(valAprov)}</b></div><div><span>Recusados inteiros</span><b class="neg">${recInteiro.length}</b></div>
     <div><span>Valor que o cliente recusou</span><b>${brl(valRec)}</b></div></div>
     <p class="muted" style="font-size:12.5px;margin:10px 0 0">O que foi recusado fica em “Serviços recusados” para você oferecer de novo.</p></div>
@@ -1708,10 +1725,10 @@ function pecas(){
   if(![25,50,100,200].includes(pPP))pPP=100;
   const pPags=Math.max(1,Math.ceil(fil.length/pPP)); if(pPag>pPags)pPag=pPags; if(pPag<1)pPag=1;
   const pIni=(pPag-1)*pPP;
-  h+=`<div class="card scroll-x" id="listaPecas"><table class="t tpecas"><thead><tr><th>Código</th><th>Peça</th><th class="num">Custo</th><th class="num">Venda</th><th class="num">Estoque</th><th>NCM</th><th>Fornecedor</th></tr></thead><tbody>
-    ${fil.slice(pIni,pIni+pPP).map(([p,i])=>{const s=sit(p);return `<tr class="click" data-peca="${i}"><td class="muted">${esc(p.codigo||"")}</td><td>${p.foto?`<img class="p-mini" src="${esc(p.foto)}" alt="" loading="lazy">`:""}<b>${esc(p.nome)}</b>${s.rep?` <span class="chip" title="${esc(p.revisar)}">revisar</span>`:""}</td>
-      <td class="num">${p.custo!=null?brl(+p.custo):'<span class="muted">—</span>'}</td><td class="num ${s.zero||s.abaixo?"neg":""}" ${s.abaixo?'title="Venda menor que o custo"':""}>${brl(+p.preco||0)}</td>
-      <td class="num ${s.neg?"neg":""}">${p.estoque!=null?fmtNum(p.estoque):'<span class="muted">—</span>'}</td><td class="muted">${esc(p.ncm||"")}</td><td class="muted">${esc(fn.get(p.fornecedor_id)||"")}</td></tr>`;}).join("")
+  h+=`<div class="card scroll-x" id="listaPecas"><table class="t pilha tpecas"><thead><tr><th>Código</th><th>Peça</th><th class="num">Custo</th><th class="num">Venda</th><th class="num">Estoque</th><th>NCM</th><th>Fornecedor</th></tr></thead><tbody>
+    ${fil.slice(pIni,pIni+pPP).map(([p,i])=>{const s=sit(p);return `<tr class="click" data-peca="${i}"><td class="muted cd">${p.codigo?`<span class="rot">Cód. </span>`+esc(p.codigo):""}</td><td class="nm">${p.foto?`<img class="p-mini" src="${esc(p.foto)}" alt="" loading="lazy">`:""}<b>${esc(p.nome)}</b>${s.rep?` <span class="chip" title="${esc(p.revisar)}">revisar</span>`:""}</td>
+      <td class="num cu"><span class="rot">Custo </span>${p.custo!=null?brl(+p.custo):'<span class="muted">—</span>'}</td><td class="num vd ${s.zero||s.abaixo?"neg":""}" ${s.abaixo?'title="Venda menor que o custo"':""}><span class="rot">Venda </span>${brl(+p.preco||0)}</td>
+      <td class="num es ${s.neg?"neg":""}"><span class="rot">Estoque </span>${p.estoque!=null?fmtNum(p.estoque):'<span class="muted">—</span>'}</td><td class="muted ncm">${esc(p.ncm||"")}</td><td class="muted fo">${esc(fn.get(p.fornecedor_id)||"")}</td></tr>`;}).join("")
       ||`<tr><td colspan="7" class="muted">${todas.length?"Nenhuma peça com essa busca.":"Nenhuma peça ainda. Cadastre uma ou importe a planilha do sistema antigo."}</td></tr>`}</tbody></table>
     </div>${paginacao(fil.length,pPag,pPags,pPP,pIni,"pecaPP","Peças")}`;
   $("#main").innerHTML=h; ligarAbas();
@@ -1881,11 +1898,10 @@ function config(){
       <button class="btn mini" data-kiadd="${ki}" style="margin-top:8px">+ Item</button></div>`).join("")||'<p class="muted" style="margin:0">Nenhum kit ainda.</p>'}</div>
     <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap"><button class="btn mini" id="btnNovoKit">+ Novo kit</button>${l.kits.length?"":`<button class="btn mini ghost" id="btnKitsEx">Começar com 3 exemplos</button>`}</div></div>
 
-  ${conta.efAdmin?fichaEF(l):""}
-
   ${window.EFEntrarRosto?EFEntrarRosto.cartao():""}
   <div class="card"><h3>Sua conta</h3><p class="muted" style="font-size:13.5px;margin:0 0 12px">Entrou como ${esc(conta.email)}.</p>
    <button class="btn" id="btnTrocaSenha">Trocar senha</button> ${conta.lojas.length>1?`<button class="btn" id="btnOutraLoja">Trocar de oficina</button>`:""} <button class="btn ghost" id="btnSair">Sair</button></div>
+  ${conta.efAdmin?`<div class="ef-sep"><span>Controle da EF Criações</span><small>Só aparece para a conta da EF. A oficina não vê esta parte.</small></div>`+fichaEF(l):""}
   </div>
   <div class="previa"><div class="muted" style="font-size:12.5px;margin:0 0 8px;text-align:center">Prévia do link que o cliente recebe (muda na hora)</div><div class="tel"><iframe id="ifPrevia" title="Prévia" src="../os/?previa=1"></iframe></div></div></div>`;
   previaPronta=false;

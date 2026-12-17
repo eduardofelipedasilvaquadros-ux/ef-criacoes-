@@ -597,3 +597,125 @@ body.tem-barra-cel .bx-desf{bottom:calc(84px + env(safe-area-inset-bottom))}
 @keyframes ofiPop{0%{transform:scale(.6)}70%{transform:scale(1.08)}100%{transform:scale(1)}}
 .ofi-barra .ofi-meio>span{max-width:76px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media (prefers-reduced-motion:reduce){.ofi-barra .ofi-fab.pop{animation:none}}
+
+/* ===== Login da oficina em duas colunas (dez/2026) ===== */
+.login.ent{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);place-items:stretch;padding:0;background:var(--bg);min-height:100vh;min-height:100dvh}
+.login.ent::before{display:none}
+.login.ent .ent-lado{display:flex;flex-direction:column;justify-content:space-between;gap:40px;padding:clamp(32px,5vw,64px) clamp(28px,5vw,68px);border-right:1px solid var(--line)}
+.ent-marca{display:flex;align-items:center;gap:16px}
+.ent-selo{flex:none;width:68px;height:68px;border-radius:50%;border:4px solid var(--accent);display:grid;place-items:center;color:var(--accent);font:700 21px var(--font-body);letter-spacing:.02em}
+.ent-marca b{display:block;font:700 22px/1.2 var(--font-body);color:var(--text)}
+.ent-marca small{display:block;color:var(--muted);font-size:14.5px;margin-top:3px}
+.ent-tit{font:800 clamp(36px,4vw,50px)/1.12 var(--font-body);letter-spacing:-.02em;margin:0 0 22px}
+.ent-tit em{font-style:normal;color:var(--accent)}
+.ent-sub{color:var(--muted);font-size:17px;line-height:1.65;max-width:34em;margin:0 0 34px}
+.ent-lista{list-style:none;margin:0;padding:0;display:grid;gap:18px;max-width:36em}
+.ent-lista li{font-size:15.5px;line-height:1.6}
+.ent-lista b{color:var(--accent)}
+.ent-rod{margin:0;padding-top:22px;border-top:1px solid var(--line);color:var(--muted);font-size:14px}
+.login.ent .box{width:auto;max-width:none;align-self:center;justify-self:center;width:min(470px,100%);text-align:left;background:none;border:0;box-shadow:none;border-radius:0;padding:40px 28px;animation:ef-entra .4s ease both}
+.login.ent .box::after{display:none}
+.login.ent .box img{display:block;width:auto;max-height:64px;margin:0 0 18px;border-radius:12px}
+.login.ent h1{font:700 34px var(--font-body);letter-spacing:-.01em;margin:0 0 6px}
+.login.ent #loginMsg{font-size:15px;margin:0 0 26px}
+.login.ent form{margin:0;gap:16px}
+.ent-campo{position:relative;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 20px 10px;transition:border-color .15s,box-shadow .15s}
+.ent-campo:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.ent-campo label{display:block;margin:0 0 3px;font:600 12px var(--font-body);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.login.ent .ent-campo input{border:0;background:none;padding:2px 0;border-radius:0;box-shadow:none;width:100%;font-size:17px;color:var(--text);outline:none}
+.login.ent .ent-campo input::placeholder{color:var(--muted);opacity:.6}
+.ent-senha{display:flex;align-items:center;gap:12px}
+.ent-ver{flex:none;background:none;border:0;padding:4px 0;color:var(--text);font:500 15px var(--font-body);cursor:pointer}
+.ent-ver:hover,.ent-ver:focus-visible{color:var(--accent);outline:none}
+.ent-linha{display:flex;justify-content:flex-end;margin:2px 0}
+.ent-link{background:none;border:0;padding:4px 0;color:var(--accent);font:700 15px var(--font-body);cursor:pointer}
+.ent-link:hover,.ent-link:focus-visible{text-decoration:underline;outline:none}
+.ent-link:disabled{opacity:.6;cursor:default}
+.login.ent .ent-entrar{padding:18px;font-size:17px;font-weight:700;border-radius:14px;justify-content:center;margin-top:6px}
+.login.ent #btnRosto{border-radius:14px}
+.login.ent #loginErro{font-size:14px;margin:0}
+.ent-marca-cel{display:none}
+@media (max-width:900px){
+  /* celular: tudo numa coluna só, na ordem marca > chamada > formulário > destaques > rodapé */
+  .login.ent{display:flex;flex-direction:column;align-items:stretch;gap:0;padding:max(26px,env(safe-area-inset-top)) 22px max(24px,env(safe-area-inset-bottom));
+    background:radial-gradient(120% 42% at 50% 0%,var(--accent-soft),transparent 72%),var(--bg)}
+  .login.ent .ent-lado,.login.ent .ent-meio{display:contents}
+  .login.ent .ent-lado>.ent-marca{order:1;margin:0 0 30px}
+  .login.ent .ent-tit{order:2;font-size:clamp(30px,8.4vw,36px);margin:0 0 12px}
+  .login.ent .ent-sub{order:3;font-size:15px;line-height:1.55;margin:0 0 26px}
+  .login.ent .box{order:4;width:100%;max-width:none;padding:22px 18px 20px;background:var(--card);border:1px solid var(--line);border-radius:22px;box-shadow:0 18px 40px rgba(0,0,0,.35)}
+  .login.ent .ent-lista{display:none}
+  .login.ent .ent-rod{order:6;border-top:0;text-align:center;font-size:13px;padding:22px 0 0;margin:0}
+  .ent-selo{width:50px;height:50px;border-width:3px;font-size:16px}
+  .ent-marca b{font-size:18px}
+  .ent-marca small{font-size:13px}
+  .login.ent h1{font-size:24px;margin:0 0 2px}
+  .login.ent #loginMsg{font-size:14px;margin:0 0 18px}
+  .login.ent form{gap:12px}
+  .ent-campo{background:var(--bg2);padding:11px 16px 9px;border-radius:13px}
+  .login.ent .ent-campo input{font-size:16.5px}
+  .login.ent .ent-entrar{padding:16px;font-size:16.5px}
+  .ent-marca-cel{display:none!important}
+}
+@media (prefers-reduced-motion:reduce){.login.ent .box{animation:none}}
+
+/* ===== Correções da revisão de dez/2026 (celular e PC) ===== */
+/* ajuda: o "?" fica no topo de cada tela e no fim da página, nunca por cima de valores */
+.aj-mini{display:inline-flex}
+.pg-rodape{position:static;margin:28px 0 0;padding:0;justify-content:flex-end}
+.pg-rodape .aj-flut{box-shadow:none}
+#telaApp main#main{padding-bottom:40px}
+.aj-guia{white-space:nowrap}
+@media (max-width:760px){
+  .pg-rodape,body.tem-barra-cel .pg-rodape{bottom:auto;right:auto}
+  #telaApp main#main{padding-bottom:40px}
+  body.tem-barra-cel #telaApp main#main{padding-bottom:calc(112px + env(safe-area-inset-bottom))}
+}
+/* Importante: no computador a caixa fica só no topo da tela (a cópia presa no canto tapava listas e totais) */
+@media (min-width:981px){.impt-fixo,.impt-fixo:not([hidden]){display:none!important}}
+/* abas que passam da largura: quebram em outra linha em vez de sumir pela direita */
+.impt-abas{flex-wrap:wrap;overflow-x:visible}
+@media (max-width:760px){
+  .bal-abas{flex-wrap:wrap;overflow-x:visible;margin:0 0 12px;padding:0}
+  .seg{grid-template-columns:repeat(auto-fit,minmax(112px,1fr))}
+  .seg button{white-space:nowrap}
+}
+.fin-abas{flex-wrap:wrap}
+/* e-mail no pé do menu: aparece inteiro, quebrando a linha se precisar */
+aside .rodape #rodapeQuem{white-space:normal;overflow-wrap:anywhere;text-overflow:clip;font-size:12px;line-height:1.35}
+/* Clientes: WhatsApp numa linha só */
+.tcli td.fn{white-space:nowrap}
+/* Peças no PC: nome com espaço, números inteiros sem cortar */
+.tpecas td.nm{min-width:240px}
+.tpecas td.num,.tpecas th.num{white-space:nowrap}
+.tpecas td.fo{min-width:120px}
+.tpecas .rot{display:none}
+@media (max-width:760px){
+  /* Peças no celular: um cartão por peça, sem rolar para o lado */
+  .t.pilha.tpecas tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px}
+  .tpecas .rot{display:inline;color:var(--muted);font-weight:400;font-size:12px}
+  .tpecas td.nm{grid-column:1 / -1;grid-row:1;min-width:0;font-size:15.5px}
+  .tpecas td.cd{grid-column:1;grid-row:2;font-size:12.5px}
+  .tpecas td.es{grid-column:2;grid-row:2}
+  .tpecas td.cu{grid-column:1;grid-row:3;margin:0;text-align:left}
+  .tpecas td.vd{grid-column:2;grid-row:3;font-weight:700}
+  .tpecas td.fo{grid-column:1 / -1;grid-row:4;min-width:0;font-size:12.5px}
+  .tpecas td.fo:empty,.tpecas td.cd:empty{display:none}
+  .tpecas td.ncm{display:none}
+  .tpecas .p-mini{width:28px;height:28px}
+}
+/* Dar baixa no PC: usa a largura da tela, dois cartões por linha */
+@media (min-width:1100px){
+  .bx{max-width:none}
+  .bx-res,.bx-abas{max-width:760px}
+  #bxCorpo{display:grid;grid-template-columns:repeat(auto-fill,minmax(380px,1fr));gap:10px;align-items:start}
+  #bxCorpo>.bx-sec,#bxCorpo>.impt-mais,#bxCorpo>.impt-vazio,#bxCorpo>.bx-imp{grid-column:1 / -1}
+  #bxCorpo>.bx-it{margin:0}
+}
+/* Caixa: resumo das contas a receber do Financeiro */
+.rec-contas .rc-l{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid var(--line);font-size:13.5px}
+.rec-contas .rc-l span{color:var(--muted)}
+/* Ajustes: a parte da EF fica no fim, separada da configuração da oficina */
+.ef-sep{display:flex;flex-direction:column;gap:2px;margin:26px 0 10px;padding-top:16px;border-top:2px dashed var(--line)}
+.ef-sep span{font-weight:700;font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.ef-sep small{color:var(--muted);font-size:12.5px}
