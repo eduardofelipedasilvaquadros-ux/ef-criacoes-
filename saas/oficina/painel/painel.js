@@ -1606,54 +1606,99 @@ function financeiro(){
    ========================================================= */
 const diaDe=t=>t?U.iso(new Date(t)):"";
 function fmtDur(ms){const h=ms/36e5;return h<1?Math.max(1,Math.round(ms/6e4))+" min":h<24?h.toFixed(h<10?1:0).replace(".",",")+" h":(h/24).toFixed(1).replace(".",",")+" dias";}
+/* cada linha de lista: [nome, valor, legenda, chave do detalhe]. Mostra até REL_MAX e o resto em "Ver todos" */
+const REL_MAX=5; let relDet={};
+function relLinha(n,v,sub,k,fmt,mx,extra){return `<button type="button" class="br br-click${extra||""}" data-rel="${esc(k)}" title="Ver as OS de ${esc(n)}"><span class="nm">${esc(n)}</span><span class="bar">${mx?`<i style="width:${Math.max(2,v/mx*100)}%"></i>`:""}</span><b>${fmt(v)}</b>${sub?`<small class="muted">${sub}</small>`:""}</button>`;}
 function barras(lista,fmt){const mx=Math.max(1,...lista.map(x=>x[1]));
   return lista.length?`<div class="barras">${lista.map(([n,v,sub])=>`<div class="br"><span class="nm">${esc(n)}</span><span class="bar"><i style="width:${Math.max(2,v/mx*100)}%"></i></span><b>${fmt(v)}</b>${sub?`<small class="muted">${sub}</small>`:""}</div>`).join("")}</div>`:'<p class="muted" style="margin:0">Nada no período.</p>';}
+function relBarras(lista,fmt,vazio){const mx=Math.max(1,...lista.map(x=>x[1]));
+  if(!lista.length)return `<p class="muted rel-vazio">${vazio||"Nada no período."}</p>`;
+  return `<div class="barras">${lista.slice(0,REL_MAX).map(([n,v,sub,k])=>relLinha(n,v,sub,k,fmt,mx)).join("")}</div>${lista.length>REL_MAX?`<button type="button" class="btn mini ghost rel-todos" data-reltodos="${esc(lista[0][3].split(":")[0])}">Ver todos (${lista.length})</button>`:""}`;}
+// detalhe: lista de OS com o valor que conta naquele quadro; tocar abre a OS
+function relModal(k){const d=relDet[k];if(!d)return;
+  const ls=d.os.slice().sort((a,b)=>(b.v||0)-(a.v||0));
+  const tot=ls.reduce((s,x)=>s+(x.v||0),0);
+  modal(`<h2>${esc(d.t)}</h2>${d.s?`<p class="muted rel-ms">${d.s}</p>`:""}
+    <div class="rel-res"><span>${ls.length} OS</span>${d.semValor?"":`<b>${brl(tot)}</b>`}</div>
+    <div class="rel-os">${ls.map(x=>{const o=x.o;return `<button type="button" class="rel-o" data-relos="${o.id}"><span class="a"><span><b>OS ${o.numero}</b> · ${esc(o.placa||"sem placa")} · ${esc(o.veiculo_desc||"Veículo")}</span><span class="muted">${esc(o.cliente_nome||"Cliente sem nome")}${x.q?" · "+esc(x.q):""}</span>${x.d?`<span class="muted rel-d">${esc(x.d)}</span>`:""}</span><b class="v">${x.txt!=null?esc(x.txt):brl(x.v||0)}</b></button>`;}).join("")||'<p class="muted">Nenhuma OS.</p>'}</div>
+    <div class="fim"><button class="btn ghost" data-fechar>Fechar</button></div>`,
+    ()=>{const m=$("#modal");m.querySelector(".modal").classList.add("larga");
+      m.querySelectorAll("[data-relos]").forEach(b=>b.onclick=()=>{fecharModal();abrirOS(b.dataset.relos);});});}
+function relTodos(g){const ks=Object.keys(relDet).filter(k=>k.startsWith(g+":"));const d0=relDet[g+":*"];
+  modal(`<h2>${esc(d0?d0.t:"Todos")}</h2><div class="barras">${ks.filter(k=>!k.endsWith(":*")).map(k=>{const d=relDet[k];return relLinha(d.t,d.v,d.sub,k,d.fmt||brl,d.mx);}).join("")}</div><div class="fim"><button class="btn ghost" data-fechar>Fechar</button></div>`,
+    ()=>{const m=$("#modal");m.querySelector(".modal").classList.add("larga");m.querySelectorAll("[data-rel]").forEach(b=>b.onclick=()=>relModal(b.dataset.rel));});}
+const SEM_DESC=/^servi[çc]os? da os n[ºo°]?\s*\d+/i;
 function relatorios(){
   const seg=`<div class="seg">${[["7","7 dias"],["mes","Este mês"],["mesant","Mês passado"],["90","90 dias"],["ano","Este ano"]].map(([k,v])=>`<button data-p="${k}" class="${periodo===k?"on":""}">${v}</button>`).join("")}</div>`;
   if(!ehDono()){$("#main").innerHTML=topo("Relatórios")+`<div class="card"><p class="muted" style="margin:0">Os relatórios ficam com o dono da oficina.</p></div>`;return;}
   if(periodo==="hoje")periodo="mes";
+  relDet={};
   const os=OF.D.os, ents=os.filter(o=>o.status==="entregue"&&o.entregue_em&&noPeriodo(diaDe(o.entregue_em)));
   const fat=ents.reduce((s,o)=>s+o.total,0), ticket=ents.length?fat/ents.length:0;
+  const quando=(t,pre)=>t?(pre||"")+U.dataCurta(diaDe(t)):"";
+  relDet["k:ticket"]={t:"Carros entregues no período",s:"O ticket médio é o total destas OS dividido pela quantidade.",os:ents.map(o=>({o,v:o.total,d:quando(o.entregue_em,"Entregue ")}))};
   // aprovação: orçamentos respondidos no período
   const resp=os.filter(o=>o.respondido_em&&noPeriodo(diaDe(o.respondido_em))&&o.status!=="cancelada");
   const recInteiro=resp.filter(o=>o.status==="recusada"), aprov=resp.filter(o=>o.status!=="recusada");
-  const valRec=resp.reduce((s,o)=>s+OF.recusadosDe(o).reduce((t,i)=>t+(+i.qtd||1)*(+i.valor||0),0),0);
+  const valRecDe=o=>OF.recusadosDe(o).reduce((t,i)=>t+(+i.qtd||1)*(+i.valor||0),0);
+  const valRec=resp.reduce((s,o)=>s+valRecDe(o),0);
   const valAprov=aprov.reduce((s,o)=>s+o.total,0);
   const taxa=resp.length?aprov.length/resp.length:null;
-  // o que mais vende (itens aprovados das OS entregues)
+  const respD=o=>quando(o.respondido_em,"Respondido ");
+  relDet["k:aprov"]={t:"Orçamentos respondidos",os:resp.map(o=>({o,v:o.total,q:o.status==="recusada"?"recusou":"aprovou",d:respD(o)}))};
+  relDet["a:aprov"]={t:"Aprovados (total ou em parte)",os:aprov.map(o=>({o,v:o.total,d:respD(o)}))};
+  relDet["a:rec"]={t:"Recusados inteiros",s:"Estes orçamentos ficam em “Serviços recusados” para você oferecer de novo.",os:recInteiro.map(o=>({o,v:valRecDe(o)||o.total,d:respD(o)}))};
+  relDet["a:val"]={t:"Valor que o cliente recusou",s:"Itens recusados em cada OS, inteiros ou em parte.",os:resp.filter(o=>valRecDe(o)>0).map(o=>({o,v:valRecDe(o),q:OF.recusadosDe(o).map(i=>i.descricao).join(", ").slice(0,80),d:respD(o)}))};
+  // o que mais vende (itens aprovados das OS entregues); o que não tem descrição do serviço vira uma linha só
   const soma={servico:{},peca:{}};
-  ents.forEach(o=>o.itens.forEach((i,k)=>{if((o.itens_recusados||[]).includes(chaveItem(i,k)))return;const g=soma[i.tipo==="peca"?"peca":"servico"],n=String(i.descricao||"Item").trim(),c=normDesc(n);
-    g[c]=g[c]||{n,v:0,q:0};g[c].v+=(+i.qtd||1)*(+i.valor||0);g[c].q+=+i.qtd||1;}));
-  const top=g=>Object.values(g).sort((a,b)=>b.v-a.v).slice(0,8).map(x=>[x.n,x.v,(x.q%1?x.q.toFixed(1).replace(".",","):x.q)+"×"]);
+  ents.forEach(o=>o.itens.forEach((i,k)=>{if((o.itens_recusados||[]).includes(chaveItem(i,k)))return;const tp=i.tipo==="peca"?"peca":"servico",g=soma[tp];let n=String(i.descricao||"Item").trim();
+    if(tp==="servico"&&SEM_DESC.test(n))n="Serviços sem descrição";const c=normDesc(n),v=(+i.qtd||1)*(+i.valor||0),q=+i.qtd||1;
+    g[c]=g[c]||{n,v:0,q:0,os:[]};g[c].v+=v;g[c].q+=q;const ja=g[c].os.find(x=>x.o===o);if(ja){ja.v+=v;}else g[c].os.push({o,v,d:quando(o.entregue_em,"Entregue ")});}));
+  const qtd=q=>(q%1?q.toFixed(1).replace(".",","):q)+"×";
+  const top=(g,p)=>Object.values(g).sort((a,b)=>b.v-a.v).map((x,i)=>{const k=p+":"+i,sd=x.n==="Serviços sem descrição";
+    relDet[k]={t:x.n,s:sd?"OS em que o serviço ficou com um nome geral, sem dizer o que foi feito. Abra a OS para ver ou detalhar.":"",os:x.os,v:x.v,sub:sd?x.os.length+" OS":qtd(x.q)};
+    return [x.n,x.v,sd?x.os.length+" OS":qtd(x.q),k];});
+  const lServ=top(soma.servico,"s"), lPeca=top(soma.peca,"p");
+  const mxS=Math.max(1,...lServ.map(x=>x[1])), mxP=Math.max(1,...lPeca.map(x=>x[1]));
+  lServ.forEach(x=>relDet[x[3]].mx=mxS); lPeca.forEach(x=>relDet[x[3]].mx=mxP);
+  relDet["s:*"]={t:"Serviços que mais vendem"}; relDet["p:*"]={t:"Peças que mais vendem"};
   // por mecânico
-  const mec={}; ents.forEach(o=>{const n=String(o.mecanico||"").trim()||"Sem mecânico";mec[n]=mec[n]||{v:0,n:0};mec[n].v+=o.total_servicos-Math.min(o.desconto,o.total_servicos);mec[n].n++;});
-  const listaMec=Object.entries(mec).sort((a,b)=>b[1].v-a[1].v).map(([n,x])=>[n,x.v,x.n+" OS"]);
+  const maoDe=o=>o.total_servicos-Math.min(o.desconto,o.total_servicos);
+  const mec={}; ents.forEach(o=>{const n=String(o.mecanico||"").trim()||"Sem mecânico";mec[n]=mec[n]||{v:0,os:[]};mec[n].v+=maoDe(o);mec[n].os.push({o,v:maoDe(o),d:quando(o.entregue_em,"Entregue ")});});
+  const lMec=Object.entries(mec).sort((a,b)=>b[1].v-a[1].v).map(([n,x],i)=>{const k="m:"+i;relDet[k]={t:n==="Sem mecânico"?"OS sem mecânico":"Mão de obra de "+n,s:n==="Sem mecânico"?"OS entregues sem mecânico escolhido. Abra a OS para dizer quem fez.":"",os:x.os,v:x.v,sub:x.os.length+" OS"};return [n,x.v,x.os.length+" OS",k];});
+  const mxM=Math.max(1,...lMec.map(x=>x[1])); lMec.forEach(x=>relDet[x[3]].mx=mxM); relDet["m:*"]={t:"Mão de obra por mecânico"};
   // tempo em cada etapa (média das OS entregues no período)
-  const med=(a,b)=>{const l=ents.filter(o=>o[a]&&o[b]&&Date.parse(o[b])>=Date.parse(o[a])).map(o=>Date.parse(o[b])-Date.parse(o[a]));return l.length?[l.reduce((s,x)=>s+x,0)/l.length,l.length]:null;};
+  const med=(a,b)=>{const l=ents.filter(o=>o[a]&&o[b]&&Date.parse(o[b])>=Date.parse(o[a]));return l.length?[l.reduce((s,o)=>s+Date.parse(o[b])-Date.parse(o[a]),0)/l.length,l]:null;};
   const etapas=[["Abrir até mandar o orçamento","criado_em","enviado_em"],["Cliente responder","enviado_em","respondido_em"],["Serviço (aprovado até pronto)","respondido_em","pronto_em"],["Cliente buscar o carro","pronto_em","entregue_em"],["Total (abrir até entregar)","criado_em","entregue_em"]]
-    .map(([n,a,b])=>[n,med(a,b)]).filter(x=>x[1]);
-  const mxE=Math.max(1,...etapas.slice(0,4).map(x=>x[1][0]));
+    .map(([n,a,b],i)=>{const m=med(a,b);if(!m)return null;relDet["e:"+i]={t:n,s:"Tempo de cada OS entregue no período. A média é "+fmtDur(m[0])+".",semValor:true,os:m[1].map(o=>{const ms=Date.parse(o[b])-Date.parse(o[a]);return {o,v:ms,txt:fmtDur(ms)};})};return [n,m[0],m[1].length,i];}).filter(Boolean);
+  const mxE=Math.max(1,...etapas.filter(x=>x[3]<4).map(x=>x[1]));
   // satisfação e garantia
   const avs=OF.D.avaliacoes.filter(a=>noPeriodo(diaDe(a.criado_em)));
   const nota=avs.length?avs.reduce((s,a)=>s+a.nota,0)/avs.length:null, cinco=avs.filter(a=>a.nota===5).length;
+  relDet["k:nota"]={t:"Avaliações no período",semValor:true,os:avs.map(a=>({a,o:os.find(x=>x.id===a.os_id)})).filter(x=>x.o).map(x=>({o:x.o,v:x.a.nota,txt:estrelas(x.a.nota),q:x.a.comentario?"“"+x.a.comentario.slice(0,100)+"”":"",d:quando(x.a.criado_em,"Avaliou ")}))};
   const retornos=os.filter(o=>o.garantia_de&&noPeriodo(diaDe(o.criado_em)));
+  relDet["k:gar"]={t:"Retornos de garantia",s:"OS abertas como garantia de um serviço anterior.",os:retornos.map(o=>{const ant=os.find(x=>x.id===o.garantia_de);return {o,v:o.total,q:ant?"garantia da OS "+ant.numero:"",d:quando(o.criado_em,"Aberta ")};})};
+  const kpi=(k,t,b,s,cl)=>`<button type="button" class="kpi kpi-click rel-k" data-rel="${k}" title="Ver as OS"><small>${t}</small><b class="${cl||""}">${b}</b><span>${s}</span></button>`;
+  const linhaRes=(k,t,b,cl)=>`<button type="button" class="rel-r" data-rel="${k}"><span>${t}</span><b class="${cl||""}">${b}</b></button>`;
   let h=topo("Relatórios",seg);
-  h+=`<div class="kpis"><div class="kpi"><small>Ticket médio</small><b>${brl(ticket)}</b><span>${ents.length} carros entregues · ${brl(fat)}</span></div>
-    <div class="kpi"><small>Orçamentos aprovados</small><b>${taxa==null?"—":Math.round(taxa*100)+"%"}</b><span>${aprov.length} de ${resp.length} respondidos</span></div>
-    <div class="kpi"><small>Nota dos clientes</small><b>${nota==null?"—":nota.toFixed(1).replace(".",",")+" ★"}</b><span>${avs.length} avaliações${avs.length?" · "+Math.round(cinco/avs.length*100)+"% deram 5":""}</span></div>
-    <div class="kpi"><small>Retornos de garantia</small><b class="${retornos.length?"neg":""}">${retornos.length}</b><span>${ents.length?(retornos.length/ents.length*100).toFixed(1).replace(".",",")+"% das entregas":"no período"}</span></div></div>
-  <div class="cards rel" style="grid-template-columns:repeat(auto-fill,minmax(340px,1fr));align-items:start">
-  <div class="card"><h3>Aprovação de orçamento</h3><div class="resumo"><div><span>Aprovados (total ou em parte)</span><b class="pos">${aprov.length} · ${brl(valAprov)}</b></div><div><span>Recusados inteiros</span><b class="neg">${recInteiro.length}</b></div>
-    <div><span>Valor que o cliente recusou</span><b>${brl(valRec)}</b></div></div>
-    <p class="muted" style="font-size:12.5px;margin:10px 0 0">O que foi recusado fica em “Serviços recusados” para você oferecer de novo.</p></div>
-  <div class="card"><h3>Tempo em cada etapa</h3>${etapas.length?`<div class="barras">${etapas.map(([n,[ms,q]],i)=>`<div class="br${i===4?" tot":""}"><span class="nm">${n}</span><span class="bar">${i<4?`<i style="width:${Math.max(2,ms/mxE*100)}%"></i>`:""}</span><b>${fmtDur(ms)}</b><small class="muted">${q} OS</small></div>`).join("")}</div>`:'<p class="muted" style="margin:0">Aparece quando houver OS entregues no período.</p>'}</div>
-  <div class="card"><h3>Serviços que mais vendem</h3>${barras(top(soma.servico),brl)}</div>
-  <div class="card"><h3>Peças que mais vendem</h3>${barras(top(soma.peca),brl)}</div>
-  <div class="card"><h3>Mão de obra por mecânico</h3>${barras(listaMec,brl)}<p class="muted" style="font-size:12.5px;margin:10px 0 0">Soma dos serviços das OS entregues, sem as peças, já com o desconto.</p></div>
-  <div class="card"><h3>Últimas avaliações</h3>${avs.length?`<div class="hist">${avs.slice().sort((a,b)=>b.criado_em.localeCompare(a.criado_em)).slice(0,8).map(a=>{const o=os.find(x=>x.id===a.os_id);return `<div class="h" ${o?`data-abre="${o.id}"`:""}><span class="${a.nota<=3?"neg":"pos"}">${estrelas(a.nota)}</span> ${o?"OS #"+o.numero+" · "+esc(o.cliente_nome||""):""}${a.comentario?`<div class="muted" style="width:100%;font-size:12.5px">“${esc(a.comentario.slice(0,140))}”</div>`:""}</div>`;}).join("")}</div>`:'<p class="muted" style="margin:0">Nenhuma avaliação no período.</p>'}</div></div>`;
+  h+=`<div class="kpis">${kpi("k:ticket","Ticket médio",brl(ticket),`${ents.length} carros entregues · ${brl(fat)}`)}
+    ${kpi("k:aprov","Orçamentos aprovados",taxa==null?"—":Math.round(taxa*100)+"%",`${aprov.length} de ${resp.length} respondidos`)}
+    ${kpi("k:nota","Nota dos clientes",nota==null?"—":nota.toFixed(1).replace(".",",")+" ★",`${avs.length} avaliações${avs.length?" · "+Math.round(cinco/avs.length*100)+"% deram 5":""}`)}
+    ${kpi("k:gar","Retornos de garantia",retornos.length,ents.length?(retornos.length/ents.length*100).toFixed(1).replace(".",",")+"% das entregas":"no período",retornos.length?"neg":"")}</div>
+  <div class="cards rel">
+  <div class="card"><h3>Aprovação de orçamento</h3><div class="resumo rel-res3">${linhaRes("a:aprov","Aprovados (total ou em parte)",aprov.length+" · "+brl(valAprov),"pos")}${linhaRes("a:rec","Recusados inteiros",recInteiro.length,"neg")}${linhaRes("a:val","Valor que o cliente recusou",brl(valRec))}</div>
+    <p class="muted rel-nota">O que foi recusado fica em “Serviços recusados” para você oferecer de novo.</p></div>
+  <div class="card"><h3>Tempo em cada etapa</h3>${etapas.length?`<div class="barras">${etapas.map(([n,ms,q,i])=>relLinha(n,ms,q+" OS","e:"+i,fmtDur,i<4?mxE:0,i===4?" tot":"")).join("")}</div>`:'<p class="muted rel-vazio">Aparece quando houver OS entregues no período.</p>'}</div>
+  <div class="card"><h3>Serviços que mais vendem</h3>${relBarras(lServ,brl)}</div>
+  <div class="card"><h3>Peças que mais vendem</h3>${relBarras(lPeca,brl)}</div>
+  <div class="card"><h3>Mão de obra por mecânico</h3>${relBarras(lMec,brl)}<p class="muted rel-nota">Soma dos serviços das OS entregues, sem as peças, já com o desconto.</p></div>
+  <div class="card"><h3>Últimas avaliações</h3>${avs.length?`<div class="hist">${avs.slice().sort((a,b)=>b.criado_em.localeCompare(a.criado_em)).slice(0,REL_MAX).map(a=>{const o=os.find(x=>x.id===a.os_id);return `<div class="h" ${o?`data-abre="${o.id}" role="button" tabindex="0"`:""}><span class="${a.nota<=3?"neg":"pos"}">${estrelas(a.nota)}</span> ${o?"OS #"+o.numero+" · "+esc(o.cliente_nome||""):""}${a.comentario?`<div class="muted" style="width:100%;font-size:12.5px">“${esc(a.comentario.slice(0,140))}”</div>`:""}</div>`;}).join("")}</div>${avs.length>REL_MAX?`<button type="button" class="btn mini ghost rel-todos" data-rel="k:nota">Ver todas (${avs.length})</button>`:""}`:'<p class="muted rel-vazio">Nenhuma avaliação no período.</p>'}</div></div>
+  <p class="muted rel-dica">Toque em um número ou em uma linha para ver as OS que entram nele.</p>`;
   $("#main").innerHTML=h;
   ligarAcoes($("#main"));
   $("#main").querySelectorAll("[data-p]").forEach(b=>b.onclick=()=>{periodo=b.dataset.p;relatorios();});
+  $("#main").querySelectorAll("[data-rel]").forEach(b=>b.onclick=()=>relModal(b.dataset.rel));
+  $("#main").querySelectorAll("[data-reltodos]").forEach(b=>b.onclick=()=>relTodos(b.dataset.reltodos));
 }
 
 /* =========================================================
