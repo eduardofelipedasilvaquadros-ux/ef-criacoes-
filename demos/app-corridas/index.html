@@ -1,0 +1,838 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Vai PG: app de corridas (teste)</title>
+<meta name="claude:search" content="Versão de teste de um app de corridas no estilo Uber, com três papéis no mesmo app: passageiro pede a corrida, motorista recebe a oferta e conduz, e a central acompanha motoristas e corridas. Mapa ilustrativo de cidade com ruas em grade, carros se movendo e preço calculado por base, quilômetro e minuto. Também chamado de app de mobilidade, táxi ou transporte por aplicativo.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f3f4f1,#101216);--ink:light-dark(#14161b,#eef0f3);--mut:light-dark(#5b616c,#a0a7b2);--card:light-dark(#ffffff,#1a1d23);--line:light-dark(#dfe2e5,#2b2f37);--acc:#1f5eff;--acc2:light-dark(#e6edff,#1b2850);--ok:#0c9455;--okb:light-dark(#e2f5ea,#123222);--warn:#c98a00;--warnb:light-dark(#fff3d6,#3a2e10);--bad:#e0453e;--badb:light-dark(#fde5e4,#3d1918);--map:light-dark(#e8eae3,#181b20);--blk:light-dark(#f6f7f3,#1d2026);--st:light-dark(#ffffff,#2c3039);--av:light-dark(#ffe7a3,#4b4431);--park:light-dark(#cde6c0,#1e3324);--water:light-dark(#b8d6ef,#1b3247)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Figtree,system-ui,-apple-system,"Segoe UI",sans-serif;overflow:hidden}
+button,input{font:inherit;color:inherit}
+header{display:flex;align-items:center;gap:10px;padding:calc(8px + env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) 8px max(12px,env(safe-area-inset-left));background:var(--acc);color:#fff}
+.brand{font-weight:800;font-size:20px;letter-spacing:-.02em;white-space:nowrap}
+.brand small{font-weight:600;font-size:12px;background:#ffffff2e;border-radius:6px;padding:2px 6px;margin-left:6px;vertical-align:3px}
+nav{display:flex;background:#00000026;border-radius:12px;padding:3px;margin-left:auto}
+nav a{color:#fff;text-decoration:none;font-weight:600;font-size:14px;padding:8px 11px;border-radius:9px;min-height:38px;display:flex;align-items:center}
+nav a[aria-current=page]{background:#fff;color:var(--acc)}
+main{display:flex;flex-direction:column;height:calc(100dvh - 54px - env(safe-area-inset-top))}
+#mapwrap{position:relative;flex:1 1 auto;min-height:34vh;background:var(--map)}
+#map{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block;user-select:none;-webkit-user-select:none}
+#sheet{flex:0 1 auto;max-height:56dvh;overflow:auto;background:var(--card);border-top:1px solid var(--line);padding:14px max(14px,env(safe-area-inset-right)) calc(14px + env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));box-shadow:0 -8px 24px #0000001a}
+@media(min-width:900px){main{flex-direction:row}#sheet{flex:0 0 420px;max-height:none;border-top:0;border-left:1px solid var(--line);box-shadow:none}nav a{padding:8px 16px}}
+.chips{position:absolute;left:10px;top:10px;right:60px;display:flex;flex-wrap:wrap;gap:6px;pointer-events:none}
+.chip{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:4px 10px;font-size:13px;font-weight:600;box-shadow:0 2px 8px #0000001a}
+.chip.ok{color:var(--ok)}.chip.warn{color:var(--warn)}
+.mapbtn{position:absolute;right:10px;width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-size:22px;font-weight:700;box-shadow:0 2px 8px #0000001f;cursor:pointer;display:grid;place-items:center}
+#bCenter{top:10px}#bIn{top:62px}#bOut{top:110px}
+.attr{position:absolute;left:8px;bottom:6px;font-size:12px;color:var(--mut);background:var(--card);opacity:.9;padding:1px 6px;border-radius:6px}
+h2{font-size:22px;line-height:1.15;margin:0 0 4px;letter-spacing:-.01em}
+h3{font-size:16px;margin:16px 0 6px}
+p{margin:4px 0}
+.mut{color:var(--mut);font-size:14px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.sp{flex:1}
+.btn{border:0;border-radius:12px;background:var(--acc);color:#fff;font-weight:700;padding:12px 16px;min-height:48px;cursor:pointer;font-size:16px}
+.btn.full{width:100%}
+.btn.sec{background:var(--acc2);color:var(--acc)}
+.btn.ghost{background:transparent;border:1px solid var(--line);color:var(--ink)}
+.btn.bad{background:var(--badb);color:var(--bad)}
+.btn.ok{background:var(--ok)}
+.btn:disabled{opacity:.45;cursor:default}
+.btn:focus-visible,nav a:focus-visible,.opt:focus-visible,input:focus-visible,.mapbtn:focus-visible{outline:3px solid #ffb020;outline-offset:2px}
+input[type=text]{width:100%;font-size:16px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--bg);min-height:48px}
+label.f{display:block;font-size:13px;color:var(--mut);margin:8px 0 3px}
+.sug{list-style:none;margin:6px 0 0;padding:0;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.sug li button{display:flex;width:100%;text-align:left;gap:8px;border:0;background:transparent;padding:11px 14px;min-height:44px;border-bottom:1px solid var(--line);cursor:pointer}
+.sug li:last-child button{border-bottom:0}
+.opt{display:flex;align-items:center;gap:12px;width:100%;border:2px solid var(--line);background:var(--bg);border-radius:14px;padding:12px 14px;margin-top:8px;cursor:pointer;text-align:left}
+.opt[aria-pressed=true]{border-color:var(--acc);background:var(--acc2)}
+.opt b{font-size:18px}
+.seg{display:flex;border:1px solid var(--line);border-radius:12px;overflow:hidden;margin-top:8px}
+.seg button{flex:1;border:0;background:transparent;padding:10px;min-height:44px;font-weight:600;font-size:14px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--acc);color:#fff}
+.card{border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-top:10px;background:var(--bg)}
+.badge{display:inline-block;font-size:12px;font-weight:700;border-radius:999px;padding:3px 9px;background:var(--acc2);color:var(--acc);white-space:nowrap}
+.badge.ok{background:var(--okb);color:var(--ok)}.badge.warn{background:var(--warnb);color:var(--warn)}.badge.bad{background:var(--badb);color:var(--bad)}.badge.gray{background:var(--line);color:var(--mut)}
+.big{font-size:30px;font-weight:800;letter-spacing:-.02em;line-height:1.1}
+.plate{display:inline-block;font-weight:800;letter-spacing:.08em;border:2px solid var(--ink);border-radius:6px;padding:1px 8px;font-size:18px}
+.steps{display:flex;gap:4px;margin:10px 0 4px}
+.steps i{flex:1;height:6px;border-radius:3px;background:var(--line)}
+.steps i.on{background:var(--acc)}
+.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:8px}
+.kpi{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:8px 10px}
+.kpi b{display:block;font-size:24px;font-weight:800;line-height:1.1}
+.kpi span{font-size:12px;color:var(--mut)}
+.list{list-style:none;margin:6px 0 0;padding:0}
+.list li{display:flex;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line);font-size:14px}
+.list li>div{flex:1}
+.dot{width:10px;height:10px;border-radius:50%;flex:none;background:var(--mut)}
+.dot.ok{background:var(--ok)}.dot.acc{background:var(--acc)}.dot.bad{background:var(--bad)}
+.offer{border:3px solid var(--acc);border-radius:18px;padding:14px;background:var(--acc2);margin-top:6px}
+.ring{width:64px;height:64px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:22px;background:conic-gradient(var(--acc) calc(var(--p)*1%),var(--line) 0);position:relative;flex:none}
+.ring::before{content:"";position:absolute;inset:6px;border-radius:50%;background:var(--acc2)}
+.ring span{position:relative}
+.stars{display:flex;gap:6px;margin-top:8px}
+.stars button{flex:1;min-height:48px;border-radius:12px;border:1px solid var(--line);background:var(--bg);font-size:22px;cursor:pointer;color:var(--warn)}
+.stars button[aria-pressed=true]{background:var(--warnb)}
+.log{margin:6px 0 0;padding-left:16px;font-size:13px;color:var(--mut)}
+details{margin-top:12px}summary{cursor:pointer;font-weight:600;min-height:32px}
+.note{font-size:13px;color:var(--mut);margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
+#toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-weight:600;font-size:14px;max-width:90vw;opacity:0;pointer-events:none;transition:opacity .2s;z-index:9}
+#toast.on{opacity:1}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{text-align:left;padding:6px 4px;border-bottom:1px solid var(--line)}
+svg text{font-family:Figtree,system-ui,sans-serif}
+@media(max-width:420px){.brand small{display:none}nav a{padding:8px 8px;font-size:13px}}
+#lmap{position:absolute;inset:0;z-index:0;background:var(--map)}
+.hosted #map{z-index:1;pointer-events:none;touch-action:auto}
+.hosted .chips,.hosted .mapbtn,.hosted .attr{z-index:2}
+.hosted .attr{display:none}
+.leaflet-container{font-family:Figtree,system-ui,sans-serif}
+.leaflet-control-attribution{font-size:11px}
+@media(prefers-reduced-motion:reduce){#toast{transition:none}}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">Vai PG<small>teste</small></div>
+  <nav id="nav">
+    <a href="#passageiro" data-r="passageiro">Passageiro</a>
+    <a href="#motorista" data-r="motorista">Motorista</a>
+    <a href="#central" data-r="central">Central</a>
+  </nav>
+</header>
+<main>
+  <div id="mapwrap">
+    <div id="lmap" hidden></div>
+    <svg id="map" role="img" aria-label="Mapa da cidade com os carros"></svg>
+    <div class="chips" id="chips"></div>
+    <button class="mapbtn" id="bCenter" aria-label="Centralizar no meu carro ou posição">◎</button>
+    <button class="mapbtn" id="bIn" aria-label="Aproximar">+</button>
+    <button class="mapbtn" id="bOut" aria-label="Afastar">−</button>
+    <div class="attr">Mapa ilustrativo do teste, fora de escala</div>
+  </div>
+  <section id="sheet" aria-live="polite">
+    <div id="pasForm" hidden>
+      <h2>Para onde vamos?</h2>
+      <p class="mut" id="pasOrig">Saindo da sua posição</p>
+      <label class="f" for="busca">Destino</label>
+      <input type="text" id="busca" placeholder="Digite um lugar ou bairro, ou toque no mapa" enterkeyhint="search" autocomplete="off">
+      <ul class="sug" id="sug" hidden></ul>
+    </div>
+    <div id="drvForm" hidden>
+      <details id="drvDet">
+        <summary>Seus dados de motorista</summary>
+        <label class="f" for="dNome">Nome</label><input type="text" id="dNome" autocomplete="off">
+        <label class="f" for="dCarro">Carro e cor</label><input type="text" id="dCarro" autocomplete="off">
+        <label class="f" for="dPlaca">Placa</label><input type="text" id="dPlaca" autocomplete="off">
+      </details>
+    </div>
+    <div id="dyn"></div>
+  </section>
+</main>
+<div id="toast" role="status"></div>
+<script>
+{
+/* ---------- utilidades ---------- */
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const brl = n => 'R$ ' + (Math.round((+n || 0) * 100) / 100).toFixed(2).replace('.', ',');
+const now = () => Date.now();
+const hhmm = t => { const d = new Date(t); return String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0'); };
+const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+// versão hospedada (GitHub Pages): mapa real, GPS real e rotas pelas ruas
+const HOSTED = !!window.L && (/github\.io$/.test(location.hostname) || /[?&]real=1/.test(location.search));
+const LAT0 = -25.0945, LNG0 = -50.1617, KX = 111320 * Math.cos(LAT0 * Math.PI / 180), KY = 110574;
+const toXY = (la, lo) => ({ x: 4000 + (lo - LNG0) * KX, y: 3000 - (la - LAT0) * KY });
+const toLL = p => [LAT0 - (p.y - 3000) / KY, LNG0 + (p.x - 4000) / KX];
+let U = 1; // tamanho dos desenhos: no mapa real acompanha o zoom
+const LS = {
+  get(k, d) { try { const v = localStorage.getItem('vaipg_' + k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem('vaipg_' + k, JSON.stringify(v)); } catch (e) {} }
+};
+let ME = LS.get('id', null);
+if (!ME) { ME = 'd' + Math.random().toString(36).slice(2, 9); LS.set('id', ME); }
+
+/* ---------- regras do teste (fluxo-corridas.md) ---------- */
+const W = 8000, H = 6000, G = 400;
+const TAR = {
+  carro: { nome: 'Carro', base: 4, km: 1.6, min: 0.3, minima: 8 },
+  moto:  { nome: 'Moto',  base: 2.5, km: 1.0, min: 0.15, minima: 6 }
+};
+const COMISSAO = 0.12, OFERTA_MS = 15000, SINAL_MS = 30000, BUSCA_MS = 180000;
+const ACEL = 6, SPEED = 10 * ACEL; // 36 km/h, 6x mais rápido no teste
+const preco = (cat, km, min) => { const t = TAR[cat]; return Math.max(t.minima, t.base + t.km * km + t.min * min); };
+const minutos = km => Math.max(1, Math.round(km * 2)); // média de 30 km/h
+const ESTADOS = { buscando:'Procurando motorista', aceita:'Motorista a caminho', chegou:'Motorista chegou', em_viagem:'Em viagem', finalizada:'Finalizada', cancelada:'Cancelada', sem_motorista:'Sem motorista' };
+const ATIVOS = ['buscando','aceita','chegou','em_viagem'];
+const badgeCls = e => ({buscando:'warn',aceita:'',chegou:'',em_viagem:'',finalizada:'ok',cancelada:'bad',sem_motorista:'bad'}[e] ?? 'gray');
+
+/* ---------- cidade ilustrativa ---------- */
+const BAIRROS = [['Centro',4000,3000],['Uvaranas',6700,2800],['Oficinas',5400,4600],['Nova Rússia',1500,2900],['Órfãs',5000,1600],['Estrela',3000,1500],['Ronda',2400,4600],['Jardim Carvalho',6700,1200],['Boa Vista',3800,600],['Contorno',4200,5500]];
+const LUGARES = [['Terminal Central','Centro',4060,3080],['Rodoviária','Centro',4560,3450],['UEPG Campus Uvaranas','Uvaranas',7030,2620],['UEPG Campus Central','Centro',3780,2760],['Shopping','Centro',4620,2620],['Parque Ambiental','Centro',3560,3310],['Hospital Regional','Uvaranas',6200,3220],['Estádio','Oficinas',5140,4240],['Prefeitura','Centro',4310,2880]];
+const PLACES = LUGARES.map(([n,b,x,y]) => ({ nome:n, sub:b, x, y })).concat(BAIRROS.map(([n,x,y]) => ({ nome:n, sub:'Bairro', x, y })));
+
+function snap(p) {
+  const x = Math.min(W, Math.max(0, p.x)), y = Math.min(H, Math.max(0, p.y));
+  const vx = Math.round(x / G) * G, hy = Math.round(y / G) * G;
+  return Math.abs(vx - x) <= Math.abs(hy - y) ? { x: vx, y } : { x, y: hy };
+}
+function toCorner(p, toward) {
+  // ponto numa rua -> cruzamento mais perto, no sentido do destino
+  if (p.x % G === 0 && p.y % G === 0) return { x: p.x, y: p.y };
+  if (p.x % G === 0) { const a = Math.floor(p.y / G) * G, b = a + G; return { x: p.x, y: Math.abs(toward.y - a) < Math.abs(toward.y - b) ? a : b }; }
+  const a = Math.floor(p.x / G) * G, b = a + G; return { x: Math.abs(toward.x - a) < Math.abs(toward.x - b) ? a : b, y: p.y };
+}
+function rotaGrade(a0, b0) {
+  const a = snap(a0), b = snap(b0);
+  const ca = toCorner(a, b), cb = toCorner(b, a);
+  const pts = [a0, a, ca, { x: cb.x, y: ca.y }, cb, b, b0];
+  const out = [];
+  for (const p of pts) { const l = out[out.length - 1]; if (!l || Math.abs(l.x - p.x) > .5 || Math.abs(l.y - p.y) > .5) out.push({ x: Math.round(p.x), y: Math.round(p.y) }); }
+  let len = 0; for (let i = 1; i < out.length; i++) len += dist(out[i - 1], out[i]);
+  return { pts: out, len };
+}
+const RC = new Map(), RQ = []; let rqOn = false;
+const rk = (p, g) => Math.round(p.x / g) + ',' + Math.round(p.y / g);
+function rota(a, b, solta) {
+  if (!HOSTED) return rotaGrade(a, b);
+  // solta: ponto que se mexe (carro andando); usa a rota de uma célula de 400 m e cola o começo no carro
+  const g = solta ? 400 : 30, k = rk(a, g) + '>' + rk(b, 30);
+  let r = RC.get(k);
+  if (!r) {
+    const d = dist(a, b);
+    r = { pts: [{ x: a.x, y: a.y }, { x: b.x, y: b.y }], len: d, est: true };
+    RC.set(k, r);
+    if (RC.size > 500) RC.delete(RC.keys().next().value);
+    if (d > 60) { RQ.push({ k, r, a: { x: a.x, y: a.y }, b: { x: b.x, y: b.y } }); while (RQ.length > 6) RC.delete(RQ.shift().k); pump(); }
+  }
+  if (!solta || r.est) return r;
+  const pts = [{ x: a.x, y: a.y }, ...r.pts.slice(1)]; let len = 0; for (let i = 1; i < pts.length; i++) len += dist(pts[i - 1], pts[i]);
+  return { pts, len };
+}
+const kmR = r => r.len * (r.est ? 1.3 : 1) / 1000; // sem rota ainda: linha reta + 30%
+function pump() {
+  if (rqOn) return; const j = RQ.pop(); if (!j) return; rqOn = true;
+  const [la1, lo1] = toLL(j.a), [la2, lo2] = toLL(j.b);
+  fetch(`https://router.project-osrm.org/route/v1/driving/${lo1.toFixed(6)},${la1.toFixed(6)};${lo2.toFixed(6)},${la2.toFixed(6)}?overview=full&geometries=geojson`)
+    .then(res => res.json()).then(js => {
+      const c = js && js.routes && js.routes[0]; if (!c) return;
+      const pts = [j.a, ...c.geometry.coordinates.map(([lo, la]) => toXY(la, lo)), j.b], out = [];
+      for (const p of pts) { const l = out[out.length - 1]; if (!l || dist(l, p) > 1) out.push({ x: Math.round(p.x), y: Math.round(p.y) }); }
+      let len = 0; for (let i = 1; i < out.length; i++) len += dist(out[i - 1], out[i]);
+      j.r.pts = out; j.r.len = len; j.r.est = false; render(true);
+    }).catch(() => { RC.delete(j.k); })
+    .finally(() => setTimeout(() => { rqOn = false; pump(); }, 1100)); // no máximo 1 pedido por segundo
+}
+const snapP = p => HOSTED ? { x: Math.round(p.x), y: Math.round(p.y) } : snap(p);
+function along(r, d) {
+  let acc = 0;
+  for (let i = 1; i < r.pts.length; i++) {
+    const a = r.pts[i - 1], b = r.pts[i], s = dist(a, b);
+    if (acc + s >= d) { const t = s ? (d - acc) / s : 0; return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, h: Math.atan2(b.y - a.y, b.x - a.x) }; }
+    acc += s;
+  }
+  const n = r.pts.length, a = r.pts[Math.max(0, n - 2)], b = r.pts[n - 1];
+  return { x: b.x, y: b.y, h: Math.atan2(b.y - a.y, b.x - a.x) };
+}
+const nomePontoGrade = p => { let best = null, bd = 1e9; for (const q of PLACES) { const d = dist(p, q); if (d < bd) { bd = d; best = q; } } return bd < 350 ? best.nome : 'Perto de ' + (PLACES.filter(q => q.sub === 'Bairro').sort((a, b) => dist(p, a) - dist(p, b))[0].nome); };
+
+const NOMES = []; // nomes que já vieram do OpenStreetMap
+const nomePonto = p => { if (!HOSTED) return nomePontoGrade(p); let best = null, bd = 1e9; for (const q of NOMES) { const d = dist(p, q); if (d < bd) { bd = d; best = q; } } return bd < 120 ? best.nome : 'Ponto no mapa'; };
+let lastGeo = 0;
+async function geo(url) {
+  const espera = Math.max(0, lastGeo + 1100 - now()); lastGeo = now() + espera; // no máximo 1 por segundo
+  if (espera) await new Promise(r => setTimeout(r, espera));
+  const res = await fetch('https://nominatim.openstreetmap.org/' + url + (url.includes('?') ? '&' : '?') + 'format=jsonv2&accept-language=pt-BR');
+  return res.json();
+}
+const curto = j => { const a = j.address || {}; const rua = a.road ? a.road + (a.house_number ? ', ' + a.house_number : '') : ''; return (j.name || rua || a.suburb || a.neighbourhood || (j.display_name || '').split(',')[0] || 'Ponto no mapa').slice(0, 60); };
+async function nomeReal(p, cb) { try { const j = await geo(`reverse?lat=${toLL(p)[0].toFixed(6)}&lon=${toLL(p)[1].toFixed(6)}&zoom=18&addressdetails=1`); if (j && !j.error) { const n = curto(j); NOMES.push({ x: p.x, y: p.y, nome: n }); if (NOMES.length > 80) NOMES.shift(); cb(n); } } catch (e) {} }
+let lastRev = null;
+function nomeOrigem() { if (!HOSTED) return; const p = S.pas.pos; if (lastRev && dist(lastRev, p) < 150) return; lastRev = { ...p }; nomeReal(p, () => render(true)); }
+
+/* ---------- estado ---------- */
+const S = {
+  role: 'passageiro', rides: [], drivers: [], bots: null, botsReady: false, cfg: { bots: true, prefReal: true }, conn: 'conectando',
+  pas: { pos: LS.get('pasPos', null) || { x: 4040 + Math.round(Math.random() * 200), y: 3000 + Math.round(Math.random() * 120) }, dest: null, cat: 'carro', tap: 'destino', nome: LS.get('pasNome', 'Eduardo') },
+  drv: Object.assign({ nome: 'Motorista teste', carro: 'Onix prata', placa: 'TST1A23' }, LS.get('drv', {})),
+  drvPos: LS.get('drvPos', null) || { x: 3200, y: 3600, h: 0 },
+  online: false, paused: false, drive: null, lastSent: 0, lastSentPos: null,
+  gps: { mode: 'sim', why: 'Tentando ligar o GPS…', base: null, ref: null, watch: null },
+  simDrive: LS.get('simDrive', false), wake: 'desligada', wakeLock: null, follow: true, leader: false, writes: {}, selRide: null, clearArm: 0
+};
+
+/* ---------- armazenamento: banco do artefato, ou só neste aparelho ---------- */
+let db = null;
+const local = { docs: new Map(), subs: [] };
+const chains = {};
+function enq(path, fn) {
+  const p = (chains[path] || Promise.resolve()).then(fn).catch(err => { console.warn(path, err); toast('Não salvou (' + ((err && err.code) || 'erro') + ')'); });
+  chains[path] = p; return p;
+}
+const bc = HOSTED && 'BroadcastChannel' in window ? new BroadcastChannel('vaipg') : null;
+if (HOSTED) { try { const o = JSON.parse(localStorage.getItem('vaipg_db') || '{}'); for (const k in o) local.docs.set(k, o[k]); } catch (e) {} }
+let saveT = null;
+function localSave(path) {
+  if (!HOSTED) return;
+  if (bc) bc.postMessage({ path, v: local.docs.has(path) ? local.docs.get(path) : null });
+  clearTimeout(saveT); saveT = setTimeout(() => { try { const o = {}; const rides = [...local.docs].filter(([k]) => k.startsWith('corridas/')).sort((a, b) => (b[1].criada || 0) - (a[1].criada || 0)).slice(0, 60).map(([k]) => k); for (const [k, v] of local.docs) if (!k.startsWith('corridas/') || rides.includes(k)) o[k] = v; localStorage.setItem('vaipg_db', JSON.stringify(o)); } catch (e) {} }, 300);
+}
+if (bc) bc.onmessage = e => { const { path, v } = e.data || {}; if (!path) return; if (v === null) local.docs.delete(path); else local.docs.set(path, v); localEmit(); };
+function localEmit() {
+  for (const s of local.subs) {
+    if (s.col) s.cb([...local.docs].filter(([k]) => k.startsWith(s.col + '/') && k.split('/').length === 2).map(([k, v]) => ({ id: k.split('/')[1], ...v })), { fromCache: false });
+    else s.cb(local.docs.has(s.doc) ? { ...local.docs.get(s.doc) } : null, { fromCache: false });
+  }
+}
+const deepMerge = (a, b) => { const o = { ...a }; for (const k in b) o[k] = (b[k] && typeof b[k] === 'object' && !Array.isArray(b[k]) && a && typeof a[k] === 'object' && !Array.isArray(a[k])) ? deepMerge(a[k], b[k]) : b[k]; return o; };
+const store = {
+  watchCol(path, cb, q) {
+    if (db) { let ref = db.collection(path); if (q) ref = q(ref); return ref.onSnapshot(s => cb(s.docs.map(d => ({ id: d.id, ...d.data() })), s.metadata), dbErr); }
+    local.subs.push({ col: path, cb }); setTimeout(localEmit);
+  },
+  watchDoc(path, cb) {
+    if (db) return db.doc(path).onSnapshot(s => cb(s.exists ? { ...s.data() } : null, s.metadata), dbErr);
+    local.subs.push({ doc: path, cb }); setTimeout(localEmit);
+  },
+  set(path, data) { return enq(path, () => db ? db.doc(path).set(data) : (local.docs.set(path, JSON.parse(JSON.stringify(data))), localSave(path), localEmit())); },
+  update(path, data) { return enq(path, () => db ? db.doc(path).update(data) : (local.docs.set(path, deepMerge(local.docs.get(path) || {}, JSON.parse(JSON.stringify(data)))), localSave(path), localEmit())); },
+  del(path) { return enq(path, () => db ? db.doc(path).delete() : (local.docs.delete(path), localSave(path), localEmit())); }
+};
+function dbErr(e) { console.warn('db', e); if (e && (e.code === 'revoked' || e.code === 'not_granted')) { S.conn = 'erro'; render(true); } }
+// escrita rara: no máximo uma a cada 1,2 s por documento vindo do despacho
+function once(path, data) { const t = now(); if (S.writes[path] && t - S.writes[path] < 1200) return; S.writes[path] = t; store.update(path, data); }
+
+/* ---------- mapa ---------- */
+const svg = $('#map');
+const NS = 'http://www.w3.org/2000/svg';
+let view = LS.get('view', null) || { x: 2200, y: 1600, w: 3600, h: 2700 };
+function cityLayer() {
+  let s = `<rect x="-4000" y="-4000" width="${W + 8000}" height="${H + 8000}" fill="var(--map)"/>`;
+  s += `<rect x="0" y="0" width="${W}" height="${H}" fill="var(--blk)"/>`;
+  s += `<path d="M-200 5200 C 1200 4700, 2000 5600, 3200 5000 S 5600 5900, 8300 5100" fill="none" stroke="var(--water)" stroke-width="140" stroke-linecap="round"/>`;
+  s += `<rect x="3420" y="3220" width="360" height="170" rx="40" fill="var(--park)"/><rect x="820" y="1220" width="560" height="360" rx="60" fill="var(--park)"/><rect x="6020" y="4420" width="560" height="360" rx="60" fill="var(--park)"/>`;
+  for (let x = 0; x <= W; x += G) s += `<line x1="${x}" y1="0" x2="${x}" y2="${H}" stroke="${x % 1200 ? 'var(--st)' : 'var(--av)'}" stroke-width="${x % 1200 ? 26 : 46}"/>`;
+  for (let y = 0; y <= H; y += G) s += `<line x1="0" y1="${y}" x2="${W}" y2="${y}" stroke="${y % 1200 ? 'var(--st)' : 'var(--av)'}" stroke-width="${y % 1200 ? 26 : 46}"/>`;
+  for (const [n, x, y] of BAIRROS) s += `<text x="${x}" y="${y}" text-anchor="middle" font-size="130" font-weight="800" fill="var(--mut)" opacity=".55" paint-order="stroke" stroke="var(--blk)" stroke-width="18">${esc(n)}</text>`;
+  for (const p of LUGARES) s += `<g><circle cx="${p[2]}" cy="${p[3]}" r="34" fill="var(--mut)" opacity=".7"/><text x="${p[2] + 50}" y="${p[3] + 30}" font-size="78" font-weight="600" fill="var(--mut)" paint-order="stroke" stroke="var(--blk)" stroke-width="14">${esc(p[0])}</text></g>`;
+  return s;
+}
+svg.innerHTML = HOSTED ? '<g id="dynMap"></g>' : `<g id="city">${cityLayer()}</g><g id="dynMap"></g>`;
+if (HOSTED) { document.body.classList.add('hosted'); svg.setAttribute('preserveAspectRatio', 'none'); $('#lmap').hidden = false; svg.style.background = 'transparent'; }
+const dynMap = svg.querySelector('#dynMap');
+let lmap = null;
+function syncSvg() {
+  const r = svg.getBoundingClientRect(); if (!r.width || !lmap) return;
+  const b = lmap.getBounds(), nw = toXY(b.getNorth(), b.getWest()), se = toXY(b.getSouth(), b.getEast());
+  view = { x: nw.x, y: nw.y, w: se.x - nw.x, h: se.y - nw.y };
+  svg.setAttribute('viewBox', `${view.x.toFixed(1)} ${view.y.toFixed(1)} ${view.w.toFixed(1)} ${view.h.toFixed(1)}`);
+  const nu = view.w / r.width / 6; if (Math.abs(nu - U) / U > .01) { U = nu; if (typeof render === 'function' && S.started) render(true); }
+}
+if (HOSTED) {
+  const c = LS.get('pasPos', null) || { x: 4000, y: 3000 };
+  lmap = L.map('lmap', { zoomControl: false, zoomAnimation: false, fadeAnimation: false, markerZoomAnimation: false }).setView(toLL(c), 15);
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · rotas <a href="https://project-osrm.org/">OSRM</a>' }).addTo(lmap);
+  lmap.on('move zoom resize viewreset', syncSvg);
+  lmap.on('dragstart', () => { S.follow = false; });
+  lmap.on('click', e => mapTap(toXY(e.latlng.lat, e.latlng.lng)));
+  setTimeout(() => { lmap.invalidateSize(); syncSvg(); });
+}
+function setView() {
+  if (HOSTED) { if (lmap) { lmap.invalidateSize(); syncSvg(); } return; }
+  const r = svg.getBoundingClientRect(); if (!r.width) return;
+  view.w = Math.min(14000, Math.max(700, view.w)); view.h = view.w * r.height / r.width;
+  svg.setAttribute('viewBox', `${view.x} ${view.y} ${view.w} ${view.h}`);
+}
+function centerOn(p) { if (HOSTED) { lmap.panTo(toLL(p), { animate: false }); return; } view.x = p.x - view.w / 2; view.y = p.y - view.h / 2; setView(); }
+function zoomAt(cx, cy, f) { const nw = Math.min(14000, Math.max(700, view.w * f)); const k = nw / view.w; view.x = cx - (cx - view.x) * k; view.y = cy - (cy - view.y) * k; view.w = nw; setView(); LS.set('view', view); }
+function toWorld(ex, ey) { const r = svg.getBoundingClientRect(); return { x: view.x + (ex - r.left) / r.width * view.w, y: view.y + (ey - r.top) / r.height * view.h }; }
+const ptrs = new Map(); let drag = null, pinch = null, moved = false;
+svg.addEventListener('pointerdown', e => {
+  svg.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (ptrs.size === 1) { moved = false; drag = { x: e.clientX, y: e.clientY, vx: view.x, vy: view.y }; }
+  if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), w: view.w }; moved = true; }
+});
+svg.addEventListener('pointermove', e => {
+  if (!ptrs.has(e.pointerId)) return; ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (ptrs.size === 2 && pinch) { const [a, b] = [...ptrs.values()]; const d = Math.hypot(a.x - b.x, a.y - b.y); const c = toWorld((a.x + b.x) / 2, (a.y + b.y) / 2); zoomAt(c.x, c.y, (pinch.w * pinch.d / Math.max(20, d)) / view.w); S.follow = false; return; }
+  if (drag) { const r = svg.getBoundingClientRect(); const dx = e.clientX - drag.x, dy = e.clientY - drag.y; if (Math.hypot(dx, dy) > 8) { moved = true; S.follow = false; } if (moved) { view.x = drag.vx - dx * view.w / r.width; view.y = drag.vy - dy * view.h / r.height; setView(); } }
+});
+function endPtr(e) {
+  if (!ptrs.has(e.pointerId)) return; ptrs.delete(e.pointerId);
+  if (ptrs.size < 2) pinch = null;
+  if (ptrs.size === 0) { if (!moved && e.type === 'pointerup') mapTap(toWorld(e.clientX, e.clientY)); drag = null; LS.set('view', view); }
+  else { const [p] = [...ptrs.values()]; drag = { x: p.x, y: p.y, vx: view.x, vy: view.y }; }
+}
+svg.addEventListener('pointerup', endPtr); svg.addEventListener('pointercancel', endPtr);
+svg.addEventListener('wheel', e => { e.preventDefault(); const c = toWorld(e.clientX, e.clientY); zoomAt(c.x, c.y, e.deltaY > 0 ? 1.15 : 1 / 1.15); S.follow = false; }, { passive: false });
+$('#bIn').onclick = () => HOSTED ? lmap.zoomIn() : zoomAt(view.x + view.w / 2, view.y + view.h / 2, 1 / 1.4);
+$('#bOut').onclick = () => HOSTED ? lmap.zoomOut() : zoomAt(view.x + view.w / 2, view.y + view.h / 2, 1.4);
+$('#bCenter').onclick = () => { S.follow = true; const p = focusPoint(); if (p) centerOn(p); };
+new ResizeObserver(() => setView()).observe(HOSTED ? $('#mapwrap') : svg);
+
+function carSvg(p, color, label, big) {
+  const s = big ? 1.35 : 1, deg = (p.h || 0) * 180 / Math.PI;
+  return `<g transform="translate(${p.x.toFixed(0)} ${p.y.toFixed(0)}) scale(${U.toFixed(3)})"><circle r="${150 * s}" fill="${color}" opacity=".16"/><g transform="rotate(${deg.toFixed(0)}) scale(${s})"><rect x="-70" y="-38" width="140" height="76" rx="26" fill="${color}" stroke="#fff" stroke-width="12"/><rect x="10" y="-28" width="34" height="56" rx="10" fill="#ffffffb0"/></g>${label ? `<text y="${-120 * s}" text-anchor="middle" font-size="${74 * s}" font-weight="800" fill="var(--ink)" paint-order="stroke" stroke="var(--blk)" stroke-width="16">${esc(label)}</text>` : ''}</g>`;
+}
+const pin = (p, color, txt) => `<g transform="translate(${p.x.toFixed(0)} ${p.y.toFixed(0)}) scale(${U.toFixed(3)})"><path d="M0 0 C -40 -70 -90 -110 -90 -170 A 90 90 0 1 1 90 -170 C 90 -110 40 -70 0 0Z" fill="${color}" stroke="#fff" stroke-width="12"/><circle cy="-172" r="32" fill="#fff"/>${txt ? `<text y="-300" text-anchor="middle" font-size="76" font-weight="800" fill="var(--ink)" paint-order="stroke" stroke="var(--blk)" stroke-width="16">${esc(txt)}</text>` : ''}</g>`;
+const meDot = p => `<g transform="translate(${p.x.toFixed(0)} ${p.y.toFixed(0)}) scale(${U.toFixed(3)})"><circle r="170" fill="var(--acc)" opacity=".15"/><circle r="56" fill="var(--acc)" stroke="#fff" stroke-width="16"/></g>`;
+const line = (r, color, w) => r && r.pts.length > 1 ? `<polyline points="${r.pts.map(p => Math.round(p.x) + ',' + Math.round(p.y)).join(' ')}" fill="none" stroke="${color}" stroke-width="${((w || 40) * U).toFixed(1)}" stroke-linejoin="round" stroke-linecap="round" opacity=".9"/>` : '';
+
+/* ---------- motoristas ---------- */
+function allDrivers() {
+  const t = now(), out = [];
+  for (const d of S.drivers) out.push({ ...d, bot: false, fresh: !!d.online && t - (d.sinal || 0) < SINAL_MS });
+  if (S.cfg.bots && S.bots && S.bots.lista) for (const b of S.bots.lista) out.push({ ...b, bot: true, online: true, sinal: S.bots.sinal, fresh: t - (S.bots.sinal || 0) < SINAL_MS });
+  return out;
+}
+function myDriverPos() { return S.drvPos; }
+function myDoc() { return S.drivers.find(d => d.id === ME); }
+function myActiveRide() { return S.rides.find(r => r.motorista && r.motorista.id === ME && ['aceita','chegou','em_viagem'].includes(r.estado)); }
+function myOffer() { const t = now(); return S.rides.find(r => r.estado === 'buscando' && r.oferta && r.oferta.motorista === ME && r.oferta.status === 'pendente' && r.oferta.expira > t); }
+function pasRide() { const id = LS.get('minhaCorrida', null); return id ? S.rides.find(r => r.id === id) : null; }
+function driverOf(r) { return r && r.motorista ? allDrivers().find(d => d.id === r.motorista.id) : null; }
+
+/* ---------- GPS e tela acesa ---------- */
+function startGPS() {
+  if (S.gps.watch !== null) return;
+  if (!navigator.geolocation) { S.gps.why = 'GPS simulado: este navegador não tem localização'; return; }
+  let ok = false;
+  try {
+    S.gps.watch = navigator.geolocation.watchPosition(p => {
+      ok = true; const { latitude: la, longitude: lo } = p.coords;
+      if (!S.gps.ref) { S.gps.ref = { la, lo }; S.gps.base = S.role === 'motorista' ? { ...S.drvPos } : { ...S.pas.pos }; }
+      const k = 111320, primeira = S.gps.mode !== 'real', pos = HOSTED ? toXY(la, lo) : { x: S.gps.base.x + (lo - S.gps.ref.lo) * k * Math.cos(la * Math.PI / 180), y: S.gps.base.y - (la - S.gps.ref.la) * k };
+      if (HOSTED && primeira) { S.follow = S.role !== 'central'; setTimeout(() => { const f = focusPoint(); if (f) centerOn(f); }); }
+      S.gps.mode = 'real'; S.gps.why = 'GPS real do celular (±' + Math.round(p.coords.accuracy) + ' m)';
+      const old = S.drvPos; if (!(S.simDrive && S.drive)) { S.drvPos = { x: pos.x, y: pos.y, h: dist(old, pos) > 3 ? Math.atan2(pos.y - old.y, pos.x - old.x) : old.h }; LS.set('drvPos', S.drvPos); }
+      S.pas.pos = { x: pos.x, y: pos.y }; if (HOSTED) { LS.set('pasPos', S.pas.pos); nomeOrigem(); }
+    }, err => {
+      if (!ok) { S.gps.mode = 'sim'; S.gps.why = 'GPS simulado: ' + (err.code === 1 ? (HOSTED ? 'você não liberou a localização para este site' : 'esta página do claude.ai não libera a localização') : 'localização indisponível'); render(true); }
+    }, { enableHighAccuracy: true, maximumAge: 2000, timeout: 10000 });
+  } catch (e) { S.gps.why = 'GPS simulado: esta página não libera a localização'; }
+  setTimeout(() => { if (!ok && S.gps.mode !== 'real') { S.gps.why = S.gps.why.startsWith('Tentando') ? 'GPS simulado: a localização não respondeu' : S.gps.why; render(true); } }, 11000);
+}
+async function wake(on) {
+  try {
+    if (on) { if (!('wakeLock' in navigator)) { S.wake = 'não disponível aqui'; return; } S.wakeLock = await navigator.wakeLock.request('screen'); S.wake = 'ligada'; S.wakeLock.addEventListener('release', () => { S.wake = S.online ? 'desligou (volte para o app)' : 'desligada'; render(true); }); }
+    else if (S.wakeLock) { await S.wakeLock.release(); S.wakeLock = null; S.wake = 'desligada'; }
+  } catch (e) { S.wake = 'bloqueada nesta página'; }
+  render(true);
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && S.online && !S.wakeLock) wake(true); });
+
+/* ---------- ações do motorista (este aparelho) ---------- */
+function drvDoc(extra) {
+  return Object.assign({ id: ME, nome: S.drv.nome, carro: S.drv.carro, placa: S.drv.placa, online: S.online, x: Math.round(S.drvPos.x), y: Math.round(S.drvPos.y), h: +(S.drvPos.h || 0).toFixed(2), sinal: now(), gps: S.gps.mode, ocupado: (myActiveRide() || {}).id || null }, extra || {});
+}
+function sendPos(force) {
+  if (!S.online || S.paused) return;
+  const t = now(), moved = !S.lastSentPos || dist(S.lastSentPos, S.drvPos) > 8;
+  if (!force && !(moved && t - S.lastSent > 2000) && t - S.lastSent < 6000) return;
+  S.lastSent = t; S.lastSentPos = { ...S.drvPos };
+  const d = myDoc(); store.set('motoristas/' + ME, drvDoc(d ? { corridas: d.corridas || 0, ganhos: d.ganhos || 0 } : { corridas: 0, ganhos: 0 }));
+}
+function goOnline(on) {
+  S.online = on; S.paused = false;
+  if (on) { startGPS(); wake(true); sendPos(true); toast('Você está na fila. As ofertas chegam aqui.'); }
+  else { wake(false); if (myDoc()) store.update('motoristas/' + ME, { online: false, sinal: now() }); }
+  render(true);
+}
+function logAdd(r, e, extra) { return [...(r.log || []), Object.assign({ e, t: now() }, extra || {})].slice(-20); }
+function aceitar(id) {
+  const r = S.rides.find(x => x.id === id);
+  if (!r || !r.oferta || r.oferta.motorista !== ME || r.oferta.expira < now() || r.estado !== 'buscando') { toast('Essa oferta já expirou'); return; }
+  store.update('corridas/' + id, { estado: 'aceita', aceita_em: now(), oferta: { ...r.oferta, status: 'aceita' }, motorista: { id: ME, nome: S.drv.nome, carro: S.drv.carro, placa: S.drv.placa, bot: false }, log: logAdd(r, 'aceita', { m: S.drv.nome }) });
+  S.drive = { rid: id, fase: 'origem', r: rota(S.drvPos, r.origem), prog: 0 };
+  store.update('motoristas/' + ME, { ocupado: id });
+}
+function recusar(id) { const r = S.rides.find(x => x.id === id); if (r && r.oferta) store.update('corridas/' + id, { oferta: { ...r.oferta, status: 'recusada' }, log: logAdd(r, 'recusada', { m: S.drv.nome }) }); }
+function cheguei(r) { store.update('corridas/' + r.id, { estado: 'chegou', chegou_em: now(), log: logAdd(r, 'chegou') }); S.drive = null; }
+function iniciar(r) { store.update('corridas/' + r.id, { estado: 'em_viagem', inicio: now(), log: logAdd(r, 'em_viagem') }); S.drive = { rid: r.id, fase: 'destino', r: rota(S.drvPos, r.destino), prog: 0 }; }
+function fechar(r, quem) {
+  const esperaMin = r.chegou_em ? Math.max(0, ((r.inicio || now()) - r.chegou_em) / 60000 / ACEL - 3) : 0;
+  const espera = +(esperaMin * 0.3).toFixed(2), total = +(r.preco + espera).toFixed(2), com = +(total * COMISSAO).toFixed(2);
+  return { estado: 'finalizada', fim: now(), espera, preco_final: total, comissao: com, liquido: +(total - com).toFixed(2), log: logAdd(r, 'finalizada', { por: quem }) };
+}
+function finalizar(r) {
+  const f = fechar(r, S.drv.nome); store.update('corridas/' + r.id, f); S.drive = null;
+  const d = myDoc() || {}; store.update('motoristas/' + ME, { ocupado: null, corridas: (d.corridas || 0) + 1, ganhos: +((d.ganhos || 0) + f.liquido).toFixed(2), sinal: now() });
+  toast('Corrida finalizada: ' + brl(f.preco_final));
+}
+function motoristaCancela(r) {
+  if (r.estado === 'aceita' && !r.repassada) store.update('corridas/' + r.id, { estado: 'buscando', motorista: null, oferta: null, repassada: true, tentados: [...(r.tentados || []), ME], log: logAdd(r, 'motorista cancelou, voltou para a busca') });
+  else store.update('corridas/' + r.id, { estado: 'cancelada', fim: now(), cancelado_por: 'motorista', taxa: 0, log: logAdd(r, 'cancelada', { por: 'motorista' }) });
+  S.drive = null; store.update('motoristas/' + ME, { ocupado: null });
+}
+
+/* ---------- ações do passageiro ---------- */
+function pedir() {
+  const p = S.pas; if (!p.dest) return;
+  const r = rota(p.pos, p.dest), km = kmR(r), min = minutos(km);
+  const id = 'c' + now().toString(36) + Math.random().toString(36).slice(2, 5);
+  const doc = { id, estado: 'buscando', criada: now(), passageiro: { id: ME, nome: p.nome || 'Passageiro' }, origem: { x: Math.round(p.pos.x), y: Math.round(p.pos.y), nome: nomePonto(p.pos) }, destino: { x: Math.round(p.dest.x), y: Math.round(p.dest.y), nome: p.dest.nome }, cat: p.cat, km: +km.toFixed(2), min, preco: +preco(p.cat, km, min).toFixed(2), pin: String(1000 + Math.floor(Math.random() * 9000)), rodada: 1, tentados: [], oferta: null, motorista: null, log: [{ e: 'buscando', t: now() }] };
+  LS.set('minhaCorrida', id); store.set('corridas/' + id, doc); render(true);
+}
+function taxaCancel(r) { return ['aceita','chegou'].includes(r.estado) && r.aceita_em && (now() - r.aceita_em) > 120000 ? 5 : 0; }
+function passageiroCancela(r) { const tx = taxaCancel(r); store.update('corridas/' + r.id, { estado: 'cancelada', fim: now(), cancelado_por: 'passageiro', taxa: tx, oferta: r.oferta ? { ...r.oferta, status: 'cancelada' } : null, log: logAdd(r, 'cancelada', { por: 'passageiro' }) }); }
+
+/* ---------- central (roda num aparelho só: quem segura a vez) ---------- */
+async function lead() {
+  if (!db && HOSTED) { try { const l = JSON.parse(localStorage.getItem('vaipg_lider') || 'null'); if (!l || l.exp < now() || l.holder === ME) { localStorage.setItem('vaipg_lider', JSON.stringify({ holder: ME, exp: now() + 9000 })); S.leader = true; } else S.leader = false; } catch (e) { S.leader = true; } return; }
+  if (!db) { S.leader = true; return; }
+  try { const r = await db.doc('sistema/lider').acquire({ holder: ME, ttlMs: 9000 }); S.leader = !!r.acquired; } catch (e) { S.leader = false; }
+}
+const NOMES_BOT = [['Carlos','Gol branco','ABC1D23','carro'],['Fernanda','HB20 preto','PGR4E56','carro'],['Jéssica','Biz vermelha (moto)','MTO7F89','moto'],['Rafael','Argo cinza','QWE2R34','carro']];
+let botRoutes = {}; // rotas dos robôs ficam só no aparelho que comanda
+const casa = () => HOSTED ? { ...(S.role === 'motorista' ? S.drvPos : S.pas.pos) } : { x: W / 2, y: H / 2 };
+function seedBots() {
+  if (HOSTED) { const c = casa(); const lista = NOMES_BOT.map(([n, cc, p, cat], i) => { const a = Math.random() * 6.283, d = 700 + Math.random() * 1600; return { id: 'bot' + (i + 1), nome: n, carro: cc, placa: p, cat, x: Math.round(c.x + Math.cos(a) * d), y: Math.round(c.y + Math.sin(a) * d), h: 0, ocupado: null, corridas: 0, ganhos: 0 }; }); store.set('sistema/bots', { lista, sinal: now(), casa: { x: Math.round(c.x), y: Math.round(c.y) } }); return; }
+  const lista = NOMES_BOT.map(([n, c, p, cat], i) => { const q = snap({ x: 1500 + Math.random() * 5000, y: 1200 + Math.random() * 3600 }); return { id: 'bot' + (i + 1), nome: n, carro: c, placa: p, cat, x: Math.round(q.x), y: Math.round(q.y), h: 0, ocupado: null, corridas: 0, ganhos: 0 }; });
+  store.set('sistema/bots', { lista, sinal: now() });
+}
+let lastBotWrite = 0;
+function tickLeader(dt) {
+  const t = now();
+  if (S.cfg.bots && S.botsReady && !S.bots) { if (t - lastBotWrite > 5000) { lastBotWrite = t; seedBots(); } return; }
+  const ds = allDrivers();
+  // 1. despacho: um motorista por vez, 15 s para aceitar
+  for (const r of S.rides) {
+    if (r.estado !== 'buscando') continue;
+    const o = r.oferta;
+    if (o && o.status === 'pendente' && o.expira > t) {
+      if (o.bot && t - o.criada > 4500) { // robô decide
+        const b = (S.bots && S.bots.lista || []).find(x => x.id === o.motorista);
+        const aceita = b && !b.ocupado && (parseInt(r.id.slice(-3), 36) + o.motorista.charCodeAt(o.motorista.length - 1)) % 5 !== 0;
+        if (aceita) {
+          once('corridas/' + r.id, { estado: 'aceita', aceita_em: t, oferta: { ...o, status: 'aceita' }, motorista: { id: b.id, nome: b.nome, carro: b.carro, placa: b.placa, bot: true }, log: logAdd(r, 'aceita', { m: b.nome }) });
+          b.ocupado = r.id; botRoutes[b.id] = { rid: r.id, fase: 'origem', r: rota(b, r.origem), prog: 0 };
+        } else once('corridas/' + r.id, { oferta: { ...o, status: 'recusada' }, log: logAdd(r, 'recusada', { m: o.nome }) });
+      }
+      continue;
+    }
+    if (o && o.status === 'aceita') continue;
+    const tent = [...(r.tentados || [])];
+    if (o && !tent.includes(o.motorista)) tent.push(o.motorista);
+    const raio = [3000, 5000, 9000][Math.min((r.rodada || 1) - 1, 2)];
+    let c = ds.filter(d => d.fresh && !d.ocupado && !tent.includes(d.id) && (!d.bot || (d.cat || 'carro') === r.cat)).sort((a, b) => dist(a, r.origem) - dist(b, r.origem));
+    if (S.cfg.prefReal) c.sort((a, b) => (a.bot ? 1 : 0) - (b.bot ? 1 : 0));
+    c = c.filter(d => (!d.bot && S.cfg.prefReal) || dist(d, r.origem) <= raio);
+    const extra = o ? logAdd(r, o.status === 'recusada' ? 'recusou' : 'oferta expirou', { m: o.nome }) : r.log;
+    if (c.length) { const d = c[0]; once('corridas/' + r.id, { oferta: { motorista: d.id, nome: d.nome, bot: d.bot, criada: t, expira: t + OFERTA_MS, status: 'pendente' }, tentados: tent, log: [...(extra || []), { e: 'oferta', t, m: d.nome }].slice(-20) }); }
+    else if (t - r.criada > BUSCA_MS / ACEL * 2) once('corridas/' + r.id, { estado: 'sem_motorista', oferta: null, fim: t, tentados: tent, log: [...(extra || []), { e: 'sem_motorista', t }].slice(-20) });
+    else if ((r.rodada || 1) < 3) once('corridas/' + r.id, { rodada: (r.rodada || 1) + 1, oferta: null, tentados: tent, log: [...(extra || []), { e: 'raio ' + [5, 8][(r.rodada || 1) - 1] + ' km', t }].slice(-20) });
+    else if (o) once('corridas/' + r.id, { oferta: null, tentados: [], log: extra });
+  }
+  // 2. robôs andando
+  if (!S.cfg.bots || !S.bots) return;
+  const lista = S.bots.lista.map(b => ({ ...b }));
+  let changed = false;
+  for (const b of lista) {
+    let br = botRoutes[b.id];
+    const ativa = S.rides.find(x => ATIVOS.includes(x.estado) && x.estado !== 'buscando' && x.motorista && x.motorista.id === b.id);
+    if (ativa && b.ocupado !== ativa.id) { b.ocupado = ativa.id; changed = true; }
+    const r = b.ocupado ? S.rides.find(x => x.id === b.ocupado) : null;
+    if (b.ocupado && (!r || !ATIVOS.includes(r.estado) || (r.motorista && r.motorista.id !== b.id))) { b.ocupado = null; br = botRoutes[b.id] = null; changed = true; }
+    if (b.ocupado && r) {
+      if (!br || br.rid !== r.id) br = botRoutes[b.id] = r.estado === 'em_viagem' ? { rid: r.id, fase: 'destino', r: rota(b, r.destino), prog: 0 } : { rid: r.id, fase: r.estado === 'chegou' ? 'espera' : 'origem', r: rota(b, r.origem), prog: 0 };
+      if (br.fase === 'espera') { if (r.estado === 'chegou' && t - (r.chegou_em || t) > 5000) { once('corridas/' + r.id, { estado: 'em_viagem', inicio: t, log: logAdd(r, 'em_viagem') }); botRoutes[b.id] = { rid: r.id, fase: 'destino', r: rota(b, r.destino), prog: 0 }; } continue; }
+      br.prog += SPEED * dt; const p = along(br.r, br.prog); b.x = Math.round(p.x); b.y = Math.round(p.y); b.h = +p.h.toFixed(2); changed = true;
+      if (br.prog >= br.r.len) {
+        if (br.fase === 'origem' && r.estado === 'aceita') { once('corridas/' + r.id, { estado: 'chegou', chegou_em: t, log: logAdd(r, 'chegou') }); br.fase = 'espera'; }
+        else if (br.fase === 'destino' && r.estado === 'em_viagem') { const f = fechar(r, b.nome); once('corridas/' + r.id, f); b.ocupado = null; b.corridas = (b.corridas || 0) + 1; b.ganhos = +((b.ganhos || 0) + f.liquido).toFixed(2); botRoutes[b.id] = null; }
+      }
+    } else { // passeando devagar enquanto livre
+      if (!br || br.prog >= br.r.len) { const cz = S.bots.casa || { x: W / 2, y: H / 2 }, lim = (v, c, m) => Math.min(c + m, Math.max(c - m, v)); const q = HOSTED ? { x: lim(b.x + (Math.random() - .5) * 2000, cz.x, 2500), y: lim(b.y + (Math.random() - .5) * 2000, cz.y, 2500) } : { x: Math.min(W - 200, Math.max(200, b.x + (Math.random() - .5) * 2400)), y: Math.min(H - 200, Math.max(200, b.y + (Math.random() - .5) * 2400)) }; br = botRoutes[b.id] = { rid: null, fase: 'livre', r: rota(b, q), prog: 0 }; }
+      br.prog += SPEED * .35 * dt; const p = along(br.r, br.prog); b.x = Math.round(p.x); b.y = Math.round(p.y); b.h = +p.h.toFixed(2); changed = true;
+    }
+  }
+  if (changed && t - lastBotWrite > 2000) { lastBotWrite = t; S.bots = { ...S.bots, lista, sinal: t }; store.update('sistema/bots', { lista, sinal: t, casa: S.bots.casa || null }); }
+  else if (changed) S.bots = { ...S.bots, lista };
+}
+
+/* ---------- laço principal ---------- */
+let lastTick = now();
+setInterval(() => {
+  const t = now(), dt = Math.min(1, (t - lastTick) / 1000); lastTick = t;
+  // carro deste aparelho anda sozinho no GPS simulado
+  const ar = myActiveRide();
+  if (ar && !S.drive) S.drive = ar.estado === 'em_viagem' ? { rid: ar.id, fase: 'destino', r: rota(S.drvPos, ar.destino), prog: 0 } : ar.estado === 'aceita' ? { rid: ar.id, fase: 'origem', r: rota(S.drvPos, ar.origem), prog: 0 } : null;
+  if (S.drive && (!ar || ar.id !== S.drive.rid)) S.drive = null;
+  if (S.drive && (S.gps.mode === 'sim' || S.simDrive) && S.drive.prog < S.drive.r.len) { S.drive.prog = Math.min(S.drive.r.len, S.drive.prog + SPEED * dt); const p = along(S.drive.r, S.drive.prog); S.drvPos = { x: p.x, y: p.y, h: p.h }; LS.set('drvPos', S.drvPos); }
+  if (S.online) sendPos(false);
+  if (S.leader && S.started) tickLeader(dt);
+  render(false);
+}, 250);
+setInterval(lead, 3000);
+
+/* ---------- desenho ---------- */
+function focusPoint() {
+  if (S.role === 'motorista') return S.drvPos;
+  if (S.role === 'passageiro') { const r = pasRide(), d = driverOf(r); return d && r && ['aceita','em_viagem'].includes(r.estado) ? d : S.pas.pos; }
+  return null;
+}
+let lastSheet = '', lastFollow = 0;
+function render(force) {
+  // mapa
+  let m = '';
+  const ds = allDrivers();
+  if (S.role === 'passageiro') {
+    const r = pasRide(), act = r && ATIVOS.includes(r.estado);
+    if (act) {
+      const d = driverOf(r);
+      if (r.estado === 'em_viagem') m += line(rota(d || r.origem, r.destino, !!d), 'var(--acc)');
+      else { m += line(rota(r.origem, r.destino), 'var(--mut)', 26); if (d && r.estado === 'aceita') m += line(rota(d, r.origem, true), 'var(--acc)'); }
+      m += pin(r.destino, 'var(--bad)', r.destino.nome);
+      if (r.estado !== 'em_viagem') m += meDot(r.origem);
+      if (r.estado === 'buscando') for (const x of ds.filter(d => d.fresh && !d.ocupado)) m += carSvg(x, 'var(--mut)');
+      if (d) m += carSvg(d, 'var(--acc)', d.nome, true);
+    } else {
+      if (S.pas.dest) { m += line(rota(S.pas.pos, S.pas.dest), 'var(--acc)'); m += pin(S.pas.dest, 'var(--bad)', S.pas.dest.nome); }
+      for (const x of ds.filter(d => d.fresh && !d.ocupado)) m += carSvg(x, 'var(--mut)');
+      m += meDot(S.pas.pos);
+    }
+  } else if (S.role === 'motorista') {
+    const r = myActiveRide() || myOffer();
+    if (r) {
+      if (S.drive) m += line({ pts: S.drive.r.pts.slice(0), len: 0 }, 'var(--acc)');
+      else if (r.estado === 'buscando') { m += line(rota(S.drvPos, r.origem, true), 'var(--warn)', 30); m += line(rota(r.origem, r.destino), 'var(--mut)', 24); }
+      m += pin(r.origem, 'var(--ok)', 'Embarque');
+      m += pin(r.destino, 'var(--bad)', r.destino.nome);
+    }
+    for (const x of ds.filter(d => d.id !== ME && d.fresh)) m += carSvg(x, 'var(--mut)');
+    m += carSvg(S.drvPos, S.online ? 'var(--acc)' : '#888', 'Você', true);
+  } else {
+    for (const r of S.rides.filter(r => ATIVOS.includes(r.estado))) { m += pin(r.origem, r.estado === 'buscando' ? 'var(--warn)' : 'var(--ok)', r.passageiro.nome); if (r.estado === 'em_viagem') m += pin(r.destino, 'var(--bad)'); }
+    for (const x of ds) m += carSvg(x, !x.fresh ? '#9aa0a8' : x.ocupado ? 'var(--acc)' : 'var(--ok)', x.nome + (x.bot ? '' : ' (celular)'));
+  }
+  dynMap.innerHTML = m;
+  if (S.follow) { const t = now(), p = focusPoint(); if (p && t - lastFollow > 400) { lastFollow = t; centerOn(p); } }
+  // chips
+  const chips = [];
+  const cn = { conectado: ['ok', 'Sincronizando entre aparelhos'], local: ['warn', 'Só neste aparelho'], conectando: ['', 'Conectando…'], erro: ['warn', 'Sem acesso à base'] }[S.conn];
+  chips.push(`<span class="chip ${cn[0]}">${cn[1]}</span>`);
+  if (S.role !== 'central') chips.push(`<span class="chip ${S.gps.mode === 'real' ? 'ok' : 'warn'}">${S.gps.mode === 'real' ? 'GPS real' : 'GPS simulado'}</span>`);
+  if (S.role === 'central') chips.push(`<span class="chip">${ds.filter(d => d.fresh).length} motoristas na fila</span>`);
+  const ch = chips.join(''); if ($('#chips').innerHTML !== ch) $('#chips').innerHTML = ch;
+  // painel
+  $('#pasForm').hidden = !(S.role === 'passageiro' && !(pasRide() && ATIVOS.includes(pasRide().estado)) && !(pasRide() && ['finalizada'].includes(pasRide().estado) && !pasRide().nota && !LS.get('fechada_' + pasRide().id, false)));
+  $('#drvForm').hidden = S.role !== 'motorista';
+  if (HOSTED) { const o = 'Saindo de: ' + nomePonto(S.pas.pos); if ($('#pasOrig').textContent !== o) $('#pasOrig').textContent = o; }
+  const html = S.role === 'passageiro' ? sheetPas() : S.role === 'motorista' ? sheetDrv() : sheetCentral();
+  if (force || html !== lastSheet) { lastSheet = html; $('#dyn').innerHTML = html; }
+  tickers();
+}
+function tickers() {
+  const t = now();
+  for (const el of document.querySelectorAll('[data-cd]')) { const left = Math.max(0, Math.ceil((+el.dataset.cd - t) / 1000)); el.textContent = left; const ring = el.closest('.ring'); if (ring) ring.style.setProperty('--p', (left / 15 * 100).toFixed(0)); }
+  for (const el of document.querySelectorAll('[data-ago]')) { const s = Math.round((t - +el.dataset.ago) / 1000); el.textContent = s < 60 ? s + ' s' : Math.round(s / 60) + ' min'; }
+  for (const el of document.querySelectorAll('[data-eta]')) { const [id, x, y] = el.dataset.eta.split('|'); const d = allDrivers().find(q => q.id === id); if (d) { const r = rota(d, { x: +x, y: +y }, true), km = kmR(r); el.textContent = km < .15 ? 'chegando' : Math.max(1, Math.round(km * 2)) + ' min (' + km.toFixed(1).replace('.', ',') + ' km)'; } }
+  for (const el of document.querySelectorAll('[data-near]')) { const [x, y, lim] = el.dataset.near.split('|').map(Number); el.disabled = dist(S.drvPos, { x, y }) > lim; }
+}
+const progress = e => { const i = ['buscando','aceita','chegou','em_viagem','finalizada'].indexOf(e); return `<div class="steps">${[0,1,2,3,4].map(k => `<i class="${k <= i ? 'on' : ''}"></i>`).join('')}</div>`; };
+const dataLine = r => `<p class="mut">${esc(r.origem.nome)} → ${esc(r.destino.nome)} · ${String(r.km).replace('.', ',')} km · ${TAR[r.cat].nome}</p>`;
+
+function sheetPas() {
+  const r = pasRide();
+  if (r && ATIVOS.includes(r.estado)) {
+    const m = r.motorista, tx = taxaCancel(r);
+    let h = progress(r.estado);
+    if (r.estado === 'buscando') h += `<h2>Procurando motorista</h2>${dataLine(r)}<div class="card"><p><b>${brl(r.preco)}</b> estimado</p><p class="mut">${r.oferta && r.oferta.status === 'pendente' ? 'Oferecendo para ' + esc(r.oferta.nome) + ' (15 s para aceitar)' : 'Procurando o mais perto, um por vez'} · raio ${[3, 5, 8][Math.min((r.rodada || 1) - 1, 2)]} km</p></div>`;
+    else if (r.estado === 'aceita') h += `<h2>${esc(m.nome)} está a caminho</h2><p class="mut">Chega em <b data-eta="${esc(m.id)}|${r.origem.x}|${r.origem.y}">…</b></p>`;
+    else if (r.estado === 'chegou') h += `<h2>${esc(m.nome)} chegou</h2><p class="mut">Espera grátis de 3 min, depois R$ 0,30 por minuto.</p>`;
+    else h += `<h2>Em viagem para ${esc(r.destino.nome)}</h2><p class="mut">Chega em <b data-eta="${esc(m.id)}|${r.destino.x}|${r.destino.y}">…</b></p>`;
+    if (m) h += `<div class="card"><div class="row"><div class="sp"><b>${esc(m.nome)}</b> ${m.bot ? '<span class="badge gray">motorista robô</span>' : '<span class="badge ok">celular real</span>'}<p class="mut">${esc(m.carro)}</p></div><span class="plate">${esc(m.placa)}</span></div><p class="mut" style="margin-top:8px">Código da corrida para conferir: <b>${esc(r.pin)}</b> · ${brl(r.preco)}</p></div>`;
+    if (r.estado !== 'em_viagem') h += `<p style="margin-top:12px"><button class="btn bad full" data-a="pcancel">${tx ? 'Cancelar (taxa de ' + brl(tx) + ')' : 'Cancelar sem taxa'}</button></p>`;
+    return h;
+  }
+  if (r && r.estado === 'finalizada' && !LS.get('fechada_' + r.id, false)) {
+    return `${progress('finalizada')}<h2>Você chegou</h2>${dataLine(r)}<div class="card"><div class="row"><span>Total</span><span class="sp"></span><span class="big">${brl(r.preco_final)}</span></div>${r.espera ? `<p class="mut">Inclui ${brl(r.espera)} de espera</p>` : ''}<p class="mut">Pagamento direto ao motorista (Pix ou dinheiro), como na v1.</p></div><h3>Como foi com ${esc(r.motorista.nome)}?</h3><div class="stars">${[1,2,3,4,5].map(n => `<button data-a="nota" data-v="${n}" aria-pressed="${r.nota >= n}" aria-label="${n} estrelas">★</button>`).join('')}</div><p style="margin-top:12px"><button class="btn full" data-a="nova">Pedir outra corrida</button></p>`;
+  }
+  let h = '';
+  if (r && ['cancelada','sem_motorista'].includes(r.estado) && !LS.get('fechada_' + r.id, false)) h += `<div class="card"><span class="badge bad">${esc(ESTADOS[r.estado])}</span> <span class="mut">${r.estado === 'sem_motorista' ? 'Ninguém aceitou a tempo. Tente de novo.' : r.taxa ? 'Taxa de ' + brl(r.taxa) : 'Sem taxa.'}</span> <button class="btn ghost" data-a="nova" style="min-height:36px;padding:6px 10px;margin-left:6px">Ok</button></div>`;
+  h += `<div class="seg" role="group" aria-label="O que o toque no mapa escolhe"><button data-a="tap" data-v="destino" aria-pressed="${S.pas.tap === 'destino'}">Toque no mapa: destino</button><button data-a="tap" data-v="origem" aria-pressed="${S.pas.tap === 'origem'}">Minha posição</button></div>`;
+  if (S.pas.dest) {
+    const rr = rota(S.pas.pos, S.pas.dest), km = kmR(rr), min = minutos(km);
+    const livres = allDrivers().filter(d => d.fresh && !d.ocupado);
+    const perto = livres.length ? Math.max(1, Math.round(Math.min(...livres.map(d => HOSTED ? dist(d, S.pas.pos) * 1.3 : rota(d, S.pas.pos).len)) / 1000 * 2)) : null;
+    h += `<h3>Para ${esc(S.pas.dest.nome)} · ${km.toFixed(1).replace('.', ',')} km · ${min} min</h3>`;
+    for (const c of ['carro', 'moto']) h += `<button class="opt" data-a="cat" data-v="${c}" aria-pressed="${S.pas.cat === c}"><span class="sp"><b>${TAR[c].nome}</b><br><span class="mut">${perto ? 'motorista a ' + perto + ' min' : 'nenhum livre agora'}</span></span><b>${brl(preco(c, km, min))}</b></button>`;
+    h += `<p style="margin-top:12px"><button class="btn full" data-a="pedir">Pedir ${TAR[S.pas.cat].nome.toLowerCase()}</button></p>`;
+  }
+  h += `<p class="note">${esc(S.gps.why)}. ${HOSTED ? (S.gps.mode === 'real' ? 'Saindo de: ' + esc(nomePonto(S.pas.pos)) + '.' : 'Toque em “Minha posição” e depois no mapa para mudar de onde você sai.') + ' Mapa e rotas reais do OpenStreetMap.' : 'Toque em “Minha posição” e depois no mapa para mudar de onde você sai.'} Preço de teste: base R$ 4,00 + R$ 1,60/km + R$ 0,30/min (moto R$ 2,50 + 1,00 + 0,15).</p>`;
+  return h;
+}
+function sheetDrv() {
+  const r = myActiveRide(), o = myOffer(), d = myDoc() || {};
+  let h = '';
+  if (o) {
+    const toOrig = kmR(rota(S.drvPos, o.origem, true)), liq = o.preco * (1 - COMISSAO);
+    h += `<div class="offer"><div class="row"><div class="ring" style="--p:100"><span data-cd="${o.oferta.expira}">15</span></div><div class="sp"><h2>Nova corrida</h2><p class="mut">Embarque a ${toOrig.toFixed(1).replace('.', ',')} km · ${esc(o.passageiro.nome)}</p></div></div><p style="margin-top:8px">${esc(o.origem.nome)} → <b>${esc(o.destino.nome)}</b></p><p class="mut">${String(o.km).replace('.', ',')} km · ${o.min} min · ${TAR[o.cat].nome}</p><div class="row" style="margin-top:6px"><span class="big">${brl(o.preco)}</span><span class="mut">você recebe ${brl(liq)} (comissão 12%)</span></div><div class="row" style="margin-top:12px"><button class="btn ghost sp" data-a="recusar" data-id="${esc(o.id)}">Recusar</button><button class="btn ok sp" data-a="aceitar" data-id="${esc(o.id)}">Aceitar</button></div></div>`;
+  } else if (r) {
+    h += progress(r.estado);
+    if (r.estado === 'aceita') h += `<h2>Buscar ${esc(r.passageiro.nome)}</h2><p class="mut">Embarque: ${esc(r.origem.nome)} · <b data-eta="${ME}|${r.origem.x}|${r.origem.y}">…</b></p><p style="margin-top:12px"><button class="btn full" data-a="cheguei" data-near="${r.origem.x}|${r.origem.y}|150">Cheguei</button></p><p class="mut">O botão libera a 150 m do embarque.</p>`;
+    else if (r.estado === 'chegou') h += `<h2>Esperando ${esc(r.passageiro.nome)}</h2><p class="mut">Esperando há <b data-ago="${r.chegou_em}">0 s</b>. Confira o código <b>${esc(r.pin)}</b> com o passageiro.</p><p style="margin-top:12px"><button class="btn ok full" data-a="iniciar">Iniciar corrida</button></p>`;
+    else h += `<h2>Levando para ${esc(r.destino.nome)}</h2><p class="mut">Faltam <b data-eta="${ME}|${r.destino.x}|${r.destino.y}">…</b></p><p style="margin-top:12px"><button class="btn ok full" data-a="finalizar" data-near="${r.destino.x}|${r.destino.y}|250">Finalizar · ${brl(r.preco)}</button></p>`;
+    if (r.estado !== 'em_viagem') h += `<p><button class="btn ghost full" data-a="mcancel">${r.estado === 'aceita' && !r.repassada ? 'Cancelar (a corrida volta para a busca)' : 'Cancelar corrida'}</button></p>`;
+  } else {
+    h += `<div class="row"><div class="sp"><h2>${S.online ? 'Você está na fila' : 'Você está fora da fila'}</h2><p class="mut">${S.online ? (S.paused ? 'Sinal pausado: a central te tira da fila em 30 s' : 'Esperando oferta de corrida') : 'Fique online para receber corridas'}</p></div></div>`;
+    h += `<p style="margin-top:10px"><button class="btn full ${S.online ? 'bad' : 'ok'}" data-a="online">${S.online ? 'Sair da fila' : 'Ficar online'}</button></p>`;
+    if (S.online) h += `<p><button class="btn ghost full" data-a="pausa">${S.paused ? 'Voltar a mandar posição' : 'Simular perda de sinal (app fechado)'}</button></p>`;
+  }
+  h += `<div class="kpis"><div class="kpi"><b>${d.corridas || 0}</b><span>corridas</span></div><div class="kpi"><b>${brl(d.ganhos || 0).replace('R$ ', '')}</b><span>ganhos (R$)</span></div><div class="kpi"><b>${S.online ? (S.paused ? 'pausa' : 'ok') : 'off'}</b><span>sinal</span></div></div>`;
+  if (HOSTED && S.gps.mode === 'real') h += `<button class="opt" data-a="simdrive" aria-pressed="${S.simDrive}"><span class="sp"><b>Simular o trajeto</b><br><span class="mut">Para testar parado: o carro anda sozinho pela rota (6x mais rápido)</span></span>${S.simDrive ? 'ligado' : 'desligado'}</button>`;
+  h += `<p class="note">${esc(S.gps.why)}${S.gps.mode === 'sim' ? '. Com corrida, o carro anda sozinho pela rota (6x mais rápido). Sem corrida, toque no mapa para mudar sua posição' : ''}. Tela sempre acesa: ${esc(S.wake)}.</p>`;
+  return h;
+}
+function sheetCentral() {
+  const t = now(), ds = allDrivers(), rs = S.rides;
+  const hoje = new Date(); hoje.setHours(0, 0, 0, 0);
+  const fin = rs.filter(r => r.estado === 'finalizada' && r.fim >= hoje.getTime());
+  const fat = fin.reduce((s, r) => s + (r.preco_final || 0), 0), com = fin.reduce((s, r) => s + (r.comissao || 0), 0);
+  let h = `<h2>Central Vai PG</h2><p class="mut">Tudo o que os aparelhos fazem aparece aqui na hora.</p>`;
+  h += `<div class="kpis"><div class="kpi"><b>${ds.filter(d => d.fresh && !d.ocupado).length}</b><span>livres</span></div><div class="kpi"><b>${ds.filter(d => d.fresh && d.ocupado).length}</b><span>em corrida</span></div><div class="kpi"><b>${ds.filter(d => !d.fresh).length}</b><span>fora da fila</span></div><div class="kpi"><b>${rs.filter(r => r.estado === 'buscando').length}</b><span>procurando</span></div><div class="kpi"><b>${fin.length}</b><span>finalizadas hoje</span></div><div class="kpi"><b>${brl(com).replace('R$ ', '')}</b><span>comissão 12% (R$)</span></div></div>`;
+  h += `<p class="mut" style="margin-top:6px">Faturado hoje ${brl(fat)} · repasse aos motoristas ${brl(fat - com)}</p>`;
+  h += `<h3>Motoristas</h3><ul class="list">${ds.length ? ds.map(d => `<li><span class="dot ${!d.fresh ? 'bad' : d.ocupado ? 'acc' : 'ok'}"></span><div><b>${esc(d.nome)}</b> <span class="mut">${esc(d.carro)} · ${esc(d.placa)}</span><br><span class="mut">${d.bot ? 'robô de teste' : 'celular' + (d.gps === 'real' ? ', GPS real' : ', GPS simulado')} · último sinal há <span data-ago="${d.sinal || t}"></span></span></div><span class="badge ${!d.fresh ? 'bad' : d.ocupado ? '' : 'ok'}">${!d.fresh ? 'fora da fila' : d.ocupado ? 'em corrida' : 'livre'}</span></li>`).join('') : '<li><div class="mut">Ninguém online ainda. Abra “Motorista” no celular e toque em Ficar online.</div></li>'}</ul>`;
+  h += `<h3>Corridas</h3><ul class="list">${rs.length ? rs.slice(0, 25).map(r => `<li><div><span class="badge ${badgeCls(r.estado)}">${esc(ESTADOS[r.estado] || r.estado)}</span> <b>${esc(r.passageiro.nome)}</b> <span class="mut">${hhmm(r.criada)}</span><br><span class="mut">${esc(r.origem.nome)} → ${esc(r.destino.nome)} · ${r.motorista ? esc(r.motorista.nome) : r.oferta && r.oferta.status === 'pendente' ? 'oferta para ' + esc(r.oferta.nome) : 'sem motorista'}</span>${S.selRide === r.id ? `<ol class="log">${(r.log || []).map(l => `<li>${hhmm(l.t)} ${esc(l.e)}${l.m ? ' · ' + esc(l.m) : ''}</li>`).join('')}</ol>` : ''}</div><button class="btn ghost" style="min-height:40px;padding:6px 10px" data-a="sel" data-id="${esc(r.id)}">${brl(r.preco_final || r.preco)}</button></li>`).join('') : '<li><div class="mut">Nenhuma corrida ainda.</div></li>'}</ul>`;
+  h += `<h3>Ajustes do teste</h3><button class="opt" data-a="cfg" data-v="bots" aria-pressed="${S.cfg.bots}"><span class="sp"><b>Motoristas robôs</b><br><span class="mut">4 carros de mentira que andam e aceitam corridas</span></span>${S.cfg.bots ? 'ligado' : 'desligado'}</button><button class="opt" data-a="cfg" data-v="prefReal" aria-pressed="${S.cfg.prefReal}"><span class="sp"><b>Oferecer primeiro aos celulares</b><br><span class="mut">Para você receber as ofertas no seu motorista</span></span>${S.cfg.prefReal ? 'ligado' : 'desligado'}</button>`;
+  h += `<p style="margin-top:10px"><button class="btn ${S.clearArm > t ? 'bad' : 'ghost'} full" data-a="limpar">${S.clearArm > t ? 'Toque de novo para apagar tudo' : 'Apagar corridas e motoristas do teste'}</button></p>`;
+  h += `<table style="margin-top:12px"><tr><th>Tarifa</th><th>Base</th><th>km</th><th>min</th><th>Mínima</th></tr>${Object.values(TAR).map(x => `<tr><td>${x.nome}</td><td>${brl(x.base)}</td><td>${brl(x.km)}</td><td>${brl(x.min)}</td><td>${brl(x.minima)}</td></tr>`).join('')}</table>`;
+  h += `<p class="note">Despacho: um motorista por vez, 15 s para aceitar, raio 3, 5 e 8 km. Quem fica 30 s sem mandar posição sai da fila. ${S.leader ? 'Este aparelho está rodando a central agora.' : 'Outro aparelho aberto está rodando a central.'}</p>`;
+  return h;
+}
+
+/* ---------- toques ---------- */
+function mapTap(p) {
+  if (S.role === 'passageiro') {
+    const r = pasRide(); if (r && ATIVOS.includes(r.estado)) return;
+    const q = snapP(p);
+    if (S.pas.tap === 'origem') { if (S.gps.mode === 'real') { toast('Com GPS real, sua posição vem do celular'); return; } S.pas.pos = q; LS.set('pasPos', q); S.pas.tap = 'destino'; toast('Posição de saída mudou'); nomeOrigem(); }
+    else { S.pas.dest = { ...q, nome: nomePonto(q) }; $('#busca').value = S.pas.dest.nome; $('#sug').hidden = true; if (HOSTED) { const alvo = S.pas.dest; nomeReal(q, n => { if (S.pas.dest === alvo) { alvo.nome = n; $('#busca').value = n; render(true); } }); } }
+    render(true);
+  } else if (S.role === 'motorista') {
+    if (S.gps.mode === 'real') return;
+    if (S.drive) { toast('Durante a corrida o carro segue a rota'); return; }
+    const q = snapP(p); S.drvPos = { x: q.x, y: q.y, h: S.drvPos.h || 0 }; LS.set('drvPos', S.drvPos); sendPos(true); render(true);
+  }
+}
+$('#dyn').addEventListener('click', e => {
+  const b = e.target.closest('[data-a]'); if (!b) return;
+  const a = b.dataset.a, v = b.dataset.v, id = b.dataset.id;
+  if (a === 'tap') S.pas.tap = v;
+  else if (a === 'cat') S.pas.cat = v;
+  else if (a === 'pedir') pedir();
+  else if (a === 'pcancel') { const r = pasRide(); if (r) passageiroCancela(r); }
+  else if (a === 'nota') { const r = pasRide(); if (r) store.update('corridas/' + r.id, { nota: +v }); toast('Obrigado pela nota'); }
+  else if (a === 'nova') { const r = pasRide(); if (r) LS.set('fechada_' + r.id, true); LS.set('minhaCorrida', null); S.pas.dest = null; $('#busca').value = ''; }
+  else if (a === 'online') goOnline(!S.online);
+  else if (a === 'pausa') { S.paused = !S.paused; if (!S.paused) sendPos(true); toast(S.paused ? 'Parou de mandar posição. Em 30 s a central te tira da fila.' : 'Mandando posição de novo'); }
+  else if (a === 'aceitar') aceitar(id);
+  else if (a === 'recusar') recusar(id);
+  else if (a === 'cheguei') { const r = myActiveRide(); if (r) cheguei(r); }
+  else if (a === 'iniciar') { const r = myActiveRide(); if (r) iniciar(r); }
+  else if (a === 'finalizar') { const r = myActiveRide(); if (r) finalizar(r); }
+  else if (a === 'mcancel') { const r = myActiveRide(); if (r) motoristaCancela(r); }
+  else if (a === 'simdrive') { S.simDrive = !S.simDrive; LS.set('simDrive', S.simDrive); }
+  else if (a === 'sel') S.selRide = S.selRide === id ? null : id;
+  else if (a === 'cfg') { S.cfg = { ...S.cfg, [v]: !S.cfg[v] }; store.set('sistema/config', S.cfg); }
+  else if (a === 'limpar') { if (S.clearArm > now()) { S.clearArm = 0; limpar(); } else { S.clearArm = now() + 4000; setTimeout(() => render(true), 4100); } }
+  render(true);
+});
+function limpar() {
+  for (const r of S.rides) store.del('corridas/' + r.id);
+  for (const d of S.drivers) if (d.id !== ME || !S.online) store.del('motoristas/' + d.id);
+  store.del('sistema/bots'); botRoutes = {}; LS.set('minhaCorrida', null); toast('Teste zerado');
+}
+// busca de destino
+const busca = $('#busca'), sug = $('#sug');
+const norm = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+let achados = [];
+function showSug() {
+  if (HOSTED) {
+    const t = busca.value.trim(), q = norm(t);
+    const rapidos = LUGARES.map(l => l[0]).concat(BAIRROS.map(b => b[0])).filter(n => !q || norm(n).includes(q)).slice(0, 4);
+    let h = t ? `<li><button data-busca="${esc(t)}"><span class="sp"><b>Buscar “${esc(t)}”</b></span><span class="mut">OpenStreetMap</span></button></li>` : '';
+    h += achados.map((p, i) => `<li><button data-i="${i}"><span class="sp"><b>${esc(p.nome)}</b></span><span class="mut">${esc(p.sub)}</span></button></li>`).join('');
+    h += rapidos.map(n => `<li><button data-busca="${esc(n)}, Ponta Grossa"><span class="sp">${esc(n)}</span><span class="mut">Ponta Grossa</span></button></li>`).join('');
+    sug.innerHTML = h || '<li><button disabled><span class="mut">Digite um endereço ou lugar e toque em Buscar</span></button></li>';
+    sug.hidden = false; return;
+  }
+  const q = norm(busca.value.trim());
+  const list = PLACES.filter(p => !q || norm(p.nome + ' ' + p.sub).includes(q)).slice(0, 7);
+  sug.innerHTML = list.map(p => `<li><button data-x="${p.x}" data-y="${p.y}" data-n="${esc(p.nome)}"><span class="sp"><b>${esc(p.nome)}</b></span><span class="mut">${esc(p.sub)}</span></button></li>`).join('') || '<li><button disabled><span class="mut">Nada com esse nome no mapa de teste</span></button></li>';
+  sug.hidden = false;
+}
+busca.addEventListener('focus', showSug); busca.addEventListener('input', () => { achados = []; showSug(); });
+async function buscar(t) {
+  if (!t) return; sug.innerHTML = '<li><button disabled><span class="mut">Buscando…</span></button></li>'; sug.hidden = false;
+  const [la, lo] = toLL(S.pas.pos), vb = [lo - .25, la + .25, lo + .25, la - .25].map(v => v.toFixed(4)).join(',');
+  try {
+    const js = await geo(`search?q=${encodeURIComponent(t)}&viewbox=${vb}&countrycodes=br&limit=6&addressdetails=1`);
+    achados = (js || []).map(j => ({ ...toXY(+j.lat, +j.lon), nome: curto(j), sub: (j.address && (j.address.suburb || j.address.city || j.address.town)) || '' }));
+    if (!achados.length) { sug.innerHTML = '<li><button disabled><span class="mut">Não achei. Tente outro nome ou toque no mapa.</span></button></li>'; return; }
+  } catch (e) { sug.innerHTML = '<li><button disabled><span class="mut">A busca não respondeu. Tente de novo ou toque no mapa.</span></button></li>'; return; }
+  showSug();
+}
+busca.addEventListener('keydown', e => { if (HOSTED && e.key === 'Enter') { e.preventDefault(); buscar(busca.value.trim()); } });
+function escolher(p) {
+  S.pas.dest = { x: Math.round(p.x), y: Math.round(p.y), nome: p.nome }; NOMES.push({ x: p.x, y: p.y, nome: p.nome });
+  busca.value = p.nome; sug.hidden = true; busca.blur(); S.follow = false;
+  lmap.fitBounds([toLL(S.pas.pos), toLL(S.pas.dest)], { padding: [50, 50], maxZoom: 16 }); render(true);
+}
+sug.addEventListener('click', e => { if (HOSTED) { const b = e.target.closest('button'); if (!b) return; if (b.dataset.busca) buscar(b.dataset.busca); else if (b.dataset.i) escolher(achados[+b.dataset.i]); return; } const b = e.target.closest('button[data-x]'); if (!b) return; S.pas.dest = { ...snap({ x: +b.dataset.x, y: +b.dataset.y }), nome: b.dataset.n }; busca.value = b.dataset.n; sug.hidden = true; busca.blur(); S.follow = false; const c = { x: (S.pas.pos.x + S.pas.dest.x) / 2, y: (S.pas.pos.y + S.pas.dest.y) / 2 }; view.w = Math.max(2400, Math.abs(S.pas.pos.x - S.pas.dest.x) * 1.6, Math.abs(S.pas.pos.y - S.pas.dest.y) * 2.4); setView(); centerOn(c); render(true); });
+document.addEventListener('click', e => { if (!e.target.closest('#pasForm') && !e.target.closest('#sug')) sug.hidden = true; });
+// dados do motorista
+for (const [id, k] of [['dNome', 'nome'], ['dCarro', 'carro'], ['dPlaca', 'placa']]) { const el = $('#' + id); el.value = S.drv[k]; el.addEventListener('input', () => { S.drv[k] = el.value.slice(0, 40); LS.set('drv', S.drv); }); el.addEventListener('change', () => sendPos(true)); }
+
+/* ---------- papel pela âncora ---------- */
+function route() {
+  const h = location.hash.slice(1); S.role = ['passageiro', 'motorista', 'central'].includes(h) ? h : (LS.get('role', 'passageiro'));
+  LS.set('role', S.role);
+  for (const a of document.querySelectorAll('#nav a')) a.toggleAttribute('aria-current', a.dataset.r === S.role) || a.setAttribute('aria-current', a.dataset.r === S.role ? 'page' : 'false');
+  for (const a of document.querySelectorAll('#nav a')) { if (a.dataset.r === S.role) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); }
+  S.follow = S.role !== 'central';
+  if (S.role === 'central') { if (HOSTED) { const c = (S.bots && S.bots.casa) || S.pas.pos; lmap.setView(toLL(c), 13); } else { view.w = 9000; setView(); centerOn({ x: W / 2, y: H / 2 }); } }
+  if (S.role !== 'central') startGPS();
+  lastSheet = ''; render(true);
+}
+addEventListener('hashchange', route);
+
+let toastT;
+function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 3200); }
+addEventListener('pagehide', () => { if (HOSTED && S.leader) try { localStorage.removeItem('vaipg_lider'); } catch (e) {} if (S.online && myDoc()) { try { store.update('motoristas/' + ME, { online: false, sinal: now() }); } catch (e) {} } });
+
+/* ---------- partida ---------- */
+function subscribe() {
+  store.watchCol('corridas', (docs, meta) => { S.rides = docs.filter(d => d && d.origem && d.destino && d.passageiro).sort((a, b) => (b.criada || 0) - (a.criada || 0)); render(false); }, ref => ref.orderBy('criada', 'desc').limit(60));
+  store.watchCol('motoristas', docs => { S.drivers = docs.filter(d => d && d.nome); render(false); });
+  store.watchDoc('sistema/bots', (d, meta) => { S.bots = d && Array.isArray(d.lista) ? d : null; if (!meta || !meta.fromCache) S.botsReady = true; render(false); });
+  store.watchDoc('sistema/config', d => { if (d) S.cfg = { bots: d.bots !== false, prefReal: d.prefReal !== false }; render(false); });
+  S.started = true; lead();
+}
+route();
+setView();
+(async () => {
+  if (HOSTED) { S.conn = 'local'; subscribe(); nomeOrigem(); render(true); return; }
+  let done = false;
+  const fallback = setTimeout(() => { if (done) return; done = true; S.conn = 'local'; subscribe(); render(true); }, 8000);
+  try {
+    const c = window.claude && window.claude.use ? await window.claude.use('db') : null;
+    if (done) return; done = true; clearTimeout(fallback);
+    if (c) { db = c; S.conn = 'conectado'; } else S.conn = 'local';
+  } catch (e) { if (done) return; done = true; clearTimeout(fallback); S.conn = 'local'; }
+  subscribe(); render(true);
+})();
+}
+</script>
+</body>
+</html>
