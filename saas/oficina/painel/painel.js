@@ -155,7 +155,7 @@ function badges(){
 function topo(t,extra){return `<div class="topo"><h1>${t}</h1><span class="relogio">${U.dataLonga(U.hoje())} · <span id="relogio">${U.hhmm(U.agoraMin())}</span></span>${extra||""}${botaoGuia()}<div class="impt-lin">${impBotao()}</div></div>`;}
 // a caixa Importante fica no canto direito, numa linha abaixo dos botões do topo
 function impLinha(){const lin=$("#main .topo>.impt-lin"),h=$("#main .topo>h1");if(!lin||!h)return;lin.classList.remove("so");if(innerWidth>760&&Math.abs(lin.offsetTop-h.offsetTop)<8)lin.classList.add("so");}
-function botaoGuia(){let v=false;try{v=!!localStorage.getItem("ef_guia_visto");}catch(e){}return `<button class="btn ghost aj-guia${v?"":" novo"}" data-guia title="Primeiros passos no sistema">Guia do sistema</button><button class="btn mini ghost aj-mini" data-ajuda title="Ajuda desta tela" aria-label="Ajuda desta tela">?</button>`;}
+function botaoGuia(){let v=false;try{v=!!localStorage.getItem("ef_guia_visto");}catch(e){}return `<button class="btn ghost aj-guia${v?"":" novo"}" data-guia title="Primeiros passos no sistema">Guia do sistema</button><button class="btn mini ghost aj-mini" data-ajuda title="Ajuda desta tela" aria-label="Ajuda desta tela"><b aria-hidden="true">?</b>Ajuda</button>`;}
 async function tentar(fn,ok){ try{ const r=await fn(); if(ok)toast(ok); return r; }catch(e){ console.error(e); toast(OF.erroAmigavel(e)); return null; } }
 const ehDono=()=>conta.efAdmin||(conta.lojas.find(l=>l.id===L().id)||{}).papel==="dono";
 
