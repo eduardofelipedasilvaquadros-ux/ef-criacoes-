@@ -19,7 +19,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@600;700;800&family=Oswald:wght@500;600;700&display=swap">
 <link rel="stylesheet" href="../../barbearia/tema.css?v=20261208k">
 <link rel="stylesheet" href="../../barbearia/painel/painel.css?v=20261216em">
-<link rel="stylesheet" href="oficina.css?v=20261216bar4">
+<link rel="stylesheet" href="oficina.css?v=20261217rev">
 <link rel="stylesheet" href="../../barbearia/anima.css?v=20261211an">
 <script src="../../barbearia/config.js?v=20261208k"></script>
 <script src="../../barbearia/vendor/supabase-2.119.2.js?v=20261208k"></script>
@@ -31,6 +31,8 @@
 <script src="../../barbearia/entrar-rosto.js?v=20261213pedido"></script>
 <script src="../../barbearia/sessao-30min.js?v=20261213tempo"></script>
 <script src="../oficina.js?v=20261216msg"></script>
+<!-- a tela de entrar já abre com as cores da última oficina usada neste aparelho -->
+<script>try{var efT=JSON.parse(localStorage.getItem("ef_tema_oficina")||"null");if(efT&&window.BB&&BB.aplicarTema)BB.aplicarTema(efT);}catch(e){}</script>
 </head>
 <body>
 <!-- tela de carregamento com a logo da oficina (só aparece depois do primeiro acesso, quando a logo já está guardada no aparelho) -->
@@ -50,20 +52,35 @@ setTimeout(window.efSplashFim,6000);})();</script>
 </div>
 
 <!-- LOGIN (conta criada pela EF Criações; não existe cadastro aberto) -->
-<div class="login" id="telaLogin" hidden>
+<div class="login ent" id="telaLogin" hidden>
+  <section class="ent-lado" aria-label="Sobre o painel">
+    <div class="ent-marca"><span class="ent-selo" aria-hidden="true">EF</span><div><b>Painel da oficina</b><small>EF Criações</small></div></div>
+    <div class="ent-meio">
+      <h2 class="ent-tit">A oficina inteira,<br><em>num painel só.</em></h2>
+      <p class="ent-sub">Ordem de serviço, caixa, peças e pendências no mesmo lugar, no celular do balcão e no computador do escritório, com a mesma cara.</p>
+      <ul class="ent-lista">
+        <li><b>Fila de OS no balcão.</b> Quem espera aprovação, quem está em serviço e quem já pode retirar.</li>
+        <li><b>Pendência sem esconder valor.</b> O aviso fica numa faixa fixa, nunca por cima da lista.</li>
+        <li><b>Caixa do dia explicado.</b> O que entrou e saiu hoje, sem misturar com o mês.</li>
+      </ul>
+    </div>
+    <p class="ent-rod">Sistema desenvolvido por EF Criações</p>
+  </section>
   <div class="box">
+    <div class="ent-marca ent-marca-cel"><span class="ent-selo" aria-hidden="true">EF</span><div><b>Painel da oficina</b><small>EF Criações</small></div></div>
     <img id="loginLogo" alt="" hidden>
-    <h1>Painel da oficina</h1>
-    <p class="muted" id="loginMsg" style="font-size:14px">Entre com o e-mail e a senha da sua conta.</p>
+    <h1>Entrar</h1>
+    <p class="muted" id="loginMsg">Use o e-mail da conta da oficina.</p>
     <form id="formLogin">
-      <div><label for="lEmail">E-mail</label><input id="lEmail" type="email" autocomplete="username" required></div>
-      <div><label for="lSenha">Senha</label><input id="lSenha" type="password" autocomplete="current-password" required minlength="8"></div>
-      <button class="btn prim" style="padding:13px">Entrar</button>
-      <p class="neg" id="loginErro" style="font-size:13.5px;margin:0" hidden></p>
-      <button type="button" class="btn ghost" id="btnEsqueci">Esqueci minha senha</button>
+      <div class="ent-campo"><label for="lEmail">E-mail</label><input id="lEmail" type="email" autocomplete="username" placeholder="oficina@exemplo.com.br" required></div>
+      <div class="ent-campo"><label for="lSenha">Senha</label><div class="ent-senha"><input id="lSenha" type="password" autocomplete="current-password" required minlength="8"><button type="button" class="ent-ver" id="btnVerSenha" aria-pressed="false" aria-controls="lSenha">Mostrar</button></div></div>
+      <div class="ent-linha"><button type="button" class="ent-link" id="btnEsqueci">Esqueci minha senha</button></div>
+      <button class="btn prim ent-entrar">Entrar no painel</button>
+      <p class="neg" id="loginErro" hidden></p>
     </form>
   </div>
 </div>
+<script>(function(){var b=document.getElementById("btnVerSenha"),i=document.getElementById("lSenha");if(!b||!i)return;b.onclick=function(){var v=i.type==="password";i.type=v?"text":"password";b.textContent=v?"Ocultar":"Mostrar";b.setAttribute("aria-pressed",v?"true":"false");i.focus();};})();</script>
 
 <!-- CRIAR / TROCAR SENHA (link de convite ou de recuperação) -->
 <div class="login" id="telaSenha" hidden>
@@ -111,7 +128,7 @@ setTimeout(window.efSplashFim,6000);})();</script>
 <script src="../../barbearia/anima.js?v=20261211an"></script>
 <script src="importar.js?v=20261216na"></script>
 <script src="ajuda.js?v=20261216imp"></script>
-<script src="painel.js?v=20261216bar1"></script>
-<script defer src="barra.js?v=20261216bar4"></script>
+<script src="painel.js?v=20261217rev"></script>
+<script defer src="barra.js?v=20261217rev"></script>
 </body>
 </html>

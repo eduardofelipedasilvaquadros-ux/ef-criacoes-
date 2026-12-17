@@ -1,8 +1,8 @@
 /* =========================================================
    Barra de baixo no celular (painel da oficina)
-   O botão grande do meio mostra a tela aberta (começa no Dar baixa);
-   as outras telas principais (Início, Balcão, Dar baixa, Caixa) ficam
-   nos lados, sempre na mesma ordem, e o resto fica no Mais.
+   O botão grande do meio é sempre o Dar baixa; Início, Balcão e Caixa
+   ficam nos lados, sempre no mesmo lugar, e o resto fica no Mais.
+   A tela aberta fica marcada (no Mais, quando é uma tela de lá).
    Ela só aperta os mesmos botões do menu lateral (que continua no
    computador), então nada muda na lógica das telas.
    ========================================================= */
@@ -30,21 +30,22 @@
     const todos = navs(), acha = v => todos.find(b => b.dataset.v === v);
     // as 4 telas principais (sem o Caixa ligado, entra Clientes)
     const princ = [...PRINC.map(acha).filter(visivel), DIR.map(acha).find(visivel)].filter(Boolean);
-    // o botão do meio mostra a tela aberta; ao abrir o app começa no Dar baixa
-    const ativo = todos.find(b => visivel(b) && b.classList.contains("on")) || acha(MEIO);
-    const meio = visivel(ativo) ? ativo : princ[0];
+    // o botão do meio é sempre o Dar baixa (sem ele, a primeira tela principal)
+    const ativo = todos.find(b => visivel(b) && b.classList.contains("on"));
+    const meio = visivel(acha(MEIO)) ? acha(MEIO) : princ[0];
     // os lados: as outras telas principais, sempre na mesma ordem (no máximo 3)
     const lados = princ.filter(b => b !== meio).slice(0, 3);
     // na gaveta Mais, a tela principal que ficou sem lugar (o Caixa) vem primeiro
     const sobra = todos.filter(b => b !== meio && !lados.includes(b) && visivel(b));
     const resto = [...sobra.filter(b => princ.includes(b)), ...sobra.filter(b => !princ.includes(b))];
     const pend = resto.some(b => badge(b));
-    const bt = b => { const n = badge(b); return `<button type="button" data-ir="${b.dataset.v}" aria-label="${rotulo(b)}${n ? ", " + n : ""}">${svg(b)}${n ? `<i>${n}</i>` : ""}<span>${rotulo(b)}</span></button>`; };
-    const nM = badge(meio), trocou = ultimoMeio && ultimoMeio !== meio.dataset.v; ultimoMeio = meio.dataset.v;
+    const naMais = !!ativo && ativo !== meio && !lados.includes(ativo);
+    const bt = b => { const n = badge(b), on = b === ativo; return `<button type="button" data-ir="${b.dataset.v}"${on ? ' class="on" aria-current="page"' : ""} aria-label="${rotulo(b)}${n ? ", " + n : ""}">${svg(b)}${n ? `<i>${n}</i>` : ""}<span>${rotulo(b)}</span></button>`; };
+    const nM = badge(meio), meioOn = meio === ativo, trocou = meioOn && ultimoMeio && ultimoMeio !== meio.dataset.v; ultimoMeio = ativo ? ativo.dataset.v : "";
     barra.innerHTML = lados.slice(0, 2).map(bt).join("") +
-      `<div class="ofi-meio"><button type="button" data-ir="${meio.dataset.v}" class="ofi-fab on${trocou ? " pop" : ""}" aria-label="${rotulo(meio)}, tela aberta${nM ? ", " + nM : ""}" aria-current="page">${meio.dataset.v === MEIO ? ICONE_OK : svg(meio)}${nM ? `<i>${nM}</i>` : ""}</button><span>${rotulo(meio)}</span></div>` +
+      `<div class="ofi-meio"><button type="button" data-ir="${meio.dataset.v}" class="ofi-fab${meioOn ? " on" : ""}${trocou ? " pop" : ""}" aria-label="${rotulo(meio)}${meioOn ? ", tela aberta" : ""}${nM ? ", " + nM : ""}"${meioOn ? ' aria-current="page"' : ""}>${meio.dataset.v === MEIO ? ICONE_OK : svg(meio)}${nM ? `<i>${nM}</i>` : ""}</button><span>${rotulo(meio)}</span></div>` +
       lados.slice(2).map(bt).join("") +
-      `<button type="button" data-mais aria-label="Mais telas${pend ? ", tem pendência" : ""}">${ICONE_MAIS}${pend ? `<i class="ponto"></i>` : ""}<span>Mais</span></button>`;
+      `<button type="button" data-mais${naMais ? ' class="on"' : ""} aria-label="Mais telas${naMais ? ", " + rotulo(ativo) + " aberta" : ""}${pend ? ", tem pendência" : ""}">${ICONE_MAIS}${pend ? `<i class="ponto"></i>` : ""}<span>Mais</span></button>`;
     barra.querySelectorAll("[data-ir]").forEach(x => x.onclick = () => { fecharMais(); const b = acha(x.dataset.ir); b && b.click(); });
     barra.querySelector("[data-mais]").onclick = () => (document.getElementById("maisCel") ? fecharMais() : abrirMais(resto));
   }
