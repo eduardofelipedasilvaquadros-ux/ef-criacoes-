@@ -719,3 +719,9 @@ aside .rodape #rodapeQuem{white-space:normal;overflow-wrap:anywhere;text-overflo
 .ef-sep{display:flex;flex-direction:column;gap:2px;margin:26px 0 10px;padding-top:16px;border-top:2px dashed var(--line)}
 .ef-sep span{font-weight:700;font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
 .ef-sep small{color:var(--muted);font-size:12.5px}
+
+/* ajuda: botão "? Ajuda" na cor da oficina, para ser achado mais fácil (pedido de dez/2026) */
+.aj-mini{gap:6px;border-color:var(--accent);background:var(--accent-soft);color:var(--accent);padding:9px 13px;white-space:nowrap}
+.aj-mini b{display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--accent);color:var(--on-accent,#fff);font-size:13px;line-height:1}
+.aj-mini:hover,.aj-mini:focus-visible{background:var(--accent);color:var(--on-accent,#fff)}
+.aj-mini:hover b,.aj-mini:focus-visible b{background:var(--on-accent,#fff);color:var(--accent)}
