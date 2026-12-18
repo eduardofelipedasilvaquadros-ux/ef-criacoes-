@@ -221,6 +221,9 @@ const TAR = {
 };
 const COMISSAO = 0.12, OFERTA_MS = 15000, SINAL_MS = 30000, BUSCA_MS = 180000;
 const ACEL = 6, SPEED = 10 * ACEL; // 36 km/h, 6x mais rápido no teste
+/* deslocamento até o embarque: os primeiros km são por conta do motorista, o resto o passageiro paga (mude os valores aqui) */
+const DESLOC = { gratis_km: 3, carro: 2.6, moto: 1.5 };
+const taxaDesloc = (cat, km) => +(Math.max(0, km - DESLOC.gratis_km) * DESLOC[cat]).toFixed(2);
 const preco = (cat, km, min) => { const t = TAR[cat]; return Math.max(t.minima, t.base + t.km * km + t.min * min); };
 const minutos = km => Math.max(1, Math.round(km * 2)); // média de 30 km/h
 const ESTADOS = { buscando:'Procurando motorista', aceita:'Motorista a caminho', chegou:'Motorista chegou', em_viagem:'Em viagem', finalizada:'Finalizada', cancelada:'Cancelada', sem_motorista:'Sem motorista' };
@@ -540,6 +543,20 @@ function allDrivers() {
   if (S.cfg.bots && S.bots && S.bots.lista) for (const b of S.bots.lista) out.push({ ...b, bot: true, online: true, sinal: S.bots.sinal, fresh: t - (S.bots.sinal || 0) < SINAL_MS });
   return out;
 }
+// quem a central chamaria primeiro, na mesma ordem do despacho, e a quantos km de estrada está do embarque
+function primeiroMotorista(cat, pos) {
+  const baixa = d => notaMot(d.id).media < NOTA_FILA ? 1 : 0;
+  const c = allDrivers().filter(d => d.fresh && !d.ocupado && (!d.bot || (d.cat || 'carro') === cat)).sort((a, b) => (S.cfg.prefReal ? (a.bot ? 1 : 0) - (b.bot ? 1 : 0) : 0) || baixa(a) - baixa(b) || dist(a, pos) - dist(b, pos));
+  if (!c.length) return null;
+  const d = c[0], km = HOSTED ? kmR(rota(d, pos, true)) : kmR(rota(d, pos));
+  return { d, km, taxa: taxaDesloc(cat, km) };
+}
+// quem aceitou está mais perto do que o previsto: o deslocamento cai, nunca sobe
+function ajustaDesloc(r, km) {
+  if (!r.desloc) return {};
+  const nova = taxaDesloc(r.cat, km);
+  return nova < r.desloc ? { desloc: nova, desloc_km: +km.toFixed(1), preco: +(r.preco - r.desloc + nova).toFixed(2) } : {};
+}
 function myDriverPos() { return S.drvPos; }
 function myDoc() { return S.drivers.find(d => d.id === ME); }
 function myActiveRide() { return S.rides.find(r => r.motorista && r.motorista.id === ME && ['aceita','chegou','em_viagem'].includes(r.estado)); }
@@ -596,7 +613,7 @@ function logAdd(r, e, extra) { return [...(r.log || []), Object.assign({ e, t: n
 function aceitar(id) {
   const r = S.rides.find(x => x.id === id);
   if (!r || !r.oferta || r.oferta.motorista !== ME || r.oferta.expira < now() || r.estado !== 'buscando') { toast('Essa oferta já expirou'); return; }
-  store.update('corridas/' + id, { estado: 'aceita', aceita_em: now(), oferta: { ...r.oferta, status: 'aceita' }, motorista: { id: ME, nome: S.drv.nome, carro: S.drv.carro, placa: S.drv.placa, bot: false }, log: logAdd(r, 'aceita', { m: S.drv.nome }) });
+  store.update('corridas/' + id, { ...ajustaDesloc(r, kmR(rota(S.drvPos, r.origem, true))), estado: 'aceita', aceita_em: now(), oferta: { ...r.oferta, status: 'aceita' }, motorista: { id: ME, nome: S.drv.nome, carro: S.drv.carro, placa: S.drv.placa, bot: false }, log: logAdd(r, 'aceita', { m: S.drv.nome }) });
   S.drive = { rid: id, fase: 'origem', r: rota(S.drvPos, r.origem), prog: 0 }; LS.set('ultimaCorrida', id);
   store.update('motoristas/' + ME, { ocupado: id });
 }
@@ -622,9 +639,9 @@ function motoristaCancela(r, motivo) {
 /* ---------- ações do passageiro ---------- */
 function pedir() {
   const p = S.pas; if (!p.dest) return;
-  const r = rota(p.pos, p.dest), km = kmR(r), min = minutos(km);
+  const r = rota(p.pos, p.dest), km = kmR(r), min = minutos(km), pm = primeiroMotorista(p.cat, p.pos), viagem = +preco(p.cat, km, min).toFixed(2), desloc = pm ? pm.taxa : 0;
   const id = 'c' + now().toString(36) + Math.random().toString(36).slice(2, 5);
-  const doc = { id, estado: 'buscando', criada: now(), passageiro: { id: ME, nome: p.nome || 'Passageiro' }, origem: { x: Math.round(p.pos.x), y: Math.round(p.pos.y), nome: nomePonto(p.pos) }, destino: { x: Math.round(p.dest.x), y: Math.round(p.dest.y), nome: p.dest.nome }, cat: p.cat, km: +km.toFixed(2), min, preco: +preco(p.cat, km, min).toFixed(2), pin: String(1000 + Math.floor(Math.random() * 9000)), rodada: 1, tentados: [], oferta: null, motorista: null, log: [{ e: 'buscando', t: now() }] };
+  const doc = { id, estado: 'buscando', criada: now(), passageiro: { id: ME, nome: p.nome || 'Passageiro' }, origem: { x: Math.round(p.pos.x), y: Math.round(p.pos.y), nome: nomePonto(p.pos) }, destino: { x: Math.round(p.dest.x), y: Math.round(p.dest.y), nome: p.dest.nome }, cat: p.cat, km: +km.toFixed(2), min, viagem, desloc, desloc_km: pm ? +pm.km.toFixed(1) : null, preco: +(viagem + desloc).toFixed(2), pin: String(1000 + Math.floor(Math.random() * 9000)), rodada: 1, tentados: [], oferta: null, motorista: null, log: [{ e: 'buscando', t: now() }] };
   LS.set('minhaCorrida', id); store.set('corridas/' + id, doc); render(true);
 }
 function passageiroCancela(r, motivo) { store.update('corridas/' + r.id, { estado: 'cancelada', fim: now(), cancelado_por: 'passageiro', etapa: r.estado, motivo: motivo || null, taxa: 0, oferta: r.oferta ? { ...r.oferta, status: 'cancelada' } : null, log: logAdd(r, 'cancelada pelo passageiro', { m: motivo }) }); }
@@ -657,7 +674,7 @@ function tickLeader(dt) {
         const b = (S.bots && S.bots.lista || []).find(x => x.id === o.motorista);
         const aceita = b && !b.ocupado && (parseInt(r.id.slice(-3), 36) + o.motorista.charCodeAt(o.motorista.length - 1)) % 5 !== 0;
         if (aceita) {
-          once('corridas/' + r.id, { estado: 'aceita', aceita_em: t, oferta: { ...o, status: 'aceita' }, motorista: { id: b.id, nome: b.nome, carro: b.carro, placa: b.placa, bot: true }, log: logAdd(r, 'aceita', { m: b.nome }) });
+          once('corridas/' + r.id, { ...ajustaDesloc(r, kmR(HOSTED ? rota(b, r.origem, true) : rota(b, r.origem))), estado: 'aceita', aceita_em: t, oferta: { ...o, status: 'aceita' }, motorista: { id: b.id, nome: b.nome, carro: b.carro, placa: b.placa, bot: true }, log: logAdd(r, 'aceita', { m: b.nome }) });
           b.ocupado = r.id; botRoutes[b.id] = { rid: r.id, fase: 'origem', r: rota(b, r.origem), prog: 0 };
         } else once('corridas/' + r.id, { oferta: { ...o, status: 'recusada' }, log: logAdd(r, 'recusada', { m: o.nome }) });
       }
@@ -864,7 +881,7 @@ function sheetPas() {
   if (r && ATIVOS.includes(r.estado)) {
     const m = r.motorista;
     let h = progress(r.estado) + avisoAlerta(r);
-    if (r.estado === 'buscando') h += `<h2>Procurando motorista</h2>${dataLine(r)}<div class="card"><p><b>${brl(r.preco)}</b> estimado</p><p class="mut">${r.repassada ? 'O motorista anterior cancelou, então voltamos a procurar. ' : ''}${r.oferta && r.oferta.status === 'pendente' ? 'Oferecendo para ' + esc(r.oferta.nome) + ' (15 s para aceitar)' : 'Procurando o mais perto, um por vez'} · raio ${[3, 5, 8][Math.min((r.rodada || 1) - 1, 2)]} km</p></div>`;
+    if (r.estado === 'buscando') h += `<h2>Procurando motorista</h2>${dataLine(r)}<div class="card"><p><b>${brl(r.preco)}</b> estimado</p>${r.desloc ? `<p class="mut">Viagem ${brl(r.viagem)} + deslocamento ${brl(r.desloc)} (motorista a ${String(r.desloc_km).replace('.', ',')} km)</p>` : ''}<p class="mut">${r.repassada ? 'O motorista anterior cancelou, então voltamos a procurar. ' : ''}${r.oferta && r.oferta.status === 'pendente' ? 'Oferecendo para ' + esc(r.oferta.nome) + ' (15 s para aceitar)' : 'Procurando o mais perto, um por vez'} · raio ${[3, 5, 8][Math.min((r.rodada || 1) - 1, 2)]} km</p></div>`;
     else if (r.estado === 'aceita') h += `<h2>${esc(m.nome)} está a caminho</h2><p class="mut"><b data-eta="${esc(m.id)}|${r.origem.x}|${r.origem.y}" data-pre="Chega em " data-ja="Chegando agora">…</b></p>`;
     else if (r.estado === 'chegou') h += `<h2>${esc(m.nome)} chegou</h2><p class="mut">Espera grátis de 3 min, depois R$ 0,30 por minuto.</p>`;
     else h += `<h2>Em viagem para ${esc(r.destino.nome)}</h2><p class="mut"><b data-eta="${esc(m.id)}|${r.destino.x}|${r.destino.y}" data-pre="Chega em " data-ja="Chegando ao destino">…</b></p>`;
@@ -874,7 +891,7 @@ function sheetPas() {
     return h;
   }
   if (r && r.estado === 'finalizada' && !LS.get('fechada_' + r.id, false)) {
-    return `${progress('finalizada')}<h2>Você chegou</h2>${dataLine(r)}<div class="card"><div class="row"><span>Total</span><span class="sp"></span><span class="big">${brl(r.preco_final)}</span></div>${r.espera ? `<p class="mut">Inclui ${brl(r.espera)} de espera</p>` : ''}<p class="mut">Pagamento direto ao motorista (Pix ou dinheiro), como na v1.</p></div><h3>${r.nota ? 'Sua nota para ' + esc(r.motorista.nome) : 'Como foi com ' + esc(r.motorista.nome) + '?'}</h3>${estrelas('nota', r.nota)}<p class="mut" style="margin-top:6px">${r.nota ? 'Obrigado. ' : ''}Motorista com média abaixo de 4,5 recebe ofertas depois dos outros.</p><p style="margin-top:12px"><button class="btn full" data-a="nova">Pedir outra corrida</button></p>${botaoAjuda}`;
+    return `${progress('finalizada')}<h2>Você chegou</h2>${dataLine(r)}<div class="card"><div class="row"><span>Total</span><span class="sp"></span><span class="big">${brl(r.preco_final)}</span></div>${r.desloc ? `<p class="mut">Inclui ${brl(r.desloc)} de deslocamento do motorista até você</p>` : ''}${r.espera ? `<p class="mut">Inclui ${brl(r.espera)} de espera</p>` : ''}<p class="mut">Pagamento direto ao motorista (Pix ou dinheiro), como na v1.</p></div><h3>${r.nota ? 'Sua nota para ' + esc(r.motorista.nome) : 'Como foi com ' + esc(r.motorista.nome) + '?'}</h3>${estrelas('nota', r.nota)}<p class="mut" style="margin-top:6px">${r.nota ? 'Obrigado. ' : ''}Motorista com média abaixo de 4,5 recebe ofertas depois dos outros.</p><p style="margin-top:12px"><button class="btn full" data-a="nova">Pedir outra corrida</button></p>${botaoAjuda}`;
   }
   let h = '';
   if (r && ['cancelada','sem_motorista'].includes(r.estado) && !LS.get('fechada_' + r.id, false)) {
@@ -884,14 +901,13 @@ function sheetPas() {
   h += `<div class="seg" role="group" aria-label="O que o toque no mapa escolhe"><button data-a="tap" data-v="destino" aria-pressed="${S.pas.tap === 'destino'}">Toque no mapa: destino</button><button data-a="tap" data-v="origem" aria-pressed="${S.pas.tap === 'origem'}">Minha posição</button></div>`;
   if (S.pas.dest) {
     const rr = rota(S.pas.pos, S.pas.dest), km = kmR(rr), min = minutos(km);
-    const livres = allDrivers().filter(d => d.fresh && !d.ocupado);
-    const perto = livres.length ? Math.max(1, Math.round(Math.min(...livres.map(d => HOSTED ? dist(d, S.pas.pos) * 1.3 : rota(d, S.pas.pos).len)) / 1000 * 2)) : null;
     h += `<h3>Para ${esc(S.pas.dest.nome)} · ${km.toFixed(1).replace('.', ',')} km · ${min} min${rr.est && HOSTED ? ' <span class="mut">(calculando a rota…)</span>' : ''}</h3>`;
-    for (const c of ['carro', 'moto']) h += `<button class="opt" data-a="cat" data-v="${c}" aria-pressed="${S.pas.cat === c}"><span class="sp"><b>${TAR[c].nome}</b><br><span class="mut">${perto ? 'motorista a ' + perto + ' min' : 'nenhum livre agora'}</span></span><b>${brl(preco(c, km, min))}</b></button>`;
+    for (const c of ['carro', 'moto']) { const pm = primeiroMotorista(c, S.pas.pos), tx = pm ? pm.taxa : 0, kmTxt = pm ? pm.km.toFixed(1).replace('.', ',') : '';
+      h += `<button class="opt" data-a="cat" data-v="${c}" aria-pressed="${S.pas.cat === c}"><span class="sp"><b>${TAR[c].nome}</b><br><span class="mut">${pm ? 'motorista a ' + kmTxt + ' km, ' + minutos(pm.km) + ' min' + (tx ? ' · inclui ' + brl(tx) + ' de deslocamento' : '') : 'nenhum livre agora'}</span></span><b>${brl(preco(c, km, min) + tx)}</b></button>`; }
     h += `<p style="margin-top:12px"><button class="btn full" data-a="pedir">Pedir ${TAR[S.pas.cat].nome.toLowerCase()}</button></p>`;
   }
   h += botaoAjuda;
-  h += `<p class="note">${esc(S.gps.why.replace(/[.…]+$/, ''))}. ${HOSTED ? (S.gps.mode === 'real' ? 'Saindo de: ' + esc(nomePonto(S.pas.pos)) + '.' : 'Toque em “Minha posição” e depois no mapa para mudar de onde você sai.') + ' Mapa e rotas reais do OpenStreetMap.' : 'Toque em “Minha posição” e depois no mapa para mudar de onde você sai.'} Preço de teste: base R$ 4,00 + R$ 1,60/km + R$ 0,30/min (moto R$ 2,50 + 1,00 + 0,15).</p>`;
+  h += `<p class="note">${esc(S.gps.why.replace(/[.…]+$/, ''))}. ${HOSTED ? (S.gps.mode === 'real' ? 'Saindo de: ' + esc(nomePonto(S.pas.pos)) + '.' : 'Toque em “Minha posição” e depois no mapa para mudar de onde você sai.') + ' Mapa e rotas reais do OpenStreetMap.' : 'Toque em “Minha posição” e depois no mapa para mudar de onde você sai.'} Preço de teste: base R$ 4,00 + R$ 1,60/km + R$ 0,30/min (moto R$ 2,50 + 1,00 + 0,15). Se o motorista estiver a mais de ${DESLOC.gratis_km} km, soma ${brl(DESLOC.carro)} por km de deslocamento até você (moto ${brl(DESLOC.moto)}).</p>`;
   return h;
 }
 function dicasMotorista() {
@@ -906,8 +922,8 @@ function sheetDrv() {
   let h = '';
   if (S.voltou && now() - S.voltou.t < 25000) h += S.voltou.s >= 30 ? `<div class="aviso bad">Você ficou ${S.voltou.s} s fora do app e saiu da fila nesse tempo. Já voltou para a fila.</div>` : `<div class="aviso">Você saiu do app por ${S.voltou.s} s. Com 30 s fora, você sai da fila.</div>`;
   if (o) {
-    const toOrig = kmR(rota(S.drvPos, o.origem, true)), liq = o.preco * (1 - COMISSAO);
-    h += `<div class="offer"><div class="row"><div class="ring" style="--p:100"><span data-cd="${o.oferta.expira}">15</span></div><div class="sp"><h2>Nova corrida</h2><p class="mut">Embarque a ${toOrig.toFixed(1).replace('.', ',')} km · ${esc(o.passageiro.nome)} ★ ${fmtNota(notaPas(o.passageiro.id).media)}</p></div></div><p style="margin-top:8px">${esc(o.origem.nome)} → <b>${esc(o.destino.nome)}</b></p><p class="mut">${String(o.km).replace('.', ',')} km · ${o.min} min · ${TAR[o.cat].nome}</p><div class="row" style="margin-top:6px"><span class="big">${brl(o.preco)}</span><span class="mut">você recebe ${brl(liq)} (comissão 12%)</span></div><div class="row" style="margin-top:12px"><button class="btn ghost sp" data-a="recusar" data-id="${esc(o.id)}">Recusar</button><button class="btn ok sp" data-a="aceitar" data-id="${esc(o.id)}">Aceitar</button></div></div>`;
+    const toOrig = kmR(rota(S.drvPos, o.origem, true)), aj = ajustaDesloc(o, toOrig), pr = aj.preco ?? o.preco, dsl = aj.desloc ?? o.desloc, liq = pr * (1 - COMISSAO);
+    h += `<div class="offer"><div class="row"><div class="ring" style="--p:100"><span data-cd="${o.oferta.expira}">15</span></div><div class="sp"><h2>Nova corrida</h2><p class="mut">Embarque a ${toOrig.toFixed(1).replace('.', ',')} km · ${esc(o.passageiro.nome)} ★ ${fmtNota(notaPas(o.passageiro.id).media)}</p></div></div><p style="margin-top:8px">${esc(o.origem.nome)} → <b>${esc(o.destino.nome)}</b></p><p class="mut">${String(o.km).replace('.', ',')} km · ${o.min} min · ${TAR[o.cat].nome}</p><div class="row" style="margin-top:6px"><span class="big">${brl(pr)}</span><span class="mut">você recebe ${brl(liq)} (comissão 12%)</span></div>${dsl ? `<p class="mut">Inclui ${brl(dsl)} pelo seu deslocamento até o embarque</p>` : ''}<div class="row" style="margin-top:12px"><button class="btn ghost sp" data-a="recusar" data-id="${esc(o.id)}">Recusar</button><button class="btn ok sp" data-a="aceitar" data-id="${esc(o.id)}">Aceitar</button></div></div>`;
   } else if (r) {
     h += progress(r.estado) + avisoAlerta(r);
     if (r.estado === 'aceita') h += `<h2>Buscar ${esc(r.passageiro.nome)}</h2><p class="mut">Embarque: ${esc(r.origem.nome)} · <b data-eta="${ME}|${r.origem.x}|${r.origem.y}" data-ja="você chegou">…</b></p><p style="margin-top:12px"><button class="btn full" data-a="cheguei" data-near="${r.origem.x}|${r.origem.y}|150">Cheguei</button></p><p class="mut">O botão libera a 150 m do embarque.</p>`;
