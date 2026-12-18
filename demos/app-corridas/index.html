@@ -725,7 +725,17 @@ function sheetDrv() {
   h += `<p class="note">${esc(S.gps.why)}${S.gps.mode === 'sim' ? '. Com corrida, o carro anda sozinho pela rota (6x mais rápido). Sem corrida, toque no mapa para mudar sua posição' : ''}. Tela sempre acesa: ${esc(S.wake)}.</p>`;
   return h;
 }
+const SERV = { rotas: 'testando…', busca: 'testando…', reserva: 'testando…' };
+let servT = 0;
+function testarServicos() {
+  if (!HOSTED || now() - servT < 60000) return; servT = now();
+  const t = (k, url) => fetch(url).then(r => { SERV[k] = r.ok ? 'ok' : 'erro HTTP ' + r.status; }).catch(e => { SERV[k] = 'erro: ' + (e.message || 'sem resposta'); }).finally(() => render(true));
+  t('rotas', 'https://router.project-osrm.org/route/v1/driving/-50.1617,-25.0945;-50.15,-25.09?overview=false');
+  setTimeout(() => t('busca', 'https://photon.komoot.io/api/?q=Ponta%20Grossa&limit=1'), 500);
+  setTimeout(() => t('reserva', 'https://nominatim.openstreetmap.org/search?q=Ponta%20Grossa&format=jsonv2&limit=1'), 1200);
+}
 function sheetCentral() {
+  testarServicos();
   const t = now(), ds = allDrivers(), rs = S.rides;
   const hoje = new Date(); hoje.setHours(0, 0, 0, 0);
   const fin = rs.filter(r => r.estado === 'finalizada' && r.fim >= hoje.getTime());
@@ -738,6 +748,7 @@ function sheetCentral() {
   h += `<h3>Ajustes do teste</h3><button class="opt" data-a="cfg" data-v="bots" aria-pressed="${S.cfg.bots}"><span class="sp"><b>Motoristas robôs</b><br><span class="mut">4 carros de mentira que andam e aceitam corridas</span></span>${S.cfg.bots ? 'ligado' : 'desligado'}</button><button class="opt" data-a="cfg" data-v="prefReal" aria-pressed="${S.cfg.prefReal}"><span class="sp"><b>Oferecer primeiro aos celulares</b><br><span class="mut">Para você receber as ofertas no seu motorista</span></span>${S.cfg.prefReal ? 'ligado' : 'desligado'}</button>`;
   h += `<p style="margin-top:10px"><button class="btn ${S.clearArm > t ? 'bad' : 'ghost'} full" data-a="limpar">${S.clearArm > t ? 'Toque de novo para apagar tudo' : 'Apagar corridas e motoristas do teste'}</button></p>`;
   h += `<table style="margin-top:12px"><tr><th>Tarifa</th><th>Base</th><th>km</th><th>min</th><th>Mínima</th></tr>${Object.values(TAR).map(x => `<tr><td>${x.nome}</td><td>${brl(x.base)}</td><td>${brl(x.km)}</td><td>${brl(x.min)}</td><td>${brl(x.minima)}</td></tr>`).join('')}</table>`;
+  if (HOSTED) h += `<h3>Serviços gratuitos que o app usa</h3><ul class="list"><li><div>Rotas pelas ruas (OSRM)</div><span class="badge ${SERV.rotas === 'ok' ? 'ok' : 'warn'}">${esc(SERV.rotas)}</span></li><li><div>Busca de endereço (Photon)</div><span class="badge ${SERV.busca === 'ok' ? 'ok' : 'warn'}">${esc(SERV.busca)}</span></li><li><div>Busca reserva (OpenStreetMap)</div><span class="badge ${SERV.reserva === 'ok' ? 'ok' : 'warn'}">${esc(SERV.reserva)}</span></li></ul>`;
   h += `<p class="note">Despacho: um motorista por vez, 15 s para aceitar, raio 3, 5 e 8 km. Quem fica 30 s sem mandar posição sai da fila. ${S.leader ? 'Este aparelho está rodando a central agora.' : 'Outro aparelho aberto está rodando a central.'}</p>`;
   return h;
 }
