@@ -87,6 +87,7 @@ label.f{display:block;font-size:13px;color:var(--mut);margin:8px 0 3px}
 .list li>div{flex:1}
 .dot{width:10px;height:10px;border-radius:50%;flex:none;background:var(--mut)}
 .dot.ok{background:var(--ok)}.dot.acc{background:var(--acc)}.dot.bad{background:var(--bad)}
+.fidel .selos{display:grid;grid-template-columns:repeat(10,1fr);gap:4px;margin:8px 0 4px}.selo{aspect-ratio:1;border-radius:50%;border:2px dashed var(--acct);display:grid;place-items:center;font-size:12px;color:var(--onacc)}.selo.on{background:var(--acc);border:2px solid var(--acc)}
 .offer{border:3px solid var(--acc);border-radius:18px;padding:14px;background:var(--acc2);margin-top:6px}
 .ring{width:64px;height:64px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:22px;background:conic-gradient(var(--acc) calc(var(--p)*1%),var(--line) 0);position:relative;flex:none}
 .ring::before{content:"";position:absolute;inset:6px;border-radius:50%;background:var(--acc2)}
@@ -173,11 +174,16 @@ body.track nav{display:none}
   </div>
   <section id="sheet" aria-live="polite">
     <div id="pasForm" hidden>
-      <h2>Para onde vamos?</h2>
+      <div class="seg" id="segModo" role="group" aria-label="Tipo de pedido" style="margin:0 0 10px"><button type="button" data-v="corrida">Corrida</button><button type="button" data-v="entrega">Entrega</button></div>
+      <h2 id="pasTit">Para onde vamos?</h2>
       <p class="mut" id="pasOrig">Saindo da sua posição</p>
       <label class="f" for="busca">Destino</label>
       <form id="fBusca" class="row" style="flex-wrap:nowrap" action="#" autocomplete="off"><input type="search" id="busca" placeholder="Rua, número ou lugar, ou toque no mapa" enterkeyhint="search" autocomplete="off" style="flex:1"><button class="btn" type="submit" id="bBusca" hidden>Buscar</button></form>
       <ul class="sug" id="sug" hidden></ul>
+      <div id="entForm" hidden>
+        <label class="f" for="eItem">O que vai ser entregue</label><input type="text" id="eItem" placeholder="Ex.: documento, marmita, peça" autocomplete="off" maxlength="80">
+        <label class="f" for="eRec">Quem recebe (nome e telefone)</label><input type="text" id="eRec" placeholder="Ex.: Ana, (42) 99999-0000" autocomplete="off" maxlength="80">
+      </div>
     </div>
     <div id="drvForm" hidden>
       <details id="drvDet">
@@ -224,6 +230,9 @@ const ACEL = 6, SPEED = 10 * ACEL; // 36 km/h, 6x mais rápido no teste
 /* deslocamento até o embarque: os primeiros km são por conta do motorista, o resto o passageiro paga (mude os valores aqui) */
 const DESLOC = { gratis_km: 3, carro: 2.6, moto: 1.5 };
 const taxaDesloc = (cat, km) => +(Math.max(0, km - DESLOC.gratis_km) * DESLOC[cat]).toFixed(2);
+/* cartão fidelidade do teste: a cada 10 corridas ou entregas finalizadas, R$ 10 de desconto na próxima (mude aqui) */
+const FIDEL = { selos: 10, desconto: 10 };
+const ehEntrega = r => r && r.tipo === 'entrega';
 const preco = (cat, km, min) => { const t = TAR[cat]; return Math.max(t.minima, t.base + t.km * km + t.min * min); };
 const minutos = km => Math.max(1, Math.round(km * 2)); // média de 30 km/h
 const ESTADOS = { buscando:'Procurando motorista', aceita:'Motorista a caminho', chegou:'Motorista chegou', em_viagem:'Em viagem', finalizada:'Finalizada', cancelada:'Cancelada', sem_motorista:'Sem motorista' };
@@ -349,7 +358,7 @@ function nomeOrigem() { if (!HOSTED) return; const p = S.pas.pos; if (lastRev &&
 /* ---------- estado ---------- */
 const S = {
   role: 'passageiro', rides: [], drivers: [], bots: null, botsReady: false, cfg: { bots: true, prefReal: true }, conn: 'conectando',
-  pas: { pos: LS.get('pasPos', null) || { x: 4040 + Math.round(Math.random() * 200), y: 3000 + Math.round(Math.random() * 120) }, dest: null, cat: 'carro', tap: 'destino', nome: LS.get('pasNome', 'Eduardo') },
+  pas: { pos: LS.get('pasPos', null) || { x: 4040 + Math.round(Math.random() * 200), y: 3000 + Math.round(Math.random() * 120) }, dest: null, cat: 'carro', modo: LS.get('pasModo', 'corrida'), tap: 'destino', nome: LS.get('pasNome', 'Eduardo') },
   drv: Object.assign({ nome: 'Motorista teste', carro: 'Onix prata', placa: 'TST1A23' }, LS.get('drv', {})),
   drvPos: LS.get('drvPos', null) || { x: 3200, y: 3600, h: 0 },
   online: false, paused: false, drive: null, lastSent: 0, lastSentPos: null,
@@ -557,6 +566,18 @@ function ajustaDesloc(r, km) {
   const nova = taxaDesloc(r.cat, km);
   return nova < r.desloc ? { desloc: nova, desloc_km: +km.toFixed(1), preco: +(r.preco - r.desloc + nova).toFixed(2) } : {};
 }
+const selos = () => LS.get('selos', 0);
+const premioFidel = () => selos() >= FIDEL.selos;
+// conta o selo uma vez por corrida finalizada, guardado no celular do passageiro (teste)
+function contaSelo(r) {
+  if (!r || r.estado !== 'finalizada' || LS.get('selo_' + r.id, false)) return;
+  let n = selos(); if (r.desconto) n -= FIDEL.selos; LS.set('selos', Math.max(0, n) + 1); LS.set('selo_' + r.id, true);
+}
+function cartaoFidel() {
+  const n = selos(), cheio = n >= FIDEL.selos, k = Math.min(n, FIDEL.selos);
+  const pts = Array.from({ length: FIDEL.selos }, (_, i) => `<span class="selo${i < k ? ' on' : ''}" aria-hidden="true">${i < k ? '★' : ''}</span>`).join('');
+  return `<div class="card fidel"><div class="row"><b class="sp">Cartão fidelidade</b><span class="mut">${k} de ${FIDEL.selos}</span></div><div class="selos" role="img" aria-label="${k} de ${FIDEL.selos} selos">${pts}</div><p class="mut">${cheio ? `Prêmio liberado: ${brl(FIDEL.desconto)} de desconto no próximo pedido.` : `A cada ${FIDEL.selos} corridas ou entregas, você ganha ${brl(FIDEL.desconto)} de desconto. Faltam ${FIDEL.selos - n}.`}</p>${cheio ? '' : '<p style="margin-top:6px"><button class="btn ghost" data-a="fidteste" style="min-height:34px;padding:4px 10px">Encher o cartão (só no teste)</button></p>'}</div>`;
+}
 function myDriverPos() { return S.drvPos; }
 function myDoc() { return S.drivers.find(d => d.id === ME); }
 function myActiveRide() { return S.rides.find(r => r.motorista && r.motorista.id === ME && ['aceita','chegou','em_viagem'].includes(r.estado)); }
@@ -639,9 +660,11 @@ function motoristaCancela(r, motivo) {
 /* ---------- ações do passageiro ---------- */
 function pedir() {
   const p = S.pas; if (!p.dest) return;
-  const r = rota(p.pos, p.dest), km = kmR(r), min = minutos(km), pm = primeiroMotorista(p.cat, p.pos), viagem = +preco(p.cat, km, min).toFixed(2), desloc = pm ? pm.taxa : 0;
+  const ent = p.modo === 'entrega'; if (ent) p.cat = 'moto';
+  const item = ent ? ($('#eItem').value.trim() || 'Pacote') : null, recebe = ent ? ($('#eRec').value.trim() || null) : null;
+  const r = rota(p.pos, p.dest), km = kmR(r), min = minutos(km), pm = primeiroMotorista(p.cat, p.pos), viagem = +preco(p.cat, km, min).toFixed(2), desloc = pm ? pm.taxa : 0, desconto = premioFidel() ? Math.min(FIDEL.desconto, viagem + desloc) : 0;
   const id = 'c' + now().toString(36) + Math.random().toString(36).slice(2, 5);
-  const doc = { id, estado: 'buscando', criada: now(), passageiro: { id: ME, nome: p.nome || 'Passageiro' }, origem: { x: Math.round(p.pos.x), y: Math.round(p.pos.y), nome: nomePonto(p.pos) }, destino: { x: Math.round(p.dest.x), y: Math.round(p.dest.y), nome: p.dest.nome }, cat: p.cat, km: +km.toFixed(2), min, viagem, desloc, desloc_km: pm ? +pm.km.toFixed(1) : null, preco: +(viagem + desloc).toFixed(2), pin: String(1000 + Math.floor(Math.random() * 9000)), rodada: 1, tentados: [], oferta: null, motorista: null, log: [{ e: 'buscando', t: now() }] };
+  const doc = { id, estado: 'buscando', criada: now(), passageiro: { id: ME, nome: p.nome || 'Passageiro' }, origem: { x: Math.round(p.pos.x), y: Math.round(p.pos.y), nome: nomePonto(p.pos) }, destino: { x: Math.round(p.dest.x), y: Math.round(p.dest.y), nome: p.dest.nome }, cat: p.cat, km: +km.toFixed(2), min, viagem, desloc, desloc_km: pm ? +pm.km.toFixed(1) : null, desconto, preco: +(viagem + desloc - desconto).toFixed(2), tipo: ent ? 'entrega' : 'corrida', item, recebe, pin: String(1000 + Math.floor(Math.random() * 9000)), rodada: 1, tentados: [], oferta: null, motorista: null, log: [{ e: 'buscando', t: now() }] };
   LS.set('minhaCorrida', id); store.set('corridas/' + id, doc); render(true);
 }
 function passageiroCancela(r, motivo) { store.update('corridas/' + r.id, { estado: 'cancelada', fim: now(), cancelado_por: 'passageiro', etapa: r.estado, motivo: motivo || null, taxa: 0, oferta: r.oferta ? { ...r.oferta, status: 'cancelada' } : null, log: logAdd(r, 'cancelada pelo passageiro', { m: motivo }) }); }
@@ -830,7 +853,8 @@ function render(force) {
   const pr = pasRide();
   $('#pasForm').hidden = !(S.role === 'passageiro' && !S.ui.painel && !(pr && ATIVOS.includes(pr.estado)) && !(pr && pr.estado === 'finalizada' && !pr.nota && !LS.get('fechada_' + pr.id, false)));
   $('#drvForm').hidden = S.role !== 'motorista' || !!S.ui.painel;
-  if (HOSTED) { const o = 'Saindo de: ' + nomePonto(S.pas.pos); if ($('#pasOrig').textContent !== o) $('#pasOrig').textContent = o; }
+  { const ent = S.pas.modo === 'entrega', t = ent ? 'Para onde vai a entrega?' : 'Para onde vamos?'; $('#entForm').hidden = !ent; for (const b of $('#segModo').children) b.setAttribute('aria-pressed', String(b.dataset.v === (ent ? 'entrega' : 'corrida'))); if ($('#pasTit').textContent !== t) $('#pasTit').textContent = t; }
+  if (HOSTED) { const o = (S.pas.modo === 'entrega' ? 'Retirada em: ' : 'Saindo de: ') + nomePonto(S.pas.pos); if ($('#pasOrig').textContent !== o) $('#pasOrig').textContent = o; }
   const html = S.role === 'passageiro' ? sheetPas() : S.role === 'motorista' ? sheetDrv() : S.role === 'acompanhar' ? sheetTrack() : sheetCentral();
   // não redesenha enquanto a pessoa digita no painel
   const ae = document.activeElement, digitando = ae && $('#dyn').contains(ae) && /^(INPUT|TEXTAREA)$/.test(ae.tagName);
@@ -856,7 +880,7 @@ function tickers() {
   for (const el of document.querySelectorAll('[data-near]')) { const [x, y, lim] = el.dataset.near.split('|').map(Number); el.disabled = dist(S.drvPos, { x, y }) > lim; }
 }
 const progress = e => { const i = ['buscando','aceita','chegou','em_viagem','finalizada'].indexOf(e); return `<div class="steps">${[0,1,2,3,4].map(k => `<i class="${k <= i ? 'on' : ''}"></i>`).join('')}</div>`; };
-const dataLine = r => `<p class="mut">${esc(r.origem.nome)} → ${esc(r.destino.nome)} · ${String(r.km).replace('.', ',')} km · ${TAR[r.cat].nome}</p>`;
+const dataLine = r => `<p class="mut">${esc(r.origem.nome)} → ${esc(r.destino.nome)} · ${String(r.km).replace('.', ',')} km · ${ehEntrega(r) ? 'Entrega de moto' : TAR[r.cat].nome}</p>`;
 
 /* ---------- notas dos dois lados ---------- */
 const NOTA_BOT = { bot1: 4.9, bot2: 4.7, bot3: 4.3, bot4: 4.8 }, NOTA_FILA = 4.5;
@@ -881,7 +905,7 @@ function sheetPas() {
   if (r && ATIVOS.includes(r.estado)) {
     const m = r.motorista;
     let h = progress(r.estado) + avisoAlerta(r);
-    if (r.estado === 'buscando') h += `<h2>Procurando motorista</h2>${dataLine(r)}<div class="card"><p><b>${brl(r.preco)}</b> estimado</p>${r.desloc ? `<p class="mut">Viagem ${brl(r.viagem)} + deslocamento ${brl(r.desloc)} (motorista a ${String(r.desloc_km).replace('.', ',')} km)</p>` : ''}<p class="mut">${r.repassada ? 'O motorista anterior cancelou, então voltamos a procurar. ' : ''}${r.oferta && r.oferta.status === 'pendente' ? 'Oferecendo para ' + esc(r.oferta.nome) + ' (15 s para aceitar)' : 'Procurando o mais perto, um por vez'} · raio ${[3, 5, 8][Math.min((r.rodada || 1) - 1, 2)]} km</p></div>`;
+    if (r.estado === 'buscando') h += `<h2>${ehEntrega(r) ? 'Procurando motoboy' : 'Procurando motorista'}</h2>${dataLine(r)}${ehEntrega(r) ? `<p class="mut">Leva: ${esc(r.item)}${r.recebe ? ' · recebe: ' + esc(r.recebe) : ''}</p>` : ''}<div class="card"><p><b>${brl(r.preco)}</b> estimado</p>${r.desloc ? `<p class="mut">Viagem ${brl(r.viagem)} + deslocamento ${brl(r.desloc)} (motorista a ${String(r.desloc_km).replace('.', ',')} km)</p>` : ''}${r.desconto ? `<p class="mut">Já com ${brl(r.desconto)} de desconto do cartão fidelidade</p>` : ''}<p class="mut">${r.repassada ? 'O motorista anterior cancelou, então voltamos a procurar. ' : ''}${r.oferta && r.oferta.status === 'pendente' ? 'Oferecendo para ' + esc(r.oferta.nome) + ' (15 s para aceitar)' : 'Procurando o mais perto, um por vez'} · raio ${[3, 5, 8][Math.min((r.rodada || 1) - 1, 2)]} km</p></div>`;
     else if (r.estado === 'aceita') h += `<h2>${esc(m.nome)} está a caminho</h2><p class="mut"><b data-eta="${esc(m.id)}|${r.origem.x}|${r.origem.y}" data-pre="Chega em " data-ja="Chegando agora">…</b></p>`;
     else if (r.estado === 'chegou') h += `<h2>${esc(m.nome)} chegou</h2><p class="mut">Espera grátis de 3 min, depois R$ 0,30 por minuto.</p>`;
     else h += `<h2>Em viagem para ${esc(r.destino.nome)}</h2><p class="mut"><b data-eta="${esc(m.id)}|${r.destino.x}|${r.destino.y}" data-pre="Chega em " data-ja="Chegando ao destino">…</b></p>`;
@@ -890,8 +914,9 @@ function sheetPas() {
     h += r.estado !== 'em_viagem' ? `<p style="margin-top:10px"><button class="btn bad full" data-a="painel" data-v="cancelar">Cancelar corrida</button></p>` : `<p class="mut" style="margin-top:8px">Durante a viagem não dá para cancelar pelo app.</p>`;
     return h;
   }
+  if (r && r.estado === 'finalizada') contaSelo(r);
   if (r && r.estado === 'finalizada' && !LS.get('fechada_' + r.id, false)) {
-    return `${progress('finalizada')}<h2>Você chegou</h2>${dataLine(r)}<div class="card"><div class="row"><span>Total</span><span class="sp"></span><span class="big">${brl(r.preco_final)}</span></div>${r.desloc ? `<p class="mut">Inclui ${brl(r.desloc)} de deslocamento do motorista até você</p>` : ''}${r.espera ? `<p class="mut">Inclui ${brl(r.espera)} de espera</p>` : ''}<p class="mut">Pagamento direto ao motorista (Pix ou dinheiro), como na v1.</p></div><h3>${r.nota ? 'Sua nota para ' + esc(r.motorista.nome) : 'Como foi com ' + esc(r.motorista.nome) + '?'}</h3>${estrelas('nota', r.nota)}<p class="mut" style="margin-top:6px">${r.nota ? 'Obrigado. ' : ''}Motorista com média abaixo de 4,5 recebe ofertas depois dos outros.</p><p style="margin-top:12px"><button class="btn full" data-a="nova">Pedir outra corrida</button></p>${botaoAjuda}`;
+    return `${progress('finalizada')}<h2>${ehEntrega(r) ? 'Entrega feita' : 'Você chegou'}</h2>${dataLine(r)}<div class="card"><div class="row"><span>Total</span><span class="sp"></span><span class="big">${brl(r.preco_final)}</span></div>${r.desloc ? `<p class="mut">Inclui ${brl(r.desloc)} de deslocamento do motorista até você</p>` : ''}${r.desconto ? `<p class="mut">Já com ${brl(r.desconto)} de desconto do cartão fidelidade</p>` : ''}<p class="mut">+1 selo no cartão fidelidade (${Math.min(selos(), FIDEL.selos)} de ${FIDEL.selos})</p>${r.espera ? `<p class="mut">Inclui ${brl(r.espera)} de espera</p>` : ''}<p class="mut">Pagamento direto ao motorista (Pix ou dinheiro), como na v1.</p></div><h3>${r.nota ? 'Sua nota para ' + esc(r.motorista.nome) : 'Como foi com ' + esc(r.motorista.nome) + '?'}</h3>${estrelas('nota', r.nota)}<p class="mut" style="margin-top:6px">${r.nota ? 'Obrigado. ' : ''}Motorista com média abaixo de 4,5 recebe ofertas depois dos outros.</p><p style="margin-top:12px"><button class="btn full" data-a="nova">Pedir outra corrida</button></p>${botaoAjuda}`;
   }
   let h = '';
   if (r && ['cancelada','sem_motorista'].includes(r.estado) && !LS.get('fechada_' + r.id, false)) {
@@ -902,12 +927,14 @@ function sheetPas() {
   if (S.pas.dest) {
     const rr = rota(S.pas.pos, S.pas.dest), km = kmR(rr), min = minutos(km);
     h += `<h3>Para ${esc(S.pas.dest.nome)} · ${km.toFixed(1).replace('.', ',')} km · ${min} min${rr.est && HOSTED ? ' <span class="mut">(calculando a rota…)</span>' : ''}</h3>`;
-    for (const c of ['carro', 'moto']) { const pm = primeiroMotorista(c, S.pas.pos), tx = pm ? pm.taxa : 0, kmTxt = pm ? pm.km.toFixed(1).replace('.', ',') : '';
-      h += `<button class="opt" data-a="cat" data-v="${c}" aria-pressed="${S.pas.cat === c}"><span class="sp"><b>${TAR[c].nome}</b><br><span class="mut">${pm ? 'motorista a ' + kmTxt + ' km, ' + minutos(pm.km) + ' min' + (tx ? ' · inclui ' + brl(tx) + ' de deslocamento' : '') : 'nenhum livre agora'}</span></span><b>${brl(preco(c, km, min) + tx)}</b></button>`; }
-    h += `<p style="margin-top:12px"><button class="btn full" data-a="pedir">Pedir ${TAR[S.pas.cat].nome.toLowerCase()}</button></p>`;
+    const ent = S.pas.modo === 'entrega', premio = premioFidel();
+    for (const c of ent ? ['moto'] : ['carro', 'moto']) { const pm = primeiroMotorista(c, S.pas.pos), tx = pm ? pm.taxa : 0, kmTxt = pm ? pm.km.toFixed(1).replace('.', ',') : '', bruto = preco(c, km, min) + tx, dc = premio ? Math.min(FIDEL.desconto, bruto) : 0;
+      h += `<button class="opt" data-a="cat" data-v="${c}" aria-pressed="${S.pas.cat === c}"><span class="sp"><b>${ent ? 'Entrega de moto' : TAR[c].nome}</b><br><span class="mut">${pm ? (ent ? 'motoboy a ' : 'motorista a ') + kmTxt + ' km, ' + minutos(pm.km) + ' min' + (tx ? ' · inclui ' + brl(tx) + ' de deslocamento' : '') + (dc ? ' · ' + brl(dc) + ' de desconto fidelidade' : '') : 'nenhum livre agora'}</span></span><b>${dc ? `<s class="mut" style="font-weight:400">${brl(bruto)}</s> ` : ''}${brl(bruto - dc)}</b></button>`; }
+    h += `<p style="margin-top:12px"><button class="btn full" data-a="pedir">${ent ? 'Pedir entrega' : 'Pedir ' + TAR[S.pas.cat].nome.toLowerCase()}</button></p>`;
   }
+  h += cartaoFidel();
   h += botaoAjuda;
-  h += `<p class="note">${esc(S.gps.why.replace(/[.…]+$/, ''))}. ${HOSTED ? (S.gps.mode === 'real' ? 'Saindo de: ' + esc(nomePonto(S.pas.pos)) + '.' : 'Toque em “Minha posição” e depois no mapa para mudar de onde você sai.') + ' Mapa e rotas reais do OpenStreetMap.' : 'Toque em “Minha posição” e depois no mapa para mudar de onde você sai.'} Preço de teste: base R$ 4,00 + R$ 1,60/km + R$ 0,30/min (moto R$ 2,50 + 1,00 + 0,15). Se o motorista estiver a mais de ${DESLOC.gratis_km} km, soma ${brl(DESLOC.carro)} por km de deslocamento até você (moto ${brl(DESLOC.moto)}).</p>`;
+  h += `<p class="note">${esc(S.gps.why.replace(/[.…]+$/, ''))}. ${HOSTED ? (S.gps.mode === 'real' ? 'Saindo de: ' + esc(nomePonto(S.pas.pos)) + '.' : 'Toque em “Minha posição” e depois no mapa para mudar de onde você sai.') + ' Mapa e rotas reais do OpenStreetMap.' : 'Toque em “Minha posição” e depois no mapa para mudar de onde você sai.'} Preço de teste: base R$ 4,00 + R$ 1,60/km + R$ 0,30/min (moto R$ 2,50 + 1,00 + 0,15). Se o motorista estiver a mais de ${DESLOC.gratis_km} km, soma ${brl(DESLOC.carro)} por km de deslocamento até você (moto ${brl(DESLOC.moto)}). Entrega usa o preço da moto.</p>`;
   return h;
 }
 function dicasMotorista() {
@@ -923,10 +950,11 @@ function sheetDrv() {
   if (S.voltou && now() - S.voltou.t < 25000) h += S.voltou.s >= 30 ? `<div class="aviso bad">Você ficou ${S.voltou.s} s fora do app e saiu da fila nesse tempo. Já voltou para a fila.</div>` : `<div class="aviso">Você saiu do app por ${S.voltou.s} s. Com 30 s fora, você sai da fila.</div>`;
   if (o) {
     const toOrig = kmR(rota(S.drvPos, o.origem, true)), aj = ajustaDesloc(o, toOrig), pr = aj.preco ?? o.preco, dsl = aj.desloc ?? o.desloc, liq = pr * (1 - COMISSAO);
-    h += `<div class="offer"><div class="row"><div class="ring" style="--p:100"><span data-cd="${o.oferta.expira}">15</span></div><div class="sp"><h2>Nova corrida</h2><p class="mut">Embarque a ${toOrig.toFixed(1).replace('.', ',')} km · ${esc(o.passageiro.nome)} ★ ${fmtNota(notaPas(o.passageiro.id).media)}</p></div></div><p style="margin-top:8px">${esc(o.origem.nome)} → <b>${esc(o.destino.nome)}</b></p><p class="mut">${String(o.km).replace('.', ',')} km · ${o.min} min · ${TAR[o.cat].nome}</p><div class="row" style="margin-top:6px"><span class="big">${brl(pr)}</span><span class="mut">você recebe ${brl(liq)} (comissão 12%)</span></div>${dsl ? `<p class="mut">Inclui ${brl(dsl)} pelo seu deslocamento até o embarque</p>` : ''}<div class="row" style="margin-top:12px"><button class="btn ghost sp" data-a="recusar" data-id="${esc(o.id)}">Recusar</button><button class="btn ok sp" data-a="aceitar" data-id="${esc(o.id)}">Aceitar</button></div></div>`;
+    h += `<div class="offer"><div class="row"><div class="ring" style="--p:100"><span data-cd="${o.oferta.expira}">15</span></div><div class="sp"><h2>${ehEntrega(o) ? 'Nova entrega' : 'Nova corrida'}</h2><p class="mut">${ehEntrega(o) ? 'Retirada a' : 'Embarque a'} ${toOrig.toFixed(1).replace('.', ',')} km · ${esc(o.passageiro.nome)} ★ ${fmtNota(notaPas(o.passageiro.id).media)}</p></div></div><p style="margin-top:8px">${esc(o.origem.nome)} → <b>${esc(o.destino.nome)}</b></p>${ehEntrega(o) ? `<p><span class="badge">entrega</span> Leva: ${esc(o.item)}${o.recebe ? ' · recebe: ' + esc(o.recebe) : ''}</p>` : ''}<p class="mut">${String(o.km).replace('.', ',')} km · ${o.min} min · ${TAR[o.cat].nome}</p><div class="row" style="margin-top:6px"><span class="big">${brl(pr)}</span><span class="mut">você recebe ${brl(liq)} (comissão 12%)</span></div>${dsl ? `<p class="mut">Inclui ${brl(dsl)} pelo seu deslocamento até o embarque</p>` : ''}<div class="row" style="margin-top:12px"><button class="btn ghost sp" data-a="recusar" data-id="${esc(o.id)}">Recusar</button><button class="btn ok sp" data-a="aceitar" data-id="${esc(o.id)}">Aceitar</button></div></div>`;
   } else if (r) {
     h += progress(r.estado) + avisoAlerta(r);
-    if (r.estado === 'aceita') h += `<h2>Buscar ${esc(r.passageiro.nome)}</h2><p class="mut">Embarque: ${esc(r.origem.nome)} · <b data-eta="${ME}|${r.origem.x}|${r.origem.y}" data-ja="você chegou">…</b></p><p style="margin-top:12px"><button class="btn full" data-a="cheguei" data-near="${r.origem.x}|${r.origem.y}|150">Cheguei</button></p><p class="mut">O botão libera a 150 m do embarque.</p>`;
+    if (ehEntrega(r)) h += `<p><span class="badge">entrega</span> Retirar com ${esc(r.passageiro.nome)}: <b>${esc(r.item)}</b>${r.recebe ? ' · entregar para ' + esc(r.recebe) : ''}</p>`;
+    if (r.estado === 'aceita') h += `<h2>${ehEntrega(r) ? 'Retirar a entrega' : 'Buscar ' + esc(r.passageiro.nome)}</h2><p class="mut">Embarque: ${esc(r.origem.nome)} · <b data-eta="${ME}|${r.origem.x}|${r.origem.y}" data-ja="você chegou">…</b></p><p style="margin-top:12px"><button class="btn full" data-a="cheguei" data-near="${r.origem.x}|${r.origem.y}|150">Cheguei</button></p><p class="mut">O botão libera a 150 m do embarque.</p>`;
     else if (r.estado === 'chegou') h += `<h2>Esperando ${esc(r.passageiro.nome)}</h2><p class="mut">Esperando há <b data-ago="${r.chegou_em}">0 s</b>. Confira o código <b>${esc(r.pin)}</b> com o passageiro.</p><p style="margin-top:12px"><button class="btn ok full" data-a="iniciar">Iniciar corrida</button></p>`;
     else h += `<h2>Levando para ${esc(r.destino.nome)}</h2><p class="mut"><b data-eta="${ME}|${r.destino.x}|${r.destino.y}" data-pre="Faltam " data-ja="Você chegou ao destino">…</b></p><p style="margin-top:12px"><button class="btn ok full" data-a="finalizar" data-near="${r.destino.x}|${r.destino.y}|250">Finalizar · ${brl(r.preco)}</button></p>`;
     h += acoes();
@@ -1063,7 +1091,7 @@ async function ativarNotif() {
 }
 function notificar(o) {
   if (!document.hidden || S.notif !== 'granted') return;
-  const body = `${o.origem.nome} → ${o.destino.nome} · ${brl(o.preco)}. Toque para abrir e aceitar em 15 s.`;
+  const body = `${ehEntrega(o) ? 'Entrega: ' : ''}${o.origem.nome} → ${o.destino.nome} · ${brl(o.preco)}. Toque para abrir e aceitar em 15 s.`;
   const fb = () => { try { new Notification('Nova corrida · TR Oliveira', { body }); } catch (e) {} };
   if (S.swReg) S.swReg.showNotification('Nova corrida · TR Oliveira', { body, tag: 'oferta', renotify: true, requireInteraction: true }).catch(fb); else fb();
 }
@@ -1095,7 +1123,7 @@ function sheetCentral() {
   h += `<div class="kpis"><div class="kpi"><b>${ds.filter(d => d.fresh && !d.ocupado).length}</b><span>livres</span></div><div class="kpi"><b>${ds.filter(d => d.fresh && d.ocupado).length}</b><span>em corrida</span></div><div class="kpi"><b>${ds.filter(d => !d.fresh).length}</b><span>fora da fila</span></div><div class="kpi"><b>${rs.filter(r => r.estado === 'buscando').length}</b><span>procurando</span></div><div class="kpi"><b>${fin.length}</b><span>finalizadas hoje</span></div><div class="kpi"><b>${abertos.length}</b><span>chamados abertos</span></div></div>`;
   h += `<p class="mut" style="margin-top:6px">Faturado hoje ${brl(fat)} · comissão 12% ${brl(com)} · repasse aos motoristas ${brl(fat - com)}</p>`;
   h += `<h3>Motoristas</h3><ul class="list">${ds.length ? ds.map(d => { const nt = notaMot(d.id), baixa = nt.media < NOTA_FILA; return `<li><span class="dot ${!d.fresh ? 'bad' : d.ocupado ? 'acc' : 'ok'}"></span><div><b>${esc(d.nome)}</b> <span class="mut">★ ${fmtNota(nt.media)}${nt.n ? ' (' + nt.n + (nt.n > 1 ? ' notas' : ' nota') + ')' : ''} · ${esc(d.carro)} · ${esc(d.placa)}</span><br><span class="mut">${d.bot ? 'robô de teste' : 'celular' + (d.gps === 'real' ? ', GPS real' : ', GPS simulado')}${d.cancelamentos ? ' · ' + d.cancelamentos + ' cancelamento' + (d.cancelamentos > 1 ? 's' : '') : ''} · último sinal há <span data-ago="${d.sinal || t}"></span></span>${baixa ? '<br><span class="badge warn">nota baixa: recebe ofertas depois dos outros</span>' : ''}</div><span class="badge ${!d.fresh ? 'bad' : d.ocupado ? '' : 'ok'}">${!d.fresh ? 'fora da fila' : d.ocupado ? 'em corrida' : 'livre'}</span></li>`; }).join('') : '<li><div class="mut">Ninguém online ainda. Abra “Motorista” no celular e toque em Ficar online.</div></li>'}</ul>`;
-  h += `<h3>Corridas</h3><ul class="list">${rs.length ? rs.slice(0, 25).map(r => `<li><div><span class="badge ${badgeCls(r.estado)}">${esc(ESTADOS[r.estado] || r.estado)}</span>${r.alerta ? ' <span class="badge bad">emergência</span>' : ''} <b>${esc(r.passageiro.nome)}</b> <span class="mut">${hhmm(r.criada)}</span><br><span class="mut">${esc(r.origem.nome)} → ${esc(r.destino.nome)} · ${r.motorista ? esc(r.motorista.nome) : r.oferta && r.oferta.status === 'pendente' ? 'oferta para ' + esc(r.oferta.nome) : 'sem motorista'}${r.estado === 'cancelada' && r.cancelado_por ? ' · cancelada pelo ' + esc(r.cancelado_por) + (r.etapa ? ' (' + esc((ESTADOS[r.etapa] || r.etapa).toLowerCase()) + ')' : '') + (r.motivo ? ': ' + esc(r.motivo) : '') : ''}${r.nota ? ' · nota ' + r.nota : ''}</span>${S.selRide === r.id ? `<ol class="log">${(r.log || []).map(l => `<li>${hhmm(l.t)} ${esc(l.e)}${l.m ? ' · ' + esc(l.m) : ''}</li>`).join('')}</ol>` : ''}</div><button class="btn ghost" style="min-height:40px;padding:6px 10px" data-a="sel" data-id="${esc(r.id)}">${brl(r.preco_final || r.preco)}</button></li>`).join('') : '<li><div class="mut">Nenhuma corrida ainda.</div></li>'}</ul>`;
+  h += `<h3>Corridas</h3><ul class="list">${rs.length ? rs.slice(0, 25).map(r => `<li><div><span class="badge ${badgeCls(r.estado)}">${esc(ESTADOS[r.estado] || r.estado)}</span>${r.alerta ? ' <span class="badge bad">emergência</span>' : ''}${ehEntrega(r) ? ' <span class="badge">entrega</span>' : ''} <b>${esc(r.passageiro.nome)}</b> <span class="mut">${hhmm(r.criada)}</span><br><span class="mut">${esc(r.origem.nome)} → ${esc(r.destino.nome)} · ${r.motorista ? esc(r.motorista.nome) : r.oferta && r.oferta.status === 'pendente' ? 'oferta para ' + esc(r.oferta.nome) : 'sem motorista'}${r.estado === 'cancelada' && r.cancelado_por ? ' · cancelada pelo ' + esc(r.cancelado_por) + (r.etapa ? ' (' + esc((ESTADOS[r.etapa] || r.etapa).toLowerCase()) + ')' : '') + (r.motivo ? ': ' + esc(r.motivo) : '') : ''}${r.nota ? ' · nota ' + r.nota : ''}</span>${S.selRide === r.id ? `<ol class="log">${(r.log || []).map(l => `<li>${hhmm(l.t)} ${esc(l.e)}${l.m ? ' · ' + esc(l.m) : ''}</li>`).join('')}</ol>` : ''}</div><button class="btn ghost" style="min-height:40px;padding:6px 10px" data-a="sel" data-id="${esc(r.id)}">${brl(r.preco_final || r.preco)}</button></li>`).join('') : '<li><div class="mut">Nenhuma corrida ainda.</div></li>'}</ul>`;
   h += `<h3>Suporte</h3>`;
   h += abertos.length ? '<ul class="list">' + abertos.slice(0, 15).map(s => `<li><div><span class="badge ${s.status === 'respondido' ? '' : 'warn'}">${SUP_ST[s.status] || 'Aberto'}</span> <b>${esc(s.assunto)}</b> <span class="mut">${esc(s.de && s.de.nome)} (${esc(s.de && s.de.papel)}) · ${hhmm(s.criado)}${s.corrida ? ' · com corrida' : ''}</span>${(s.msgs || []).map(mm => `<p class="${mm.de === 'central' ? 'resp' : ''}">${mm.de === 'central' ? 'Central: ' : ''}${esc(mm.texto)}</p>`).join('')}<textarea data-keep="resp-${esc(s.id)}" rows="2" maxlength="500" placeholder="Resposta da central" aria-label="Resposta para ${esc(s.de && s.de.nome)}">${esc(S.drafts['resp-' + s.id] || '')}</textarea><div class="row" style="margin-top:6px"><button class="btn sec sp" data-a="responder" data-id="${esc(s.id)}">Responder</button><button class="btn ghost sp" data-a="resolver" data-id="${esc(s.id)}">Resolver</button></div></div></li>`).join('') + '</ul>' : '<p class="mut">Nenhum chamado aberto. Passageiro e motorista abrem chamados pelo botão Ajuda.</p>';
   h += `<h3>Ajustes do teste</h3><button class="opt" data-a="cfg" data-v="bots" aria-pressed="${S.cfg.bots}"><span class="sp"><b>Motoristas robôs</b><br><span class="mut">4 carros de mentira que andam e aceitam corridas</span></span>${S.cfg.bots ? 'ligado' : 'desligado'}</button><button class="opt" data-a="cfg" data-v="prefReal" aria-pressed="${S.cfg.prefReal}"><span class="sp"><b>Oferecer primeiro aos celulares</b><br><span class="mut">Para você receber as ofertas no seu motorista</span></span>${S.cfg.prefReal ? 'ligado' : 'desligado'}</button>`;
@@ -1128,6 +1156,7 @@ function mapTap(p) {
 }
 $('#dyn').addEventListener('input', e => { const k = e.target.dataset && e.target.dataset.keep; if (k) S.drafts[k] = e.target.value; });
 $('#dyn').addEventListener('focusout', () => setTimeout(() => render(true), 0));
+$('#segModo').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const v = b.dataset.v; S.pas.modo = v; LS.set('pasModo', v); if (v === 'entrega') S.pas.cat = 'moto'; render(true); });
 $('#dyn').addEventListener('click', e => {
   const b = e.target.closest('[data-a]'); if (!b) return;
   const a = b.dataset.a, v = b.dataset.v, id = b.dataset.id;
@@ -1135,6 +1164,8 @@ $('#dyn').addEventListener('click', e => {
   const pas = S.role === 'passageiro', minha = () => pas ? pasRide() : myActiveRide();
   if (a === 'tap') S.pas.tap = v;
   else if (a === 'cat') S.pas.cat = v;
+  else if (a === 'modo') { S.pas.modo = v; LS.set('pasModo', v); if (v === 'entrega') S.pas.cat = 'moto'; }
+  else if (a === 'fidteste') { LS.set('selos', FIDEL.selos); toast('Cartão cheio: o próximo pedido tem desconto'); }
   else if (a === 'pedir') pedir();
   else if (a === 'painel') S.ui = { ...S.ui, painel: v, motivo: null, link: null };
   else if (a === 'fechapainel') S.ui.painel = null;
