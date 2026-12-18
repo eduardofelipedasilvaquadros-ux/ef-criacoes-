@@ -49,7 +49,7 @@ p{margin:4px 0}
 .btn.ok{background:var(--ok)}
 .btn:disabled{opacity:.45;cursor:default}
 .btn:focus-visible,nav a:focus-visible,.opt:focus-visible,input:focus-visible,.mapbtn:focus-visible{outline:3px solid #ffb020;outline-offset:2px}
-input[type=text]{width:100%;font-size:16px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--bg);min-height:48px}
+input[type=text],input[type=search]{width:100%;font-size:16px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--bg);min-height:48px}
 label.f{display:block;font-size:13px;color:var(--mut);margin:8px 0 3px}
 .sug{list-style:none;margin:6px 0 0;padding:0;border:1px solid var(--line);border-radius:12px;overflow:hidden}
 .sug li button{display:flex;width:100%;text-align:left;gap:8px;border:0;background:transparent;padding:11px 14px;min-height:44px;border-bottom:1px solid var(--line);cursor:pointer}
@@ -125,7 +125,7 @@ svg text{font-family:Figtree,system-ui,sans-serif}
       <h2>Para onde vamos?</h2>
       <p class="mut" id="pasOrig">Saindo da sua posição</p>
       <label class="f" for="busca">Destino</label>
-      <input type="text" id="busca" placeholder="Digite um lugar ou bairro, ou toque no mapa" enterkeyhint="search" autocomplete="off">
+      <form id="fBusca" class="row" style="flex-wrap:nowrap" action="#" autocomplete="off"><input type="search" id="busca" placeholder="Rua, número ou lugar, ou toque no mapa" enterkeyhint="search" autocomplete="off" style="flex:1"><button class="btn" type="submit" id="bBusca" hidden>Buscar</button></form>
       <ul class="sug" id="sug" hidden></ul>
     </div>
     <div id="drvForm" hidden>
@@ -253,10 +253,41 @@ async function geo(url) {
   const espera = Math.max(0, lastGeo + 1100 - now()); lastGeo = now() + espera; // no máximo 1 por segundo
   if (espera) await new Promise(r => setTimeout(r, espera));
   const res = await fetch('https://nominatim.openstreetmap.org/' + url + (url.includes('?') ? '&' : '?') + 'format=jsonv2&accept-language=pt-BR');
+  if (!res.ok) throw new Error('HTTP ' + res.status);
   return res.json();
 }
 const curto = j => { const a = j.address || {}; const rua = a.road ? a.road + (a.house_number ? ', ' + a.house_number : '') : ''; return (j.name || rua || a.suburb || a.neighbourhood || (j.display_name || '').split(',')[0] || 'Ponto no mapa').slice(0, 60); };
-async function nomeReal(p, cb) { try { const j = await geo(`reverse?lat=${toLL(p)[0].toFixed(6)}&lon=${toLL(p)[1].toFixed(6)}&zoom=18&addressdetails=1`); if (j && !j.error) { const n = curto(j); NOMES.push({ x: p.x, y: p.y, nome: n }); if (NOMES.length > 80) NOMES.shift(); cb(n); } } catch (e) {} }
+let lastPh = 0;
+async function ph(url) {
+  const espera = Math.max(0, lastPh + 400 - now()); lastPh = now() + espera;
+  if (espera) await new Promise(r => setTimeout(r, espera));
+  const res = await fetch('https://photon.komoot.io/' + url);
+  if (!res.ok) throw new Error('HTTP ' + res.status);
+  return res.json();
+}
+const phNome = f => { const a = f.properties || {}; const rua = a.street ? a.street + (a.housenumber ? ', ' + a.housenumber : '') : ''; return (a.name ? a.name + (rua && a.osm_key !== 'highway' ? ' · ' + rua : '') : rua || a.district || a.city || 'Ponto no mapa').slice(0, 70); };
+const phSub = f => { const a = f.properties || {}; return [a.district || a.locality, a.city].filter(Boolean).join(', '); };
+async function procurar(t) { // devolve lugares {x,y,nome,sub}; tenta o Photon e depois o Nominatim
+  const [la, lo] = toLL(S.pas.pos), erros = [];
+  try {
+    const js = await ph(`api/?q=${encodeURIComponent(t)}&lat=${la.toFixed(5)}&lon=${lo.toFixed(5)}&limit=8&bbox=${(lo - .35).toFixed(3)},${(la - .35).toFixed(3)},${(lo + .35).toFixed(3)},${(la + .35).toFixed(3)}`);
+    const fs = (js.features || []).filter(f => f.geometry && f.geometry.coordinates);
+    if (fs.length) return fs.slice(0, 6).map(f => ({ ...toXY(f.geometry.coordinates[1], f.geometry.coordinates[0]), nome: phNome(f), sub: phSub(f) }));
+  } catch (e) { erros.push('Photon ' + (e.message || 'erro')); }
+  try {
+    const vb = [lo - .25, la + .25, lo + .25, la - .25].map(v => v.toFixed(4)).join(',');
+    const js = await geo(`search?q=${encodeURIComponent(t)}&viewbox=${vb}&countrycodes=br&limit=6&addressdetails=1`);
+    return (js || []).map(j => ({ ...toXY(+j.lat, +j.lon), nome: curto(j), sub: (j.address && (j.address.suburb || j.address.city || j.address.town)) || '' }));
+  } catch (e) { erros.push('OSM ' + (e.message || 'erro')); }
+  if (erros.length) throw new Error(erros.join(' · '));
+  return [];
+}
+async function nomeReal(p, cb) {
+  const [la, lo] = toLL(p); let n = null;
+  try { const js = await ph(`reverse?lat=${la.toFixed(6)}&lon=${lo.toFixed(6)}&limit=1`); const f = js.features && js.features[0]; if (f) n = phNome(f); } catch (e) {}
+  if (!n) try { const j = await geo(`reverse?lat=${la.toFixed(6)}&lon=${lo.toFixed(6)}&zoom=18&addressdetails=1`); if (j && !j.error) n = curto(j); } catch (e) {}
+  if (n) { NOMES.push({ x: p.x, y: p.y, nome: n }); if (NOMES.length > 80) NOMES.shift(); cb(n); }
+}
 let lastRev = null;
 function nomeOrigem() { if (!HOSTED) return; const p = S.pas.pos; if (lastRev && dist(lastRev, p) < 150) return; lastRev = { ...p }; nomeReal(p, () => render(true)); }
 
@@ -341,7 +372,7 @@ function syncSvg() {
 if (HOSTED) {
   const c = LS.get('pasPos', null) || { x: 4000, y: 3000 };
   lmap = L.map('lmap', { zoomControl: false, zoomAnimation: false, fadeAnimation: false, markerZoomAnimation: false }).setView(toLL(c), 15);
-  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · rotas <a href="https://project-osrm.org/">OSRM</a>' }).addTo(lmap);
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · rotas <a href="https://project-osrm.org/">OSRM</a> · busca <a href="https://photon.komoot.io/">Photon</a>' }).addTo(lmap);
   lmap.on('move zoom resize viewreset', syncSvg);
   lmap.on('dragstart', () => { S.follow = false; });
   lmap.on('click', e => mapTap(toXY(e.latlng.lat, e.latlng.lng)));
@@ -761,10 +792,10 @@ function showSug() {
   if (HOSTED) {
     const t = busca.value.trim(), q = norm(t);
     const rapidos = LUGARES.map(l => l[0]).concat(BAIRROS.map(b => b[0])).filter(n => !q || norm(n).includes(q)).slice(0, 4);
-    let h = t ? `<li><button data-busca="${esc(t)}"><span class="sp"><b>Buscar “${esc(t)}”</b></span><span class="mut">OpenStreetMap</span></button></li>` : '';
+    let h = buscaMsg ? `<li><button disabled><span class="mut">${esc(buscaMsg)}</span></button></li>` : '';
     h += achados.map((p, i) => `<li><button data-i="${i}"><span class="sp"><b>${esc(p.nome)}</b></span><span class="mut">${esc(p.sub)}</span></button></li>`).join('');
     h += rapidos.map(n => `<li><button data-busca="${esc(n)}, Ponta Grossa"><span class="sp">${esc(n)}</span><span class="mut">Ponta Grossa</span></button></li>`).join('');
-    sug.innerHTML = h || '<li><button disabled><span class="mut">Digite um endereço ou lugar e toque em Buscar</span></button></li>';
+    sug.innerHTML = h || '<li><button disabled><span class="mut">Digite rua e número, ou um lugar, e toque em Buscar</span></button></li>';
     sug.hidden = false; return;
   }
   const q = norm(busca.value.trim());
@@ -772,24 +803,31 @@ function showSug() {
   sug.innerHTML = list.map(p => `<li><button data-x="${p.x}" data-y="${p.y}" data-n="${esc(p.nome)}"><span class="sp"><b>${esc(p.nome)}</b></span><span class="mut">${esc(p.sub)}</span></button></li>`).join('') || '<li><button disabled><span class="mut">Nada com esse nome no mapa de teste</span></button></li>';
   sug.hidden = false;
 }
-busca.addEventListener('focus', showSug); busca.addEventListener('input', () => { achados = []; showSug(); });
-async function buscar(t) {
-  if (!t) return; sug.innerHTML = '<li><button disabled><span class="mut">Buscando…</span></button></li>'; sug.hidden = false;
-  const [la, lo] = toLL(S.pas.pos), vb = [lo - .25, la + .25, lo + .25, la - .25].map(v => v.toFixed(4)).join(',');
+let buscaMsg = '', buscaN = 0, digT = null;
+if (HOSTED) $('#bBusca').hidden = false;
+busca.addEventListener('focus', showSug);
+busca.addEventListener('input', () => {
+  achados = []; buscaMsg = ''; showSug();
+  // no mapa real, busca enquanto digita (pausa de 0,7 s)
+  if (HOSTED) { clearTimeout(digT); const t = busca.value.trim(); if (t.length >= 3) digT = setTimeout(() => buscar(t, true), 700); }
+});
+async function buscar(t, digitando) {
+  if (!t) return; const n = ++buscaN;
+  buscaMsg = 'Buscando…'; showSug();
   try {
-    const js = await geo(`search?q=${encodeURIComponent(t)}&viewbox=${vb}&countrycodes=br&limit=6&addressdetails=1`);
-    achados = (js || []).map(j => ({ ...toXY(+j.lat, +j.lon), nome: curto(j), sub: (j.address && (j.address.suburb || j.address.city || j.address.town)) || '' }));
-    if (!achados.length) { sug.innerHTML = '<li><button disabled><span class="mut">Não achei. Tente outro nome ou toque no mapa.</span></button></li>'; return; }
-  } catch (e) { sug.innerHTML = '<li><button disabled><span class="mut">A busca não respondeu. Tente de novo ou toque no mapa.</span></button></li>'; return; }
+    const r = await procurar(t); if (n !== buscaN) return;
+    achados = r; buscaMsg = r.length ? '' : 'Não achei. Tente com o bairro ou toque no mapa.';
+  } catch (e) { if (n !== buscaN) return; achados = []; buscaMsg = 'A busca não respondeu (' + e.message + '). Toque no mapa para escolher o destino.'; }
   showSug();
+  if (!digitando) busca.blur(); // fecha o teclado do celular para mostrar a lista
 }
-busca.addEventListener('keydown', e => { if (HOSTED && e.key === 'Enter') { e.preventDefault(); buscar(busca.value.trim()); } });
+$('#fBusca').addEventListener('submit', e => { e.preventDefault(); if (HOSTED) { clearTimeout(digT); buscar(busca.value.trim()); } else showSug(); });
 function escolher(p) {
   S.pas.dest = { x: Math.round(p.x), y: Math.round(p.y), nome: p.nome }; NOMES.push({ x: p.x, y: p.y, nome: p.nome });
   busca.value = p.nome; sug.hidden = true; busca.blur(); S.follow = false;
   lmap.fitBounds([toLL(S.pas.pos), toLL(S.pas.dest)], { padding: [50, 50], maxZoom: 16 }); render(true);
 }
-sug.addEventListener('click', e => { if (HOSTED) { const b = e.target.closest('button'); if (!b) return; if (b.dataset.busca) buscar(b.dataset.busca); else if (b.dataset.i) escolher(achados[+b.dataset.i]); return; } const b = e.target.closest('button[data-x]'); if (!b) return; S.pas.dest = { ...snap({ x: +b.dataset.x, y: +b.dataset.y }), nome: b.dataset.n }; busca.value = b.dataset.n; sug.hidden = true; busca.blur(); S.follow = false; const c = { x: (S.pas.pos.x + S.pas.dest.x) / 2, y: (S.pas.pos.y + S.pas.dest.y) / 2 }; view.w = Math.max(2400, Math.abs(S.pas.pos.x - S.pas.dest.x) * 1.6, Math.abs(S.pas.pos.y - S.pas.dest.y) * 2.4); setView(); centerOn(c); render(true); });
+sug.addEventListener('click', e => { if (HOSTED) { const b = e.target.closest('button'); if (!b) return; if (b.dataset.busca) { busca.value = b.dataset.busca.split(',')[0]; buscar(b.dataset.busca); } else if (b.dataset.i) escolher(achados[+b.dataset.i]); return; } const b = e.target.closest('button[data-x]'); if (!b) return; S.pas.dest = { ...snap({ x: +b.dataset.x, y: +b.dataset.y }), nome: b.dataset.n }; busca.value = b.dataset.n; sug.hidden = true; busca.blur(); S.follow = false; const c = { x: (S.pas.pos.x + S.pas.dest.x) / 2, y: (S.pas.pos.y + S.pas.dest.y) / 2 }; view.w = Math.max(2400, Math.abs(S.pas.pos.x - S.pas.dest.x) * 1.6, Math.abs(S.pas.pos.y - S.pas.dest.y) * 2.4); setView(); centerOn(c); render(true); });
 document.addEventListener('click', e => { if (!e.target.closest('#pasForm') && !e.target.closest('#sug')) sug.hidden = true; });
 // dados do motorista
 for (const [id, k] of [['dNome', 'nome'], ['dCarro', 'carro'], ['dPlaca', 'placa']]) { const el = $('#' + id); el.value = S.drv[k]; el.addEventListener('input', () => { S.drv[k] = el.value.slice(0, 40); LS.set('drv', S.drv); }); el.addEventListener('change', () => sendPos(true)); }
