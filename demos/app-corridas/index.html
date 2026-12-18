@@ -3,6 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="robots" content="noindex">
+<meta name="theme-color" content="#1f5eff">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Vai PG">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Vai PG: app de corridas (teste)</title>
 <meta name="claude:search" content="Versão de teste de um app de corridas no estilo Uber, com três papéis no mesmo app: passageiro pede a corrida, motorista recebe a oferta e conduz, e a central acompanha motoristas e corridas. Mapa ilustrativo de cidade com ruas em grade, carros se movendo e preço calculado por base, quilômetro e minuto. Também chamado de app de mobilidade, táxi ou transporte por aplicativo.">
@@ -117,7 +122,7 @@ svg text{font-family:Figtree,system-ui,sans-serif}
 </head>
 <body>
 <div id="splash" role="status" aria-label="Abrindo o Vai PG">
-  <div class="sp-logo" aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M24 4c-8.3 0-15 6.5-15 14.6C9 29.4 24 44 24 44s15-14.6 15-25.4C39 10.5 32.3 4 24 4z" fill="#1d4ed8"/><circle cx="24" cy="18.5" r="6.5" fill="#fff"/></svg></div>
+  <div class="sp-logo" aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M24 4c-8.3 0-15 6.5-15 14.6C9 29.4 24 44 24 44s15-14.6 15-25.4C39 10.5 32.3 4 24 4z" fill="#1f5eff"/><circle cx="24" cy="18.5" r="6.5" fill="#fff"/></svg></div>
   <div class="sp-name">Vai PG</div>
   <div class="sp-sub">Corridas em Ponta Grossa</div>
   <div class="sp-bar" aria-hidden="true"><i></i></div>
@@ -775,7 +780,7 @@ function sheetPas() {
     for (const c of ['carro', 'moto']) h += `<button class="opt" data-a="cat" data-v="${c}" aria-pressed="${S.pas.cat === c}"><span class="sp"><b>${TAR[c].nome}</b><br><span class="mut">${perto ? 'motorista a ' + perto + ' min' : 'nenhum livre agora'}</span></span><b>${brl(preco(c, km, min))}</b></button>`;
     h += `<p style="margin-top:12px"><button class="btn full" data-a="pedir">Pedir ${TAR[S.pas.cat].nome.toLowerCase()}</button></p>`;
   }
-  h += `<p class="note">${esc(S.gps.why)}. ${HOSTED ? (S.gps.mode === 'real' ? 'Saindo de: ' + esc(nomePonto(S.pas.pos)) + '.' : 'Toque em “Minha posição” e depois no mapa para mudar de onde você sai.') + ' Mapa e rotas reais do OpenStreetMap.' : 'Toque em “Minha posição” e depois no mapa para mudar de onde você sai.'} Preço de teste: base R$ 4,00 + R$ 1,60/km + R$ 0,30/min (moto R$ 2,50 + 1,00 + 0,15).</p>`;
+  h += `<p class="note">${esc(S.gps.why.replace(/[.…]+$/, ''))}. ${HOSTED ? (S.gps.mode === 'real' ? 'Saindo de: ' + esc(nomePonto(S.pas.pos)) + '.' : 'Toque em “Minha posição” e depois no mapa para mudar de onde você sai.') + ' Mapa e rotas reais do OpenStreetMap.' : 'Toque em “Minha posição” e depois no mapa para mudar de onde você sai.'} Preço de teste: base R$ 4,00 + R$ 1,60/km + R$ 0,30/min (moto R$ 2,50 + 1,00 + 0,15).</p>`;
   return h;
 }
 function sheetDrv() {
@@ -797,7 +802,7 @@ function sheetDrv() {
   }
   h += `<div class="kpis"><div class="kpi"><b>${d.corridas || 0}</b><span>corridas</span></div><div class="kpi"><b>${brl(d.ganhos || 0).replace('R$ ', '')}</b><span>ganhos (R$)</span></div><div class="kpi"><b>${S.online ? (S.paused ? 'pausa' : 'ok') : 'off'}</b><span>sinal</span></div></div>`;
   if (HOSTED && S.gps.mode === 'real') h += `<button class="opt" data-a="simdrive" aria-pressed="${S.simDrive}"><span class="sp"><b>Simular o trajeto</b><br><span class="mut">Para testar parado: o carro anda sozinho pela rota (6x mais rápido)</span></span>${S.simDrive ? 'ligado' : 'desligado'}</button>`;
-  h += `<p class="note">${esc(S.gps.why)}${S.gps.mode === 'sim' ? '. Com corrida, o carro anda sozinho pela rota (6x mais rápido). Sem corrida, toque no mapa para mudar sua posição' : ''}. Tela sempre acesa: ${esc(S.wake)}.</p>`;
+  h += `<p class="note">${esc(S.gps.why.replace(/[.…]+$/, ''))}${S.gps.mode === 'sim' ? '. Com corrida, o carro anda sozinho pela rota (6x mais rápido). Sem corrida, toque no mapa para mudar sua posição' : ''}. Tela sempre acesa: ${esc(S.wake)}.</p>`;
   return h;
 }
 const SERV = { rotas: 'testando…', busca: 'testando…', reserva: 'testando…' };
