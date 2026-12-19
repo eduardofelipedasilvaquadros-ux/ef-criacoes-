@@ -29,7 +29,7 @@
 <body>
 <div class="carregando" id="telaCarregando">Carregando…</div>
 <div class="login" id="telaLogin" hidden><div class="box">
-  <h1>EF Criações</h1><p class="muted" id="loginMsg" style="font-size:14px">Gestão dos clientes do SaaS (barbearias e oficinas). Entre com a conta de administrador da EF.</p>
+  <h1>EF Criações</h1><p class="muted" id="loginMsg" style="font-size:14px">Gestão dos clientes do SaaS (barbearias, oficinas e corridas). Entre com a conta de administrador da EF.</p>
   <form id="formLogin"><div><label>E-mail</label><input id="lEmail" type="email" required autocomplete="username"></div>
   <div><label>Senha</label><input id="lSenha" type="password" required autocomplete="current-password"></div>
   <button class="btn prim" style="padding:13px">Entrar</button><p class="neg" id="loginErro" hidden style="font-size:13.5px;margin:0"></p>
@@ -60,5 +60,6 @@
   <div class="card scroll-x tabela"><table class="t ef-lista"><thead><tr><th></th><th>Cliente</th><th>Situação</th><th>Vence</th><th class="num">Mensal</th><th class="num">Uso 30 dias</th><th>Último acesso</th><th></th></tr></thead><tbody id="lista"></tbody></table></div>
 </main>
 <script src="ef.js?v=20261216base"></script>
+<script src="corridas.js?v=20261219cr"></script>
 </body>
 </html>
