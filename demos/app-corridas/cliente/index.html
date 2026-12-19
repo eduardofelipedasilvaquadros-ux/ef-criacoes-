@@ -83,7 +83,8 @@ async function carregarPerfil() {
   $('#vAuth').hidden = true; $('#vMapa').hidden = false; $('#bMenu').hidden = false;
   iniciarMapa();
   TR.splash('Procurando sua localização…');
-  TR.gps(onGps, e => { TR.toast(e.message); if (!S.pos) { S.pos = TR.CENTRO.slice(); S.semGps = true; render(); } });
+  TR.gps(onGps, e => semLocal(e.message));
+  setTimeout(() => { if (!S.pos) semLocal('Não achamos sua localização. Marque a partida no mapa ou na busca.'); }, 15000);
   await carregarAtiva();
   db.channel('pas-' + S.perfil.id)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'corridas', filter: `passageiro_id=eq.${S.perfil.id}` }, () => carregarAtiva())
@@ -97,6 +98,12 @@ async function carregarPerfil() {
   render();
 }
 
+function semLocal(msg) {
+  if (S.pos && !S.semGps) return;
+  TR.toast(msg); S.pos = TR.CENTRO.slice(); S.semGps = true;
+  if (!S.orig) S.escolhendo = 'orig';
+  chips(); render();
+}
 async function atualizaPerfil() {
   const { data } = await db.rpc('meu_perfil');
   if (data && data.tipo === 'passageiro') { S.perfil = data.dados; S.cfg = data.config; render(); }
@@ -186,8 +193,8 @@ function enquadrar() {
 }
 
 async function proximos() {
-  if (!S.pos) return;
-  const { data } = await db.rpc('motoristas_proximos', { p_lat: S.pos[0], p_lng: S.pos[1] });
+  const p = S.orig || S.pos; if (!p) return;
+  const { data } = await db.rpc('motoristas_proximos', { p_lat: p[0], p_lng: p[1] });
   S.proximos = data || []; desenhar(); chips();
 }
 function chips() {
@@ -210,7 +217,7 @@ function escolherLugar(l, qual) {
   if (qual === 'orig') { S.orig = [l.lat, l.lng]; S.origNome = l.nome; S.origManual = true; S.escolhendo = 'dest'; }
   else { S.dest = [l.lat, l.lng]; S.destNome = l.nome; }
   S.sug = []; S.buscaErro = ''; const i = $('#busca'); if (i) i.value = '';
-  enquadrado = ''; orcar(); render();
+  enquadrado = ''; desenhar(); orcar(); render(); if (qual === 'orig') proximos();
 }
 let buscaT, buscaN = 0;
 function digitou(t) {

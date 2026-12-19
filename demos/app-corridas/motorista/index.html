@@ -352,7 +352,7 @@ function render() {
   else h = painelInicio();
   el.innerHTML = h;
   for (const k in keep) { const e = $('#' + k); if (e) e.value = keep[k]; }
-  ligar(el);
+  ligar(el); chips();
 }
 const voltar = () => `<button class="linkbtn" data-a="voltar">← Voltar</button>`;
 function painelInicio() {
