@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#5A0D10">
+<title>Gestão · TR Oliveira Corridas</title>
+<link rel="icon" type="image/png" sizes="192x192" href="../comum/icon-192.png">
+<link rel="apple-touch-icon" href="../comum/apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="stylesheet" href="../comum/tr.css?v=1">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="../comum/supabase.js"></script>
+<script src="../comum/tr.js?v=1"></script>
+<style>
+body{overflow:hidden}
+#shell{display:flex;flex:1 1 auto;min-height:0}
+#side{flex:0 0 220px;background:var(--card);border-right:1px solid var(--line);overflow:auto;padding:10px}
+#side button{display:flex;align-items:center;gap:8px;width:100%;text-align:left;border:0;background:transparent;border-radius:10px;padding:10px 12px;min-height:44px;font-weight:600;cursor:pointer;color:var(--ink)}
+#side button[aria-current=page]{background:var(--acc2);color:var(--acct)}
+#side .cnt{margin-left:auto;background:var(--bad);color:#fff;border-radius:999px;font-size:12px;padding:1px 7px}
+#side .cnt:empty{display:none}
+#conteudo{flex:1 1 auto;overflow:auto;padding:16px max(16px,env(safe-area-inset-right)) calc(24px + env(safe-area-inset-bottom)) 16px}
+.wrap{max-width:1200px;margin:0 auto}
+.k6{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:10px 0}
+.k6 .kpi b{font-size:26px}
+.painelmapa{height:380px;border-radius:14px;overflow:hidden;border:1px solid var(--line);position:relative}
+.tbl{overflow:auto;border:1px solid var(--line);border-radius:12px;background:var(--card);margin-top:8px}
+.tbl table td,.tbl table th{padding:9px 10px;white-space:nowrap}
+.tbl table th{font-size:12px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em;background:var(--bg);position:sticky;top:0}
+.tbl tr.clk{cursor:pointer}.tbl tr.clk:hover td{background:var(--acc2)}
+.filtros{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}
+.filtros select,.filtros input{width:auto;min-height:42px;padding:8px 10px}
+.alerta{border-radius:14px;padding:12px 14px;margin:10px 0;background:var(--badb);border:2px solid var(--bad)}
+.alerta b{color:var(--bad)}
+.cfg{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+.cfg .card{margin-top:0}
+.cfg label.f{margin-top:10px}
+.docimg{max-width:100%;max-height:60vh;border-radius:10px;border:1px solid var(--line);display:block;margin-top:8px}
+#bMenuG{display:none}
+@media(max-width:820px){#side{position:fixed;inset:0 auto 0 0;z-index:3000;width:250px;transform:translateX(-105%);transition:transform .2s;box-shadow:4px 0 20px #0004}#side.aberto{transform:none}#bMenuG{display:inline-flex}}
+.overlay .box{width:min(720px,100%)}
+</style>
+</head>
+<body>
+<div id="splash" role="status" aria-label="Abrindo a gestão">
+  <div class="sp-logo" aria-hidden="true"></div>
+  <div class="sp-sub">Gestão da central</div>
+  <div class="sp-bar" aria-hidden="true"><i></i></div>
+  <div class="sp-st" id="spSt">Abrindo…</div>
+</div>
+<header>
+  <button class="hbtn" id="bMenuG" aria-label="Abrir menu">☰</button>
+  <div class="brand" role="img" aria-label="TR Oliveira Corridas, gestão"><span class="lg"></span><span class="hbtn" style="background:#ffffff26;cursor:default;min-height:28px;padding:2px 8px;font-size:12px">Gestão</span></div>
+  <span class="sp"></span>
+  <span id="quem" class="sp-mini" style="color:#fff"></span>
+  <button class="hbtn" id="bSair" hidden>Sair</button>
+</header>
+<main>
+  <section id="vAuth" class="screen" hidden></section>
+  <div id="shell" hidden>
+    <nav id="side" aria-label="Seções"></nav>
+    <section id="conteudo" aria-live="polite"><div class="wrap" id="tela"></div></section>
+  </div>
+</main>
+<div id="toast" role="status"></div>
+<script>
+'use strict';
+const { $, $$, esc, brl } = TR;
+const db = TR.db('tr-gestao');
+const S = { sessao: null, eu: null, cfg: null, sec: 'hoje', cache: {}, filtro: { periodo: 'hoje', estado: '', mstatus: '', busca: '', chStatus: 'abertos' } };
+const SECOES = [['hoje', 'Hoje', '📍'], ['corridas', 'Corridas', '🧾'], ['motoristas', 'Motoristas', '🚗'], ['acerto', 'Acerto com motoristas', '💰'], ['ocorrencias', 'Ocorrências', '🆘'], ['avaliacoes', 'Avaliações', '⭐'], ['passageiros', 'Passageiros', '👤'], ['config', 'Tarifas e regras', '⚙️'], ['dados', 'Dados e privacidade', '🔒']];
+let mapa, camada;
+
+async function iniciar() {
+  const { data } = await db.auth.getSession(); S.sessao = data.session;
+  db.auth.onAuthStateChange((ev, s) => { S.sessao = s; if (ev === 'SIGNED_OUT') location.reload(); });
+  if (!S.sessao) { TR.splashFim(); return telaLogin(); }
+  const { data: p, error } = await db.rpc('meu_perfil');
+  if (error || !p || p.tipo !== 'central') { TR.splashFim(); if (!error && p) { $('#vAuth').hidden = false; $('#vAuth').innerHTML = `<div class="auth"><h2>Esta conta não é da central</h2><button class="btn full" id="bx">Sair</button></div>`; $('#bx').onclick = () => db.auth.signOut(); return; } return telaLogin(); }
+  S.eu = p.dados; S.cfg = p.config;
+  $('#quem').textContent = S.eu.nome; $('#bSair').hidden = false; $('#bSair').onclick = () => db.auth.signOut();
+  $('#vAuth').hidden = true; $('#shell').hidden = false; $('#shell').style.display = 'flex';
+  menu();
+  db.channel('central')
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'corridas' }, () => atualizarDepois())
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'motoristas' }, () => atualizarDepois())
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'chamados' }, p => { if (p.eventType === 'INSERT' && p.new.prioridade === 'urgente') { TR.bip(6); TR.toast('EMERGÊNCIA: veja Ocorrências.'); } atualizarDepois(); })
+    .subscribe();
+  setInterval(() => { if (S.sec === 'hoje') atualizar(); else contadores(); }, 20000);
+  document.addEventListener('click', TR.somLiga, { once: true });
+  await atualizar();
+  TR.splashFim();
+}
+let atT;
+function atualizarDepois() { clearTimeout(atT); atT = setTimeout(() => { if (!$('#caixa') && !editando()) atualizar(); else contadores(); }, 1200); }
+const editando = () => { const a = document.activeElement; return a && /INPUT|TEXTAREA|SELECT/.test(a.tagName) && a.closest('#tela'); };
+
+/* ---------------- login ---------------- */
+async function telaLogin() {
+  const v = $('#vAuth'); v.hidden = false;
+  const { data: existe } = await db.rpc('existe_central');
+  const primeiro = existe === false;
+  v.innerHTML = `<div class="auth"><h2>${primeiro ? 'Primeiro acesso da central' : 'Entrar na gestão'}</h2>
+    <p class="mut">${primeiro ? 'Crie o acesso da central da TR Oliveira Corridas. Só dá para fazer isto uma vez: depois, só entra quem tem o e-mail e a senha.' : 'Use o e-mail e a senha da central.'}</p>
+    <form id="fL">
+      ${primeiro ? '<label class="f" for="lNome">Seu nome</label><input type="text" id="lNome" required maxlength="80" autocomplete="name">' : ''}
+      <label class="f" for="lEmail">E-mail</label><input type="email" id="lEmail" required autocomplete="email">
+      <label class="f" for="lSenha">${primeiro ? 'Crie uma senha (mínimo 8 caracteres)' : 'Senha'}</label><input type="password" id="lSenha" required minlength="${primeiro ? 8 : 6}" maxlength="72" autocomplete="${primeiro ? 'new-password' : 'current-password'}">
+      <div class="msg" id="lMsg"></div>
+      <button class="btn full" id="lBtn" style="margin-top:12px">${primeiro ? 'Criar acesso e entrar' : 'Entrar'}</button>
+    </form></div>`;
+  $('#fL').onsubmit = async e => {
+    e.preventDefault(); const msg = $('#lMsg'), btn = $('#lBtn'); msg.textContent = ''; btn.disabled = true;
+    try {
+      const email = $('#lEmail').value.trim().toLowerCase(), senha = $('#lSenha').value;
+      if (primeiro) await TR.conta('primeira_central', { nome: $('#lNome').value, email, senha });
+      const { error } = await db.auth.signInWithPassword({ email, password: senha });
+      if (error) throw error;
+      location.reload();
+    } catch (err) { msg.textContent = TR.msgErro(err).replace('Telefone ou senha', 'E-mail ou senha'); btn.disabled = false; }
+  };
+}
+
+/* ---------------- navegação ---------------- */
+function menu() {
+  $('#side').innerHTML = SECOES.map(([k, t, i]) => `<button data-sec="${k}" ${S.sec === k ? 'aria-current="page"' : ''}><span aria-hidden="true">${i}</span>${t}<span class="cnt" id="cnt-${k}"></span></button>`).join('');
+  $$('#side button').forEach(b => b.onclick = () => { S.sec = b.dataset.sec; $('#side').classList.remove('aberto'); menu(); atualizar(); });
+  $('#bMenuG').onclick = () => $('#side').classList.toggle('aberto');
+}
+async function contadores() {
+  const [a, b, c] = await Promise.all([
+    db.from('chamados').select('id', { count: 'exact', head: true }).eq('status', 'aberto'),
+    db.from('chamados').select('id', { count: 'exact', head: true }).eq('status', 'aberto').eq('prioridade', 'urgente'),
+    db.from('motoristas').select('id', { count: 'exact', head: true }).eq('status', 'pendente')]);
+  const set = (k, n) => { const e = $('#cnt-' + k); if (e) e.textContent = n ? n : ''; };
+  set('ocorrencias', a.count || 0); set('motoristas', c.count || 0);
+  S.urgentes = b.count || 0; S.pendentes = c.count || 0; S.abertos = a.count || 0;
+}
+async function atualizar() {
+  await contadores();
+  const f = { hoje: telaHoje, corridas: telaCorridas, motoristas: telaMotoristas, acerto: telaAcerto, ocorrencias: telaOcorrencias, avaliacoes: telaAvaliacoes, passageiros: telaPassageiros, config: telaConfig, dados: telaDados }[S.sec];
+  try { await f(); } catch (e) { $('#tela').innerHTML = `<p class="msg">${esc(TR.msgErro(e))}</p>`; }
+}
+function periodo(p) {
+  const fim = new Date(), ini = new Date(); ini.setHours(0, 0, 0, 0);
+  if (p === '7') ini.setDate(ini.getDate() - 6);
+  if (p === '30') ini.setDate(ini.getDate() - 29);
+  if (p === 'mes') ini.setDate(1);
+  if (p === 'mesant') { ini.setMonth(ini.getMonth() - 1, 1); fim.setDate(0); fim.setHours(23, 59, 59, 999); }
+  return [ini, fim];
+}
+const selPeriodo = (id, v) => `<select id="${id}" aria-label="Período">${[['hoje', 'Hoje'], ['7', 'Últimos 7 dias'], ['30', 'Últimos 30 dias'], ['mes', 'Este mês'], ['mesant', 'Mês passado']].map(([k, t]) => `<option value="${k}" ${v === k ? 'selected' : ''}>${t}</option>`).join('')}</select>`;
+
+/* ---------------- HOJE ---------------- */
+async function telaHoje() {
+  const [ini] = periodo('hoje');
+  const [{ data: cs }, { data: ms }, { data: urg }] = await Promise.all([
+    db.from('corridas').select('*, passageiros(nome), motorista:motoristas!corridas_motorista_id_fkey(nome)').gte('criada_em', ini.toISOString()).order('criada_em', { ascending: false }),
+    db.from('motoristas').select('id,nome,categoria,status,online,situacao,lat,lng,pos_em,placa'),
+    db.from('chamados').select('*').eq('status', 'aberto').eq('prioridade', 'urgente').order('criado_em', { ascending: false })]);
+  const c = cs || [], m = ms || [];
+  const fin = c.filter(x => x.estado === 'finalizada'), canc = c.filter(x => ['cancelada', 'sem_motorista'].includes(x.estado));
+  const ativas = (await db.from('corridas').select('*, passageiros(nome,telefone), motorista:motoristas!corridas_motorista_id_fkey(nome,telefone,placa)').in('estado', TR.ATIVOS).order('criada_em')).data || [];
+  const on = m.filter(x => x.online), livres = on.filter(x => x.situacao === 'livre');
+  $('#tela').innerHTML = `<h2>Hoje</h2>
+    ${(urg || []).map(u => `<div class="alerta"><b>Emergência</b> · ${TR.hora(u.criado_em)} · ${esc(u.autor_tipo)} · ${esc(u.texto)} ${u.lat ? `<a href="https://www.google.com/maps?q=${u.lat},${u.lng}" target="_blank" rel="noopener">ver no mapa</a>` : ''} <button class="btn mini" data-resolver="${u.id}">Atendido</button></div>`).join('')}
+    ${S.pendentes ? `<p class="aviso">${S.pendentes} motorista(s) esperando aprovação do cadastro. <button class="btn mini" data-ir="motoristas">Ver</button></p>` : ''}
+    <div class="k6">
+      <div class="kpi"><b>${c.length}</b><span>pedidos hoje</span></div>
+      <div class="kpi"><b>${fin.length}</b><span>finalizados</span></div>
+      <div class="kpi"><b>${canc.length}</b><span>cancelados ou sem motorista</span></div>
+      <div class="kpi"><b class="money" style="font-size:22px">${brl(fin.reduce((s, x) => s + +x.preco, 0))}</b><span>valor das corridas</span></div>
+      <div class="kpi"><b class="money" style="font-size:22px">${brl(fin.reduce((s, x) => s + (+x.comissao || 0), 0))}</b><span>comissão da central</span></div>
+      <div class="kpi"><b>${on.length}<span style="font-size:14px;color:var(--mut)"> / ${m.filter(x => x.status === 'aprovado').length}</span></b><span>online agora (${livres.length} livres)</span></div>
+    </div>
+    <div class="painelmapa"><div id="gmap" style="position:absolute;inset:0"></div></div>
+    <h3>Em andamento (${ativas.length})</h3>
+    ${ativas.length ? tabela(['Código', 'Estado', 'Passageiro', 'Motorista', 'Destino', 'Valor', ''], ativas.map(r => [esc(r.codigo), `<span class="badge ${TR.badge(r.estado)}">${esc(TR.ESTADOS[r.estado])}</span>`, esc(r.passageiros ? r.passageiros.nome : '—'), esc(r.motorista ? r.motorista.nome : r.estado === 'buscando' ? `oferta ${r.rodada}` : '—'), esc(r.destino_end), brl(r.preco), `<button class="btn mini bad" data-cancelar="${r.id}">Cancelar</button>`]), ativas.map(r => r.id)) : '<p class="mut">Nenhum pedido em andamento.</p>'}
+    <h3>Últimos pedidos de hoje</h3>
+    ${c.length ? tabela(['Hora', 'Código', 'Tipo', 'Estado', 'Passageiro', 'Motorista', 'Valor'], c.slice(0, 15).map(r => [TR.hora(r.criada_em), esc(r.codigo), r.tipo, `<span class="badge ${TR.badge(r.estado)}">${esc(TR.ESTADOS[r.estado])}</span>`, esc(r.passageiros ? r.passageiros.nome : '—'), esc(r.motorista ? r.motorista.nome : '—'), brl(r.preco)]), c.slice(0, 15).map(r => r.id)) : '<p class="mut">Nenhum pedido hoje ainda.</p>'}`;
+  ligarComum();
+  mapa = TR.mapa('gmap', TR.CENTRO, 12); camada = L.layerGroup().addTo(mapa);
+  const pts = [];
+  for (const x of on) if (x.lat != null) { pts.push([x.lat, x.lng]); L.marker([x.lat, x.lng], { icon: TR.icone('car', TR.emoji(x.categoria)) }).bindTooltip(`${x.nome} · ${x.placa} · ${x.situacao === 'livre' ? 'livre' : x.situacao === 'ofertado' ? 'recebendo oferta' : 'em corrida'}`).addTo(camada); }
+  for (const r of ativas) { pts.push([r.origem_lat, r.origem_lng]); L.marker([r.origem_lat, r.origem_lng], { icon: TR.icone('orig') }).bindTooltip(`${r.codigo} · ${TR.ESTADOS[r.estado]}`).addTo(camada); }
+  if (pts.length) mapa.fitBounds(L.latLngBounds(pts).pad(0.2), { maxZoom: 15 });
+}
+
+/* ---------------- tabela e detalhes ---------------- */
+function tabela(cab, linhas, ids, tipo) {
+  return `<div class="tbl"><table><thead><tr>${cab.map(c => `<th>${c}</th>`).join('')}</tr></thead><tbody>${linhas.map((l, i) => `<tr ${ids ? `class="clk" data-det="${tipo || 'corrida'}:${ids[i]}" tabindex="0"` : ''}>${l.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+}
+function ligarComum() {
+  $$('[data-det]').forEach(tr => { const f = () => { const [t, id] = tr.dataset.det.split(':'); ({ corrida: detCorrida, motorista: detMotorista, passageiro: detPassageiro, chamado: detChamado })[t](id); }; tr.onclick = e => { if (!e.target.closest('button,a')) f(); }; tr.onkeydown = e => { if (e.key === 'Enter') f(); }; });
+  $$('[data-cancelar]').forEach(b => b.onclick = e => { e.stopPropagation(); cancelarCorrida(b.dataset.cancelar); });
+  $$('[data-resolver]').forEach(b => b.onclick = async () => { await db.from('chamados').update({ status: 'resolvido', respondido_por: S.eu.user_id, respondido_em: new Date().toISOString(), resposta: 'Atendido pela central' }).eq('id', b.dataset.resolver); atualizar(); });
+  $$('[data-ir]').forEach(b => b.onclick = () => { S.sec = b.dataset.ir; menu(); atualizar(); });
+}
+function abrirCaixa(html, depois) {
+  fecharCaixa(); const o = document.createElement('div'); o.className = 'overlay'; o.id = 'caixa'; o.setAttribute('role', 'dialog'); o.setAttribute('aria-modal', 'true');
+  o.innerHTML = `<div class="box">${html}<button class="btn sec full" data-x style="margin-top:14px">Fechar</button></div>`; document.body.appendChild(o);
+  o.addEventListener('click', e => { if (e.target === o || e.target.closest('[data-x]')) fecharCaixa(); });
+  document.addEventListener('keydown', function esc_(e) { if (e.key === 'Escape') { fecharCaixa(); document.removeEventListener('keydown', esc_); } });
+  if (depois) depois(o.firstChild);
+}
+function fecharCaixa() { const c = $('#caixa'); if (c) c.remove(); }
+async function cancelarCorrida(id) {
+  const mot = prompt('Motivo do cancelamento pela central:', 'Cancelado pela central');
+  if (mot == null) return;
+  const { error } = await db.rpc('cancelar_corrida', { p_id: id, p_motivo: mot });
+  if (error) TR.toast(TR.msgErro(error)); else { TR.toast('Pedido cancelado.'); fecharCaixa(); atualizar(); }
+}
+async function detCorrida(id) {
+  const { data: r } = await db.from('corridas').select('*, passageiros(nome,telefone), motorista:motoristas!corridas_motorista_id_fkey(nome,telefone,placa,veiculo)').eq('id', id).single();
+  const { data: av } = await db.from('avaliacoes').select('*').eq('corrida_id', id);
+  if (!r) return;
+  const lin = (k, v) => v || v === 0 ? `<tr><td class="mut">${k}</td><td>${v}</td></tr>` : '';
+  abrirCaixa(`<div class="row"><h2 style="flex:1">${esc(r.codigo)}</h2><span class="badge ${TR.badge(r.estado)}">${esc(TR.ESTADOS[r.estado])}</span></div>
+    <table>
+      ${lin('Tipo', r.tipo === 'entrega' ? 'Entrega' : 'Corrida') + lin('Categoria', r.categoria)}
+      ${lin('Passageiro', r.passageiros ? `${esc(r.passageiros.nome)} · <a href="${TR.zap(r.passageiros.telefone)}" target="_blank" rel="noopener">${TR.foneFmt(r.passageiros.telefone)}</a>` : 'conta apagada')}
+      ${lin('Motorista', r.motorista ? `${esc(r.motorista.nome)} · ${esc(r.motorista.placa)} · <a href="${TR.zap(r.motorista.telefone)}" target="_blank" rel="noopener">${TR.foneFmt(r.motorista.telefone)}</a>` : '—')}
+      ${lin('Partida', esc(r.origem_end)) + lin('Destino', esc(r.destino_end))}
+      ${lin('Distância', TR.num(r.km) + ' km · ' + r.min + ' min')}
+      ${lin('Viagem', brl(r.viagem)) + (+r.desloc ? lin('Deslocamento', `${brl(r.desloc)} (${TR.num(r.desloc_km)} km)`) : '') + (+r.desconto ? lin('Desconto fidelidade', brl(r.desconto)) : '')}
+      ${lin('Total', `<b>${brl(r.preco)}</b>`) + lin('Comissão', r.comissao != null ? brl(r.comissao) : '')}
+      ${r.tipo === 'entrega' ? lin('Item', esc(r.item)) + lin('Quem recebe', esc(r.recebe)) : ''}${lin('Recado', esc(r.obs))}
+      ${lin('Pedido', TR.dataHora(r.criada_em)) + lin('Aceito', TR.dataHora(r.aceita_em)) + lin('Chegou', TR.dataHora(r.chegou_em)) + lin('Início', TR.dataHora(r.iniciada_em)) + lin('Fim', TR.dataHora(r.finalizada_em)) + lin('Cancelado', r.cancelada_em ? TR.dataHora(r.cancelada_em) + ' por ' + esc(r.cancelado_por) + (r.motivo ? ': ' + esc(r.motivo) : '') : '')}
+      ${lin('Ofertas enviadas', r.rodada)}
+    </table>
+    ${(av || []).map(a => `<div class="card"><b>${a.de === 'passageiro' ? 'Passageiro deu' : 'Motorista deu'} ${'★'.repeat(a.nota)}</b> ${esc(a.comentario || '')}</div>`).join('')}
+    ${TR.ATIVOS.includes(r.estado) ? `<button class="btn bad full" data-cancelar="${r.id}" style="margin-top:10px">Cancelar este pedido</button>` : ''}`, box => $$('[data-cancelar]', box).forEach(b => b.onclick = () => cancelarCorrida(b.dataset.cancelar)));
+}
+
+/* ---------------- CORRIDAS ---------------- */
+async function telaCorridas() {
+  const [ini, fim] = periodo(S.filtro.periodo);
+  let q = db.from('corridas').select('*, passageiros(nome), motorista:motoristas!corridas_motorista_id_fkey(nome)').gte('criada_em', ini.toISOString()).lte('criada_em', fim.toISOString()).order('criada_em', { ascending: false }).limit(1000);
+  if (S.filtro.estado) q = q.eq('estado', S.filtro.estado);
+  const { data, error } = await q; if (error) throw error;
+  const c = data || []; S.cache.corridas = c;
+  const fin = c.filter(x => x.estado === 'finalizada');
+  $('#tela').innerHTML = `<h2>Corridas</h2>
+    <div class="filtros">${selPeriodo('fPer', S.filtro.periodo)}
+      <select id="fEst" aria-label="Estado"><option value="">Todos os estados</option>${Object.entries(TR.ESTADOS).map(([k, t]) => `<option value="${k}" ${S.filtro.estado === k ? 'selected' : ''}>${t}</option>`).join('')}</select>
+      <button class="btn sec" id="bCsv">Baixar planilha (CSV)</button></div>
+    <div class="k6"><div class="kpi"><b>${c.length}</b><span>pedidos</span></div><div class="kpi"><b>${fin.length}</b><span>finalizados</span></div><div class="kpi"><b class="money" style="font-size:22px">${brl(fin.reduce((s, x) => s + +x.preco, 0))}</b><span>valor das corridas</span></div><div class="kpi"><b class="money" style="font-size:22px">${brl(fin.reduce((s, x) => s + (+x.comissao || 0), 0))}</b><span>comissão</span></div><div class="kpi"><b>${c.filter(x => x.tipo === 'entrega').length}</b><span>entregas</span></div></div>
+    ${c.length ? tabela(['Data', 'Código', 'Tipo', 'Estado', 'Passageiro', 'Motorista', 'Destino', 'Valor'], c.map(r => [TR.dataHora(r.criada_em), esc(r.codigo), r.tipo, `<span class="badge ${TR.badge(r.estado)}">${esc(TR.ESTADOS[r.estado])}</span>`, esc(r.passageiros ? r.passageiros.nome : '—'), esc(r.motorista ? r.motorista.nome : '—'), esc(r.destino_end), brl(r.preco)]), c.map(r => r.id)) : '<p class="mut">Nenhum pedido nesse período.</p>'}`;
+  $('#fPer').onchange = e => { S.filtro.periodo = e.target.value; atualizar(); };
+  $('#fEst').onchange = e => { S.filtro.estado = e.target.value; atualizar(); };
+  $('#bCsv').onclick = () => csv('corridas', ['codigo', 'criada_em', 'tipo', 'categoria', 'estado', 'passageiro', 'motorista', 'origem_end', 'destino_end', 'km', 'viagem', 'desloc', 'desconto', 'preco', 'comissao', 'cancelado_por', 'motivo'], c.map(r => ({ ...r, passageiro: r.passageiros && r.passageiros.nome, motorista: r.motorista && r.motorista.nome })));
+  ligarComum();
+}
+function csv(nome, cols, linhas) {
+  const q = v => { v = v == null ? '' : String(v); return /[;"\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+  const txt = '\ufeff' + [cols.join(';')].concat(linhas.map(l => cols.map(c => q(typeof l[c] === 'number' ? String(l[c]).replace('.', ',') : l[c])).join(';'))).join('\n');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([txt], { type: 'text/csv;charset=utf-8' })); a.download = `tr-oliveira-${nome}-${new Date().toISOString().slice(0, 10)}.csv`; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+}
+
+/* ---------------- MOTORISTAS ---------------- */
+const ST = { pendente: ['Esperando aprovação', 'warn'], aprovado: ['Aprovado', 'ok'], bloqueado: ['Bloqueado', 'bad'], reprovado: ['Reprovado', 'bad'] };
+async function telaMotoristas() {
+  let q = db.from('motoristas').select('*').order('status').order('nome');
+  if (S.filtro.mstatus) q = q.eq('status', S.filtro.mstatus);
+  const [{ data: ms }, { data: ls }] = await Promise.all([q, db.from('lancamentos').select('motorista_id,valor')]);
+  const saldo = {}; for (const l of ls || []) saldo[l.motorista_id] = (saldo[l.motorista_id] || 0) + +l.valor;
+  const m = ms || [];
+  $('#tela').innerHTML = `<h2>Motoristas</h2><p class="mut">O motorista se cadastra pelo app do motorista e envia os documentos. Aqui você confere e aprova.</p>
+    <div class="filtros"><select id="fMs"><option value="">Todos</option>${Object.entries(ST).map(([k, [t]]) => `<option value="${k}" ${S.filtro.mstatus === k ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
+    ${m.length ? tabela(['Nome', 'Situação', 'Categoria', 'Veículo', 'Placa', 'Nota', 'Corridas', 'Online', 'Acerto'], m.map(x => [esc(x.nome), `<span class="badge ${ST[x.status][1]}">${ST[x.status][0]}</span>`, x.categoria, esc(x.veiculo), esc(x.placa), '★ ' + TR.num(x.nota, 1), x.total_corridas, x.online ? '<span class="badge ok">online</span>' : '—', saldo[x.id] ? `<span class="money">${saldo[x.id] > 0 ? 'deve ' : 'crédito '}${brl(Math.abs(saldo[x.id]))}</span>` : '—']), m.map(x => x.id), 'motorista') : '<p class="mut">Nenhum motorista cadastrado ainda. Mande o link do app do motorista para eles.</p>'}`;
+  $('#fMs').onchange = e => { S.filtro.mstatus = e.target.value; atualizar(); };
+  ligarComum();
+}
+const DOCN = { cnh: 'CNH', crlv: 'Documento do veículo', foto: 'Foto do rosto' };
+async function detMotorista(id) {
+  const [{ data: m }, { data: docs }, { data: ex }] = await Promise.all([db.from('motoristas').select('*').eq('id', id).single(), db.from('motorista_documentos').select('*').eq('motorista_id', id), db.from('lancamentos').select('*').eq('motorista_id', id).order('criado_em', { ascending: false }).limit(30)]);
+  if (!m) return;
+  const saldo = (ex || []).reduce((s, l) => s + +l.valor, 0);
+  abrirCaixa(`<div class="row"><h2 style="flex:1">${esc(m.nome)}</h2><span class="badge ${ST[m.status][1]}">${ST[m.status][0]}</span></div>
+    <p class="mut">${TR.foneFmt(m.telefone)} · ${esc(m.veiculo)} · <span class="plate" style="font-size:14px">${esc(m.placa)}</span> · ${m.categoria} · cadastrado em ${TR.data(m.criado_em)}</p>
+    ${m.status_motivo ? `<p class="aviso">Motivo: ${esc(m.status_motivo)}</p>` : ''}
+    <div class="acts">${m.status !== 'aprovado' ? '<button class="btn ok" data-st="aprovado">Aprovar</button>' : ''}${m.status !== 'bloqueado' ? '<button class="btn bad" data-st="bloqueado">Bloquear</button>' : ''}${m.status === 'pendente' ? '<button class="btn ghost" data-st="reprovado">Reprovar</button>' : ''}</div>
+    <h3>Documentos</h3>
+    ${['cnh', 'crlv', 'foto'].map(t => { const d = (docs || []).find(x => x.tipo === t); return `<div class="card"><div class="row"><b style="flex:1">${DOCN[t]}</b>${d ? `<span class="badge ${d.status === 'aprovado' ? 'ok' : d.status === 'recusado' ? 'bad' : 'warn'}">${d.status}</span>` : '<span class="badge gray">não enviado</span>'}</div>${d ? `<p class="small">Enviado em ${TR.dataHora(d.enviado_em)}${d.conferido_em ? ' · conferido em ' + TR.dataHora(d.conferido_em) : ''}</p><div class="acts"><button class="btn sec" data-ver="${esc(d.caminho)}">Ver</button><button class="btn ok" data-doc="${d.id}:aprovado">Aprovar</button><button class="btn bad" data-doc="${d.id}:recusado">Recusar</button></div><div data-img="${esc(d.caminho)}"></div>` : ''}</div>`; }).join('')}
+    <h3>Acerto</h3><p><b class="money">${saldo > 0 ? 'Deve ' + brl(saldo) + ' à central' : saldo < 0 ? 'Central deve ' + brl(-saldo) : 'Tudo acertado'}</b></p>
+    <div class="row"><input type="number" id="pgV" min="0" step="0.01" placeholder="Valor recebido" style="width:160px"><button class="btn" id="pgOk">Registrar pagamento recebido</button></div>
+    <ul class="list">${(ex || []).map(l => `<li><div>${esc(l.descricao || l.tipo)}<br><span class="mut">${TR.dataHora(l.criado_em)}</span></div><span class="money">${l.valor > 0 ? '+' : '−'} ${brl(Math.abs(l.valor))}</span></li>`).join('')}</ul>
+    <details><summary>Trocar a senha do motorista</summary><p class="mut">Use quando o motorista esquecer a senha. Combine a senha nova com ele pessoalmente ou por telefone.</p><input type="password" id="nsV" minlength="6" maxlength="72" autocomplete="new-password" placeholder="Senha nova"><button class="btn sec" id="nsOk" style="margin-top:8px">Trocar senha</button></details>`, box => {
+    $$('[data-st]', box).forEach(b => b.onclick = async () => {
+      const st = b.dataset.st; let motivo = null;
+      if (st !== 'aprovado') { motivo = prompt('Motivo (o motorista vê este texto):', ''); if (motivo == null) return; }
+      else { const faltam = ['cnh', 'crlv'].filter(t => !(docs || []).some(d => d.tipo === t && d.status === 'aprovado')); if (faltam.length && !confirm('A CNH e o documento do veículo ainda não estão aprovados. Aprovar o motorista mesmo assim?')) return; }
+      const { error } = await db.from('motoristas').update({ status: st, status_motivo: motivo, aprovado_em: st === 'aprovado' ? new Date().toISOString() : m.aprovado_em, aprovado_por: st === 'aprovado' ? S.eu.user_id : m.aprovado_por, online: st === 'aprovado' ? m.online : false }).eq('id', id);
+      if (error) TR.toast(TR.msgErro(error)); else { TR.toast('Situação atualizada.'); detMotorista(id); atualizar(); }
+    });
+    $$('[data-doc]', box).forEach(b => b.onclick = async () => { const [did, st] = b.dataset.doc.split(':'); let motivo = null; if (st === 'recusado') { motivo = prompt('Por que recusou? (o motorista vê)', 'Foto ilegível'); if (motivo == null) return; } const { error } = await db.from('motorista_documentos').update({ status: st, motivo, conferido_em: new Date().toISOString(), conferido_por: S.eu.user_id }).eq('id', did); if (error) TR.toast(TR.msgErro(error)); else detMotorista(id); });
+    $$('[data-ver]', box).forEach(b => b.onclick = async () => { const { data, error } = await db.storage.from('documentos').createSignedUrl(b.dataset.ver, 120); if (error) { TR.toast(TR.msgErro(error)); return; } const alvo = box.querySelector(`[data-img="${CSS.escape(b.dataset.ver)}"]`); alvo.innerHTML = /\.pdf$/i.test(b.dataset.ver) ? `<a href="${data.signedUrl}" target="_blank" rel="noopener">Abrir PDF (link vale 2 minutos)</a>` : `<img class="docimg" alt="Documento" src="${data.signedUrl}">`; });
+    $('#pgOk', box).onclick = async () => { const v = parseFloat(($('#pgV', box).value || '').replace(',', '.')); if (!(v > 0)) { TR.toast('Digite o valor.'); return; } const { error } = await db.rpc('registrar_pagamento', { p_motorista: id, p_valor: v, p_descricao: 'Pagamento recebido pela central' }); if (error) TR.toast(TR.msgErro(error)); else { TR.toast('Pagamento registrado.'); detMotorista(id); } };
+    $('#nsOk', box).onclick = async () => { const s = $('#nsV', box).value; try { await TR.conta('redefinir_senha', { id, senha: s }, S.sessao); TR.toast('Senha trocada.'); $('#nsV', box).value = ''; } catch (e) { TR.toast(TR.msgErro(e)); } };
+  });
+}
+
+/* ---------------- ACERTO ---------------- */
+async function telaAcerto() {
+  const per = S.filtro.periodoAc || 'mes', [ini, fim] = periodo(per);
+  const { data, error } = await db.rpc('resumo_motoristas', { p_de: ini.toISOString(), p_ate: fim.toISOString() }); if (error) throw error;
+  const r = (data || []).filter(x => x.corridas || +x.saldo);
+  const tot = k => r.reduce((s, x) => s + +x[k], 0);
+  const c = S.cfg;
+  $('#tela').innerHTML = `<h2>Acerto com motoristas</h2>
+    <p class="mut">O passageiro paga direto ao motorista. Cada corrida finalizada gera a comissão da central (${TR.num(c.comissao_pct, 0)}% do valor cheio)${c.fidelidade && c.fidelidade.quem_paga === 'central' ? ' e, quando tem desconto do cartão fidelidade, a central devolve o desconto ao motorista' : ''}. Registre aqui o que cada motorista pagou.</p>
+    <div class="filtros"><select id="fAc">${[['mes', 'Este mês'], ['mesant', 'Mês passado'], ['7', 'Últimos 7 dias'], ['30', 'Últimos 30 dias']].map(([k, t]) => `<option value="${k}" ${per === k ? 'selected' : ''}>${t}</option>`).join('')}</select><button class="btn sec" id="bCsvA">Baixar planilha (CSV)</button></div>
+    <div class="k6"><div class="kpi"><b>${tot('corridas')}</b><span>corridas no período</span></div><div class="kpi"><b class="money" style="font-size:22px">${brl(tot('bruto'))}</b><span>valor das corridas</span></div><div class="kpi"><b class="money" style="font-size:22px">${brl(tot('comissao'))}</b><span>comissão no período</span></div><div class="kpi"><b class="money" style="font-size:22px">${brl(r.filter(x => +x.saldo > 0).reduce((s, x) => s + +x.saldo, 0))}</b><span>a receber hoje (todos)</span></div></div>
+    ${r.length ? tabela(['Motorista', 'Corridas', 'Valor', 'Comissão', 'Fidelidade devolvido', 'Pago', 'Saldo hoje'], r.map(x => [esc(x.nome), x.corridas, brl(x.bruto), brl(x.comissao), brl(x.creditos), brl(x.pagamentos), `<b class="money">${+x.saldo > 0 ? 'deve ' : +x.saldo < 0 ? 'crédito ' : ''}${brl(Math.abs(x.saldo))}</b>`]), r.map(x => x.motorista_id), 'motorista') : '<p class="mut">Sem corridas nesse período.</p>'}
+    <p class="small">Toque no motorista para registrar um pagamento e ver o extrato.</p>`;
+  $('#fAc').onchange = e => { S.filtro.periodoAc = e.target.value; atualizar(); };
+  $('#bCsvA').onclick = () => csv('acerto', ['nome', 'corridas', 'bruto', 'comissao', 'creditos', 'pagamentos', 'saldo'], r);
+  ligarComum();
+}
+
+/* ---------------- OCORRÊNCIAS ---------------- */
+const CAT = { seguranca: 'Emergência', objeto: 'Objeto esquecido', valor: 'Valor', problema: 'Problema na corrida', conta: 'Conta e dados', outro: 'Outro' };
+async function telaOcorrencias() {
+  let q = db.from('chamados').select('*, corridas(codigo)').order('prioridade', { ascending: false }).order('criado_em', { ascending: false }).limit(200);
+  if (S.filtro.chStatus === 'abertos') q = q.eq('status', 'aberto');
+  const { data, error } = await q; if (error) throw error;
+  const ids = [...new Set((data || []).map(c => c.autor_id).filter(Boolean))];
+  const [{ data: ps }, { data: ms }] = await Promise.all([db.from('passageiros').select('id,nome,telefone').in('id', ids.length ? ids : ['00000000-0000-0000-0000-000000000000']), db.from('motoristas').select('id,nome,telefone').in('id', ids.length ? ids : ['00000000-0000-0000-0000-000000000000'])]);
+  const quem = {}; for (const x of (ps || []).concat(ms || [])) quem[x.id] = x;
+  S.cache.chamados = data || []; S.cache.quem = quem;
+  $('#tela').innerHTML = `<h2>Ocorrências</h2>
+    <div class="filtros"><select id="fCh"><option value="abertos" ${S.filtro.chStatus === 'abertos' ? 'selected' : ''}>Só abertas</option><option value="todas" ${S.filtro.chStatus === 'todas' ? 'selected' : ''}>Todas</option></select></div>
+    ${(data || []).length ? tabela(['Quando', 'Assunto', 'De', 'Corrida', 'Texto', 'Situação'], data.map(c => [TR.dataHora(c.criado_em), c.prioridade === 'urgente' ? `<b style="color:var(--bad)">${CAT[c.categoria]}</b>` : CAT[c.categoria], esc((quem[c.autor_id] || {}).nome || c.autor_tipo), esc(c.corridas ? c.corridas.codigo : '—'), esc(c.texto.slice(0, 60)), `<span class="badge ${c.status === 'aberto' ? 'warn' : 'ok'}">${c.status}</span>`]), data.map(c => c.id), 'chamado') : '<p class="mut">Nenhuma ocorrência aberta.</p>'}`;
+  $('#fCh').onchange = e => { S.filtro.chStatus = e.target.value; atualizar(); };
+  ligarComum();
+}
+function detChamado(id) {
+  const c = S.cache.chamados.find(x => x.id === id); if (!c) return; const q = S.cache.quem[c.autor_id] || {};
+  abrirCaixa(`<h2>${CAT[c.categoria]}</h2><p class="mut">${TR.dataHora(c.criado_em)} · ${esc(c.autor_tipo)} ${esc(q.nome || '')} ${q.telefone ? `· <a href="${TR.zap(q.telefone)}" target="_blank" rel="noopener">${TR.foneFmt(q.telefone)}</a>` : ''}</p>
+    <p>${esc(c.texto)}</p>${c.lat ? `<p><a href="https://www.google.com/maps?q=${c.lat},${c.lng}" target="_blank" rel="noopener">Ver a localização enviada</a></p>` : ''}
+    ${c.corrida_id ? `<button class="btn ghost" id="vCor">Ver a corrida ${esc(c.corridas ? c.corridas.codigo : '')}</button>` : ''}
+    <label class="f" for="rTxt">Resposta (a pessoa vê no app)</label><textarea id="rTxt" maxlength="1000">${esc(c.resposta || '')}</textarea>
+    <div class="acts"><button class="btn sec" id="rResp">Responder</button><button class="btn ok" id="rResol">Responder e encerrar</button></div>`, box => {
+    const salvar = async st => { const t = $('#rTxt', box).value.trim(); const { error } = await db.from('chamados').update({ resposta: t || c.resposta || 'Resolvido pela central', status: st, respondido_por: S.eu.user_id, respondido_em: new Date().toISOString() }).eq('id', id); if (error) TR.toast(TR.msgErro(error)); else { TR.toast('Resposta salva.'); fecharCaixa(); atualizar(); } };
+    $('#rResp', box).onclick = () => salvar('respondido'); $('#rResol', box).onclick = () => salvar('resolvido');
+    const v = $('#vCor', box); if (v) v.onclick = () => detCorrida(c.corrida_id);
+  });
+}
+
+/* ---------------- AVALIAÇÕES ---------------- */
+async function telaAvaliacoes() {
+  const { data, error } = await db.from('avaliacoes').select('*, corridas(codigo)').order('criado_em', { ascending: false }).limit(200); if (error) throw error;
+  const ids = [...new Set((data || []).flatMap(a => [a.autor_id, a.alvo_id]).filter(Boolean))];
+  const [{ data: ps }, { data: ms }] = await Promise.all([db.from('passageiros').select('id,nome').in('id', ids.length ? ids : ['00000000-0000-0000-0000-000000000000']), db.from('motoristas').select('id,nome,nota,n_notas').in('id', ids.length ? ids : ['00000000-0000-0000-0000-000000000000'])]);
+  const nome = {}; for (const x of (ps || []).concat(ms || [])) nome[x.id] = x.nome;
+  const baixa = (ms || []).filter(m => m.n_notas >= 5 && +m.nota < (S.cfg.nota_fila || 4.5));
+  $('#tela').innerHTML = `<h2>Avaliações</h2><p class="mut">Motorista com nota abaixo de ${TR.num(S.cfg.nota_fila || 4.5, 1)} (com 5 notas ou mais) recebe as ofertas depois dos outros.</p>
+    ${baixa.length ? `<p class="aviso">Nota baixa: ${baixa.map(m => `${esc(m.nome)} (★ ${TR.num(m.nota, 1)})`).join(', ')}</p>` : ''}
+    ${(data || []).length ? tabela(['Quando', 'Corrida', 'Quem avaliou', 'Avaliado', 'Nota', 'Comentário'], data.map(a => [TR.dataHora(a.criado_em), esc(a.corridas ? a.corridas.codigo : '—'), (a.de === 'passageiro' ? 'Passageiro ' : 'Motorista ') + esc(nome[a.autor_id] || ''), esc(nome[a.alvo_id] || '—'), `<span style="color:${a.nota < 4 ? 'var(--bad)' : 'var(--warn)'}">${'★'.repeat(a.nota)}</span>`, esc(a.comentario || '')])) : '<p class="mut">Nenhuma avaliação ainda.</p>'}`;
+}
+
+/* ---------------- PASSAGEIROS ---------------- */
+async function telaPassageiros() {
+  let q = db.from('passageiros').select('*').order('criado_em', { ascending: false }).limit(500);
+  const b = (S.filtro.busca || '').trim(); if (b) q = /^\d+$/.test(b) ? q.ilike('telefone', `%${b}%`) : q.ilike('nome', `%${b}%`);
+  const { data, error } = await q; if (error) throw error;
+  S.cache.pas = data || [];
+  $('#tela').innerHTML = `<h2>Passageiros</h2><div class="filtros"><input type="search" id="fBus" placeholder="Nome ou telefone" value="${esc(b)}"><button class="btn sec" id="bBus">Buscar</button></div>
+    ${(data || []).length ? tabela(['Nome', 'Telefone', 'Pedidos', 'Nota', 'Selos', 'Desde', 'Situação'], data.map(p => [esc(p.nome), TR.foneFmt(p.telefone), p.total_pedidos, '★ ' + TR.num(p.nota, 1), p.selos, TR.data(p.criado_em), p.bloqueado ? '<span class="badge bad">bloqueado</span>' : '<span class="badge ok">ativo</span>']), data.map(p => p.id), 'passageiro') : '<p class="mut">Nenhum passageiro encontrado.</p>'}`;
+  const go = () => { S.filtro.busca = $('#fBus').value; atualizar(); };
+  $('#bBus').onclick = go; $('#fBus').onkeydown = e => { if (e.key === 'Enter') go(); };
+  ligarComum();
+}
+function detPassageiro(id) {
+  const p = S.cache.pas.find(x => x.id === id); if (!p) return;
+  abrirCaixa(`<h2>${esc(p.nome)}</h2><p class="mut">${TR.foneFmt(p.telefone)} · ${p.total_pedidos} pedidos · ★ ${TR.num(p.nota, 1)} · ${p.selos} selos</p>
+    <div class="acts"><a class="btn sec" href="${TR.zap(p.telefone)}" target="_blank" rel="noopener">WhatsApp</a><button class="btn ${p.bloqueado ? 'ok' : 'bad'}" id="pBlq">${p.bloqueado ? 'Desbloquear' : 'Bloquear'}</button></div>
+    <details><summary>Trocar a senha do passageiro</summary><input type="password" id="nsV" minlength="6" maxlength="72" autocomplete="new-password" placeholder="Senha nova"><button class="btn sec" id="nsOk" style="margin-top:8px">Trocar senha</button></details>`, box => {
+    $('#pBlq', box).onclick = async () => { const { error } = await db.from('passageiros').update({ bloqueado: !p.bloqueado }).eq('id', id); if (error) TR.toast(TR.msgErro(error)); else { fecharCaixa(); atualizar(); } };
+    $('#nsOk', box).onclick = async () => { try { await TR.conta('redefinir_senha', { id, senha: $('#nsV', box).value }, S.sessao); TR.toast('Senha trocada.'); $('#nsV', box).value = ''; } catch (e) { TR.toast(TR.msgErro(e)); } };
+  });
+}
+
+/* ---------------- TARIFAS E REGRAS ---------------- */
+async function telaConfig() {
+  const { data } = await db.from('config').select('dados,atualizado_em').eq('id', 1).single();
+  const c = data.dados; S.cfg = c;
+  const n = (id, v, step, rotulo, ajuda) => `<label class="f" for="${id}">${rotulo}</label><input type="number" id="${id}" value="${v}" step="${step || '0.01'}" min="0">${ajuda ? `<span class="small">${ajuda}</span>` : ''}`;
+  const t = c.tarifas, d = c.desloc, f = c.fidelidade, pl = c.plano_app || {};
+  const { count } = await db.from('motoristas').select('id', { count: 'exact', head: true }).eq('status', 'aprovado');
+  const mens = (+pl.minimo || 0) + Math.max(0, (count || 0) - (+pl.incluidos || 0)) * (+pl.por_motorista_extra || 0);
+  $('#tela').innerHTML = `<h2>Tarifas e regras</h2><p class="mut">Mudanças valem para os próximos pedidos. Os pedidos já feitos mantêm o preço. Última alteração: ${TR.dataHora(data.atualizado_em)}.</p>
+    <div class="cfg">
+      <div class="card"><b>Central</b><label class="f" for="cNome">Nome</label><input type="text" id="cNome" value="${esc(c.central.nome)}"><label class="f" for="cTel">Telefone da central</label><input type="tel" id="cTel" value="${esc(c.central.telefone)}" placeholder="42 99999-0000"><label class="f" for="cZap">WhatsApp da central</label><input type="tel" id="cZap" value="${esc(c.central.whatsapp)}" placeholder="42 99999-0000"><span class="small">Aparece no botão de ajuda e de emergência dos apps.</span></div>
+      <div class="card"><b>Carro</b>${n('tcB', t.carro.base, 0.01, 'Bandeirada (R$)')}${n('tcK', t.carro.km, 0.01, 'Por km (R$)')}${n('tcM', t.carro.min, 0.01, 'Por minuto (R$)')}${n('tcMin', t.carro.minima, 0.01, 'Corrida mínima (R$)')}</div>
+      <div class="card"><b>Moto e entregas</b>${n('tmB', t.moto.base, 0.01, 'Bandeirada (R$)')}${n('tmK', t.moto.km, 0.01, 'Por km (R$)')}${n('tmM', t.moto.min, 0.01, 'Por minuto (R$)')}${n('tmMin', t.moto.minima, 0.01, 'Corrida mínima (R$)')}</div>
+      <div class="card"><b>Deslocamento até o passageiro</b>${n('dG', d.gratis_km, 0.1, 'Km grátis', 'Até essa distância o motorista vai por conta dele.')}${n('dC', d.carro, 0.01, 'Carro: R$ por km a mais')}${n('dM', d.moto, 0.01, 'Moto: R$ por km a mais')}</div>
+      <div class="card"><b>Cartão fidelidade</b><label class="f"><input type="checkbox" id="fA" ${f.ativo ? 'checked' : ''} style="width:auto;min-height:0"> Ligado</label>${n('fS', f.selos, 1, 'Pedidos para encher o cartão')}${n('fD', f.desconto, 0.01, 'Desconto (R$)')}
+        <label class="f" for="fQ">Quem paga o desconto</label><select id="fQ"><option value="central" ${f.quem_paga === 'central' ? 'selected' : ''}>A central (devolve ao motorista no acerto)</option><option value="motorista" ${f.quem_paga === 'motorista' ? 'selected' : ''}>O motorista</option></select></div>
+      <div class="card"><b>Comissão e fila</b>${n('cP', c.comissao_pct, 0.1, 'Comissão da central (%)', 'Calculada sobre o valor cheio da corrida.')}${n('cO', c.oferta_seg, 1, 'Segundos para o motorista aceitar')}${n('cBm', c.busca_max_seg, 1, 'Tempo máximo procurando motorista (segundos)')}${n('cR', c.raio_max_km, 1, 'Distância máxima do motorista (km)')}${n('cN', c.nota_fila, 0.1, 'Nota mínima para ir na frente da fila')}${n('cE', c.espera_nao_apareceu_min, 1, 'Minutos de espera para "passageiro não apareceu"')}</div>
+      <div class="card"><b>Plano do app (mensalidade)</b><p class="mut">Valor de referência combinado com a EF Criações, só para conferência.</p>${n('pMin', pl.minimo, 1, 'Mínimo por mês (R$)')}${n('pInc', pl.incluidos, 1, 'Motoristas incluídos no mínimo')}${n('pExt', pl.por_motorista_extra, 1, 'Por motorista a mais (R$)')}<p style="margin-top:8px">Hoje: <b>${count || 0}</b> motoristas aprovados → <b class="money">${brl(mens)}</b> por mês.</p></div>
+    </div>
+    <p class="mut" style="margin-top:12px">Preço: fechado no pedido (o passageiro vê o valor antes e ele não muda).</p>
+    <button class="btn" id="cfgOk" style="margin-top:8px">Salvar alterações</button>`;
+  $('#cfgOk').onclick = async () => {
+    const v = id => { const x = parseFloat(($('#' + id).value || '').replace(',', '.')); return isFinite(x) && x >= 0 ? x : null; };
+    const novo = JSON.parse(JSON.stringify(c));
+    novo.central = { nome: $('#cNome').value.trim() || 'TR Oliveira Corridas', telefone: TR.fone($('#cTel').value) || '', whatsapp: TR.fone($('#cZap').value) || '' };
+    const campos = { carro: ['tcB', 'tcK', 'tcM', 'tcMin'], moto: ['tmB', 'tmK', 'tmM', 'tmMin'] };
+    for (const k in campos) { const [b, km, mi, minima] = campos[k].map(v); if ([b, km, mi, minima].includes(null)) return TR.toast('Confira as tarifas: algum campo está vazio.'); novo.tarifas[k] = { base: b, km, min: mi, minima }; }
+    const g = { dG: v('dG'), dC: v('dC'), dM: v('dM'), fS: v('fS'), fD: v('fD'), cP: v('cP'), cO: v('cO'), cBm: v('cBm'), cR: v('cR'), cN: v('cN'), cE: v('cE'), pMin: v('pMin'), pInc: v('pInc'), pExt: v('pExt') };
+    if (Object.values(g).includes(null)) return TR.toast('Algum campo está vazio ou com valor inválido.');
+    if (g.cP > 50) return TR.toast('Comissão acima de 50% parece errada.');
+    if (g.cO < 8 || g.cO > 60) return TR.toast('O tempo para aceitar precisa ficar entre 8 e 60 segundos.');
+    if (g.cBm < 30 || g.cBm > 900) return TR.toast('O tempo de busca precisa ficar entre 30 e 900 segundos.');
+    if (g.fS < 1) return TR.toast('O cartão precisa de pelo menos 1 pedido.');
+    novo.desloc = { ...novo.desloc, gratis_km: g.dG, carro: g.dC, moto: g.dM };
+    novo.fidelidade = { ativo: $('#fA').checked, selos: Math.round(g.fS), desconto: g.fD, quem_paga: $('#fQ').value };
+    Object.assign(novo, { comissao_pct: g.cP, oferta_seg: Math.round(g.cO), busca_max_seg: Math.round(g.cBm), raio_max_km: g.cR, nota_fila: Math.min(5, g.cN), espera_nao_apareceu_min: Math.round(g.cE) });
+    novo.plano_app = { minimo: g.pMin, incluidos: Math.round(g.pInc), por_motorista_extra: g.pExt };
+    const { error } = await db.from('config').update({ dados: novo, atualizado_em: new Date().toISOString(), atualizado_por: S.eu.user_id }).eq('id', 1);
+    if (error) TR.toast(TR.msgErro(error)); else { TR.toast('Salvo. Vale para os próximos pedidos.'); S.cfg = novo; atualizar(); }
+  };
+}
+
+/* ---------------- DADOS E PRIVACIDADE ---------------- */
+async function telaDados() {
+  const r = S.cfg.retencao || {};
+  $('#tela').innerHTML = `<h2>Dados e privacidade</h2>
+    <div class="card"><b>O que o sistema guarda</b><ul class="dicas">
+      <li>Passageiro: nome, telefone, notas, selos do cartão e os pedidos que fez.</li>
+      <li>Motorista: nome, telefone, veículo, placa, fotos dos documentos (área fechada) e a posição atual só enquanto está online ou em corrida.</li>
+      <li>Corridas: partida, destino, valores e horários. Pedidos de ajuda e avaliações.</li></ul></div>
+    <div class="card"><b>Por quanto tempo</b><ul class="dicas">
+      <li>Posição do motorista: apagada ${r.posicao_offline_min || 10} minutos depois que ele sai da fila. O app não guarda o trajeto.</li>
+      <li>Endereços das corridas: depois de ${r.enderecos_dias || 180} dias viram só a região aproximada. Valores e datas ficam para o caixa.</li>
+      <li>Localização enviada no botão de emergência: apagada depois de 30 dias.</li>
+      <li>Pedidos de ajuda encerrados: apagados depois de ${r.chamados_dias || 365} dias.</li>
+      <li>Quem apaga a conta pelo app some do cadastro; as corridas ficam sem o nome, só para o caixa.</li></ul></div>
+    <div class="card"><b>Quem vê o quê</b><ul class="dicas">
+      <li>Cada passageiro e cada motorista vê só os próprios pedidos e dados.</li>
+      <li>O motorista vê nome e telefone do passageiro só durante a corrida.</li>
+      <li>O link de acompanhar mostra a corrida só enquanto ela acontece.</li>
+      <li>Só o login da central abre este painel e os documentos.</li></ul></div>
+    <div class="card"><b>Cópia de segurança</b><p class="mut">O banco gratuito não guarda cópias automáticas que você possa baixar. Baixe as planilhas abaixo uma vez por semana e guarde no seu computador ou no Google Drive.</p>
+      <div class="acts"><button class="btn sec" data-bk="corridas">Corridas</button><button class="btn sec" data-bk="motoristas">Motoristas</button><button class="btn sec" data-bk="lancamentos">Acerto</button><button class="btn sec" data-bk="passageiros">Passageiros</button></div></div>`;
+  $$('[data-bk]').forEach(b => b.onclick = async () => {
+    const t = b.dataset.bk; const { data, error } = await db.from(t).select('*').limit(10000); if (error) return TR.toast(TR.msgErro(error));
+    const rows = (data || []).map(x => { const y = { ...x }; delete y.compartilhar; delete y.recusados; return y; });
+    csv(t, rows.length ? Object.keys(rows[0]) : ['vazio'], rows);
+  });
+}
+
+iniciar().catch(e => { TR.splashFim(); TR.toast(TR.msgErro(e)); });
+</script>
+</body>
+</html>
