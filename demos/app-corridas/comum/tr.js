@@ -142,6 +142,17 @@
   };
   let actx = null;
   TR.somLiga = () => { try { if (!actx) { const C = window.AudioContext || window.webkitAudioContext; if (C) actx = new C(); } if (actx && actx.state === 'suspended') actx.resume(); } catch (e) {} };
+  // som de corrida gravado (mais alto); se não carregar, usa os bipes sintetizados
+  let somBuf = null;
+  TR.carregarSom = async url => { try { TR.somLiga(); const r = await fetch(url); const ab = await r.arrayBuffer(); if (actx) somBuf = await new Promise((ok, no) => actx.decodeAudioData(ab, ok, no)); } catch (e) {} };
+  TR.somCorrida = () => {
+    try {
+      TR.somLiga();
+      if (actx && somBuf) { const s = actx.createBufferSource(), g = actx.createGain(); g.gain.value = 1; s.buffer = somBuf; s.connect(g); g.connect(actx.destination); s.start(); }
+      else TR.bip(6);
+    } catch (e) { TR.bip(6); }
+    try { navigator.vibrate && navigator.vibrate([400, 150, 400, 150, 400, 400, 400, 150, 400, 150, 400]); } catch (e) {}
+  };
   TR.bip = (n = 3) => {
     try { TR.somLiga(); if (!actx) return; for (let i = 0; i < n; i++) { const o = actx.createOscillator(), g = actx.createGain(); o.frequency.value = 880 + (i % 2) * 220; o.connect(g); g.connect(actx.destination); const t = actx.currentTime + i * 0.28; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.35, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.24); o.start(t); o.stop(t + 0.26); } } catch (e) {}
     try { navigator.vibrate && navigator.vibrate([300, 120, 300, 120, 300]); } catch (e) {}
