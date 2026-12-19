@@ -15,7 +15,7 @@
 <link rel="stylesheet" href="../comum/tr.css?v=1">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="../comum/supabase.js"></script>
-<script src="../comum/tr.js?v=2"></script>
+<script src="../comum/tr.js?v=3"></script>
 <style>
 body{overflow:hidden}
 #shell{display:flex;flex:1 1 auto;min-height:0}
@@ -241,7 +241,7 @@ async function telaHoje() {
   ligarComum();
   mapa = TR.mapa('gmap', TR.CENTRO, 12); camada = L.layerGroup().addTo(mapa);
   const pts = [];
-  for (const x of on) if (x.lat != null) { pts.push([x.lat, x.lng]); L.marker([x.lat, x.lng], { icon: TR.icone('car', TR.emoji(x.categoria)) }).bindTooltip(`${x.nome} · ${x.placa} · ${x.situacao === 'livre' ? 'livre' : x.situacao === 'ofertado' ? 'recebendo oferta' : 'em corrida'}`).addTo(camada); }
+  for (const x of on) if (x.lat != null) { pts.push([x.lat, x.lng]); L.marker([x.lat, x.lng], { icon: TR.icone('car', TR.emoji(x.categoria)) }).bindTooltip(`${x.nome} · ${x.placa} · ${x.situacao === 'livre' ? 'livre' : x.situacao === 'ofertado' ? 'recebendo oferta' : 'em corrida'}${x.pos_em && Date.now() - new Date(x.pos_em) > 60000 ? ' · app fechado, posição de ' + TR.hora(x.pos_em) : ''}`).addTo(camada); }
   for (const r of ativas) { pts.push([r.origem_lat, r.origem_lng]); L.marker([r.origem_lat, r.origem_lng], { icon: TR.icone('orig') }).bindTooltip(`${r.codigo} · ${TR.ESTADOS[r.estado]}`).addTo(camada); }
   if (pts.length) mapa.fitBounds(L.latLngBounds(pts).pad(0.2), { maxZoom: 15 });
 }
@@ -457,7 +457,7 @@ async function telaConfig() {
       <div class="card"><b>Deslocamento até o passageiro</b>${n('dG', d.gratis_km, 0.1, 'Km grátis', 'Até essa distância o motorista vai por conta dele.')}${n('dC', d.carro, 0.01, 'Carro: R$ por km a mais')}${n('dM', d.moto, 0.01, 'Moto: R$ por km a mais')}</div>
       <div class="card"><b>Cartão fidelidade</b><label class="f"><input type="checkbox" id="fA" ${f.ativo ? 'checked' : ''} style="width:auto;min-height:0"> Ligado</label>${n('fS', f.selos, 1, 'Pedidos para encher o cartão')}${n('fD', f.desconto, 0.01, 'Desconto (R$)')}
         <label class="f" for="fQ">Quem paga o desconto</label><select id="fQ"><option value="central" ${f.quem_paga === 'central' ? 'selected' : ''}>A central (devolve ao motorista no acerto)</option><option value="motorista" ${f.quem_paga === 'motorista' ? 'selected' : ''}>O motorista</option></select></div>
-      <div class="card"><b>Comissão e fila</b>${n('cP', c.comissao_pct, 0.1, 'Comissão da central (%)', 'Calculada sobre o valor cheio da corrida.')}${n('cO', c.oferta_seg, 1, 'Segundos para o motorista aceitar')}${n('cBm', c.busca_max_seg, 1, 'Tempo máximo procurando motorista (segundos)')}${n('cR', c.raio_max_km, 1, 'Distância máxima do motorista (km)')}${n('cN', c.nota_fila, 0.1, 'Nota mínima para ir na frente da fila')}${n('cE', c.espera_nao_apareceu_min, 1, 'Minutos de espera para "passageiro não apareceu"')}</div>
+      <div class="card"><b>Comissão e fila</b>${n('cP', c.comissao_pct, 0.1, 'Comissão da central (%)', 'Calculada sobre o valor cheio da corrida.')}${n('cO', c.oferta_seg, 1, 'Segundos para o motorista aceitar')}${n('cOx', c.oferta_extra_seg ?? 15, 1, 'Segundos a mais se o app dele estiver fechado')}${n('cF', c.fila_min ?? 10, 1, 'Minutos na fila com o app fechado', 'Depois disso o motorista sai da fila até abrir o app de novo.')}${n('cBm', c.busca_max_seg, 1, 'Tempo máximo procurando motorista (segundos)')}${n('cR', c.raio_max_km, 1, 'Distância máxima do motorista (km)')}${n('cN', c.nota_fila, 0.1, 'Nota mínima para ir na frente da fila')}${n('cE', c.espera_nao_apareceu_min, 1, 'Minutos de espera para "passageiro não apareceu"')}</div>
       <div class="card"><b>Plano do app (mensalidade)</b><p class="mut">Valor de referência combinado com a EF Criações, só para conferência.</p>${n('pMin', pl.minimo, 1, 'Mínimo por mês (R$)')}${n('pInc', pl.incluidos, 1, 'Motoristas incluídos no mínimo')}${n('pExt', pl.por_motorista_extra, 1, 'Por motorista a mais (R$)')}<p style="margin-top:8px">Hoje: <b>${count || 0}</b> motoristas aprovados → <b class="money">${brl(mens)}</b> por mês.</p></div>
     </div>
     <p class="mut" style="margin-top:12px">Preço: fechado no pedido (o passageiro vê o valor antes e ele não muda).</p>
@@ -468,15 +468,17 @@ async function telaConfig() {
     novo.central = { nome: $('#cNome').value.trim() || 'TR Oliveira Corridas', telefone: TR.fone($('#cTel').value) || '', whatsapp: TR.fone($('#cZap').value) || '' };
     const campos = { carro: ['tcB', 'tcK', 'tcM', 'tcMin'], moto: ['tmB', 'tmK', 'tmM', 'tmMin'] };
     for (const k in campos) { const [b, km, mi, minima] = campos[k].map(v); if ([b, km, mi, minima].includes(null)) return TR.toast('Confira as tarifas: algum campo está vazio.'); novo.tarifas[k] = { base: b, km, min: mi, minima }; }
-    const g = { dG: v('dG'), dC: v('dC'), dM: v('dM'), fS: v('fS'), fD: v('fD'), cP: v('cP'), cO: v('cO'), cBm: v('cBm'), cR: v('cR'), cN: v('cN'), cE: v('cE'), pMin: v('pMin'), pInc: v('pInc'), pExt: v('pExt') };
+    const g = { dG: v('dG'), dC: v('dC'), dM: v('dM'), fS: v('fS'), fD: v('fD'), cP: v('cP'), cO: v('cO'), cBm: v('cBm'), cR: v('cR'), cN: v('cN'), cE: v('cE'), cOx: v('cOx'), cF: v('cF'), pMin: v('pMin'), pInc: v('pInc'), pExt: v('pExt') };
     if (Object.values(g).includes(null)) return TR.toast('Algum campo está vazio ou com valor inválido.');
     if (g.cP > 50) return TR.toast('Comissão acima de 50% parece errada.');
     if (g.cO < 8 || g.cO > 60) return TR.toast('O tempo para aceitar precisa ficar entre 8 e 60 segundos.');
     if (g.cBm < 30 || g.cBm > 900) return TR.toast('O tempo de busca precisa ficar entre 30 e 900 segundos.');
     if (g.fS < 1) return TR.toast('O cartão precisa de pelo menos 1 pedido.');
+    if (g.cF < 1 || g.cF > 60) return TR.toast('Os minutos na fila precisam ficar entre 1 e 60.');
+    if (g.cOx > 60) return TR.toast('Os segundos a mais precisam ficar entre 0 e 60.');
     novo.desloc = { ...novo.desloc, gratis_km: g.dG, carro: g.dC, moto: g.dM };
     novo.fidelidade = { ativo: $('#fA').checked, selos: Math.round(g.fS), desconto: g.fD, quem_paga: $('#fQ').value };
-    Object.assign(novo, { comissao_pct: g.cP, oferta_seg: Math.round(g.cO), busca_max_seg: Math.round(g.cBm), raio_max_km: g.cR, nota_fila: Math.min(5, g.cN), espera_nao_apareceu_min: Math.round(g.cE) });
+    Object.assign(novo, { comissao_pct: g.cP, oferta_seg: Math.round(g.cO), busca_max_seg: Math.round(g.cBm), raio_max_km: g.cR, nota_fila: Math.min(5, g.cN), espera_nao_apareceu_min: Math.round(g.cE), oferta_extra_seg: Math.round(g.cOx), fila_min: Math.round(g.cF) });
     novo.plano_app = { minimo: g.pMin, incluidos: Math.round(g.pInc), por_motorista_extra: g.pExt };
     const { error } = await db.from('config').update({ dados: novo, atualizado_em: new Date().toISOString(), atualizado_por: S.eu.user_id }).eq('id', 1);
     if (error) TR.toast(TR.msgErro(error)); else { TR.toast('Salvo. Vale para os próximos pedidos.'); S.cfg = novo; atualizar(); }
