@@ -19,8 +19,8 @@
 <link rel="stylesheet" href="../comum/tr.css?v=1">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="../comum/supabase.js"></script>
-<script src="../comum/tr.js?v=5"></script>
-<script src="nav.js?v=5" defer></script>
+<script src="../comum/tr.js?v=6"></script>
+<script src="nav.js?v=6" defer></script>
 <style>
 .online{display:flex;align-items:center;gap:12px;border-radius:16px;padding:12px 14px;background:var(--bg);border:1px solid var(--line)}
 .online .btn{min-width:130px}
@@ -97,7 +97,7 @@ async function carregarPerfil() {
   if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', ev => { if (ev.data && ev.data.tipo === 'oferta') carregar(); });
   window.addEventListener('beforeinstallprompt', ev => { ev.preventDefault(); S.instalarEv = ev; render(); });
   if (/[?&](oferta|voltar|aviso)=/.test(location.search)) history.replaceState(null, '', location.pathname);
-  document.addEventListener('click', () => TR.carregarSom('aviso-corrida.wav'), { once: true });
+  document.addEventListener('click', () => { TR.carregarSom('aviso-corrida.wav'); TR.destravarSom(); }, { once: true });
   TR.sw();
   verAvisos();
   setTimeout(TR.splashFim, 500);
@@ -264,7 +264,7 @@ async function enviarPosicao(forcar) {
   if (error) console.warn(error);
 }
 async function online(on) {
-  TR.somLiga(); TR.carregarSom('aviso-corrida.wav');
+  TR.somLiga(); TR.carregarSom('aviso-corrida.wav'); TR.destravarSom();
   if (on && S.avisos === 'pedir') ativarAvisos(); // o pedido de permissão precisa sair do toque
   if (on && !S.pos) { TR.toast(S.gpsErro || 'Esperando o GPS. Libere a localização quando o celular perguntar.'); pedirGps(); return; }
   S.desligando = !on;
@@ -445,7 +445,7 @@ function painelInicio() {
     ${S.gpsErro ? `<div class="aviso bad"><b>${esc(S.gpsErro)}</b><br>${S.gpsNegado ? esc(TR.ajudaLocal()) + '<br>' : ''}<button class="btn" data-a="gps">${S.gpsNegado ? 'Tentar de novo' : 'Usar minha localização'}</button></div>` : !S.pos ? `<div class="aviso">Para receber corridas o app precisa da sua localização.<br><button class="btn" data-a="gps">Usar minha localização</button></div>` : ''}
     ${cartaoFila()}
     ${cartaoAvisos()}
-    ${on ? `<ul class="dicas"><li>Pode sair do app ou bloquear a tela: você continua na fila por até ${horasFila()} e recebe o aviso de corrida.</li><li>Se ${S.cfg.perdidas_para_sair || 2} corridas seguidas tocarem e você não responder, você sai da fila. Você recebe um aviso antes.</li><li>Com o app fechado, sua posição não atualiza. Ela atualiza assim que você abre o app.</li></ul>` : ''}
+    ${on ? `<ul class="dicas"><li>Pode sair do app ou bloquear a tela: você continua na fila por até ${horasFila()} e recebe o aviso de corrida.</li><li>Se ${S.cfg.perdidas_para_sair || 2} corridas seguidas tocarem e você não responder, você sai da fila. Você recebe um aviso antes.</li><li>Com o app fechado, sua posição não atualiza. Ela atualiza assim que você abre o app.</li></ul><button class="btn ghost full" data-a="testarSom">Testar o som da corrida</button>` : ''}
     <div class="kpis"><div class="kpi"><b>★ ${TR.num(S.me.nota, 1)}</b><span>sua nota</span></div><div class="kpi"><b>${S.me.total_corridas}</b><span>corridas</span></div><div class="kpi"><b class="money" style="font-size:18px">${brl(S.saldo)}</b><span>${S.saldo > 0 ? 'a pagar à central' : 'saldo com a central'}</span></div></div>
     ${+S.me.nota < (S.cfg.nota_fila || 4.5) && S.me.n_notas >= 5 ? `<p class="aviso">Sua nota está abaixo de ${TR.num(S.cfg.nota_fila || 4.5, 1)}. Motoristas com nota mais alta recebem as ofertas antes.</p>` : ''}
     <button class="btn ghost full" data-a="emergencia" style="margin-top:12px">Emergência</button>`;
@@ -521,6 +521,7 @@ function ligar(el) {
 async function acao(a) {
   if (a === 'gps') return pedirGps();
   if (a === 'navegar') return navegar();
+  if (a === 'testarSom') { TR.carregarSom('aviso-corrida.wav'); TR.destravarSom(true); TR.somCorrida().then(ok => TR.toast(ok ? 'Se o som não tocou, tire o celular do modo silencioso e suba o volume.' : 'O celular não deixou tocar o som. Tire do modo silencioso, suba o volume e toque de novo.')); return; }
   if (a === 'waze') return avisoWaze();
   if (a === 'avisos') return ativarAvisos();
   if (a === 'instalar') return comoInstalar();
