@@ -112,7 +112,8 @@
 
   const CSS = `
 #trnav{position:fixed;inset:0;z-index:3000;background:#e9e6df;display:flex;flex-direction:column;font-family:Figtree,system-ui,sans-serif}
-#trnav .nm{position:absolute;inset:0}
+#trnav .nm{position:absolute;inset:0;z-index:0}
+#trnav .topo,#trnav .depois,#trnav .base,#trnav .centro,#trnav .msg{z-index:1100}#trnav .cx{z-index:1200!important}
 #trnav .topo{position:absolute;left:10px;right:10px;top:calc(10px + env(safe-area-inset-top));background:#5A0D10;color:#fff;border-radius:18px;padding:12px 14px;display:flex;gap:12px;align-items:center;box-shadow:0 6px 20px #0004}
 #trnav .seta{width:54px;height:54px;flex:none;display:flex;align-items:center;justify-content:center;font-size:30px}
 #trnav .seta svg{width:46px;height:46px;transition:transform .3s}

@@ -28,7 +28,7 @@ if (/dbg/.test(location.search)) { const d = document.getElementById('dbg'); d.h
   const c = document.createElement('canvas'); log('webgl2=' + !!c.getContext('webgl2') + ' webgl=' + !!document.createElement('canvas').getContext('webgl'));
   const f0 = window.fetch; window.fetch = (u, o) => f0(u, o).then(r => { log('fetch ' + r.status + ' ' + String(u).slice(0, 60)); return r; }, e => { log('fetch FALHOU ' + String(u).slice(0, 60)); throw e; }); }
 </script>
-<script src="nav.js?v=2"></script>
+<script src="nav.js?v=3"></script>
 <script>
 const ini = [-25.09468, -50.16183], fim = [-25.07560, -50.15420];
 function iniciar(desvio) {
