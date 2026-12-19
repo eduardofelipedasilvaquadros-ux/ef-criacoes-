@@ -114,7 +114,7 @@
   // ---------- aparelho ----------
   TR.gps = (ok, falha) => {
     if (!navigator.geolocation) { falha && falha(new Error('Este aparelho não tem localização.')); return null; }
-    return navigator.geolocation.watchPosition(p => ok([p.coords.latitude, p.coords.longitude], p.coords.accuracy),
+    return navigator.geolocation.watchPosition(p => ok([p.coords.latitude, p.coords.longitude], p.coords.accuracy, p.coords),
       e => falha && falha(Object.assign(new Error(e.code === 1 ? 'A localização está bloqueada para este site.' : 'Não consegui pegar sua localização agora.'), { code: e.code })),
       { enableHighAccuracy: true, maximumAge: 4000, timeout: 20000 });
   };

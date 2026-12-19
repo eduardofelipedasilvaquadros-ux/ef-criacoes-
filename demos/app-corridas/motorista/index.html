@@ -19,7 +19,8 @@
 <link rel="stylesheet" href="../comum/tr.css?v=1">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="../comum/supabase.js"></script>
-<script src="../comum/tr.js?v=4"></script>
+<script src="../comum/tr.js?v=5"></script>
+<script src="nav.js?v=5" defer></script>
 <style>
 .online{display:flex;align-items:center;gap:12px;border-radius:16px;padding:12px 14px;background:var(--bg);border:1px solid var(--line)}
 .online .btn{min-width:130px}
@@ -322,6 +323,7 @@ async function avancar(estado) {
   const r = S.corrida; if (!r) return;
   const { error } = await db.rpc('avancar_corrida', { p_id: r.id, p_estado: estado });
   if (error) { TR.toast(TR.msgErro(error)); return; }
+  if (estado === 'em_viagem' && S.navUsada) setTimeout(() => navegar(), 400);
   if (estado === 'finalizada') { const { data } = await db.from('corridas').select('*').eq('id', r.id).single(); S.fim = data; S.nota = 0; atualizaPerfil(); }
   await carregar();
 }
@@ -358,7 +360,24 @@ function emergencia() {
     };
   });
 }
+function alvoCorrida() { const r = S.corrida; return r ? (r.estado === 'em_viagem' ? [r.destino_lat, r.destino_lng] : [r.origem_lat, r.origem_lng]) : null; }
+function navegar() {
+  const r = S.corrida, alvo = alvoCorrida(); if (!r || !alvo) return;
+  if (!window.TRNav) { TR.toast('O mapa ainda está carregando. Tente de novo em instantes.'); return; }
+  if (!S.pos) { TR.toast('Esperando o GPS. Libere a localização quando o celular perguntar.'); pedirGps(); return; }
+  const ent = r.tipo === 'entrega', dest = r.estado === 'em_viagem';
+  S.navUsada = true;
+  TRNav.abrir({ alvo, inicio: S.pos, rotulo: dest ? (ent ? 'até a entrega' : 'até o destino') : (ent ? 'até a retirada' : 'até o passageiro'),
+    chegada: dest ? (ent ? 'Você chegou ao local da entrega' : 'Você chegou ao destino') : (ent ? 'Você chegou ao local da retirada' : 'Você chegou ao passageiro'),
+    aoFechar: peloBotao => { if (peloBotao) S.navUsada = false; render(); } });
+}
+function avisoWaze() {
+  const alvo = alvoCorrida(); if (!alvo) return;
+  abrirCaixa(`<h3>Abrir no Waze?</h3><p>Enquanto você estiver no Waze, o passageiro deixa de ver o carro chegando no mapa. Volte para este app assim que puder.</p>
+    <div class="acts"><button class="btn ghost" data-x>Ficar aqui</button><a class="btn" href="https://waze.com/ul?ll=${alvo[0]},${alvo[1]}&navigate=yes">Abrir no Waze</a></div>`);
+}
 function desenhar() {
+  if (window.TRNav && TRNav.aberta()) { const na = TRNav.alvo(), al = alvoCorrida(); if (!al || na[0] !== al[0] || na[1] !== al[1]) { TRNav.fechar(); if (!S.corrida) TR.toast('A corrida terminou ou foi cancelada.'); } }
   if (!mapa) return;
   const r = S.corrida || S.oferta;
   const alvo = r ? (r.estado === 'em_viagem' ? [r.destino_lat, r.destino_lng] : [r.origem_lat, r.origem_lng]) : null;
@@ -453,7 +472,8 @@ function painelCorrida() {
     <p class="mut">${esc(r.estado === 'em_viagem' ? r.destino_end : r.origem_end)}${rt ? ` · ${TR.num(rt.km)} km, cerca de ${rt.min} min` : ''}</p>
     ${p ? `<div class="card"><div class="row"><div style="flex:1"><b>${esc(p.nome)}</b> <span class="mut">★ ${TR.num(p.nota, 1)}</span></div></div>${p.telefone ? `<div class="acts"><a class="btn sec" href="${TR.ligar(p.telefone)}">Ligar</a><a class="btn sec" href="${TR.zap(p.telefone)}" target="_blank" rel="noopener">WhatsApp</a></div>` : ''}</div>` : ''}
     ${ent ? `<p class="aviso">Levar: <b>${esc(r.item || '')}</b>${r.recebe ? '<br>Quem recebe: ' + esc(r.recebe) : ''}</p>` : ''}${r.obs ? `<p class="aviso">Recado: ${esc(r.obs)}</p>` : ''}
-    <a class="btn sec full" href="${TR.mapsLink(alvo[0], alvo[1])}" target="_blank" rel="noopener">Abrir rota no mapa do celular</a>
+    <button class="btn full" data-a="navegar">${r.estado === 'em_viagem' ? 'Navegar até o destino' : r.estado === 'chegou' ? 'Ver no mapa' : 'Navegar até ' + (ent ? 'a retirada' : 'o passageiro')}</button>
+    <button class="btn ghost full" data-a="waze" style="margin-top:6px">Abrir no Waze</button>
     <button class="btn ok full" data-avancar="${prox[0]}" style="margin-top:10px">${prox[1]}</button>
     <div class="row" style="margin-top:8px"><b class="money">${brl(r.preco)}</b><span class="mut">receber do passageiro em dinheiro ou Pix</span></div>
     <div class="acts">${r.estado !== 'em_viagem' ? '<button class="btn ghost" data-a="cancelar">Cancelar</button>' : ''}<button class="btn sos" data-a="emergencia">Emergência</button></div>`;
@@ -500,6 +520,8 @@ function ligar(el) {
 }
 async function acao(a) {
   if (a === 'gps') return pedirGps();
+  if (a === 'navegar') return navegar();
+  if (a === 'waze') return avisoWaze();
   if (a === 'avisos') return ativarAvisos();
   if (a === 'instalar') return comoInstalar();
   if (a === 'instalarAndroid') { if (S.instalarEv) { S.instalarEv.prompt(); S.instalarEv = null; render(); } return; }

@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#5A0D10">
+<title>Teste da navegação · TR Oliveira Motorista</title>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Figtree,system-ui,sans-serif;background:#5A0D10;color:#fff;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;box-sizing:border-box}
+.c{max-width:420px}h1{font-size:24px;margin:0 0 8px}p{line-height:1.5;opacity:.9}
+button{width:100%;min-height:54px;border:0;border-radius:16px;background:#fff;color:#5A0D10;font:800 18px Figtree,system-ui,sans-serif;margin-top:10px}
+button.sec{background:#ffffff22;color:#fff}
+</style>
+</head>
+<body>
+<div class="c">
+<h1>Teste da navegação</h1>
+<p>Um carro simulado sai da Praça Barão do Rio Branco, no centro de Ponta Grossa, e vai até a Avenida Monteiro Lobato, passando pela UEPG do centro. No meio do caminho ele sai da rota de propósito, para mostrar o recálculo. Ligue o som do celular para ouvir as instruções.</p>
+<button id="b1">Começar o teste</button>
+<button id="b2" class="sec">Começar sem sair da rota</button>
+</div>
+<script src="nav.js?v=5"></script>
+<script>
+const ini = [-25.09468, -50.16183], fim = [-25.07560, -50.15420];
+function iniciar(desvio) {
+  TRNav.abrir({ alvo: fim, inicio: ini, sim: { velocidade: +(new URLSearchParams(location.search).get('vel') || 14), desvioEm: desvio ? +(new URLSearchParams(location.search).get('desvio') || 700) : 0 },
+    rotulo: 'até o passageiro', chegada: 'Você chegou ao passageiro', aoFechar: () => {} });
+}
+document.getElementById('b1').onclick = () => iniciar(true);
+document.getElementById('b2').onclick = () => iniciar(false);
+</script>
+</body>
+</html>
