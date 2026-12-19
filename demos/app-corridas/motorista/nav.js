@@ -77,6 +77,7 @@
         return lado ? 'Vire ' + lado + na : 'Continue' + pela;
     }
   }
+  const textoPasso = (s, ultimo) => ultimo && s.maneuver.type === 'arrive' && N && N.op.chegada ? N.op.chegada : instrucao(s, ultimo);
   function seta(s) {
     if (!s) return 0; const m = s.maneuver, mod = m.modifier || 'straight';
     if (m.type === 'arrive') return 'fim';
@@ -132,7 +133,7 @@
 #trnav .carro{width:44px;height:44px}
 #trnav .cx{position:absolute;inset:0;background:#0007;display:flex;align-items:flex-end;z-index:5}
 #trnav .cx>div{background:#fff;width:100%;border-radius:20px 20px 0 0;padding:18px 16px calc(16px + env(safe-area-inset-bottom))}
-#trnav .cx h3{margin:0 0 8px;font-size:19px}#trnav .cx p{margin:0 0 14px;color:#444;font-size:15px;line-height:1.4}
+#trnav .cx>div{color:#222}#trnav .cx h3{margin:0 0 8px;font-size:19px;color:#222}#trnav .cx p{margin:0 0 14px;color:#444;font-size:15px;line-height:1.4}
 #trnav .cx .bts .ok{background:#5A0D10;color:#fff;border-color:#5A0D10}
 #trnav [hidden]{display:none!important}
 #trnav .trcar{width:44px;height:44px;transition:transform .5s}
@@ -279,13 +280,13 @@
     const passos = rota.passos; let k = passos.findIndex((s, i) => i > 0 && s.em > sit.andado + 3);
     if (k < 0) k = passos.length - 1;
     const s = passos[k], ate = Math.max(0, s.em - sit.andado), ultimo = k === passos.length - 1;
-    const txt = instrucao(s, ultimo), $ = N.$;
+    const txt = textoPasso(s, ultimo), $ = N.$;
     $('.dist').textContent = ultimo && ate < CHEGOU_M ? 'Chegou' : fmtDist(ate);
     $('.instr').textContent = txt;
     const a = seta(s), sv = $('.seta');
     if (a === 'fim') sv.textContent = '🏁'; else if (a === 'rot') sv.textContent = '⟳'; else { if (!sv.querySelector('svg')) sv.innerHTML = SETA; sv.querySelector('svg').style.transform = `rotate(${a}deg)`; }
     const s2 = passos[k + 1], dep = $('.depois');
-    if (s2 && s2.em - s.em < 150 && !ultimo) { dep.hidden = false; dep.textContent = 'Depois: ' + instrucao(s2, k + 1 === passos.length - 1); } else dep.hidden = true;
+    if (s2 && s2.em - s.em < 150 && !ultimo) { dep.hidden = false; dep.textContent = 'Depois: ' + textoPasso(s2, k + 1 === passos.length - 1); } else dep.hidden = true;
     const min = Math.max(1, Math.round(rota.dur * (resto / Math.max(1, rota.total)) / 60));
     const hora = new Date(Date.now() + min * 60000).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
     $('.min').textContent = min + ' min'; $('.resto').textContent = `${fmtDist(resto)} · chega às ${hora}${N.op.rotulo ? ' · ' + N.op.rotulo : ''}`;
@@ -294,7 +295,7 @@
     if (novaRota && !f.ini) { f.ini = 1; falar(ate > 60 ? `${instrucao(passos[0], false)}. Em ${falaDist(ate)}, ${txt.charAt(0).toLowerCase() + txt.slice(1)}.` : txt + '.', true); }
     else if (ate > 900 && !f.longe && k > 0 && ate < 2200 && ate > 1500) { f.longe = 1; falar(`Em ${falaDist(ate)}, ${txt.charAt(0).toLowerCase() + txt.slice(1)}.`); }
     else if (ate <= 450 && ate > 220 && !f.medio) { f.medio = 1; falar(`Em ${falaDist(ate)}, ${txt.charAt(0).toLowerCase() + txt.slice(1)}.`); }
-    else if (ate <= (ultimo ? 40 : 90) && !f.agora) { f.agora = 1; f.medio = 1; falar(txt + (s2 && !ultimo && s2.em - s.em < 150 ? '. Depois, ' + instrucao(s2, k + 1 === passos.length - 1).toLowerCase() : '') + '.', true); }
+    else if (ate <= (ultimo ? 40 : 90) && !f.agora) { f.agora = 1; f.medio = 1; falar(txt + (s2 && !ultimo && s2.em - s.em < 150 ? '. Depois, ' + textoPasso(s2, k + 1 === passos.length - 1).toLowerCase() : '') + '.', true); }
     // chegada
     if (!N.chegou && (resto < CHEGOU_M || dist(p, [N.op.alvo[1], N.op.alvo[0]]) < CHEGOU_M)) {
       N.chegou = true; $('.dist').textContent = 'Chegou'; $('.instr').textContent = N.op.chegada || 'Você chegou ao destino'; $('.depois').hidden = true;
