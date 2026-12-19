@@ -142,16 +142,41 @@
   };
   let actx = null;
   TR.somLiga = () => { try { if (!actx) { const C = window.AudioContext || window.webkitAudioContext; if (C) actx = new C(); } if (actx && actx.state === 'suspended') actx.resume(); } catch (e) {} };
-  // som de corrida gravado (mais alto); se não carregar, usa os bipes sintetizados
-  let somBuf = null;
-  TR.carregarSom = async url => { try { TR.somLiga(); const r = await fetch(url); const ab = await r.arrayBuffer(); if (actx) somBuf = await new Promise((ok, no) => actx.decodeAudioData(ab, ok, no)); } catch (e) {} };
-  TR.somCorrida = () => {
+  // som de corrida gravado (mais alto). No iPhone o som pelo Web Audio fica mudo com a chave de silêncio,
+  // então tocamos o arquivo por um elemento de áudio, destravado num toque, e usamos o Web Audio só de reserva.
+  const SILENCIO = 'data:audio/wav;base64,UklGRkQDAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YSADAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgA==';
+  let somBuf = null, somEl = null, silEl = null;
+  TR.carregarSom = url => {
+    try { if (!somEl) { somEl = new Audio(url); somEl.preload = 'auto'; somEl.setAttribute('playsinline', ''); } } catch (e) {}
+    return (async () => { try { TR.somLiga(); const r = await fetch(url); const ab = await r.arrayBuffer(); if (actx) somBuf = await new Promise((ok, no) => actx.decodeAudioData(ab, ok, no)); } catch (e) {} })();
+  };
+  // chamar dentro de um toque: libera o som para depois tocar sozinho
+  TR.destravarSom = soSessao => {
+    TR.somLiga();
+    try { if (!silEl) { silEl = new Audio(SILENCIO); silEl.setAttribute('playsinline', ''); silEl.loop = false; } const p = silEl.play(); if (p) p.catch(() => {}); } catch (e) {}
     try {
-      TR.somLiga();
-      if (actx && somBuf) { const s = actx.createBufferSource(), g = actx.createGain(); g.gain.value = 1; s.buffer = somBuf; s.connect(g); g.connect(actx.destination); s.start(); }
-      else TR.bip(6);
-    } catch (e) { TR.bip(6); }
+      if (!soSessao && somEl && !somEl.liberado) {
+        somEl.muted = true; const p = somEl.play();
+        const fim = () => { try { somEl.pause(); somEl.currentTime = 0; } catch (e) {} somEl.muted = false; };
+        if (p) p.then(() => { fim(); somEl.liberado = true; }).catch(fim); else fim();
+      }
+    } catch (e) {}
+  };
+  function tocarBuffer() {
+    try { TR.somLiga(); if (actx && somBuf) { const s = actx.createBufferSource(), g = actx.createGain(); g.gain.value = 1; s.buffer = somBuf; s.connect(g); g.connect(actx.destination); s.start(); } else TR.bip(6); } catch (e) { TR.bip(6); }
+  }
+  // devolve uma promessa: true se o celular aceitou tocar o arquivo
+  TR.somCorrida = () => {
     try { navigator.vibrate && navigator.vibrate([400, 150, 400, 150, 400, 400, 400, 150, 400, 150, 400]); } catch (e) {}
+    try {
+      if (somEl) {
+        somEl.muted = false; somEl.volume = 1; somEl.currentTime = 0;
+        const p = somEl.play();
+        if (p) return p.then(() => true, () => { tocarBuffer(); return false; });
+        return Promise.resolve(true);
+      }
+    } catch (e) {}
+    tocarBuffer(); return Promise.resolve(false);
   };
   TR.bip = (n = 3) => {
     try { TR.somLiga(); if (!actx) return; for (let i = 0; i < n; i++) { const o = actx.createOscillator(), g = actx.createGain(); o.frequency.value = 880 + (i % 2) * 220; o.connect(g); g.connect(actx.destination); const t = actx.currentTime + i * 0.28; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.35, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.24); o.start(t); o.stop(t + 0.26); } } catch (e) {}

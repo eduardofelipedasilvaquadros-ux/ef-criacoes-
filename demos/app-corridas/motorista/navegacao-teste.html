@@ -17,17 +17,27 @@ button.sec{background:#ffffff22;color:#fff}
 <body>
 <div class="c">
 <h1>Teste da navegação</h1>
-<p>Um carro simulado sai da Praça Barão do Rio Branco, no centro de Ponta Grossa, e vai até a Avenida Monteiro Lobato, passando pela UEPG do centro. No meio do caminho ele sai da rota de propósito, para mostrar o recálculo. Ligue o som do celular para ouvir as instruções.</p>
+<p>Um carro simulado sai da Praça Barão do Rio Branco, no centro de Ponta Grossa, e vai até a Avenida Monteiro Lobato, passando pela UEPG do centro. No meio do caminho ele sai da rota de propósito, para mostrar o recálculo. No iPhone, tire do modo silencioso (chave na lateral) e suba o volume antes de começar.</p>
+<button id="b0" class="sec">Testar o som</button>
+<p id="aviso" style="min-height:1.5em"></p>
 <button id="b1">Começar o teste</button>
 <button id="b2" class="sec">Começar sem sair da rota</button>
 </div>
-<script src="nav.js?v=5"></script>
+<script src="nav.js?v=6"></script>
 <script>
 const ini = [-25.09468, -50.16183], fim = [-25.07560, -50.15420];
 function iniciar(desvio) {
   TRNav.abrir({ alvo: fim, inicio: ini, sim: { velocidade: +(new URLSearchParams(location.search).get('vel') || 14), desvioEm: desvio ? +(new URLSearchParams(location.search).get('desvio') || 700) : 0 },
     rotulo: 'até o passageiro', chegada: 'Você chegou ao passageiro', aoFechar: () => {} });
 }
+const aviso = document.getElementById('aviso');
+const somCorrida = new Audio('aviso-corrida.wav'); somCorrida.setAttribute('playsinline', '');
+document.getElementById('b0').onclick = () => {
+  aviso.textContent = 'Você deve ouvir uma voz e, em seguida, o som de corrida nova.';
+  TRNav.testarSom(m => { aviso.textContent = m; });
+  somCorrida.muted = true; const p = somCorrida.play(); if (p) p.then(() => { somCorrida.pause(); somCorrida.currentTime = 0; somCorrida.muted = false; }).catch(() => { somCorrida.muted = false; });
+  setTimeout(() => { somCorrida.currentTime = 0; somCorrida.play().catch(() => { aviso.textContent = 'O som de corrida não tocou. Tire do modo silencioso e suba o volume.'; }); }, 3800);
+};
 document.getElementById('b1').onclick = () => iniciar(true);
 document.getElementById('b2').onclick = () => iniciar(false);
 </script>

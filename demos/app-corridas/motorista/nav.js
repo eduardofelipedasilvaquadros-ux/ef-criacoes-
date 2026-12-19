@@ -88,13 +88,39 @@
   const falaDist = m => m >= 1000 ? `${(m / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} quilômetros` : `${m >= 100 ? Math.round(m / 50) * 50 : Math.round(m / 10) * 10} metros`;
 
   /* ---------- voz do celular ---------- */
-  let voz = null, mudo = localStorage.getItem('tr-nav-mudo') === '1';
-  function escolherVoz() { try { const v = speechSynthesis.getVoices(); voz = v.find(x => /pt[-_]BR/i.test(x.lang)) || v.find(x => /^pt/i.test(x.lang)) || null; } catch (e) {} }
-  function falar(t, urgente) {
-    if (mudo || !('speechSynthesis' in window)) return;
-    try { if (urgente) speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = 'pt-BR'; if (voz) u.voice = voz; u.rate = 1.02; speechSynthesis.speak(u); } catch (e) {}
+  // No iPhone a voz só sai se a primeira fala acontecer dentro de um toque, e o som obedece à chave de silêncio.
+  // Por isso: um áudio mudo tocado no toque (põe o celular em modo de reprodução), a primeira fala no próprio toque,
+  // e um aviso na tela se a fala não começar.
+  const SILENCIO = 'data:audio/wav;base64,UklGRkQDAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YSADAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgA==';
+  const IPHONE = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  let voz = null, mudo = localStorage.getItem('tr-nav-mudo') === '1', silEl = null, falouAlgumaVez = false;
+  const temVoz = 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window;
+  function escolherVoz() { try { const v = speechSynthesis.getVoices(); voz = v.find(x => /pt[-_]BR/i.test(x.lang)) || v.find(x => /^pt/i.test(x.lang)) || voz; } catch (e) {} }
+  function destravar() { // dentro de um toque
+    try { if (!silEl) { silEl = new Audio(SILENCIO); silEl.setAttribute('playsinline', ''); } const p = silEl.play(); if (p) p.catch(() => {}); } catch (e) {}
+    try { if (window.TR && TR.destravarSom) TR.destravarSom(true); } catch (e) {}
+    try { if (temVoz && speechSynthesis.paused) speechSynthesis.resume(); } catch (e) {}
   }
-  if ('speechSynthesis' in window) { escolherVoz(); try { speechSynthesis.onvoiceschanged = escolherVoz; } catch (e) {} }
+  function enunciado(t, aoComecar) {
+    const u = new SpeechSynthesisUtterance(t); u.lang = 'pt-BR'; if (!voz) escolherVoz(); if (voz) u.voice = voz; u.rate = 1.02; u.volume = 1;
+    u.onstart = () => { falouAlgumaVez = true; if (aoComecar) aoComecar(); };
+    return u;
+  }
+  function falar(t, urgente) {
+    if (mudo || !temVoz) return;
+    try {
+      if (urgente && (speechSynthesis.speaking || speechSynthesis.pending)) { speechSynthesis.cancel(); setTimeout(() => { try { speechSynthesis.speak(enunciado(t)); } catch (e) {} }, 120); }
+      else speechSynthesis.speak(enunciado(t));
+    } catch (e) {}
+  }
+  // fala na hora (no toque) e avisa se não sair som
+  function testarVoz(frase, aoFalhar) {
+    if (!temVoz) { if (aoFalhar) aoFalhar('Este celular não tem voz para ler as instruções. As instruções continuam na tela.'); return; }
+    let ok = false;
+    try { speechSynthesis.speak(enunciado(frase, () => { ok = true; })); } catch (e) {}
+    setTimeout(() => { if (!ok && aoFalhar) aoFalhar(IPHONE ? 'A voz não tocou. Tire o iPhone do modo silencioso (chave na lateral), suba o volume e toque em Testar som.' : 'A voz não tocou. Suba o volume e toque em Testar som.'); }, 2500);
+  }
+  if (temVoz) { escolherVoz(); try { speechSynthesis.addEventListener('voiceschanged', escolherVoz); } catch (e) { try { speechSynthesis.onvoiceschanged = escolherVoz; } catch (e2) {} } }
 
   /* ---------- carregar o MapLibre só quando precisar ---------- */
   const temWebGL = () => { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch (e) { return false; } };
@@ -126,7 +152,7 @@
 #trnav .info b{font-size:24px;font-weight:800;color:#1d8a4e}
 #trnav .info span{color:#555;font-size:15px}
 #trnav .bts{display:flex;gap:8px}
-#trnav .bts button{flex:1;min-height:48px;border-radius:14px;border:1px solid #ddd;background:#f6f6f6;font:600 15px Figtree,system-ui,sans-serif;color:#222}
+#trnav .bts button{flex:1;padding:0 4px;min-height:48px;border-radius:14px;border:1px solid #ddd;background:#f6f6f6;font:600 15px Figtree,system-ui,sans-serif;color:#222}
 #trnav .bts .sair{background:#fdeaea;border-color:#f3c1c1;color:#8E1B1F}
 #trnav .centro{position:absolute;right:12px;bottom:150px;min-height:44px;padding:0 14px;border-radius:22px;border:0;background:#fff;box-shadow:0 3px 12px #0003;font:700 15px Figtree,system-ui,sans-serif;color:#5A0D10}
 #trnav .msg{position:absolute;left:12px;right:12px;bottom:150px;background:#222;color:#fff;border-radius:12px;padding:10px 12px;font-size:15px}
@@ -197,7 +223,7 @@
     // op: { alvo:[lat,lng], nome, rotulo, sim, aoFechar, aoChegar }
     if (N) fechar();
     if (!document.getElementById('trnav-css')) { const s = document.createElement('style'); s.id = 'trnav-css'; s.textContent = CSS; document.head.appendChild(s); }
-    falar('Calculando a rota.', true); // primeiro som dentro do toque: libera a voz no iPhone
+    destravar(); // ainda dentro do toque: libera o som no iPhone
     const raiz = el(`<div id="trnav" role="dialog" aria-label="Navegação">
       <div class="nm"></div>
       <div class="topo"><div class="seta">${SETA}</div><div style="flex:1;min-width:0"><div class="dist">…</div><div class="instr">Calculando a rota</div></div></div>
@@ -205,14 +231,17 @@
       <div class="msg" hidden></div>
       <button class="centro" hidden>Centralizar</button>
       <div class="base"><div class="info"><b class="min">–</b><span class="resto"></span></div>
-        <div class="bts"><button class="sair">Sair</button><button class="som"></button><button class="waze">Abrir no Waze</button></div></div>
+        <div class="bts"><button class="sair">Sair</button><button class="som"></button><button class="teste">Testar som</button><button class="waze">Waze</button></div></div>
     </div>`);
     document.body.appendChild(raiz);
     N = { op, raiz, seguir: true, ultimo: 0, foraSeguidas: 0, ultRecalc: 0, falados: {}, chegou: false, pos: null, rumo: 0 };
     const $ = s => raiz.querySelector(s);
     N.$ = $;
-    $('.som').textContent = mudo ? 'Som: desligado' : 'Som: ligado';
-    $('.som').onclick = () => { mudo = !mudo; localStorage.setItem('tr-nav-mudo', mudo ? '1' : '0'); $('.som').textContent = mudo ? 'Som: desligado' : 'Som: ligado'; if (mudo) try { speechSynthesis.cancel(); } catch (e) {} else falar('Som ligado.', true); };
+    const somTxt = () => { $('.som').textContent = mudo ? 'Voz: não' : 'Voz: sim'; };
+    somTxt();
+    $('.som').onclick = () => { mudo = !mudo; localStorage.setItem('tr-nav-mudo', mudo ? '1' : '0'); somTxt(); if (mudo) { try { speechSynthesis.cancel(); } catch (e) {} } else { destravar(); testarVoz('Voz ligada.', mensagem); } };
+    $('.teste').onclick = () => { destravar(); if (mudo) { mudo = false; localStorage.setItem('tr-nav-mudo', '0'); somTxt(); } mensagem(''); testarVoz('Teste de som. As instruções vão ser faladas assim.', mensagem); };
+    if (!mudo) testarVoz('Navegação iniciada.', mensagem); else if (IPHONE) mensagem('A voz está desligada. Toque em Voz para ligar.');
     $('.sair').onclick = () => fechar(true);
     $('.centro').onclick = () => { N.seguir = true; $('.centro').hidden = true; if (N.pos) camera(true); };
     $('.waze').onclick = () => avisoWaze();
@@ -358,5 +387,7 @@
     if (n.op.aoFechar) n.op.aoFechar(!!peloBotao);
   }
 
-  window.TRNav = { abrir, fechar, aberta: () => !!N, alvo: () => N && N.op.alvo, _t: { dist, situar, prepararRota, instrucao, fmtDist, falaDist } };
+  // teste do som fora da navegação (página de teste): fala e toca o som de corrida
+  function testarSom(aoFalhar) { destravar(); testarVoz('Teste de som. As instruções vão ser faladas assim.', aoFalhar); }
+  window.TRNav = { abrir, fechar, testarSom, aberta: () => !!N, alvo: () => N && N.op.alvo, _t: { dist, situar, prepararRota, instrucao, fmtDist, falaDist } };
 })();
