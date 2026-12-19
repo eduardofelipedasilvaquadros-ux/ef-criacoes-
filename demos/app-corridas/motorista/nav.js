@@ -237,8 +237,9 @@
       const r = await fetch(`${OSRM}${de[0].toFixed(6)},${de[1].toFixed(6)};${para[0].toFixed(6)},${para[1].toFixed(6)}?overview=full&geometries=geojson&steps=true`);
       const j = await r.json(); if (!j.routes || !j.routes[0]) throw new Error('sem rota');
       if (!N) return;
+      const recalculo = !!N.rota;
       N.rota = prepararRota(j.routes[0]); N.ultimo = 0; N.falados = {}; N.foraSeguidas = 0;
-      mensagem('');
+      mensagem(recalculo ? 'Rota recalculada' : ''); if (recalculo) setTimeout(() => { if (N && N.$('.msg').textContent === 'Rota recalculada') mensagem(''); }, 4000);
       desenharRota();
       if (!N.pos) N.pos = de;
       atualizar(true);
