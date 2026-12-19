@@ -241,8 +241,8 @@ async function telaHoje() {
   ligarComum();
   mapa = TR.mapa('gmap', TR.CENTRO, 12); camada = L.layerGroup().addTo(mapa);
   const pts = [];
-  for (const x of on) if (x.lat != null) { pts.push([x.lat, x.lng]); L.marker([x.lat, x.lng], { icon: TR.icone('car', TR.emoji(x.categoria)) }).bindTooltip(`${x.nome} · ${x.placa} · ${x.situacao === 'livre' ? 'livre' : x.situacao === 'ofertado' ? 'recebendo oferta' : 'em corrida'}${x.pos_em && Date.now() - new Date(x.pos_em) > 60000 ? ' · app fechado, posição de ' + TR.hora(x.pos_em) : ''}`).addTo(camada); }
-  for (const r of ativas) { pts.push([r.origem_lat, r.origem_lng]); L.marker([r.origem_lat, r.origem_lng], { icon: TR.icone('orig') }).bindTooltip(`${r.codigo} · ${TR.ESTADOS[r.estado]}`).addTo(camada); }
+  for (const x of on) if (x.lat != null) { pts.push([x.lat, x.lng]); L.marker([x.lat, x.lng], { icon: TR.icone('car', TR.emoji(x.categoria)) }).bindTooltip(`${esc(x.nome)} · ${esc(x.placa)} · ${x.situacao === 'livre' ? 'livre' : x.situacao === 'ofertado' ? 'recebendo oferta' : 'em corrida'}${x.pos_em && Date.now() - new Date(x.pos_em) > 60000 ? ' · app fechado, posição de ' + TR.hora(x.pos_em) : ''}`).addTo(camada); }
+  for (const r of ativas) { pts.push([r.origem_lat, r.origem_lng]); L.marker([r.origem_lat, r.origem_lng], { icon: TR.icone('orig') }).bindTooltip(`${esc(r.codigo)} · ${esc(TR.ESTADOS[r.estado])}`).addTo(camada); }
   if (pts.length) mapa.fitBounds(L.latLngBounds(pts).pad(0.2), { maxZoom: 15 });
 }
 
