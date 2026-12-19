@@ -88,19 +88,19 @@ function fechar() { const m = $("#crModal"); if (m) m.remove(); }
 function telaConvite() {
   const ct = C.contato || {}, atual = (C.donos || [])[0];
   const m = modal(`<h3 style="margin-top:0">Convite do dono · ${esc(C.nome)}</h3>
-    <p class="muted" style="font-size:13.5px">Gera um link para o dono criar a senha da gestão. Vale 7 dias e uma vez só. Um convite novo para o mesmo e-mail cancela o anterior.</p>
-    <label>E-mail do dono</label><input id="crEmail" type="email" value="${esc(atual ? atual.email : "")}" placeholder="dono@email.com" style="width:100%">
-    <label style="margin-top:8px;display:block">Nome</label><input id="crNome" type="text" maxlength="80" value="${esc(ct.responsavel || (atual && atual.nome) || "")}" style="width:100%">
+    <p class="muted" style="font-size:13.5px">Gera um link para mandar ao dono. Ao abrir, ele cadastra o e-mail e a senha da gestão. Vale 7 dias e uma vez só; um convite novo cancela o anterior.</p>
+    <label>Nome do dono ou da empresa</label><input id="crNome" type="text" maxlength="80" value="${esc(ct.responsavel || (atual && atual.nome) || C.nome || "")}" style="width:100%">
     <div id="crFim" style="margin-top:12px"></div>
     <div style="display:flex;gap:8px;margin-top:14px;justify-content:flex-end"><button class="btn ghost" data-fechar>Fechar</button><button class="btn prim" id="crGerar">Gerar convite</button></div>`);
   m.querySelector("#crGerar").onclick = async ev => {
-    const b = ev.currentTarget, email = m.querySelector("#crEmail").value.trim(), nome = m.querySelector("#crNome").value.trim();
+    const b = ev.currentTarget, nome = m.querySelector("#crNome").value.trim();
+    if (!nome) { toast("Informe o nome do dono ou da empresa."); return; }
     b.disabled = true;
     try {
-      const j = await chamar("convite", { email, nome });
+      const j = await chamar("convite", { nome });
       const zap = String(ct.whatsapp || "").replace(/\D/g, "");
-      const txt = `Olá${nome ? ", " + nome.split(" ")[0] : ""}! Aqui é o Eduardo, da EF Criações. A gestão da ${C.nome} está liberada para você.\n\n`
-        + `1. Crie sua senha por este link (vale 7 dias):\n${j.link}\n\n2. Depois, entre sempre por aqui com o e-mail ${j.email} e a senha:\n${L.gestao}\n\n`
+      const txt = `Olá, ${nome.split(" ")[0]}! Aqui é o Eduardo, da EF Criações. A gestão da ${C.nome} está liberada para você.\n\n`
+        + `1. Abra este link e cadastre seu e-mail e uma senha (vale 7 dias):\n${j.link}\n\n2. Depois, entre sempre por aqui com esse e-mail e a senha:\n${L.gestao}\n\n`
         + `App dos motoristas: ${L.motorista}\nApp dos passageiros: ${L.cliente}`;
       m.querySelector("#crFim").innerHTML = `<label>Link do convite</label><input readonly value="${esc(j.link)}" style="width:100%">
         <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px"><button class="btn mini" id="crCop">Copiar link</button><button class="btn mini" id="crCopMsg">Copiar mensagem</button>
