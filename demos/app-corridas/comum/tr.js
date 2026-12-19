@@ -155,6 +155,20 @@
     } catch (e) {}
   };
   TR.sw = () => { if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {}); };
+  // aviso de corrida com o app fechado (Web Push). A chave pública pode ficar no app; a privada fica só no servidor.
+  TR.VAPID = 'BCXmk_nodQPQKS-KOvu0KLFRxImWkotDxWG-SlGzjH0_j5Ytr_bSYC-5HcFzRmAobxaOsC75IZTF7GOgD_sKtN0';
+  TR.instalado = () => !!(navigator.standalone || (window.matchMedia && matchMedia('(display-mode: standalone)').matches));
+  TR.suportaPush = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+  const b64 = s => { const p = '='.repeat((4 - s.length % 4) % 4); const r = atob((s + p).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(r, c => c.charCodeAt(0)); };
+  TR.inscreverPush = async (db) => {
+    const reg = await navigator.serviceWorker.ready;
+    let sub = await reg.pushManager.getSubscription();
+    if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64(TR.VAPID) });
+    const j = sub.toJSON();
+    const { error } = await db.rpc('salvar_push', { p_endpoint: j.endpoint, p_p256dh: j.keys.p256dh, p_auth: j.keys.auth });
+    if (error) throw error;
+    return true;
+  };
 
   // telefone e WhatsApp
   TR.ligar = tel => `tel:+55${String(tel || '').replace(/\D/g, '')}`;

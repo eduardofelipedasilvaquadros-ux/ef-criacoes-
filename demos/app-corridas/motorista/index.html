@@ -19,7 +19,7 @@
 <link rel="stylesheet" href="../comum/tr.css?v=1">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="../comum/supabase.js"></script>
-<script src="../comum/tr.js?v=2"></script>
+<script src="../comum/tr.js?v=3"></script>
 <style>
 .online{display:flex;align-items:center;gap:12px;border-radius:16px;padding:12px 14px;background:var(--bg);border:1px solid var(--line)}
 .online .btn{min-width:130px}
@@ -84,14 +84,59 @@ async function carregarPerfil() {
   db.channel('mot-' + S.me.id)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'corridas', filter: `oferta_motorista=eq.${S.me.id}` }, () => carregar())
     .on('postgres_changes', { event: '*', schema: 'public', table: 'corridas', filter: `motorista_id=eq.${S.me.id}` }, () => carregar())
-    .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'motoristas', filter: `id=eq.${S.me.id}` }, p => { if (p.new) { const era = S.me.online; S.me = { ...S.me, ...p.new }; if (era && !S.me.online && !S.desligando) { TR.bip(1); TR.toast('Você saiu da fila por ficar sem sinal. Toque em Ficar online.'); } render(); } })
+    .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'motoristas', filter: `id=eq.${S.me.id}` }, p => { if (p.new) { const era = S.me.online; S.me = { ...S.me, ...p.new }; if (era && !S.me.online && !S.desligando) { TR.bip(1); TR.toast(`Você saiu da fila por ficar mais de ${S.cfg.fila_min || 10} minutos sem abrir o app. Toque em Ficar online.`); } render(); } })
     .subscribe();
   await carregar();
   setInterval(tique, 3000);
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { carregar(); atualizaPerfil(); if (S.me.online) TR.telaLigada(true); } });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') voltouAoApp(); });
+  window.addEventListener('focus', voltouAoApp);
+  if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', ev => { if (ev.data && ev.data.tipo === 'oferta') carregar(); });
+  window.addEventListener('beforeinstallprompt', ev => { ev.preventDefault(); S.instalarEv = ev; render(); });
+  if (/[?&]oferta=/.test(location.search)) history.replaceState(null, '', location.pathname);
   TR.sw();
+  verAvisos();
   setTimeout(TR.splashFim, 500);
   render();
+}
+// ao voltar para o app: posição nova na hora e oferta na tela
+let voltouEm = 0;
+function voltouAoApp() {
+  if (Date.now() - voltouEm < 1500) return; voltouEm = Date.now();
+  carregar(); atualizaPerfil(); if (S.me && S.me.online) TR.telaLigada(true);
+  if (S.me && (S.me.online || S.corrida)) TR.pedirLocal((p, prec) => { S.pos = p; S.prec = prec; if (L_me) L_me.setLatLng(p); enviarPosicao(true); }, () => enviarPosicao(true));
+}
+/* ---------------- aviso de corrida com o app fechado ---------------- */
+async function verAvisos() {
+  if (!TR.suportaPush()) S.avisos = TR.iphone && !TR.instalado() ? 'instalar' : 'sem';
+  else if (TR.iphone && !TR.instalado()) S.avisos = 'instalar';
+  else if (Notification.permission === 'denied') S.avisos = 'negado';
+  else if (Notification.permission === 'granted') { try { await TR.inscreverPush(db); S.avisos = 'ativo'; } catch (e) { S.avisos = 'erro'; S.avisosErro = TR.msgErro(e); } }
+  else S.avisos = 'pedir';
+  render();
+}
+async function ativarAvisos() {
+  if (S.avisos === 'instalar') return comoInstalar();
+  if (!TR.suportaPush()) { TR.toast('Este navegador não recebe avisos. Use o Chrome no Android ou o app salvo na tela inicial do iPhone.'); return; }
+  try {
+    const p = await Notification.requestPermission();
+    if (p !== 'granted') { S.avisos = p === 'denied' ? 'negado' : 'pedir'; render(); TR.toast('Sem permissão, o aviso não chega com o app fechado.'); return; }
+    await TR.inscreverPush(db); S.avisos = 'ativo'; TR.toast('Pronto. O aviso de corrida chega mesmo com o app fechado.');
+  } catch (e) { S.avisos = 'erro'; S.avisosErro = TR.msgErro(e); TR.toast('Não deu para ativar os avisos: ' + S.avisosErro); }
+  render();
+}
+function comoInstalar() {
+  abrirCaixa(TR.iphone ? `<h2>Instale o app no iPhone</h2><p class="mut">O iPhone só manda aviso de corrida para o app salvo na tela inicial.</p>
+    <ol class="dicas"><li>Abra este link no <b>Safari</b>.</li><li>Toque em <b>Compartilhar</b> (o quadrado com a seta para cima).</li><li>Toque em <b>Adicionar à Tela de Início</b> e depois em <b>Adicionar</b>.</li><li>Feche o Safari, abra o app <b>TR Motorista</b> pelo ícone e toque em <b>Ativar aviso de corrida</b>.</li></ol>
+    <p class="small">Precisa do iOS 16.4 ou mais novo.</p><button class="btn sec full" data-x>Entendi</button>`
+    : `<h2>Instale o app</h2><ol class="dicas"><li>No Chrome, toque no menu <b>⋮</b>.</li><li>Toque em <b>Instalar app</b> ou <b>Adicionar à tela inicial</b>.</li><li>Abra o app <b>TR Motorista</b> pelo ícone.</li></ol><button class="btn sec full" data-x>Entendi</button>`);
+}
+function cartaoAvisos() {
+  const a = S.avisos;
+  if (!a || a === 'ativo') return a === 'ativo' ? `<p class="small" style="margin-top:8px">✓ Aviso de corrida ligado: chega mesmo com o app fechado.</p>` : '';
+  if (a === 'instalar') return `<div class="aviso"><b>Instale o app para receber o aviso de corrida com o app fechado.</b><br><button class="btn" data-a="instalar">Ver como instalar</button></div>`;
+  if (a === 'negado') return `<div class="aviso bad"><b>Os avisos estão bloqueados.</b><br>${TR.iphone ? 'No iPhone: Ajustes > Notificações > TR Motorista > Permitir Notificações.' : 'No Android: segure o ícone do app > Informações do app > Notificações > Permitir.'} Depois abra o app de novo.</div>`;
+  if (a === 'sem') return `<div class="aviso">Este navegador não recebe aviso de corrida com o app fechado. Use o Chrome no Android ou o app salvo na tela inicial do iPhone.</div>`;
+  return `<div class="aviso"><b>Ligue o aviso de corrida</b> para receber corridas mesmo com o app fechado.${a === 'erro' ? `<br><span class="small">${esc(S.avisosErro || '')}</span>` : ''}<br><button class="btn" data-a="avisos">Ativar aviso de corrida</button>${S.instalarEv && !TR.instalado() ? ' <button class="btn sec" data-a="instalarAndroid">Instalar app</button>' : ''}</div>`;
 }
 async function atualizaPerfil() { const { data } = await db.rpc('meu_perfil'); if (data && data.tipo === 'motorista') { S.me = data.dados; S.cfg = data.config; S.saldo = data.saldo; render(); } }
 
@@ -204,13 +249,13 @@ async function enviarPosicao(forcar) {
 }
 async function online(on) {
   TR.somLiga();
+  if (on && S.avisos === 'pedir') ativarAvisos(); // o pedido de permissão precisa sair do toque
   if (on && !S.pos) { TR.toast(S.gpsErro || 'Esperando o GPS. Libere a localização quando o celular perguntar.'); pedirGps(); return; }
   S.desligando = !on;
   const { error } = await db.rpc('motorista_online', { p_on: on, p_lat: S.pos ? S.pos[0] : null, p_lng: S.pos ? S.pos[1] : null });
   if (error) { TR.toast(TR.msgErro(error)); return; }
   S.me.online = on; S.enviadoEm = Date.now();
   TR.telaLigada(on);
-  if (on && 'Notification' in window && Notification.permission === 'default') { try { await Notification.requestPermission(); } catch (e) {} }
   setTimeout(() => { S.desligando = false; }, 3000);
   render(); chips();
 }
@@ -364,7 +409,8 @@ function painelInicio() {
   return `<div class="online ${on ? 'on' : ''}"><div style="flex:1"><b>${on ? 'Você está online' : 'Você está offline'}</b><br><span class="mut">${on ? 'Aguardando corridas perto de você' : 'Fique online para receber corridas'}</span></div>
     <button class="btn ${on ? 'ghost' : 'ok'}" data-a="${on ? 'off' : 'on'}">${on ? 'Sair da fila' : 'Ficar online'}</button></div>
     ${S.gpsErro ? `<div class="aviso bad"><b>${esc(S.gpsErro)}</b><br>${S.gpsNegado ? esc(TR.ajudaLocal()) + '<br>' : ''}<button class="btn" data-a="gps">${S.gpsNegado ? 'Tentar de novo' : 'Usar minha localização'}</button></div>` : !S.pos ? `<div class="aviso">Para receber corridas o app precisa da sua localização.<br><button class="btn" data-a="gps">Usar minha localização</button></div>` : ''}
-    ${on ? `<ul class="dicas"><li>Deixe este app aberto na tela. Se você trocar de app ou bloquear a tela por mais de ${S.cfg.sinal_seg || 30} segundos, sai da fila.</li><li>A tela fica acesa sozinha enquanto você está online.</li><li>Ligue o som para ouvir o aviso de corrida.</li></ul>` : ''}
+    ${cartaoAvisos()}
+    ${on ? `<ul class="dicas"><li>Pode sair do app ou bloquear a tela: você continua na fila por até ${S.cfg.fila_min || 10} minutos e recebe o aviso de corrida.</li><li>Com o app fechado, sua posição não atualiza. Ela atualiza assim que você abre o app, então abra de vez em quando se estiver rodando.</li><li>Se ficar mais de ${S.cfg.fila_min || 10} minutos sem abrir o app, você sai da fila.</li></ul>` : ''}
     <div class="kpis"><div class="kpi"><b>★ ${TR.num(S.me.nota, 1)}</b><span>sua nota</span></div><div class="kpi"><b>${S.me.total_corridas}</b><span>corridas</span></div><div class="kpi"><b class="money" style="font-size:18px">${brl(S.saldo)}</b><span>${S.saldo > 0 ? 'a pagar à central' : 'saldo com a central'}</span></div></div>
     ${+S.me.nota < (S.cfg.nota_fila || 4.5) && S.me.n_notas >= 5 ? `<p class="aviso">Sua nota está abaixo de ${TR.num(S.cfg.nota_fila || 4.5, 1)}. Motoristas com nota mais alta recebem as ofertas antes.</p>` : ''}
     <button class="btn ghost full" data-a="emergencia" style="margin-top:12px">Emergência</button>`;
@@ -423,6 +469,7 @@ function painelAjuda() {
 function painelConta() {
   const m = S.me;
   return `${voltar()}<h2>Minha conta</h2><div class="card"><b>${esc(m.nome)}</b><br><span class="mut">${TR.foneFmt(m.telefone)} · ${esc(m.veiculo)} · <span class="plate" style="font-size:14px">${esc(m.placa)}</span></span></div>
+    <h3>Aviso de corrida</h3>${cartaoAvisos() || '<p class="mut">Carregando…</p>'}
     <h3>Documentos</h3>${htmlDocs()}
     <button class="btn sec full" data-a="sair" style="margin-top:12px">Sair desta conta</button>
     <details><summary>Seus dados e privacidade</summary><p class="mut">Sua posição vai para a central só enquanto você está online ou em corrida, e é apagada 10 minutos depois que você sai. Os documentos ficam guardados em área fechada, que só você e a central abrem.</p>
@@ -437,6 +484,9 @@ function ligar(el) {
 }
 async function acao(a) {
   if (a === 'gps') return pedirGps();
+  if (a === 'avisos') return ativarAvisos();
+  if (a === 'instalar') return comoInstalar();
+  if (a === 'instalarAndroid') { if (S.instalarEv) { S.instalarEv.prompt(); S.instalarEv = null; render(); } return; }
   if (a === 'on') return online(true);
   if (a === 'off') return online(false);
   if (a === 'aceitar') return responder(true);
