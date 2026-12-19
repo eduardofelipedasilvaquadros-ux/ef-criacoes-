@@ -21,6 +21,13 @@ button.sec{background:#ffffff22;color:#fff}
 <button id="b1">Começar o teste</button>
 <button id="b2" class="sec">Começar sem sair da rota</button>
 </div>
+<div id="dbg" style="position:fixed;left:0;right:0;bottom:0;z-index:9999;font:12px monospace;background:#000c;color:#ff0;white-space:pre-wrap" hidden></div>
+<script>
+if (/dbg/.test(location.search)) { const d = document.getElementById('dbg'); d.hidden = false; const log = t => d.textContent += t + '\n';
+  window.addEventListener('error', e => log('ERRO ' + e.message)); window.addEventListener('unhandledrejection', e => log('PROMESSA ' + (e.reason && e.reason.message || e.reason)));
+  const c = document.createElement('canvas'); log('webgl2=' + !!c.getContext('webgl2') + ' webgl=' + !!document.createElement('canvas').getContext('webgl'));
+  const f0 = window.fetch; window.fetch = (u, o) => f0(u, o).then(r => { log('fetch ' + r.status + ' ' + String(u).slice(0, 60)); return r; }, e => { log('fetch FALHOU ' + String(u).slice(0, 60)); throw e; }); }
+</script>
 <script src="nav.js?v=1"></script>
 <script>
 const ini = [-25.09468, -50.16183], fim = [-25.07560, -50.15420];
