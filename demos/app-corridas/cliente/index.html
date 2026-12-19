@@ -19,7 +19,7 @@
 <link rel="stylesheet" href="../comum/tr.css?v=1">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="../comum/supabase.js"></script>
-<script src="../comum/tr.js?v=1"></script>
+<script src="../comum/tr.js?v=2"></script>
 </head>
 <body>
 <div id="splash" role="status" aria-label="Abrindo a TR Oliveira Corridas">
@@ -83,8 +83,11 @@ async function carregarPerfil() {
   $('#vAuth').hidden = true; $('#vMapa').hidden = false; $('#bMenu').hidden = false;
   iniciarMapa();
   TR.splash('Procurando sua localização…');
-  TR.gps(onGps, e => semLocal(e.message));
-  setTimeout(() => { if (!S.pos) semLocal('Não achamos sua localização. Marque a partida no mapa ou na busca.'); }, 15000);
+  S.gpsEstado = 'buscando';
+  const perm = await TR.permissaoLocal();
+  if (perm === 'denied') semLocal({ code: 1 });
+  else iniciarGps();
+  setTimeout(() => { if (S.gpsEstado !== 'ok') semLocal({ code: 3 }); }, 12000);
   await carregarAtiva();
   db.channel('pas-' + S.perfil.id)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'corridas', filter: `passageiro_id=eq.${S.perfil.id}` }, () => carregarAtiva())
@@ -98,10 +101,18 @@ async function carregarPerfil() {
   render();
 }
 
-function semLocal(msg) {
-  if (S.pos && !S.semGps) return;
-  TR.toast(msg); S.pos = TR.CENTRO.slice(); S.semGps = true;
-  if (!S.orig) S.escolhendo = 'orig';
+let gpsWatch = null;
+function iniciarGps() { if (gpsWatch == null) gpsWatch = TR.gps(onGps, e => semLocal(e)); }
+// toque do passageiro: no iPhone é o que faz o aviso de permissão aparecer
+function pedirGps() {
+  S.gpsEstado = 'buscando'; render(); chips();
+  TR.pedirLocal((p, prec) => { onGps(p, prec); if (gpsWatch != null) { try { navigator.geolocation.clearWatch(gpsWatch); } catch (e) {} gpsWatch = null; } iniciarGps(); }, e => semLocal(e, true));
+}
+function semLocal(e, avisar) {
+  if (S.gpsEstado === 'ok') return;
+  S.gpsEstado = e && e.code === 1 ? 'negado' : 'falhou';
+  if (avisar) TR.toast(S.gpsEstado === 'negado' ? 'A localização está bloqueada para este site.' : 'Não consegui pegar sua localização agora.');
+  if (!S.pos) { S.pos = TR.CENTRO.slice(); S.semGps = true; }
   chips(); render();
 }
 async function atualizaPerfil() {
@@ -150,10 +161,10 @@ function iniciarMapa() {
   mapa = TR.mapa('lmap', TR.CENTRO, 14);
   L_prox = L.layerGroup().addTo(mapa);
   mapa.on('click', e => { if (S.view === 'pedir' && !S.ativa) marcarNoMapa([e.latlng.lat, e.latlng.lng]); });
-  $('#bCentro').onclick = () => { if (S.pos) mapa.setView(S.pos, 16); };
+  $('#bCentro').onclick = () => { if (S.gpsEstado === 'ok' && S.pos) mapa.setView(S.pos, 16); else pedirGps(); };
 }
 function onGps(p, prec) {
-  const primeira = !S.pos || S.semGps; S.pos = p; S.prec = prec; S.semGps = false;
+  const primeira = !S.pos || S.semGps; S.pos = p; S.prec = prec; S.semGps = false; S.gpsEstado = 'ok';
   if (!L_me) L_me = L.marker(p, { icon: TR.icone('me'), interactive: false, zIndexOffset: 900 }).addTo(mapa); else L_me.setLatLng(p);
   if (!S.origManual) {
     const mudou = !S.orig || TR.km(S.orig, p) > 0.15;
@@ -200,7 +211,7 @@ async function proximos() {
 function chips() {
   const c = $('#chips'); if (!c) return;
   const n = S.proximos.length;
-  c.innerHTML = S.ativa ? '' : `<span class="chip ${n ? 'ok' : 'warn'}">${n ? n + (n === 1 ? ' motorista livre por perto' : ' motoristas livres por perto') : 'Nenhum motorista livre por perto agora'}</span>` + (S.semGps ? '<span class="chip bad">Sem localização: marque a partida</span>' : '');
+  c.innerHTML = S.ativa ? '' : `<span class="chip ${n ? 'ok' : 'warn'}">${n ? n + (n === 1 ? ' motorista livre por perto' : ' motoristas livres por perto') : 'Nenhum motorista livre por perto agora'}</span>` + (S.gpsEstado === 'buscando' ? '<span class="chip warn">Procurando sua localização…</span>' : S.gpsEstado !== 'ok' ? '<span class="chip bad">Sem sua localização</span>' : '');
 }
 
 /* ---------------- pedido ---------------- */
@@ -410,6 +421,7 @@ function voltar() { return `<button class="linkbtn" data-a="voltar">← Voltar</
 function painelPedir() {
   const ent = S.modo === 'entrega', f = S.cfg.fidelidade || {};
   let h = `<div class="seg" role="group" aria-label="Tipo de pedido" style="margin:0 0 10px"><button type="button" data-modo="corrida" aria-pressed="${!ent}">Corrida</button><button type="button" data-modo="entrega" aria-pressed="${ent}">Entrega</button></div>
+  ${avisoGps()}
   <h2>${ent ? 'Para onde vai a entrega?' : 'Para onde vamos?'}</h2>
   <p class="mut">${S.escolhendo === 'orig' ? '<b>Escolha a partida</b> na busca ou tocando no mapa' : `${ent ? 'Retirada' : 'Saindo de'}: <b>${esc(S.origNome || (S.orig ? 'sua posição' : 'procurando sua posição…'))}</b>`} <button class="btn mini sec" data-a="trocarOrig">${S.escolhendo === 'orig' ? 'Cancelar' : 'Mudar'}</button></p>
   <label class="f" for="busca">${S.escolhendo === 'orig' ? 'Partida' : (ent ? 'Endereço de entrega' : 'Destino')}</label>
@@ -429,6 +441,12 @@ function painelPedir() {
   }
   if (f.ativo) h += painelFidel(false);
   return h;
+}
+function avisoGps() {
+  if (S.gpsEstado === 'ok' || S.origManual) return '';
+  if (S.gpsEstado === 'negado') return `<div class="aviso bad"><b>A localização está bloqueada para este site.</b><br>${esc(TR.ajudaLocal())}<br><button class="btn" data-a="gps">Tentar de novo</button> <span class="small">Ou marque a partida no mapa ou na busca.</span></div>`;
+  if (S.gpsEstado === 'falhou') return `<div class="aviso"><b>Não achamos sua localização.</b> Confira se a localização do celular está ligada.<br><button class="btn" data-a="gps">Usar minha localização</button> <span class="small">Ou marque a partida no mapa.</span></div>`;
+  return `<div class="aviso">Para achar você no mapa, libere a localização quando o celular perguntar.<br><button class="btn" data-a="gps">Usar minha localização</button></div>`;
 }
 function painelFidel(cheio) {
   const f = S.cfg.fidelidade || {}, n = Math.min(S.perfil.selos || 0, f.selos || 10), tot = f.selos || 10;
@@ -503,6 +521,7 @@ function ligar(el) {
 }
 async function acao(a) {
   if (a === 'pedir') return pedir();
+  if (a === 'gps') return pedirGps();
   if (a === 'limpar') { S.dest = null; S.destNome = null; S.rota = null; S.orc = null; desenhar(); render(); return; }
   if (a === 'trocarOrig') { if (S.escolhendo === 'orig') { S.escolhendo = 'dest'; } else { S.escolhendo = 'orig'; } render(); const b = $('#busca'); if (b) b.focus(); return; }
   if (a === 'cancelar') return cancelar();

@@ -19,7 +19,7 @@
 <link rel="stylesheet" href="../comum/tr.css?v=1">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="../comum/supabase.js"></script>
-<script src="../comum/tr.js?v=1"></script>
+<script src="../comum/tr.js?v=2"></script>
 <style>
 .online{display:flex;align-items:center;gap:12px;border-radius:16px;padding:12px 14px;background:var(--bg);border:1px solid var(--line)}
 .online .btn{min-width:130px}
@@ -179,7 +179,7 @@ function telaCadastro() {
 function iniciarMapa() {
   if (mapa) return;
   mapa = TR.mapa('lmap', TR.CENTRO, 15);
-  $('#bCentro').onclick = () => { if (S.pos) mapa.setView(S.pos, 16); };
+  $('#bCentro').onclick = () => { if (S.pos) mapa.setView(S.pos, 16); else pedirGps(); };
 }
 function ligarGps() {
   if (gpsId != null) return;
@@ -188,7 +188,11 @@ function ligarGps() {
     if (!L_me) L_me = L.marker(p, { icon: TR.icone('car', TR.emoji(S.me.categoria)), zIndexOffset: 900 }).addTo(mapa); else L_me.setLatLng(p);
     if (primeira) mapa.setView(p, 16);
     enviarPosicao(false); chips();
-  }, e => { S.gpsErro = e.message; chips(); render(); });
+  }, e => { if (S.pos && e.code !== 1) return; S.gpsErro = e.message; S.gpsNegado = e.code === 1; chips(); render(); });
+}
+function pedirGps() {
+  TR.pedirLocal(() => { S.gpsErro = ''; S.gpsNegado = false; if (gpsId != null) { try { navigator.geolocation.clearWatch(gpsId); } catch (e) {} gpsId = null; } ligarGps(); render(); },
+    e => { S.gpsErro = e.message; S.gpsNegado = e.code === 1; TR.toast(e.message); render(); });
 }
 async function enviarPosicao(forcar) {
   if (!S.pos || !(S.me.online || S.corrida)) return;
@@ -200,7 +204,7 @@ async function enviarPosicao(forcar) {
 }
 async function online(on) {
   TR.somLiga();
-  if (on && !S.pos) { TR.toast(S.gpsErro || 'Esperando o GPS. Libere a localização e tente de novo.'); return; }
+  if (on && !S.pos) { TR.toast(S.gpsErro || 'Esperando o GPS. Libere a localização quando o celular perguntar.'); pedirGps(); return; }
   S.desligando = !on;
   const { error } = await db.rpc('motorista_online', { p_on: on, p_lat: S.pos ? S.pos[0] : null, p_lng: S.pos ? S.pos[1] : null });
   if (error) { TR.toast(TR.msgErro(error)); return; }
@@ -359,7 +363,7 @@ function painelInicio() {
   const on = S.me.online;
   return `<div class="online ${on ? 'on' : ''}"><div style="flex:1"><b>${on ? 'Você está online' : 'Você está offline'}</b><br><span class="mut">${on ? 'Aguardando corridas perto de você' : 'Fique online para receber corridas'}</span></div>
     <button class="btn ${on ? 'ghost' : 'ok'}" data-a="${on ? 'off' : 'on'}">${on ? 'Sair da fila' : 'Ficar online'}</button></div>
-    ${S.gpsErro ? `<p class="aviso bad">${esc(S.gpsErro)}</p>` : ''}
+    ${S.gpsErro ? `<div class="aviso bad"><b>${esc(S.gpsErro)}</b><br>${S.gpsNegado ? esc(TR.ajudaLocal()) + '<br>' : ''}<button class="btn" data-a="gps">${S.gpsNegado ? 'Tentar de novo' : 'Usar minha localização'}</button></div>` : !S.pos ? `<div class="aviso">Para receber corridas o app precisa da sua localização.<br><button class="btn" data-a="gps">Usar minha localização</button></div>` : ''}
     ${on ? `<ul class="dicas"><li>Deixe este app aberto na tela. Se você trocar de app ou bloquear a tela por mais de ${S.cfg.sinal_seg || 30} segundos, sai da fila.</li><li>A tela fica acesa sozinha enquanto você está online.</li><li>Ligue o som para ouvir o aviso de corrida.</li></ul>` : ''}
     <div class="kpis"><div class="kpi"><b>★ ${TR.num(S.me.nota, 1)}</b><span>sua nota</span></div><div class="kpi"><b>${S.me.total_corridas}</b><span>corridas</span></div><div class="kpi"><b class="money" style="font-size:18px">${brl(S.saldo)}</b><span>${S.saldo > 0 ? 'a pagar à central' : 'saldo com a central'}</span></div></div>
     ${+S.me.nota < (S.cfg.nota_fila || 4.5) && S.me.n_notas >= 5 ? `<p class="aviso">Sua nota está abaixo de ${TR.num(S.cfg.nota_fila || 4.5, 1)}. Motoristas com nota mais alta recebem as ofertas antes.</p>` : ''}
@@ -432,6 +436,7 @@ function ligar(el) {
   ligarDocs(el);
 }
 async function acao(a) {
+  if (a === 'gps') return pedirGps();
   if (a === 'on') return online(true);
   if (a === 'off') return online(false);
   if (a === 'aceitar') return responder(true);

@@ -115,9 +115,24 @@
   TR.gps = (ok, falha) => {
     if (!navigator.geolocation) { falha && falha(new Error('Este aparelho não tem localização.')); return null; }
     return navigator.geolocation.watchPosition(p => ok([p.coords.latitude, p.coords.longitude], p.coords.accuracy),
-      e => falha && falha(new Error(e.code === 1 ? 'A localização está bloqueada. Libere o acesso à localização para este site nas configurações do navegador.' : 'Não consegui pegar sua localização agora.')),
+      e => falha && falha(Object.assign(new Error(e.code === 1 ? 'A localização está bloqueada para este site.' : 'Não consegui pegar sua localização agora.'), { code: e.code })),
       { enableHighAccuracy: true, maximumAge: 4000, timeout: 20000 });
   };
+  // pedido direto (precisa vir de um toque no iPhone quando a permissão ainda não foi dada)
+  TR.pedirLocal = (ok, falha) => {
+    if (!navigator.geolocation) { falha && falha(Object.assign(new Error('Este aparelho não tem localização.'), { code: 2 })); return; }
+    navigator.geolocation.getCurrentPosition(p => ok([p.coords.latitude, p.coords.longitude], p.coords.accuracy),
+      e => falha && falha(Object.assign(new Error(e.code === 1 ? 'A localização está bloqueada para este site.' : 'Não consegui pegar sua localização agora.'), { code: e.code })),
+      { enableHighAccuracy: true, maximumAge: 0, timeout: 20000 });
+  };
+  TR.permissaoLocal = async () => {
+    try { if (navigator.permissions && navigator.permissions.query) return (await navigator.permissions.query({ name: 'geolocation' })).state; } catch (e) {}
+    return null;
+  };
+  TR.iphone = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  TR.ajudaLocal = () => TR.iphone
+    ? 'No iPhone: abra Ajustes > Privacidade e Segurança > Serviços de Localização, deixe ligado e, em "Sites do Safari", escolha "Ao Usar o App". Depois, no Safari, toque em "aA" ao lado do endereço > Ajustes do Site > Localização > Permitir, e toque em Tentar de novo.'
+    : 'No Android: toque no cadeado ao lado do endereço > Permissões > Localização > Permitir. Confira também se a localização do celular está ligada. Depois toque em Tentar de novo.';
   let lock = null;
   TR.telaLigada = async on => {
     try {
