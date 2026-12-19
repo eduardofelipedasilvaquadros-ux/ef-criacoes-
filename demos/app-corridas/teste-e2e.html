@@ -1,0 +1,19 @@
+<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="robots" content="noindex"><title>Teste</title>
+<script src="comum/supabase.js"></script><script src="comum/tr.js"></script></head><body><p id="s">Criando conta de teste…</p>
+<script>
+// Página temporária de teste: cria uma conta de teste com senha aleatória e entra. Será apagada.
+(async () => {
+  const tipo = /motorista/.test(location.search) ? 'm' : 'p';
+  const tel = '4290' + String(Math.floor(Math.random() * 1e7)).padStart(7, '0');
+  const senha = crypto.getRandomValues(new Uint32Array(4)).join('-');
+  try {
+    if (tipo === 'p') await TR.conta('cadastro_passageiro', { nome: 'Teste Passageiro', telefone: tel, senha });
+    else await TR.conta('cadastro_motorista', { nome: 'Teste Motorista', telefone: tel, senha, categoria: 'carro', veiculo: 'Gol teste', placa: 'TST9Z99' });
+    const db = TR.db(tipo === 'p' ? 'tr-cliente' : 'tr-motorista');
+    const { error } = await db.auth.signInWithPassword({ email: TR.emailDe(tipo, tel), password: senha });
+    if (error) throw error;
+    document.getElementById('s').textContent = 'Conta de teste ' + tel + ' pronta.';
+    setTimeout(() => location.replace(tipo === 'p' ? 'cliente/' : 'motorista/'), 800);
+  } catch (e) { document.getElementById('s').textContent = 'Erro: ' + e.message; }
+})();
+</script></body></html>

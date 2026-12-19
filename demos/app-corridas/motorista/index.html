@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#5A0D10">
+<title>TR Oliveira Motorista</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="../comum/icon-192.png">
+<link rel="apple-touch-icon" href="../comum/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="TR Motorista">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="stylesheet" href="../comum/tr.css?v=1">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="../comum/supabase.js"></script>
+<script src="../comum/tr.js?v=1"></script>
+<style>
+.online{display:flex;align-items:center;gap:12px;border-radius:16px;padding:12px 14px;background:var(--bg);border:1px solid var(--line)}
+.online .btn{min-width:130px}
+.online.on{background:var(--okb);border-color:var(--ok)}
+.drvtag{font-size:12px;font-weight:700;background:#ffffff26;border-radius:6px;padding:2px 6px;margin-left:6px}
+</style>
+</head>
+<body>
+<div id="splash" role="status" aria-label="Abrindo o app do motorista">
+  <div class="sp-logo" aria-hidden="true"></div>
+  <div class="sp-sub">App do motorista</div>
+  <div class="sp-bar" aria-hidden="true"><i></i></div>
+  <div class="sp-st" id="spSt">Abrindo…</div>
+</div>
+<header>
+  <div class="brand" role="img" aria-label="TR Oliveira Corridas, motorista"><span class="lg"></span><span class="drvtag">Motorista</span></div>
+  <span class="sp"></span>
+  <button class="hbtn" id="bMenu" hidden aria-haspopup="dialog">Menu</button>
+</header>
+<main>
+  <section id="vAuth" class="screen" hidden></section>
+  <div id="vMapa" hidden>
+    <div id="mapwrap">
+      <div id="lmap" style="position:absolute;inset:0"></div>
+      <div class="chips" id="chips"></div>
+      <button class="mapbtn" id="bCentro" aria-label="Voltar para a minha posição">◎</button>
+    </div>
+    <section id="sheet" aria-live="polite"><div id="dyn"></div></section>
+  </div>
+</main>
+<div id="toast" role="status"></div>
+<script>
+'use strict';
+const { $, $$, esc, brl } = TR;
+const db = TR.db('tr-motorista');
+const S = { sessao: null, me: null, cfg: null, saldo: 0, view: 'inicio', pos: null, prec: null, gpsErro: '', enviadoEm: 0,
+  oferta: null, ofertaPas: null, corrida: null, pas: null, fim: null, nota: 0, docs: [], hoje: null, extrato: [], chamados: [] };
+let mapa, L_me, L_alvo, L_rota, gpsId = null;
+
+async function iniciar() {
+  TR.splash('Conferindo sua conta…');
+  const { data } = await db.auth.getSession(); S.sessao = data.session;
+  db.auth.onAuthStateChange((ev, s) => { S.sessao = s; if (ev === 'SIGNED_OUT') location.reload(); });
+  if (!S.sessao) { TR.splashFim(); return telaAuth(); }
+  await carregarPerfil();
+}
+async function carregarPerfil() {
+  const { data, error } = await db.rpc('meu_perfil');
+  if (error) { TR.splashFim(); TR.toast(TR.msgErro(error)); return telaAuth(); }
+  if (!data || data.tipo !== 'motorista') {
+    TR.splashFim(); const v = $('#vAuth'); v.hidden = false;
+    v.innerHTML = `<div class="auth"><h2>Esta conta não é de motorista</h2><p class="mut">Saia e entre com o telefone que você cadastrou como motorista.</p><button class="btn full" id="bSair">Sair</button></div>`;
+    $('#bSair').onclick = () => db.auth.signOut(); return;
+  }
+  S.me = data.dados; S.cfg = data.config; S.saldo = data.saldo;
+  const { data: docs } = await db.from('motorista_documentos').select('*').eq('motorista_id', S.me.id); S.docs = docs || [];
+  $('#bMenu').hidden = false;
+  if (S.me.status !== 'aprovado') { TR.splashFim(); return telaCadastro(); }
+  $('#vAuth').hidden = true; $('#vMapa').hidden = false;
+  iniciarMapa();
+  ligarGps();
+  db.channel('mot-' + S.me.id)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'corridas', filter: `oferta_motorista=eq.${S.me.id}` }, () => carregar())
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'corridas', filter: `motorista_id=eq.${S.me.id}` }, () => carregar())
+    .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'motoristas', filter: `id=eq.${S.me.id}` }, p => { if (p.new) { const era = S.me.online; S.me = { ...S.me, ...p.new }; if (era && !S.me.online && !S.desligando) { TR.bip(1); TR.toast('Você saiu da fila por ficar sem sinal. Toque em Ficar online.'); } render(); } })
+    .subscribe();
+  await carregar();
+  setInterval(tique, 3000);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { carregar(); atualizaPerfil(); if (S.me.online) TR.telaLigada(true); } });
+  TR.sw();
+  setTimeout(TR.splashFim, 500);
+  render();
+}
+async function atualizaPerfil() { const { data } = await db.rpc('meu_perfil'); if (data && data.tipo === 'motorista') { S.me = data.dados; S.cfg = data.config; S.saldo = data.saldo; render(); } }
+
+/* ---------------- entrar / cadastrar ---------------- */
+function telaAuth(aba) {
+  aba = aba || 'entrar';
+  $('#vMapa').hidden = true; const v = $('#vAuth'); v.hidden = false;
+  v.innerHTML = `<div class="auth"><h2>${aba === 'entrar' ? 'Entre para dirigir' : 'Quero dirigir com a TR Oliveira'}</h2>
+    <div class="tabs" role="group"><button type="button" data-aba="entrar" aria-pressed="${aba === 'entrar'}">Entrar</button><button type="button" data-aba="criar" aria-pressed="${aba === 'criar'}">Quero dirigir</button></div>
+    <form id="fAuth">
+      ${aba === 'criar' ? `<label class="f" for="aNome">Nome completo</label><input type="text" id="aNome" autocomplete="name" required maxlength="80">` : ''}
+      <label class="f" for="aTel">Celular com DDD</label><input type="tel" id="aTel" autocomplete="tel-national" inputmode="tel" placeholder="(42) 99999-0000" required>
+      ${aba === 'criar' ? `<label class="f">Você dirige</label><div class="seg" role="group" id="aCat"><button type="button" data-c="carro" aria-pressed="true">Carro</button><button type="button" data-c="moto" aria-pressed="false">Moto</button></div>
+      <label class="f" for="aVei">Modelo e cor</label><input type="text" id="aVei" required maxlength="60" placeholder="Ex.: Onix prata">
+      <label class="f" for="aPlaca">Placa</label><input type="text" id="aPlaca" required maxlength="8" placeholder="ABC1D23" style="text-transform:uppercase" autocapitalize="characters">` : ''}
+      <label class="f" for="aSenha">${aba === 'criar' ? 'Crie uma senha (mínimo 6 caracteres)' : 'Senha'}</label><input type="password" id="aSenha" autocomplete="${aba === 'criar' ? 'new-password' : 'current-password'}" required minlength="6" maxlength="72">
+      <div class="msg" id="aMsg"></div>
+      <button class="btn full" type="submit" id="aBtn" style="margin-top:12px">${aba === 'entrar' ? 'Entrar' : 'Enviar cadastro'}</button>
+    </form>
+    ${aba === 'criar' ? '<p class="note">A central confere seus documentos antes de liberar as corridas. Guardamos seus dados, a foto dos documentos e sua posição enquanto você está online, só para o trabalho com a central.</p>' : '<p class="note">Esqueceu a senha? Fale com a central para trocar.</p>'}
+    <p class="note">Quer pedir uma corrida? <a href="../cliente/">Abra o app do passageiro</a>.</p></div>`;
+  $$('[data-aba]', v).forEach(b => b.onclick = () => telaAuth(b.dataset.aba));
+  let cat = 'carro';
+  $$('#aCat button', v).forEach(b => b.onclick = () => { cat = b.dataset.c; $$('#aCat button', v).forEach(x => x.setAttribute('aria-pressed', x === b)); });
+  $('#fAuth').onsubmit = async e => {
+    e.preventDefault(); const msg = $('#aMsg'), btn = $('#aBtn'); msg.textContent = ''; btn.disabled = true;
+    try {
+      const tel = $('#aTel').value, senha = $('#aSenha').value;
+      if (aba === 'criar') await TR.conta('cadastro_motorista', { nome: $('#aNome').value, telefone: tel, senha, categoria: cat, veiculo: $('#aVei').value, placa: $('#aPlaca').value });
+      await TR.entrar(db, 'm', tel, senha);
+      const { data } = await db.auth.getSession(); S.sessao = data.session;
+      await carregarPerfil();
+    } catch (err) { msg.textContent = TR.msgErro(err); btn.disabled = false; }
+  };
+}
+
+const DOCS = [['cnh', 'CNH (foto da carteira de motorista)'], ['crlv', 'Documento do veículo (CRLV)'], ['foto', 'Sua foto de rosto']];
+function htmlDocs() {
+  return DOCS.map(([t, nome]) => { const d = S.docs.find(x => x.tipo === t); const st = d ? d.status : null;
+    return `<div class="card"><div class="row"><b style="flex:1">${nome}</b><span class="badge ${st === 'aprovado' ? 'ok' : st === 'recusado' ? 'bad' : st ? 'warn' : 'gray'}">${st === 'aprovado' ? 'Aprovado' : st === 'recusado' ? 'Recusado' : st ? 'Enviado' : 'Falta enviar'}</span></div>
+    ${d && d.motivo ? `<p class="mut">Central: ${esc(d.motivo)}</p>` : ''}
+    ${st !== 'aprovado' ? `<label class="btn sec full" style="display:flex;justify-content:center;align-items:center;margin-top:8px;cursor:pointer">${d ? 'Enviar de novo' : 'Enviar foto'}<input type="file" accept="image/*,application/pdf" data-doc="${t}" hidden></label>` : ''}</div>`; }).join('');
+}
+function ligarDocs(el) {
+  $$('input[data-doc]', el).forEach(i => i.onchange = async () => {
+    const f = i.files && i.files[0]; if (!f) return;
+    TR.toast('Enviando…');
+    try {
+      const arq = await reduzir(f), ext = arq.type === 'application/pdf' ? 'pdf' : 'jpg';
+      const caminho = `${S.me.id}/${i.dataset.doc}-${Date.now()}.${ext}`;
+      const { error } = await db.storage.from('documentos').upload(caminho, arq, { contentType: arq.type, upsert: false });
+      if (error) throw error;
+      const r = await db.rpc('registrar_documento', { p_tipo: i.dataset.doc, p_caminho: caminho }); if (r.error) throw r.error;
+      const { data } = await db.from('motorista_documentos').select('*').eq('motorista_id', S.me.id); S.docs = data || [];
+      TR.toast('Documento enviado. A central vai conferir.');
+      if (S.me.status !== 'aprovado') telaCadastro(); else render();
+    } catch (e) { TR.toast(TR.msgErro(e)); }
+  });
+}
+// foto grande vira JPEG de até 1600 px (economiza internet e espaço)
+async function reduzir(f) {
+  if (!/^image\//.test(f.type) || f.size < 900e3) return f;
+  try {
+    const img = await createImageBitmap(f); const k = Math.min(1, 1600 / Math.max(img.width, img.height));
+    const c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    return await new Promise(r => c.toBlob(b => r(b ? new File([b], 'doc.jpg', { type: 'image/jpeg' }) : f), 'image/jpeg', 0.82));
+  } catch (e) { return f; }
+}
+function telaCadastro() {
+  $('#vMapa').hidden = true; const v = $('#vAuth'); v.hidden = false;
+  const st = S.me.status;
+  v.innerHTML = `<div class="auth"><h2>${st === 'pendente' ? 'Cadastro em análise' : st === 'reprovado' ? 'Cadastro não aprovado' : 'Acesso bloqueado'}</h2>
+    <p class="mut">${st === 'pendente' ? 'Envie os documentos abaixo. Quando a central aprovar, este app libera o botão Ficar online.' : esc(S.me.status_motivo || 'Fale com a central para saber mais.')}</p>
+    <div class="card"><b>${esc(S.me.nome)}</b><br><span class="mut">${esc(S.me.veiculo)} · ${esc(S.me.placa)} · ${S.me.categoria === 'moto' ? 'moto' : 'carro'}</span></div>
+    ${htmlDocs()}
+    <button class="btn sec full" id="bAtual" style="margin-top:12px">Ver se já fui aprovado</button>
+    <button class="btn ghost full" id="bSair" style="margin-top:8px">Sair</button></div>`;
+  ligarDocs(v);
+  $('#bAtual').onclick = () => carregarPerfil();
+  $('#bSair').onclick = () => db.auth.signOut();
+}
+
+/* ---------------- GPS e fila ---------------- */
+function iniciarMapa() {
+  if (mapa) return;
+  mapa = TR.mapa('lmap', TR.CENTRO, 15);
+  $('#bCentro').onclick = () => { if (S.pos) mapa.setView(S.pos, 16); };
+}
+function ligarGps() {
+  if (gpsId != null) return;
+  gpsId = TR.gps((p, prec) => {
+    const primeira = !S.pos; S.pos = p; S.prec = prec; S.gpsErro = '';
+    if (!L_me) L_me = L.marker(p, { icon: TR.icone('car', TR.emoji(S.me.categoria)), zIndexOffset: 900 }).addTo(mapa); else L_me.setLatLng(p);
+    if (primeira) mapa.setView(p, 16);
+    enviarPosicao(false); chips();
+  }, e => { S.gpsErro = e.message; chips(); render(); });
+}
+async function enviarPosicao(forcar) {
+  if (!S.pos || !(S.me.online || S.corrida)) return;
+  const intervalo = S.corrida ? 4000 : 8000;
+  if (!forcar && Date.now() - S.enviadoEm < intervalo) return;
+  S.enviadoEm = Date.now();
+  const { error } = await db.rpc('atualizar_posicao', { p_lat: S.pos[0], p_lng: S.pos[1], p_precisao: S.prec });
+  if (error) console.warn(error);
+}
+async function online(on) {
+  TR.somLiga();
+  if (on && !S.pos) { TR.toast(S.gpsErro || 'Esperando o GPS. Libere a localização e tente de novo.'); return; }
+  S.desligando = !on;
+  const { error } = await db.rpc('motorista_online', { p_on: on, p_lat: S.pos ? S.pos[0] : null, p_lng: S.pos ? S.pos[1] : null });
+  if (error) { TR.toast(TR.msgErro(error)); return; }
+  S.me.online = on; S.enviadoEm = Date.now();
+  TR.telaLigada(on);
+  if (on && 'Notification' in window && Notification.permission === 'default') { try { await Notification.requestPermission(); } catch (e) {} }
+  setTimeout(() => { S.desligando = false; }, 3000);
+  render(); chips();
+}
+function chips() {
+  const c = $('#chips'); if (!c || !S.me) return;
+  c.innerHTML = `<span class="chip ${S.me.online ? 'ok' : 'warn'}">${S.me.online ? 'Online na fila' : 'Offline'}</span>` + (S.gpsErro ? `<span class="chip bad">Sem GPS</span>` : S.prec > 80 ? `<span class="chip warn">GPS fraco</span>` : '');
+}
+
+/* ---------------- ofertas e corrida ---------------- */
+async function carregar() {
+  if (!S.me) return;
+  const { data } = await db.from('corridas').select('*').or(`oferta_motorista.eq.${S.me.id},motorista_id.eq.${S.me.id}`).in('estado', ['buscando', 'aceita', 'chegou', 'em_viagem']).order('criada_em', { ascending: false }).limit(3);
+  const lista = data || [];
+  const of = lista.find(r => r.estado === 'buscando' && r.oferta_motorista === S.me.id && new Date(r.oferta_expira) > Date.now() && !RESP.has(r.id + r.rodada));
+  const cor = lista.find(r => r.motorista_id === S.me.id && r.estado !== 'buscando');
+  if (of && (!S.oferta || S.oferta.id !== of.id)) {
+    S.oferta = of; S.ofertaPas = null;
+    TR.bip(4); TR.notificar(of.tipo === 'entrega' ? 'Nova entrega' : 'Nova corrida', `${of.origem_end} → ${of.destino_end} · ${brl(of.preco)}`, 'oferta');
+    db.rpc('passageiro_da_corrida', { p_id: of.id }).then(({ data }) => { S.ofertaPas = data; render(); });
+    document.title = '🔔 Nova corrida · TR Motorista';
+  } else if (!of) { S.oferta = null; document.title = 'TR Oliveira Motorista'; }
+  const antes = S.corrida;
+  S.corrida = cor || null;
+  if (S.corrida && (!antes || antes.id !== S.corrida.id)) { const { data: p } = await db.rpc('passageiro_da_corrida', { p_id: S.corrida.id }); S.pas = p; S.alvoKey = ''; }
+  if (!S.corrida) { S.pas = null; }
+  if (antes && !S.corrida && antes.estado !== 'em_viagem' && !S.fim) {
+    const { data: r } = await db.from('corridas').select('*').eq('id', antes.id).single();
+    if (r && r.estado === 'cancelada') TR.toast(r.cancelado_por === 'passageiro' ? 'O passageiro cancelou.' : 'A corrida foi cancelada.');
+  }
+  desenhar(); render();
+}
+const RESP = new Set(); // ofertas já respondidas neste aparelho
+async function tique() {
+  enviarPosicao(false);
+  if (S.oferta || S.me.online || S.corrida) {
+    if (S.oferta && new Date(S.oferta.oferta_expira) < Date.now()) { RESP.add(S.oferta.id + S.oferta.rodada); S.oferta = null; document.title = 'TR Oliveira Motorista'; TR.toast('A oferta passou para outro motorista.'); }
+    if (editandoTexto()) render(); else await carregar();
+  }
+}
+const editandoTexto = () => { const a = document.activeElement; return a && /TEXTAREA|INPUT/.test(a.tagName) && a.type !== 'file'; };
+async function responder(aceitar) {
+  const o = S.oferta; if (!o) return;
+  RESP.add(o.id + o.rodada); S.oferta = null; document.title = 'TR Oliveira Motorista'; render();
+  const { error } = await db.rpc('responder_oferta', { p_id: o.id, p_aceitar: aceitar });
+  if (error) TR.toast(TR.msgErro(error)); else if (aceitar) TR.toast('Corrida aceita. Vá até o passageiro.');
+  await carregar(); enviarPosicao(true);
+}
+async function avancar(estado) {
+  const r = S.corrida; if (!r) return;
+  const { error } = await db.rpc('avancar_corrida', { p_id: r.id, p_estado: estado });
+  if (error) { TR.toast(TR.msgErro(error)); return; }
+  if (estado === 'finalizada') { const { data } = await db.from('corridas').select('*').eq('id', r.id).single(); S.fim = data; S.nota = 0; atualizaPerfil(); }
+  await carregar();
+}
+function cancelarCorrida() {
+  const r = S.corrida; if (!r) return;
+  const espera = (S.cfg.espera_nao_apareceu_min || 5) * 60e3;
+  const podeNA = r.estado === 'chegou' && r.chegou_em && Date.now() - new Date(r.chegou_em).getTime() >= espera;
+  const motivos = ['Passageiro não apareceu', 'Problema com o veículo', 'Endereço errado ou perigoso', 'Passageiro pediu para cancelar', 'Outro motivo'];
+  abrirCaixa(`<h2>Cancelar a corrida?</h2><p class="mut">${r.estado === 'aceita' && !r.voltas ? 'O pedido volta para outro motorista.' : 'O passageiro será avisado.'}</p>
+    <div class="chipsel" id="cMot">${motivos.map(m => `<button type="button" data-m="${esc(m)}" ${m === 'Passageiro não apareceu' && !podeNA ? 'disabled' : ''}>${esc(m)}</button>`).join('')}</div>
+    ${!podeNA ? `<p class="small">"Passageiro não apareceu" libera ${S.cfg.espera_nao_apareceu_min || 5} min depois de você avisar que chegou.</p>` : ''}
+    <div class="acts"><button class="btn ghost" data-x>Voltar</button><button class="btn bad" id="cOk" disabled>Cancelar</button></div>`, box => {
+    let mot = null;
+    $$('#cMot button', box).forEach(b => b.onclick = () => { mot = b.dataset.m; $$('#cMot button', box).forEach(x => x.setAttribute('aria-pressed', x === b)); $('#cOk', box).disabled = false; });
+    $('#cOk', box).onclick = async () => { const { error } = await db.rpc('cancelar_corrida', { p_id: r.id, p_motivo: mot }); fecharCaixa(); if (error) TR.toast(TR.msgErro(error)); else TR.toast('Corrida cancelada.'); carregar(); };
+  });
+}
+async function avaliar() {
+  if (!S.fim || !S.nota) return;
+  const { error } = await db.rpc('avaliar', { p_id: S.fim.id, p_nota: S.nota, p_comentario: ($('#avCom') && $('#avCom').value) || null });
+  if (error) TR.toast(TR.msgErro(error)); else TR.toast('Nota enviada.');
+  S.fim = null; S.nota = 0; render();
+}
+function emergencia() {
+  const tel = S.cfg.central && S.cfg.central.telefone;
+  abrirCaixa(`<h2>Emergência</h2><p class="mut">Se você estiver em perigo, ligue para a polícia agora.</p>
+    <a class="btn sos full" href="tel:190">Ligar 190 (Polícia)</a><a class="btn bad full" href="tel:192">Ligar 192 (SAMU)</a>
+    <button class="btn sec full" id="eCentral" style="margin-top:8px">Avisar a central com minha localização</button>
+    ${tel ? `<a class="btn ghost full" href="${TR.ligar(tel)}">Ligar para a central</a>` : ''}<button class="btn ghost full" data-x style="margin-top:8px">Fechar</button>`, box => {
+    $('#eCentral', box).onclick = async () => {
+      const r = S.corrida;
+      const { error } = await db.rpc('abrir_chamado', { p_texto: 'Emergência acionada pelo motorista' + (r ? ' na corrida ' + r.codigo : ''), p_categoria: 'seguranca', p_corrida: r ? r.id : null, p_emergencia: true, p_lat: S.pos ? S.pos[0] : null, p_lng: S.pos ? S.pos[1] : null });
+      if (error) TR.toast(TR.msgErro(error)); else { TR.toast('A central foi avisada.'); fecharCaixa(); }
+    };
+  });
+}
+function desenhar() {
+  if (!mapa) return;
+  const r = S.corrida || S.oferta;
+  const alvo = r ? (r.estado === 'em_viagem' ? [r.destino_lat, r.destino_lng] : [r.origem_lat, r.origem_lng]) : null;
+  if (alvo) { if (!L_alvo) L_alvo = L.marker(alvo, { icon: TR.icone(r.estado === 'em_viagem' ? 'dest' : 'orig') }).addTo(mapa); else { L_alvo.setLatLng(alvo); L_alvo.setIcon(TR.icone(r.estado === 'em_viagem' ? 'dest' : 'orig')); } }
+  else if (L_alvo) { L_alvo.remove(); L_alvo = null; }
+  const k = alvo ? alvo.join() + r.estado : '';
+  if (k && k !== S.alvoKey && S.pos) {
+    S.alvoKey = k;
+    TR.rota(S.pos, alvo).then(rt => { S.rotaAlvo = rt; if (L_rota) L_rota.setLatLngs(rt.pts); else L_rota = L.polyline(rt.pts, { color: '#8E1B1F', weight: 5, opacity: .85 }).addTo(mapa); mapa.fitBounds(L.latLngBounds([S.pos, alvo]), { padding: [50, 50], maxZoom: 16 }); render(); });
+  }
+  if (!alvo && L_rota) { L_rota.remove(); L_rota = null; S.rotaAlvo = null; S.alvoKey = ''; }
+}
+
+/* ---------------- caixas e menu ---------------- */
+function abrirCaixa(html, depois) {
+  fecharCaixa(); const o = document.createElement('div'); o.className = 'overlay'; o.id = 'caixa'; o.setAttribute('role', 'dialog'); o.setAttribute('aria-modal', 'true');
+  o.innerHTML = `<div class="box">${html}</div>`; document.body.appendChild(o);
+  o.addEventListener('click', e => { if (e.target === o || e.target.closest('[data-x]')) fecharCaixa(); });
+  if (depois) depois(o.firstChild);
+}
+function fecharCaixa() { const c = $('#caixa'); if (c) c.remove(); }
+$('#bMenu').onclick = () => {
+  if (S.me && S.me.status !== 'aprovado') { abrirCaixa(`<button class="btn ghost full" id="mSair">Sair</button><button class="btn sec full" data-x style="margin-top:8px">Fechar</button>`, b => $('#mSair', b).onclick = () => db.auth.signOut()); return; }
+  abrirCaixa(`<h2>${esc(S.me.nome.split(' ')[0])}</h2>
+  ${['inicio:Corridas', 'ganhos:Ganhos e acerto com a central', 'ajuda:Ajuda e suporte', 'conta:Minha conta e documentos'].map(x => { const [v, t] = x.split(':'); return `<button class="btn ghost full" data-v="${v}" style="margin-top:6px">${t}</button>`; }).join('')}
+  <button class="btn sec full" data-x style="margin-top:12px">Fechar</button>`, box => $$('[data-v]', box).forEach(b => b.onclick = () => { fecharCaixa(); abrir(b.dataset.v); }));
+};
+async function abrir(v) {
+  S.view = v;
+  if (v === 'ganhos') {
+    const ini = new Date(); ini.setHours(0, 0, 0, 0);
+    const [{ data: cs }, { data: ex }] = await Promise.all([
+      db.from('corridas').select('preco,comissao,finalizada_em').eq('motorista_id', S.me.id).eq('estado', 'finalizada').gte('finalizada_em', new Date(Date.now() - 7 * 864e5).toISOString()),
+      db.from('lancamentos').select('*').eq('motorista_id', S.me.id).order('criado_em', { ascending: false }).limit(40)]);
+    const hoje = (cs || []).filter(c => new Date(c.finalizada_em) >= ini);
+    S.hoje = { n: hoje.length, total: hoje.reduce((s, c) => s + +c.preco, 0), n7: (cs || []).length, total7: (cs || []).reduce((s, c) => s + +c.preco, 0) };
+    S.extrato = ex || []; await atualizaPerfil();
+  }
+  if (v === 'ajuda') { const { data } = await db.from('chamados').select('*').eq('autor_id', S.me.id).order('criado_em', { ascending: false }).limit(20); S.chamados = data || []; }
+  if (v === 'conta') { const { data } = await db.from('motorista_documentos').select('*').eq('motorista_id', S.me.id); S.docs = data || []; }
+  render();
+}
+
+/* ---------------- painel ---------------- */
+function render() {
+  const el = $('#dyn'); if (!el || !S.me || S.me.status !== 'aprovado') return;
+  const keep = {}; ['avCom', 'hTxt'].forEach(k => { const e = $('#' + k); if (e) keep[k] = e.value; });
+  let h;
+  if (S.oferta) h = painelOferta();
+  else if (S.corrida) h = painelCorrida();
+  else if (S.fim) h = painelFim();
+  else if (S.view === 'ganhos') h = painelGanhos();
+  else if (S.view === 'ajuda') h = painelAjuda();
+  else if (S.view === 'conta') h = painelConta();
+  else h = painelInicio();
+  el.innerHTML = h;
+  for (const k in keep) { const e = $('#' + k); if (e) e.value = keep[k]; }
+  ligar(el);
+}
+const voltar = () => `<button class="linkbtn" data-a="voltar">← Voltar</button>`;
+function painelInicio() {
+  const on = S.me.online;
+  return `<div class="online ${on ? 'on' : ''}"><div style="flex:1"><b>${on ? 'Você está online' : 'Você está offline'}</b><br><span class="mut">${on ? 'Aguardando corridas perto de você' : 'Fique online para receber corridas'}</span></div>
+    <button class="btn ${on ? 'ghost' : 'ok'}" data-a="${on ? 'off' : 'on'}">${on ? 'Sair da fila' : 'Ficar online'}</button></div>
+    ${S.gpsErro ? `<p class="aviso bad">${esc(S.gpsErro)}</p>` : ''}
+    ${on ? `<ul class="dicas"><li>Deixe este app aberto na tela. Se você trocar de app ou bloquear a tela por mais de ${S.cfg.sinal_seg || 30} segundos, sai da fila.</li><li>A tela fica acesa sozinha enquanto você está online.</li><li>Ligue o som para ouvir o aviso de corrida.</li></ul>` : ''}
+    <div class="kpis"><div class="kpi"><b>★ ${TR.num(S.me.nota, 1)}</b><span>sua nota</span></div><div class="kpi"><b>${S.me.total_corridas}</b><span>corridas</span></div><div class="kpi"><b class="money" style="font-size:18px">${brl(S.saldo)}</b><span>${S.saldo > 0 ? 'a pagar à central' : 'saldo com a central'}</span></div></div>
+    ${+S.me.nota < (S.cfg.nota_fila || 4.5) && S.me.n_notas >= 5 ? `<p class="aviso">Sua nota está abaixo de ${TR.num(S.cfg.nota_fila || 4.5, 1)}. Motoristas com nota mais alta recebem as ofertas antes.</p>` : ''}
+    <button class="btn ghost full" data-a="emergencia" style="margin-top:12px">Emergência</button>`;
+}
+function painelOferta() {
+  const o = S.oferta, seg = Math.max(0, Math.round((new Date(o.oferta_expira) - Date.now()) / 1000)), tot = S.cfg.oferta_seg || 15;
+  const dist = S.pos ? TR.km(S.pos, [o.origem_lat, o.origem_lng]) : null, com = (+o.preco + +o.desconto) * (S.cfg.comissao_pct || 0) / 100;
+  const p = S.ofertaPas;
+  return `<div class="offer"><div class="row"><div class="ring" style="--p:${Math.round(seg / tot * 100)}"><span>${seg}</span></div><div style="flex:1"><b style="font-size:20px">${o.tipo === 'entrega' ? 'Nova entrega' : 'Nova corrida'}</b><br><span class="mut">${dist != null ? TR.num(dist) + ' km até a ' + (o.tipo === 'entrega' ? 'retirada' : 'partida') : ''}</span></div><b class="big money">${brl(o.preco)}</b></div>
+    ${p ? `<p class="mut" style="margin-top:6px">${esc(p.nome.split(' ')[0])} · ★ ${TR.num(p.nota, 1)}${p.n_notas ? '' : ' (novo)'}</p>` : ''}
+    <div class="card"><div class="row"><span class="dot ok"></span><div style="flex:1">${esc(o.origem_end)}</div></div><div class="row" style="margin-top:6px"><span class="dot acc"></span><div style="flex:1">${esc(o.destino_end)}</div></div>
+    <p class="mut" style="margin-top:6px">${TR.num(o.km)} km de viagem${+o.desloc ? ` · inclui ${brl(o.desloc)} de deslocamento` : ''}${+o.desconto ? ` · cartão fidelidade: ${brl(o.desconto)}${S.cfg.fidelidade && S.cfg.fidelidade.quem_paga === 'central' ? ' (a central paga)' : ''}` : ''}</p>
+    ${o.tipo === 'entrega' ? `<p class="mut">Levar: <b>${esc(o.item || '')}</b>${o.recebe ? ' · recebe ' + esc(o.recebe) : ''}</p>` : ''}${o.obs ? `<p class="mut">Recado: ${esc(o.obs)}</p>` : ''}
+    <p class="small">Comissão da central: ${brl(com)}</p></div>
+    <div class="acts"><button class="btn ghost" data-a="recusar">Recusar</button><button class="btn ok" data-a="aceitar">Aceitar</button></div></div>`;
+}
+function painelCorrida() {
+  const r = S.corrida, p = S.pas, ent = r.tipo === 'entrega';
+  const alvo = r.estado === 'em_viagem' ? [r.destino_lat, r.destino_lng] : [r.origem_lat, r.origem_lng];
+  const prox = r.estado === 'aceita' ? ['chegou', ent ? 'Cheguei na retirada' : 'Cheguei no passageiro'] : r.estado === 'chegou' ? ['em_viagem', ent ? 'Peguei a encomenda' : 'Iniciar viagem'] : ['finalizada', ent ? 'Entrega feita' : 'Finalizar corrida'];
+  const rt = S.rotaAlvo;
+  return `<div class="row"><span class="badge">${esc(TR.ESTADOS[r.estado].replace('Motorista a caminho', ent ? 'Indo buscar' : 'Indo buscar o passageiro'))}</span><span class="sp"></span><span class="small">${esc(r.codigo)}</span></div>
+    <h2>${r.estado === 'em_viagem' ? (ent ? 'Leve até o destino' : 'Leve o passageiro') : r.estado === 'chegou' ? 'Aguardando ' + (ent ? 'a encomenda' : 'o passageiro') : 'Vá até ' + (ent ? 'a retirada' : 'o passageiro')}</h2>
+    <p class="mut">${esc(r.estado === 'em_viagem' ? r.destino_end : r.origem_end)}${rt ? ` · ${TR.num(rt.km)} km, cerca de ${rt.min} min` : ''}</p>
+    ${p ? `<div class="card"><div class="row"><div style="flex:1"><b>${esc(p.nome)}</b> <span class="mut">★ ${TR.num(p.nota, 1)}</span></div></div>${p.telefone ? `<div class="acts"><a class="btn sec" href="${TR.ligar(p.telefone)}">Ligar</a><a class="btn sec" href="${TR.zap(p.telefone)}" target="_blank" rel="noopener">WhatsApp</a></div>` : ''}</div>` : ''}
+    ${ent ? `<p class="aviso">Levar: <b>${esc(r.item || '')}</b>${r.recebe ? '<br>Quem recebe: ' + esc(r.recebe) : ''}</p>` : ''}${r.obs ? `<p class="aviso">Recado: ${esc(r.obs)}</p>` : ''}
+    <a class="btn sec full" href="${TR.mapsLink(alvo[0], alvo[1])}" target="_blank" rel="noopener">Abrir rota no mapa do celular</a>
+    <button class="btn ok full" data-avancar="${prox[0]}" style="margin-top:10px">${prox[1]}</button>
+    <div class="row" style="margin-top:8px"><b class="money">${brl(r.preco)}</b><span class="mut">receber do passageiro em dinheiro ou Pix</span></div>
+    <div class="acts">${r.estado !== 'em_viagem' ? '<button class="btn ghost" data-a="cancelar">Cancelar</button>' : ''}<button class="btn sos" data-a="emergencia">Emergência</button></div>`;
+}
+function painelFim() {
+  const r = S.fim, com = +r.comissao || 0, cred = S.cfg.fidelidade && S.cfg.fidelidade.quem_paga === 'central' ? +r.desconto : 0;
+  return `<h2>${r.tipo === 'entrega' ? 'Entrega concluída' : 'Corrida concluída'}</h2><p class="big">${brl(r.preco)}</p><p class="mut">Receba este valor do passageiro.</p>
+    <table><tr><td>Comissão da central</td><td class="right money">${brl(com)}</td></tr>${cred ? `<tr><td>Desconto fidelidade que a central te devolve</td><td class="right money">${brl(cred)}</td></tr>` : ''}</table>
+    <h3>Como foi o passageiro?</h3>
+    <div class="stars" role="group">${[1, 2, 3, 4, 5].map(i => `<button type="button" data-nota="${i}" aria-pressed="${i <= S.nota}" aria-label="${i} estrelas">★</button>`).join('')}</div>
+    <textarea id="avCom" maxlength="500" placeholder="Comentário (opcional)"></textarea>
+    <div class="acts"><button class="btn ghost" data-a="pularNota">Agora não</button><button class="btn" data-a="avaliar" ${S.nota ? '' : 'disabled'}>Enviar nota</button></div>`;
+}
+const TIPOS = { comissao: 'Comissão', desconto_fidelidade: 'Fidelidade pago pela central', pagamento: 'Pagamento à central', ajuste: 'Ajuste' };
+function painelGanhos() {
+  const h = S.hoje || { n: 0, total: 0, n7: 0, total7: 0 };
+  return `${voltar()}<h2>Ganhos</h2><div class="kpis k4"><div class="kpi"><b>${h.n}</b><span>corridas hoje</span></div><div class="kpi"><b class="money">${brl(h.total)}</b><span>recebido hoje</span></div><div class="kpi"><b>${h.n7}</b><span>últimos 7 dias</span></div><div class="kpi"><b class="money">${brl(h.total7)}</b><span>recebido em 7 dias</span></div></div>
+    <div class="card"><b>Acerto com a central</b><p class="big money" style="margin-top:4px">${brl(Math.abs(S.saldo))}</p><p class="mut">${S.saldo > 0 ? 'Você deve à central. Combine o pagamento com ela.' : S.saldo < 0 ? 'A central deve a você.' : 'Tudo acertado.'}</p></div>
+    <h3>Extrato</h3><ul class="list">${S.extrato.map(l => `<li><div><b>${esc(TIPOS[l.tipo] || l.tipo)}</b><br><span class="mut">${TR.dataHora(l.criado_em)} · ${esc(l.descricao || '')}</span></div><span class="money">${l.valor > 0 ? '' : '− '}${brl(Math.abs(l.valor))}</span></li>`).join('') || '<li class="mut">Sem lançamentos ainda.</li>'}</ul>`;
+}
+const ASSUNTOS = [['valor', 'Valor ou acerto'], ['problema', 'Problema na corrida'], ['objeto', 'Objeto esquecido'], ['conta', 'Conta e documentos'], ['outro', 'Outro']];
+function painelAjuda() {
+  const tel = S.cfg.central && (S.cfg.central.whatsapp || S.cfg.central.telefone);
+  return `${voltar()}<h2>Ajuda</h2>${tel ? `<a class="btn sec full" href="${TR.zap(tel)}" target="_blank" rel="noopener">Chamar a central no WhatsApp</a>` : ''}
+    <div class="chipsel">${ASSUNTOS.map(([k, t]) => `<button type="button" data-ass="${k}" aria-pressed="${S.ass === k}">${t}</button>`).join('')}</div>
+    <textarea id="hTxt" maxlength="1000" placeholder="Conte o que aconteceu"></textarea><button class="btn full" data-a="enviarAjuda" style="margin-top:8px">Enviar</button>
+    ${S.chamados.map(c => `<div class="card"><div class="row"><b>${esc(c.categoria === 'seguranca' ? 'Emergência' : (ASSUNTOS.find(a => a[0] === c.categoria) || ['', 'Outro'])[1])}</b><span class="sp"></span><span class="badge ${c.status === 'aberto' ? 'warn' : 'ok'}">${c.status}</span></div><p class="mut">${TR.dataHora(c.criado_em)}</p><p>${esc(c.texto)}</p>${c.resposta ? `<div class="resp"><b>Central:</b> ${esc(c.resposta)}</div>` : ''}</div>`).join('')}`;
+}
+function painelConta() {
+  const m = S.me;
+  return `${voltar()}<h2>Minha conta</h2><div class="card"><b>${esc(m.nome)}</b><br><span class="mut">${TR.foneFmt(m.telefone)} · ${esc(m.veiculo)} · <span class="plate" style="font-size:14px">${esc(m.placa)}</span></span></div>
+    <h3>Documentos</h3>${htmlDocs()}
+    <button class="btn sec full" data-a="sair" style="margin-top:12px">Sair desta conta</button>
+    <details><summary>Seus dados e privacidade</summary><p class="mut">Sua posição vai para a central só enquanto você está online ou em corrida, e é apagada 10 minutos depois que você sai. Os documentos ficam guardados em área fechada, que só você e a central abrem.</p>
+    <button class="btn bad full" data-a="apagar" style="margin-top:8px">Apagar minha conta</button></details>`;
+}
+function ligar(el) {
+  $$('[data-a]', el).forEach(x => x.onclick = () => acao(x.dataset.a));
+  $$('[data-avancar]', el).forEach(x => x.onclick = () => { x.disabled = true; avancar(x.dataset.avancar); });
+  $$('[data-nota]', el).forEach(x => x.onclick = () => { S.nota = +x.dataset.nota; render(); });
+  $$('[data-ass]', el).forEach(x => x.onclick = () => { S.ass = x.dataset.ass; render(); });
+  ligarDocs(el);
+}
+async function acao(a) {
+  if (a === 'on') return online(true);
+  if (a === 'off') return online(false);
+  if (a === 'aceitar') return responder(true);
+  if (a === 'recusar') return responder(false);
+  if (a === 'cancelar') return cancelarCorrida();
+  if (a === 'emergencia') return emergencia();
+  if (a === 'avaliar') return avaliar();
+  if (a === 'pularNota') { S.fim = null; render(); return; }
+  if (a === 'voltar') { S.view = 'inicio'; render(); return; }
+  if (a === 'sair') { if (S.me.online) await db.rpc('motorista_online', { p_on: false }); await db.auth.signOut(); return; }
+  if (a === 'enviarAjuda') {
+    const t = ($('#hTxt').value || '').trim(); if (!t) { TR.toast('Escreva o que aconteceu.'); return; }
+    const { error } = await db.rpc('abrir_chamado', { p_texto: t, p_categoria: S.ass || 'outro' });
+    if (error) { TR.toast(TR.msgErro(error)); return; }
+    $('#hTxt').value = ''; S.ass = null; TR.toast('Enviado para a central.'); return abrir('ajuda');
+  }
+  if (a === 'apagar') {
+    if (S.saldo > 0 && !confirm(`Você ainda deve ${brl(S.saldo)} à central. Apagar a conta mesmo assim?`)) return;
+    if (!confirm('Apagar sua conta de motorista? Seus documentos são apagados.')) return;
+    try { await TR.conta('excluir_conta', {}, S.sessao); await db.auth.signOut(); } catch (e) { TR.toast(TR.msgErro(e)); }
+  }
+}
+window.addEventListener('pagehide', () => { if (S.me && S.me.online) TR.telaLigada(false); });
+iniciar().catch(e => { TR.splashFim(); TR.toast(TR.msgErro(e)); });
+</script>
+</body>
+</html>

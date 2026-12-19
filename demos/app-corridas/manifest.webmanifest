@@ -1,8 +1,7 @@
 {
   "name": "TR Oliveira Corridas",
   "short_name": "TR Oliveira",
-  "description": "Versão de teste do app de corridas da TR Oliveira Corridas.",
-  "start_url": "./#passageiro",
+  "start_url": "./cliente/",
   "scope": "./",
   "display": "standalone",
   "background_color": "#5A0D10",
