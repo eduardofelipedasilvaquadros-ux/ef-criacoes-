@@ -59,7 +59,9 @@ function pintar() {
       <div><small class="muted">Motoristas aprovados</small><div><b>${C.motoristas_aprovados || 0}</b> · ${C.motoristas_online || 0} online${C.motoristas_pendentes ? ` · <span class="neg">${C.motoristas_pendentes} esperando aprovação</span>` : ""}</div></div>
       <div><small class="muted">Corridas</small><div>${C.corridas_hoje || 0} hoje · ${C.corridas_30d || 0} em 30 dias</div></div>
       <div><small class="muted">Mensalidade (referência)</small><div><b>${C.mensalidade_ref != null ? brl(C.mensalidade_ref) : "—"}</b></div>
-        <small class="muted">${brl(p.minimo || 300)} até ${p.incluidos || 10} motoristas${extra ? ` + ${extra} × ${brl(p.por_motorista_extra || 20)}` : `, ${brl(p.por_motorista_extra || 20)} por motorista a partir do ${(p.incluidos || 10) + 1}º`}. Só referência, sem cobrança.</small></div>
+        <small class="muted">${(() => { const min = +p.minimo || 300, inc = +p.incluidos || 10, ex = +p.por_motorista_extra || 20;
+          return `Mínimo ${brl(min)} até ${inc} motoristas. A partir do ${inc + 1}º, + ${brl(ex)} por motorista (${inc + 1} = ${brl(min + ex)}, ${inc + 2} = ${brl(min + 2 * ex)})`
+            + (extra ? `. Hoje: ${brl(min)} + ${extra} × ${brl(ex)}` : "") + ". Só referência, sem cobrança."; })()}</small></div>
       <div><small class="muted">Acesso da central</small><div>${donos.length ? donos.map(x => esc(x.email)).join(", ") + ` · ${quando(C.ultimo_login)}` : '<span class="neg">ninguém entra ainda</span>'}</div>
         ${C.convites_abertos ? `<small class="muted">${C.convites_abertos} convite em aberto</small>` : ""}</div>
     </div>
