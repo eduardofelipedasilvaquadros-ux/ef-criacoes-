@@ -1,55 +1,102 @@
 <!doctype html>
-<html lang="pt-BR">
+<html lang="pt-BR" data-tema="preto-dourado">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>EF Criações · Mapa da Empresa</title>
-<link rel="stylesheet" href="../../../tema.css?v=20261221mapa">
-<link rel="stylesheet" href="../ef.css?v=20261221mapa">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@600;700;800&display=swap">
+<link rel="stylesheet" href="../../tema.css?v=20261221mapa2">
+<link rel="stylesheet" href="../../painel/painel.css?v=20261221mapa2">
+<link rel="stylesheet" href="../ef.css?v=20261221mapa2">
 <style>
-  .mapa-tabs { display: flex; gap: 6px; flex-wrap: wrap; margin: 12px 0; }
-  .mapa-tabs button { padding: 8px 12px; border-radius: 999px; border: 1px solid var(--line, #333); background: transparent; color: inherit; cursor: pointer; }
-  .mapa-tabs button[aria-pressed="true"] { background: var(--gold-hi, #d4af37); color: #111; }
-  .mapa-linha { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line, #333); }
-  .mapa-linha small { opacity: .7; }
-  .mapa-acoes { display: flex; gap: 8px; margin-top: 6px; }
-  .mapa-aviso { font-size: 13px; opacity: .75; }
+  body { background: var(--bg); color: var(--text); font-family: var(--font-body); margin: 0; }
+  .mw { max-width: 980px; margin: 0 auto; padding: 14px; }
+  .mw h1 { font-family: var(--font-display); color: var(--gold-hi, #d4af37); margin: 4px 0; }
+  .mw .sub { color: var(--muted); font-size: 13px; }
+  .abas { display: flex; gap: 6px; flex-wrap: wrap; margin: 12px 0; }
+  .abas button { background: var(--card); border: 1px solid var(--line); color: var(--muted); border-radius: 10px; padding: 8px 14px; font-weight: 600; font-size: 13.5px; cursor: pointer; }
+  .abas button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); border-color: transparent; }
+  .bloco { background: var(--card); border: 1px solid var(--line); border-radius: var(--r, 14px); padding: 14px; margin-bottom: 12px; }
+  .bloco h2 { font-size: 16px; margin: 0 0 8px; font-family: var(--font-display); }
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+  .kpi { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px; }
+  .kpi small { color: var(--muted); display: block; }
+  .kpi b { font-size: 20px; font-variant-numeric: tabular-nums; }
+  .linha { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+  .linha:last-child { border-bottom: 0; }
+  .linha small { color: var(--muted); }
+  .linha b { font-variant-numeric: tabular-nums; }
+  .btns { display: flex; gap: 6px; flex-wrap: wrap; }
+  .btns button, .btns a, .form button { background: var(--accent); color: var(--on-accent); border: 0; border-radius: 10px; padding: 8px 12px; font-weight: 600; font-size: 13px; cursor: pointer; text-decoration: none; display: inline-block; }
+  .btns .ghost, .form .ghost { background: transparent; color: var(--text); border: 1px solid var(--line); }
+  .btns .perigo { background: transparent; color: var(--bad); border: 1px solid var(--bad); }
+  .form { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 8px; align-items: end; }
+  .form label { font-size: 12px; color: var(--muted); display: grid; gap: 4px; }
+  .form input, .form select, .form textarea { background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 8px; font: inherit; width: 100%; box-sizing: border-box; }
+  .form textarea { min-height: 120px; grid-column: 1 / -1; }
+  .filtros { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
+  .filtros button { background: var(--card); border: 1px solid var(--line); color: var(--muted); border-radius: 999px; padding: 6px 12px; cursor: pointer; font-size: 12.5px; }
+  .filtros button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); border-color: transparent; }
+  .neg { color: var(--bad); }
+  .aviso { color: var(--muted); font-size: 13px; }
+  .estado { font-size: 13px; color: var(--muted); margin: 8px 0; min-height: 18px; }
+  @media (max-width: 560px) { .mw { padding: 10px; } .linha { flex-direction: column; align-items: flex-start; } }
 </style>
-<script src="../../config.js?v=20261221mapa"></script>
-<script src="../../vendor/supabase-2.119.2.js?v=20261221mapa"></script>
-<script src="../../nucleo.js?v=20261221mapa"></script>
+<script src="../../config.js?v=20261221mapa2"></script>
+<script src="../../vendor/supabase-2.119.2.js?v=20261221mapa2"></script>
+<script src="../../nucleo.js?v=20261221mapa2"></script>
 </head>
 <body>
-<main style="max-width: 760px; margin: 0 auto; padding: 16px;">
-  <header>
-    <h1 style="margin:0">Mapa da Empresa</h1>
-    <p class="mapa-aviso">Área da EF Criações. Só o administrador enxerga estes dados.</p>
-  </header>
-  <nav class="mapa-tabs" id="abas">
+<main class="mw">
+  <div class="topo">
+    <h1>Mapa da Empresa</h1>
+    <div class="sub">Caixa, leads e aprovações da EF Criações. Só o administrador vê.
+      <a href="../" style="color:var(--gold-hi,#d4af37)">← Clientes</a></div>
+  </div>
+  <nav class="abas" id="abas">
     <button data-aba="inicio" aria-pressed="true">Início</button>
     <button data-aba="leads" aria-pressed="false">Leads</button>
     <button data-aba="aprovar" aria-pressed="false">Aprovar</button>
     <button data-aba="caixa" aria-pressed="false">Caixa</button>
+    <button data-aba="rotinas" aria-pressed="false">Rotinas</button>
     <button data-aba="equipe" aria-pressed="false">Equipe</button>
   </nav>
-  <section id="conteudo" aria-live="polite">Carregando…</section>
-  <p class="mapa-aviso" id="estado"></p>
+  <div class="estado" id="estado"></div>
+  <section id="conteudo"></section>
 </main>
 <script>
 (function () {
   "use strict";
+  // Ações que só rodam no PC (agentes, rotinas, envio automático, QR do WhatsApp) abrem o painel local pelo Tailscale.
+  var PAINEL_PC = "https://desktop-l1l7qdo.tail6545e5.ts.net";
   var sb = window.BB && BB.sb;
   var $ = function (s) { return document.querySelector(s); };
   var esc = function (t) { return String(t == null ? "" : t).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
   var brl = function (c) { return (c / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" }); };
-  var hoje = new Date().toISOString().slice(0, 10);
-  var dados = { leads: [], aprovacoes: [], caixa: [] };
-  var aba = "inicio";
+  var reais = function (v) { return (+v || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" }); };
+  var hoje = function () { return new Date().toISOString().slice(0, 10); };
+  var MESES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
+  var ETAPAS = ["novo", "aprovar", "contatado", "respondeu", "demo", "proposta", "cliente", "perdido"];
+  var AGENTES = [
+    ["Assistente pessoal", "Organiza o dia e responde pedidos gerais."],
+    ["Captador de leads", "Procura negócios sem site em Ponta Grossa."],
+    ["Financeiro", "Caixa, cobranças e previsões."],
+    ["Social media", "Posts e roteiros de Reels para aprovação."],
+    ["Suporte de clientes", "Responde clientes e prepara respostas."],
+    ["Vendedor", "Prepara abordagens, prévias e propostas."]
+  ];
+  var ROTINAS = [
+    ["Contatos novos", "03:00", "Procura até 10 negócios novos e prepara a primeira mensagem."],
+    ["Resumo do dia", "07:30", "Resumo com leads, pendências e caixa."],
+    ["Caixa do dia", "09:00", "Fecha o caixa e prepara cobranças."],
+    ["Post do dia", "12:00", "Rascunho de post e roteiro para aprovação."]
+  ];
+  var d = { leads: [], aprovacoes: [], caixa: [] };
+  var aba = "inicio", filtroEtapa = "todas", busca = "", editando = null;
 
   if (!sb) { $("#estado").textContent = "Falta ligar o banco (config.js)."; return; }
 
-  // admin da EF: a tabela ef_admins só deixa ver a própria linha
   async function garantirAdmin() {
     var s = await sb.auth.getSession();
     var user = s.data && s.data.session && s.data.session.user;
@@ -59,76 +106,238 @@
     return true;
   }
 
-  async function carregarTudo() {
-    var r1 = await sb.from("mapa_leads").select("*").order("atualizado_em", { ascending: false }).limit(1000);
+  async function carregar() {
+    var r1 = await sb.from("mapa_leads").select("*").order("atualizado_em", { ascending: false }).limit(2000);
     var r2 = await sb.from("mapa_aprovacoes").select("*").order("criado_em", { ascending: false }).limit(500);
-    var r3 = await sb.from("mapa_caixa").select("*").order("data", { ascending: true }).limit(2000);
+    var r3 = await sb.from("mapa_caixa").select("*").order("data", { ascending: true }).limit(3000);
     if (r1.error || r2.error || r3.error) { $("#estado").textContent = "Não consegui carregar. Tente de novo."; return; }
-    dados.leads = r1.data || []; dados.aprovacoes = r2.data || []; dados.caixa = r3.data || [];
+    d.leads = r1.data || []; d.aprovacoes = r2.data || []; d.caixa = r3.data || [];
     $("#estado").textContent = "Atualizado às " + new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
     desenhar();
   }
 
-  // mesma regra do cálculo do PC (rotina caixa-do-dia): só o mês atual conta
-  function caixaDoMes() {
-    var mes = hoje.slice(0, 7);
-    var l = dados.caixa.filter(function (x) { return String(x.data).slice(0, 7) === mes && x.situacao !== "cancelada"; });
-    var recebido = l.filter(function (x) { return x.tipo === "entrada" && x.situacao !== "prevista"; }).reduce(function (n, x) { return n + x.centavos; }, 0);
-    var previsto = l.filter(function (x) { return x.tipo === "entrada" && x.situacao === "prevista"; }).reduce(function (n, x) { return n + x.centavos; }, 0);
-    var custos = l.filter(function (x) { return x.tipo !== "entrada" && x.situacao !== "prevista"; }).reduce(function (n, x) { return n + x.centavos; }, 0);
-    var aReceber = dados.caixa.filter(function (x) { return x.situacao === "prevista" && x.tipo === "entrada" && String(x.data).slice(0, 7) === mes; });
-    var atrasados = dados.caixa.filter(function (x) { return x.situacao === "prevista" && x.tipo === "entrada" && x.data < hoje; });
-    return { recebido: recebido, previsto: previsto, custos: custos, lucro: recebido + previsto - custos, aReceber: aReceber, atrasados: atrasados };
+  // ---- caixa: mesma regra do PC (rotina caixa-do-dia) ----
+  function caixaMes(mes) {
+    var ls = d.caixa.filter(function (x) { return String(x.data).slice(0, 7) === mes && x.situacao !== "cancelada"; });
+    var recebido = ls.filter(function (x) { return x.tipo === "entrada" && x.situacao !== "prevista"; }).reduce(function (n, x) { return n + x.centavos; }, 0);
+    var previsto = ls.filter(function (x) { return x.tipo === "entrada" && x.situacao === "prevista"; }).reduce(function (n, x) { return n + x.centavos; }, 0);
+    var saidas = ls.filter(function (x) { return x.tipo !== "entrada" && x.situacao !== "prevista"; }).reduce(function (n, x) { return n + x.centavos; }, 0);
+    return { recebido: recebido, previsto: previsto, saidas: saidas, lucro: recebido + previsto - saidas };
+  }
+  function atrasados() {
+    return d.caixa.filter(function (x) { return x.tipo === "entrada" && x.situacao === "prevista" && x.data < hoje(); });
+  }
+
+  // ---- telas ----
+  function inicio() {
+    var m = hoje().slice(0, 7), c = caixaMes(m), pend = d.aprovacoes.filter(function (a) { return a.status === "pendente"; });
+    return '<div class="bloco"><h2>Agora</h2><div class="kpis">' +
+      '<div class="kpi"><small>Para aprovar</small><b>' + pend.length + '</b></div>' +
+      '<div class="kpi"><small>Leads no funil</small><b>' + d.leads.length + '</b></div>' +
+      '<div class="kpi"><small>Recebido no mês</small><b>' + brl(c.recebido) + '</b></div>' +
+      '<div class="kpi"><small>Previsto no mês</small><b>' + brl(c.previsto) + '</b></div>' +
+      '<div class="kpi"><small>Lucro estimado</small><b>' + brl(c.lucro) + '</b></div>' +
+      '<div class="kpi"><small>Atrasados</small><b class="' + (atrasados().length ? "neg" : "") + '">' + atrasados().length + '</b></div>' +
+      '</div></div>' +
+      '<div class="bloco"><h2>Importar do PC</h2><p class="aviso">Adiciona ou atualiza por id, sem apagar nada. Escolha os arquivos de C:\\Users\\natal\\EF-Vendas\\equipe-ia.</p>' +
+      '<div class="linha"><span>leads.csv (segundo-cerebro)</span><input type="file" accept=".csv" data-importar="leads"></div>' +
+      '<div class="linha"><span>fluxo-caixa.json (segundo-cerebro)</span><input type="file" accept=".json" data-importar="caixa"></div>' +
+      '<div class="linha"><span>Fila: .md de para-aprovar</span><input type="file" accept=".md" multiple data-importar="fila"></div></div>';
+  }
+
+  function leads() {
+    var etapas = ETAPAS.filter(function (e) { return d.leads.some(function (l) { return l.etapa === e; }); });
+    var lista = d.leads.filter(function (l) {
+      if (filtroEtapa !== "todas" && l.etapa !== filtroEtapa) return false;
+      if (!busca) return true;
+      var t = (l.negocio + " " + l.ramo + " " + l.bairro + " " + l.whatsapp).toLowerCase();
+      return t.indexOf(busca.toLowerCase()) >= 0;
+    });
+    var chips = ['<button data-etapa="todas" aria-pressed="' + (filtroEtapa === "todas") + '">Todas (' + d.leads.length + ')</button>']
+      .concat(etapas.map(function (e) { return '<button data-etapa="' + e + '" aria-pressed="' + (filtroEtapa === e) + '">' + e + ' (' + d.leads.filter(function (l) { return l.etapa === e; }).length + ')</button>'; }));
+    var ed = editando && editando.tipo === "lead" ? d.leads.find(function (l) { return l.id === editando.id; }) : null;
+    var form = ed ? formLead(ed) : formLead(null);
+    return '<div class="bloco"><h2>Novo lead</h2>' + form + '</div>' +
+      '<div class="bloco"><h2>Funil</h2><div class="filtros">' + chips.join("") + '</div>' +
+      '<input id="busca" type="search" placeholder="Buscar negócio, ramo, bairro ou telefone" value="' + esc(busca) + '" style="width:100%;margin-bottom:8px;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px">' +
+      (lista.length ? lista.slice(0, 300).map(function (l) {
+        var zap = l.whatsapp ? '<a href="https://wa.me/' + esc(String(l.whatsapp).replace(/\D/g, "")) + '" target="_blank" rel="noopener">WhatsApp</a>' : "";
+        return '<div class="linha"><span><b>' + esc(l.negocio) + '</b><br><small>' + esc(l.ramo) + ' · ' + esc(l.bairro) + ' · ' + esc(l.whatsapp) + '</small></span>' +
+          '<span class="btns"><small>' + esc(l.etapa) + '</small>' + zap + '<button data-editar-lead="' + esc(l.id) + '" class="ghost">Editar</button></span></div>';
+      }).join("") : '<p class="aviso">Nenhum lead com esse filtro.</p>') + '</div>';
+  }
+  function formLead(l) {
+    var v = l || { id: "", negocio: "", ramo: "", bairro: "", whatsapp: "", etapa: "novo" };
+    var opts = ETAPAS.map(function (e) { return '<option value="' + e + '"' + (v.etapa === e ? " selected" : "") + '>' + e + '</option>'; }).join("");
+    return '<div class="form" data-form="lead" data-id="' + esc(v.id) + '">' +
+      '<label>Negócio<input name="negocio" value="' + esc(v.negocio) + '"></label>' +
+      '<label>Ramo<input name="ramo" value="' + esc(v.ramo) + '"></label>' +
+      '<label>Bairro<input name="bairro" value="' + esc(v.bairro) + '"></label>' +
+      '<label>WhatsApp<input name="whatsapp" value="' + esc(v.whatsapp) + '"></label>' +
+      '<label>Etapa<select name="etapa">' + opts + '</select></label>' +
+      '<button data-salvar-lead="1">' + (l ? "Salvar lead" : "Criar lead") + '</button>' +
+      (l ? '<button class="ghost" data-cancelar="1">Cancelar</button>' : "") + '</div>';
+  }
+
+  function aprovar() {
+    var pend = d.aprovacoes.filter(function (a) { return a.status === "pendente"; });
+    if (!pend.length) return '<div class="bloco"><p class="aviso">Nada esperando aprovação.</p></div>';
+    return pend.map(function (a) {
+      var txt = encodeURIComponent(a.texto || "");
+      return '<div class="bloco" data-apr="' + esc(a.id) + '"><h2>' + esc(a.titulo) + '</h2><small>' + esc(a.tipo) + '</small>' +
+        '<div class="form"><label style="grid-column:1/-1">Texto<textarea data-texto="' + esc(a.id) + '">' + esc(a.texto) + '</textarea></label></div>' +
+        '<div class="btns" style="margin-top:8px">' +
+        '<button data-decidir="' + esc(a.id) + '" data-status="aprovado">Aprovar</button>' +
+        '<button data-decidir="' + esc(a.id) + '" data-status="recusado" class="perigo">Recusar</button>' +
+        '<button data-salvar-texto="' + esc(a.id) + '" class="ghost">Salvar texto</button>' +
+        '<button data-copiar="' + esc(a.id) + '" class="ghost">Copiar texto</button>' +
+        '<a href="https://wa.me/?text=' + txt + '" target="_blank" rel="noopener">Enviar no WhatsApp</a>' +
+        '</div></div>';
+    }).join("");
+  }
+
+  function caixa() {
+    var m = hoje().slice(0, 7), c = caixaMes(m);
+    var ano = m.slice(0, 4);
+    var anual = MESES.map(function (nome, i) {
+      var mes = ano + "-" + String(i + 1).padStart(2, "0");
+      var cc = caixaMes(mes);
+      return '<div class="linha"><span>' + nome + '</span><span class="btns"><small>recebido ' + brl(cc.recebido) + '</small><small>previsto ' + brl(cc.previsto) + '</small><b>' + brl(cc.lucro) + '</b></span></div>';
+    }).join("");
+    var porCliente = {};
+    d.caixa.forEach(function (x) { if (x.tipo === "entrada" && x.cliente) { porCliente[x.cliente] = porCliente[x.cliente] || { rec: 0, prev: 0 }; if (x.situacao === "prevista") porCliente[x.cliente].prev += x.centavos; else porCliente[x.cliente].rec += x.centavos; } });
+    var clientesLista = Object.keys(porCliente).map(function (k) { return '<div class="linha"><span><b>' + esc(k) + '</b></span><span class="btns"><small>recebido ' + brl(porCliente[k].rec) + '</small><small>a receber ' + brl(porCliente[k].prev) + '</small></span></div>'; }).join("") || '<p class="aviso">Sem lançamentos de clientes.</p>';
+    var lanc = d.caixa.slice().sort(function (a, b) { return String(b.data).localeCompare(String(a.data)); }).slice(0, 60).map(function (x) {
+      return '<div class="linha"><span><b>' + esc(x.descricao || x.cliente) + '</b><br><small>' + esc(x.data) + ' · ' + esc(x.forma) + ' · ' + esc(x.situacao) + '</small></span><b class="' + (x.tipo === "entrada" ? "" : "neg") + '">' + (x.tipo === "entrada" ? "+" : "−") + brl(x.centavos) + '</b></div>';
+    }).join("") || '<p class="aviso">Nenhum lançamento ainda.</p>';
+    var atras = atrasados();
+    return '<div class="bloco"><h2>Caixa de ' + MESES[+m.slice(5, 7) - 1] + '</h2><div class="kpis">' +
+      '<div class="kpi"><small>Recebido</small><b>' + brl(c.recebido) + '</b></div>' +
+      '<div class="kpi"><small>Previsto</small><b>' + brl(c.previsto) + '</b></div>' +
+      '<div class="kpi"><small>Saídas</small><b>' + brl(c.saidas) + '</b></div>' +
+      '<div class="kpi"><small>Lucro estimado</small><b>' + brl(c.lucro) + '</b></div></div>' +
+      (atras.length ? '<p class="neg" style="margin-top:8px">Atrasados: ' + atras.map(function (x) { return esc(x.cliente || x.descricao) + ' ' + brl(x.centavos); }).join(" · ") + '</p>' : "") + '</div>' +
+      '<div class="bloco"><h2>Novo lançamento</h2><div class="form" data-form="caixa">' +
+      '<label>Tipo<select name="tipo"><option value="entrada">Entrada</option><option value="saida">Saída</option><option value="investimento">Investimento</option></select></label>' +
+      '<label>Data<input type="date" name="data" value="' + hoje() + '"></label>' +
+      '<label>Valor (R$)<input name="valor" inputmode="decimal" placeholder="0,00"></label>' +
+      '<label>Forma<select name="forma"><option>Pix</option><option>Dinheiro</option><option>Cartão de débito</option><option>Cartão de crédito</option><option>Boleto</option><option>Transferência</option><option>Outro</option></select></label>' +
+      '<label>Cliente<input name="cliente"></label>' +
+      '<label>Descrição<input name="descricao"></label>' +
+      '<label>Situação<select name="situacao"><option value="recebida">Recebida</option><option value="prevista">Prevista</option></select></label>' +
+      '<label>Parcelas (opcional)<input name="parcelas" inputmode="numeric" placeholder="1"></label>' +
+      '<button data-salvar-caixa="1">Salvar lançamento</button></div></div>' +
+      '<div class="bloco"><h2>Projeção de ' + ano + '</h2>' + anual + '</div>' +
+      '<div class="bloco"><h2>Histórico por cliente</h2>' + clientesLista + '</div>' +
+      '<div class="bloco"><h2>Últimos lançamentos</h2>' + lanc + '</div>';
+  }
+
+  function rotinas() {
+    return '<div class="bloco"><h2>Rotinas</h2><p class="aviso">As rotinas rodam no PC da EF (Claude Code). Para rodar agora ou ver o resultado, abra o painel do PC.</p>' +
+      ROTINAS.map(function (r) { return '<div class="linha"><span><b>' + esc(r[0]) + '</b> · ' + esc(r[1]) + '<br><small>' + esc(r[2]) + '</small></span><a href="' + PAINEL_PC + '" target="_blank" rel="noopener">Rodar no PC</a></div>'; }).join("") +
+      '</div>';
+  }
+
+  function equipe() {
+    return '<div class="bloco"><h2>Equipe de IA</h2><p class="aviso">Os agentes rodam no PC. Aqui você vê o que eles preparam; para pedir algo novo, abra o painel do PC.</p>' +
+      AGENTES.map(function (a) { return '<div class="linha"><span><b>' + esc(a[0]) + '</b><br><small>' + esc(a[1]) + '</small></span><a href="' + PAINEL_PC + '" target="_blank" rel="noopener">Pedir no PC</a></div>'; }).join("") +
+      '<div class="btns" style="margin-top:10px"><a href="' + PAINEL_PC + '" target="_blank" rel="noopener">Abrir painel do PC</a></div></div>';
   }
 
   function desenhar() {
-    var pend = dados.aprovacoes.filter(function (a) { return a.status === "pendente"; });
-    var c = caixaDoMes();
-    var html = "";
-    if (aba === "inicio") {
-      html = '<div class="mapa-linha"><span>Para aprovar</span><b>' + pend.length + '</b></div>' +
-             '<div class="mapa-linha"><span>Leads no funil</span><b>' + dados.leads.length + '</b></div>' +
-             '<div class="mapa-linha"><span>Lucro estimado no mês</span><b>' + brl(c.lucro) + '</b></div>' +
-             '<div class="mapa-linha"><span>Cobranças atrasadas</span><b>' + c.atrasados.length + '</b></div>' +
-             '<h3 style="margin-top:18px">Importar do PC (só adiciona ou atualiza, não apaga)</h3>' +
-             '<p class="mapa-aviso">Escolha os arquivos de <b>C:\\Users\\natal\\EF-Vendas\\equipe-ia</b>.</p>' +
-             '<div class="mapa-linha"><span>leads.csv (segundo-cerebro)</span><input type="file" accept=".csv" data-importar="leads"></div>' +
-             '<div class="mapa-linha"><span>fluxo-caixa.json (segundo-cerebro)</span><input type="file" accept=".json" data-importar="caixa"></div>' +
-             '<div class="mapa-linha"><span>Fila: arquivos .md de para-aprovar</span><input type="file" accept=".md" multiple data-importar="fila"></div>';
-    } else if (aba === "leads") {
-      html = dados.leads.length ? dados.leads.slice(0, 200).map(function (l) {
-        return '<div class="mapa-linha"><span>' + esc(l.negocio) + '<br><small>' + esc(l.ramo) + ' · ' + esc(l.bairro) + '</small></span><small>' + esc(l.etapa) + '</small></div>';
-      }).join("") : '<p class="mapa-aviso">Nenhum lead ainda.</p>';
-    } else if (aba === "aprovar") {
-      html = pend.length ? pend.map(function (a) {
-        return '<div class="mapa-linha"><span><b>' + esc(a.titulo) + '</b><br><small>' + esc(a.tipo) + '</small><br>' + esc(a.texto) +
-               '<div class="mapa-acoes"><button data-decidir="' + esc(a.id) + '" data-status="aprovado">Aprovar</button>' +
-               '<button data-decidir="' + esc(a.id) + '" data-status="recusado">Recusar</button></div></span></div>';
-      }).join("") : '<p class="mapa-aviso">Nada esperando aprovação.</p>';
-    } else if (aba === "caixa") {
-      html = '<div class="mapa-linha"><span>Recebido no mês</span><b>' + brl(c.recebido) + '</b></div>' +
-             '<div class="mapa-linha"><span>Previsto no mês</span><b>' + brl(c.previsto) + '</b></div>' +
-             '<div class="mapa-linha"><span>Saídas no mês</span><b>' + brl(c.custos) + '</b></div>' +
-             '<div class="mapa-linha"><span>Lucro estimado no mês</span><b>' + brl(c.lucro) + '</b></div>' +
-             c.aReceber.map(function (x) { return '<div class="mapa-linha"><span>Vence ' + esc(x.data) + ' · ' + esc(x.cliente || x.descricao) + '</span><b>' + brl(x.centavos) + '</b></div>'; }).join("") +
-             c.atrasados.map(function (x) { return '<div class="mapa-linha"><span>Atrasado · ' + esc(x.cliente || x.descricao) + '</span><b>' + brl(x.centavos) + '</b></div>'; }).join("");
-    } else if (aba === "equipe") {
-      html = '<p class="mapa-aviso">Os agentes rodam no PC da EF (Claude Code). Esta tela mostra o que eles preparam e o que você aprova.</p>';
-    }
+    var html = aba === "inicio" ? inicio() : aba === "leads" ? leads() : aba === "aprovar" ? aprovar() : aba === "caixa" ? caixa() : aba === "rotinas" ? rotinas() : equipe();
     $("#conteudo").innerHTML = html;
   }
 
-  // ---- importação dos arquivos do PC (feita no navegador, com o login de admin) ----
-  // CSV com ';' e aspas (leads.csv), JSON do fluxo (fluxo-caixa.json) e os .md da fila (para-aprovar)
+  // ---- ações ----
+  function valorParaCentavos(t) { var n = parseFloat(String(t || "").replace(/\./g, "").replace(",", ".")); return isNaN(n) ? NaN : Math.round(n * 100); }
+  function mensagemErro(msg) { $("#estado").textContent = msg; }
+
+  async function salvarLead(form) {
+    var g = function (n) { return (form.querySelector('[name="' + n + '"]') || {}).value || ""; };
+    var id = form.dataset.id || ("L" + Date.now());
+    var linha = { id: id, negocio: g("negocio").trim(), ramo: g("ramo").trim(), bairro: g("bairro").trim(), whatsapp: g("whatsapp").trim(), etapa: g("etapa") || "novo", atualizado_em: new Date().toISOString() };
+    if (!linha.negocio) return mensagemErro("Coloque o nome do negócio.");
+    var r = await sb.from("mapa_leads").upsert(linha, { onConflict: "id" });
+    if (r.error) return mensagemErro("Não deu para salvar o lead.");
+    editando = null; mensagemErro("Lead salvo."); await carregar();
+  }
+
+  async function salvarCaixa(form) {
+    var g = function (n) { return (form.querySelector('[name="' + n + '"]') || {}).value || ""; };
+    var cent = valorParaCentavos(g("valor"));
+    if (isNaN(cent) || cent <= 0) return mensagemErro("Coloque um valor maior que zero.");
+    var n = Math.max(1, parseInt(g("parcelas"), 10) || 1);
+    var base = { tipo: g("tipo"), forma: g("forma"), descricao: g("descricao"), cliente: g("cliente"), situacao: g("situacao") };
+    var lote = [];
+    var dataInicial = new Date(g("data") + "T12:00:00");
+    for (var i = 0; i < n; i++) {
+      var dt = new Date(dataInicial); dt.setMonth(dt.getMonth() + i);
+      var id = (n > 1 ? "P" : "C") + Date.now() + "-" + i;
+      var linha = Object.assign({}, base, { id: id, data: dt.toISOString().slice(0, 10), centavos: cent, atualizado_em: new Date().toISOString() });
+      if (n > 1) { linha.recorrencia = "P" + Date.now(); linha.parcela = i + 1; linha.meses = n; linha.descricao = (base.descricao || base.cliente || "Parcelado") + " (" + (i + 1) + "/" + n + ")"; if (i > 0) linha.situacao = "prevista"; }
+      lote.push(linha);
+    }
+    var r = await sb.from("mapa_caixa").insert(lote);
+    if (r.error) return mensagemErro("Não deu para salvar o lançamento.");
+    mensagemErro("Lançamento salvo."); await carregar();
+  }
+
+  async function decidir(id, status, texto) {
+    var patch = { status: status, decidido_em: new Date().toISOString() };
+    if (typeof texto === "string") patch.texto = texto;
+    var r = await sb.from("mapa_aprovacoes").update(patch).eq("id", id);
+    if (r.error) return mensagemErro("Não deu para salvar. Tente de novo.");
+    await carregar();
+  }
+
+  $("#abas").addEventListener("click", function (e) {
+    var b = e.target.closest("button[data-aba]"); if (!b) return;
+    aba = b.dataset.aba;
+    document.querySelectorAll("#abas button").forEach(function (x) { x.setAttribute("aria-pressed", String(x === b)); });
+    desenhar();
+  });
+
+  $("#conteudo").addEventListener("click", function (e) {
+    var t = e.target;
+    var et = t.closest("button[data-etapa]"); if (et) { filtroEtapa = et.dataset.etapa; desenhar(); return; }
+    var ed = t.closest("button[data-editar-lead]"); if (ed) { editando = { tipo: "lead", id: ed.dataset.editarLead }; desenhar(); return; }
+    if (t.closest("button[data-cancelar]")) { editando = null; desenhar(); return; }
+    if (t.closest("button[data-salvar-lead]")) { salvarLead(t.closest(".form")); return; }
+    if (t.closest("button[data-salvar-caixa]")) { salvarCaixa(t.closest(".form")); return; }
+    var dc = t.closest("button[data-decidir]"); if (dc) { decidir(dc.dataset.decidir, dc.dataset.status); return; }
+    var st = t.closest("button[data-salvar-texto]");
+    if (st) { var id = st.dataset.salvarTexto; var ta = document.querySelector('[data-texto="' + id + '"]'); decidir(id, "pendente", ta ? ta.value : ""); return; }
+    var cp = t.closest("button[data-copiar]");
+    if (cp) { var ta2 = document.querySelector('[data-texto="' + cp.dataset.copiar + '"]'); if (ta2 && navigator.clipboard) { navigator.clipboard.writeText(ta2.value); mensagemErro("Texto copiado."); } return; }
+  });
+
+  $("#conteudo").addEventListener("input", function (e) {
+    if (e.target && e.target.id === "busca") { busca = e.target.value; var pos = e.target.selectionStart; desenhar(); var n = $("#busca"); if (n) { n.focus(); n.setSelectionRange(pos, pos); } }
+  });
+
+  $("#conteudo").addEventListener("change", async function (e) {
+    var input = e.target; if (!input.dataset || !input.dataset.importar) return;
+    var files = Array.from(input.files || []); if (!files.length) return;
+    mensagemErro("Importando…");
+    try {
+      var n;
+      if (input.dataset.importar === "leads") n = await importarLeads(files[0]);
+      else if (input.dataset.importar === "caixa") n = await importarCaixa(files[0]);
+      else n = await importarFila(files);
+      mensagemErro("Importados " + n + " registro(s). Nada foi apagado.");
+      await carregar();
+    } catch (err) { console.error(err); mensagemErro("Não consegui importar: " + err.message); }
+    input.value = "";
+  });
+
+  // ---- importação dos arquivos do PC (só adiciona ou atualiza) ----
   function lerCsv(texto) {
     var linhas = [], linha = [], campo = "", aspas = false;
     for (var i = 0; i < texto.length; i++) {
       var ch = texto[i];
-      if (aspas) {
-        if (ch === '"' && texto[i + 1] === '"') { campo += '"'; i++; }
-        else if (ch === '"') aspas = false;
-        else campo += ch;
-      } else if (ch === '"') aspas = true;
+      if (aspas) { if (ch === '"' && texto[i + 1] === '"') { campo += '"'; i++; } else if (ch === '"') aspas = false; else campo += ch; }
+      else if (ch === '"') aspas = true;
       else if (ch === ";") { linha.push(campo); campo = ""; }
       else if (ch === "\n") { linha.push(campo); linhas.push(linha); linha = []; campo = ""; }
       else if (ch !== "\r") campo += ch;
@@ -136,14 +345,12 @@
     if (campo || linha.length) { linha.push(campo); linhas.push(linha); }
     return linhas;
   }
-
   async function gravarLote(tabela, linhas) {
     for (var i = 0; i < linhas.length; i += 200) {
       var r = await sb.from(tabela).upsert(linhas.slice(i, i + 200), { onConflict: "id" });
       if (r.error) throw new Error(tabela + ": " + r.error.message);
     }
   }
-
   async function importarLeads(file) {
     var rows = lerCsv(await file.text());
     var cab = rows.shift().map(function (c) { return c.trim(); });
@@ -157,7 +364,6 @@
     await gravarLote("mapa_leads", out);
     return out.length;
   }
-
   async function importarCaixa(file) {
     var lista = JSON.parse(await file.text());
     var out = lista.map(function (l) {
@@ -168,65 +374,24 @@
     await gravarLote("mapa_caixa", out);
     return out.length;
   }
-
   async function importarFila(files) {
     var out = [];
     for (var f of files) {
       var texto = await f.text();
-      var titulo = (texto.split("\n").find(function (l) { return l.trim(); }) || f.name).replace(/^#+\s*/, "").slice(0, 200);
-      out.push({ id: f.name.replace(/\.md$/, ""), tipo: (f.name.match(/mensagem|post|proposta|cobranca/) || ["outro"])[0],
-                 titulo: titulo, texto: texto.slice(0, 20000), status: "pendente" });
+      var titulo = (texto.split("\n").find(function (l) { return l.trim() && !/^(---|tipo:|agente:|criado:|para:|titulo:)/.test(l.trim()); }) || f.name).replace(/^#+\s*/, "").slice(0, 200);
+      out.push({ id: f.name.replace(/\.md$/, ""), tipo: (f.name.match(/mensagem|post|proposta|cobranca/) || ["outro"])[0], titulo: titulo, texto: texto.slice(0, 20000), status: "pendente" });
     }
     await gravarLote("mapa_aprovacoes", out);
     return out.length;
   }
 
-  $("#conteudo").addEventListener("change", async function (e) {
-    var input = e.target; if (!input.dataset || !input.dataset.importar) return;
-    var files = Array.from(input.files || []); if (!files.length) return;
-    $("#estado").textContent = "Importando…";
-    try {
-      var n;
-      if (input.dataset.importar === "leads") n = await importarLeads(files[0]);
-      else if (input.dataset.importar === "caixa") n = await importarCaixa(files[0]);
-      else n = await importarFila(files);
-      $("#estado").textContent = "Importados " + n + " registro(s). Nada foi apagado.";
-      await carregarTudo();
-    } catch (err) {
-      console.error(err);
-      $("#estado").textContent = "Não consegui importar: " + err.message;
-    }
-    input.value = "";
-  });
-
-  async function decidir(id, status) {
-    var r = await sb.from("mapa_aprovacoes").update({ status: status, decidido_em: new Date().toISOString() }).eq("id", id);
-    if (r.error) { $("#estado").textContent = "Não deu para salvar. Tente de novo."; return; }
-    var a = dados.aprovacoes.find(function (x) { return x.id === id; });
-    if (a) { a.status = status; a.decidido_em = new Date().toISOString(); }
-    desenhar();
-  }
-
-  document.getElementById("abas").addEventListener("click", function (e) {
-    var b = e.target.closest("button[data-aba]"); if (!b) return;
-    aba = b.dataset.aba;
-    document.querySelectorAll("#abas button").forEach(function (x) { x.setAttribute("aria-pressed", String(x === b)); });
-    desenhar();
-  });
-  $("#conteudo").addEventListener("click", function (e) {
-    var b = e.target.closest("button[data-decidir]"); if (!b) return;
-    decidir(b.dataset.decidir, b.dataset.status);
-  });
-
   (async function iniciar() {
     if (!(await garantirAdmin())) return;
-    await carregarTudo();
-    // tempo real: mudou no banco, a tela atualiza
+    await carregar();
     ["mapa_leads", "mapa_aprovacoes", "mapa_caixa"].forEach(function (t) {
-      sb.channel("mapa-" + t).on("postgres_changes", { event: "*", schema: "public", table: t }, carregarTudo).subscribe();
+      sb.channel("mapa-" + t).on("postgres_changes", { event: "*", schema: "public", table: t }, carregar).subscribe();
     });
-    // reserva para quando o tempo real cair
-    setInterval(carregarTudo, 60000);
+    setInterval(carregar, 60000);
   })();
 })();
 </script>
