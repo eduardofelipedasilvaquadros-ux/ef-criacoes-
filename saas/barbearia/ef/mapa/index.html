@@ -39,6 +39,12 @@
   .filtros button { background: var(--card); border: 1px solid var(--line); color: var(--muted); border-radius: 999px; padding: 6px 12px; cursor: pointer; font-size: 12.5px; }
   .filtros button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); border-color: transparent; }
   .neg { color: var(--bad); }
+  .barra { display: flex; height: 10px; background: var(--line); border-radius: 6px; overflow: hidden; margin-top: 6px; }
+  .barra i { display: block; height: 100%; }
+  .legenda { display: flex; gap: 12px; flex-wrap: wrap; font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+  .legenda i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; }
+  .eixo { font-size: 10px; fill: var(--muted); }
+  svg { display: block; }
   .aviso { color: var(--muted); font-size: 13px; }
   .estado { font-size: 13px; color: var(--muted); margin: 8px 0; min-height: 18px; }
   @media (max-width: 560px) { .mw { padding: 10px; } .linha { flex-direction: column; align-items: flex-start; } }
@@ -93,7 +99,7 @@
     ["Post do dia", "12:00", "Rascunho de post e roteiro para aprovação."]
   ];
   var d = { leads: [], aprovacoes: [], caixa: [], fila: [], pc: null };
-  var aba = "inicio", filtroEtapa = "todas", busca = "", editando = null;
+  var aba = "inicio", filtroEtapa = "todas", busca = "", editando = null, fAno = null, fMes = "";
 
   if (!sb) { $("#estado").textContent = "Falta ligar o banco (config.js)."; return; }
 
@@ -111,12 +117,36 @@
     var r2 = await sb.from("mapa_aprovacoes").select("*").order("criado_em", { ascending: false }).limit(500);
     var r3 = await sb.from("mapa_caixa").select("*").order("data", { ascending: true }).limit(3000);
     var r4 = await sb.from("mapa_fila").select("*").order("criado_em", { ascending: false }).limit(30);
-    var r5 = await sb.from("mapa_pc_estado").select("dados,atualizado_em").eq("id", "estado").maybeSingle();
+    var r5 = await sb.from("mapa_pc_estado").select("id,dados,atualizado_em").limit(500);
     if (r1.error || r2.error || r3.error) { $("#estado").textContent = "Não consegui carregar. Tente de novo."; return; }
     d.leads = r1.data || []; d.aprovacoes = r2.data || []; d.caixa = r3.data || [];
-    d.fila = (r4 && r4.data) || []; d.pc = (r5 && r5.data) || null;
+    d.fila = (r4 && r4.data) || [];
+    d.pc = (r5 && r5.data && r5.data.length) ? { dados: montarEstado(r5.data), atualizado_em: r5.data.map(function (x) { return x.atualizado_em; }).sort().pop() } : null;
     $("#estado").textContent = "Atualizado às " + new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
     desenhar();
+  }
+
+  // O worker do PC grava o estado em linhas: "estado" (chaves pequenas) e "estado:<chave>" ou
+  // "estado:<chave>#n" (partes de até 30 KB, com dados.valor). Aqui juntamos tudo de volta.
+  function montarEstado(linhas) {
+    var out = {}, partes = {};
+    linhas.forEach(function (r) {
+      if (r.id === "estado") { Object.assign(out, r.dados || {}); return; }
+      if (String(r.id).indexOf("estado:") !== 0) return;
+      var chave = r.id.slice(7), n = 0, m = chave.match(/^(.*)#(\d+)$/);
+      if (m) { chave = m[1]; n = +m[2]; }
+      var v = r.dados && Object.prototype.hasOwnProperty.call(r.dados, "valor") ? r.dados.valor : r.dados;
+      (partes[chave] = partes[chave] || []).push([n, v]);
+    });
+    Object.keys(partes).forEach(function (k) {
+      var lista = partes[k].sort(function (a, b) { return a[0] - b[0]; }).map(function (x) { return x[1]; });
+      var val = lista.length === 1 ? lista[0] : lista.map(function (x) { return typeof x === "string" ? x : ""; }).join("");
+      if (typeof val === "string" && /^[\[{]/.test(val)) { try { val = JSON.parse(val); } catch (_) { /* texto mesmo */ } }
+      var cam = k.split("."), alvo = out;
+      cam.slice(0, -1).forEach(function (c) { alvo[c] = alvo[c] || {}; alvo = alvo[c]; });
+      alvo[cam[cam.length - 1]] = val;
+    });
+    return out;
   }
 
   // ---- caixa: mesma regra do PC (rotina caixa-do-dia) ----
@@ -199,27 +229,108 @@
     }).join("");
   }
 
-  function caixa() {
-    var m = hoje().slice(0, 7), c = caixaMes(m);
-    var ano = m.slice(0, 4);
-    var anual = MESES.map(function (nome, i) {
-      var mes = ano + "-" + String(i + 1).padStart(2, "0");
-      var cc = caixaMes(mes);
-      return '<div class="linha"><span>' + nome + '</span><span class="btns"><small>recebido ' + brl(cc.recebido) + '</small><small>previsto ' + brl(cc.previsto) + '</small><b>' + brl(cc.lucro) + '</b></span></div>';
+  // ---- gráficos do caixa (SVG leve, sem bibliotecas) ----
+  function anosDisponiveis() {
+    var s = {}; s[hoje().slice(0, 4)] = true;
+    d.caixa.forEach(function (x) { if (x.data) s[String(x.data).slice(0, 4)] = true; });
+    return Object.keys(s).sort();
+  }
+  function somaPor(chave, ano, mes) {
+    var out = {};
+    d.caixa.forEach(function (x) {
+      var dt = String(x.data);
+      if (x.tipo !== "entrada" || x.situacao === "cancelada" || dt.slice(0, 4) !== ano || (mes && dt.slice(5, 7) !== mes)) return;
+      var k = x[chave] || "Sem informação";
+      out[k] = (out[k] || 0) + (x.centavos || 0);
+    });
+    return Object.keys(out).map(function (k) { return { label: k, valor: out[k] }; }).sort(function (a, b) { return b.valor - a.valor; });
+  }
+  function previstoDoAno(ano) {
+    return d.caixa.filter(function (x) { return x.tipo === "entrada" && x.situacao === "prevista" && String(x.data).slice(0, 4) === ano; })
+      .reduce(function (n, x) { return n + (x.centavos || 0); }, 0);
+  }
+  function svgBarras(meses) {
+    var W = 640, H = 230, pad = 8, base = 200, grupo = (W - pad * 2) / 12;
+    var max = Math.max(1, Math.max.apply(null, meses.map(function (m) { return Math.max(m.recebido, m.previsto, m.saidas); })));
+    var alt = function (v) { return Math.max(0, Math.round(v / max * (base - 10))); };
+    var out = "";
+    meses.forEach(function (m, i) {
+      var x = pad + i * grupo + 4, bw = (grupo - 8) / 3;
+      [[m.recebido, "#4caf7a", "Recebido"], [m.previsto, "#d4af37", "Previsto"], [m.saidas, "#e0654f", "Saídas"]].forEach(function (s, j) {
+        var h = alt(s[0]);
+        out += '<rect x="' + (x + j * bw).toFixed(1) + '" y="' + (base - h) + '" width="' + (bw - 2).toFixed(1) + '" height="' + h + '" fill="' + s[1] + '"><title>' + MESES[i] + ' · ' + s[2] + ': ' + brl(s[0]) + '</title></rect>';
+      });
+      out += '<text x="' + (x + bw * 1.5).toFixed(1) + '" y="' + (H - 6) + '" text-anchor="middle" class="eixo">' + MESES[i].slice(0, 3) + '</text>';
+    });
+    return '<svg viewBox="0 0 ' + W + ' ' + H + '" width="100%" role="img" aria-label="Entradas e saídas por mês"><line x1="0" x2="' + W + '" y1="' + base + '" y2="' + base + '" stroke="var(--line)"/>' + out + '</svg>';
+  }
+  function svgLinha(meses) {
+    var W = 640, H = 220, pad = 8, top = 12, base = 190, grupo = (W - pad * 2) / 12;
+    var vals = meses.map(function (m) { return m.acum; });
+    var min = Math.min(0, Math.min.apply(null, vals)), max = Math.max(0, Math.max.apply(null, vals)), faixa = (max - min) || 1;
+    var y = function (v) { return base - ((v - min) / faixa) * (base - top); };
+    var pts = meses.map(function (m, i) { return [pad + i * grupo + grupo / 2, y(m.acum)]; });
+    var linha = pts.map(function (p) { return p[0].toFixed(1) + "," + p[1].toFixed(1); }).join(" ");
+    var dots = pts.map(function (p, i) { return '<circle cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) + '" r="4" fill="var(--accent)"><title>' + MESES[i] + ': ' + brl(meses[i].acum) + '</title></circle>'; }).join("");
+    var rot = pts.map(function (p, i) { return '<text x="' + p[0].toFixed(1) + '" y="' + (H - 4) + '" text-anchor="middle" class="eixo">' + MESES[i].slice(0, 3) + '</text>'; }).join("");
+    return '<svg viewBox="0 0 ' + W + ' ' + H + '" width="100%" role="img" aria-label="Lucro acumulado no ano"><line x1="0" x2="' + W + '" y1="' + y(0).toFixed(1) + '" y2="' + y(0).toFixed(1) + '" stroke="var(--line)" stroke-dasharray="4 4"/><polyline points="' + linha + '" fill="none" stroke="var(--accent)" stroke-width="2.5"/>' + dots + rot + '</svg>';
+  }
+  function barrasHoriz(itens) {
+    if (!itens.length) return '<p class="aviso">Sem dados neste período.</p>';
+    var max = Math.max(1, Math.max.apply(null, itens.map(function (i) { return i.valor; })));
+    return itens.map(function (i) { return '<div class="linha" style="display:block;padding:6px 0"><div style="display:flex;justify-content:space-between;gap:8px"><span>' + esc(i.label) + '</span><b>' + brl(i.valor) + '</b></div><div class="barra"><i style="width:' + (i.valor / max * 100) + '%;background:var(--accent)"></i></div></div>'; }).join("");
+  }
+  function barrasClientes() {
+    var o = {};
+    d.caixa.forEach(function (x) {
+      if (x.tipo !== "entrada" || !x.cliente || x.situacao === "cancelada") return;
+      o[x.cliente] = o[x.cliente] || { rec: 0, prev: 0 };
+      if (x.situacao === "prevista") o[x.cliente].prev += x.centavos; else o[x.cliente].rec += x.centavos;
+    });
+    var ks = Object.keys(o).sort(function (a, b) { return (o[b].rec + o[b].prev) - (o[a].rec + o[a].prev); });
+    if (!ks.length) return '<p class="aviso">Sem lançamentos de clientes.</p>';
+    var max = Math.max(1, Math.max.apply(null, ks.map(function (k) { return o[k].rec + o[k].prev; })));
+    return ks.map(function (k) {
+      return '<div class="linha" style="display:block"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><b>' + esc(k) + '</b><small>recebido ' + brl(o[k].rec) + ' · a receber ' + brl(o[k].prev) + '</small></div><div class="barra"><i style="width:' + (o[k].rec / max * 100) + '%;background:#4caf7a"></i><i style="width:' + (o[k].prev / max * 100) + '%;background:#d4af37"></i></div></div>';
     }).join("");
-    var porCliente = {};
-    d.caixa.forEach(function (x) { if (x.tipo === "entrada" && x.cliente) { porCliente[x.cliente] = porCliente[x.cliente] || { rec: 0, prev: 0 }; if (x.situacao === "prevista") porCliente[x.cliente].prev += x.centavos; else porCliente[x.cliente].rec += x.centavos; } });
-    var clientesLista = Object.keys(porCliente).map(function (k) { return '<div class="linha"><span><b>' + esc(k) + '</b></span><span class="btns"><small>recebido ' + brl(porCliente[k].rec) + '</small><small>a receber ' + brl(porCliente[k].prev) + '</small></span></div>'; }).join("") || '<p class="aviso">Sem lançamentos de clientes.</p>';
-    var lanc = d.caixa.slice().sort(function (a, b) { return String(b.data).localeCompare(String(a.data)); }).slice(0, 60).map(function (x) {
+  }
+
+  function caixa() {
+    var anos = anosDisponiveis();
+    var ano = fAno && anos.indexOf(fAno) >= 0 ? fAno : hoje().slice(0, 4);
+    var mesSel = fMes;
+    var meses = MESES.map(function (nome, i) {
+      var mes = ano + "-" + String(i + 1).padStart(2, "0");
+      var c = caixaMes(mes); c.nome = nome; c.mes = mes; return c;
+    });
+    var acum = 0;
+    meses.forEach(function (m) { acum += m.lucro; m.acum = acum; });
+    var escolhidos = mesSel ? [meses[+mesSel - 1]] : meses;
+    var tot = escolhidos.reduce(function (t, m) { t.recebido += m.recebido; t.previsto += m.previsto; t.saidas += m.saidas; t.lucro += m.lucro; return t; }, { recebido: 0, previsto: 0, saidas: 0, lucro: 0 });
+    var titulo = (mesSel ? MESES[+mesSel - 1] + " de " : "") + ano;
+    var filtros = '<div class="bloco"><div class="form" style="grid-template-columns:repeat(2,minmax(120px,220px))">' +
+      '<label>Ano<select data-filtro="ano">' + anos.map(function (a) { return '<option value="' + a + '"' + (a === ano ? " selected" : "") + ">" + a + "</option>"; }).join("") + '</select></label>' +
+      '<label>Mês<select data-filtro="mes"><option value="">Ano inteiro</option>' + MESES.map(function (n, i) { return '<option value="' + (i + 1) + '"' + (String(i + 1) === mesSel ? " selected" : "") + ">" + n + "</option>"; }).join("") + '</select></label></div></div>';
+    var kpis = '<div class="bloco"><h2>Caixa de ' + esc(titulo) + '</h2><div class="kpis">' +
+      '<div class="kpi"><small>Recebido</small><b>' + brl(tot.recebido) + '</b></div>' +
+      '<div class="kpi"><small>Previsto</small><b>' + brl(tot.previsto) + '</b></div>' +
+      '<div class="kpi"><small>Saídas</small><b>' + brl(tot.saidas) + '</b></div>' +
+      '<div class="kpi"><small>Lucro estimado</small><b>' + brl(tot.lucro) + '</b></div></div>' +
+      (atrasados().length ? '<p class="neg" style="margin-top:8px">Atrasados: ' + atrasados().map(function (x) { return esc(x.cliente || x.descricao) + ' ' + brl(x.centavos); }).join(" · ") + '</p>' : "") + '</div>';
+    var graficos = '<div class="bloco"><h2>Entradas e saídas de ' + ano + '</h2>' +
+      '<div class="legenda"><span><i style="background:#4caf7a"></i>Recebido</span><span><i style="background:#d4af37"></i>Previsto</span><span><i style="background:#e0654f"></i>Saídas</span></div>' + svgBarras(meses) + '</div>' +
+      '<div class="bloco"><h2>Projeção acumulada de ' + ano + '</h2><p class="aviso">Lucro (recebido + previsto − saídas) somado mês a mês.</p>' + svgLinha(meses) + '</div>' +
+      '<div class="bloco"><h2>Formas de pagamento' + (mesSel ? "" : " de " + ano) + '</h2>' + barrasHoriz(somaPor("forma", ano, mesSel)) + '</div>' +
+      '<div class="bloco"><h2>A receber por ano</h2>' + barrasHoriz(anos.map(function (a) { return { label: a, valor: previstoDoAno(a) }; })) + '</div>' +
+      '<div class="bloco"><h2>Histórico por cliente</h2>' + barrasClientes() + '</div>';
+    var anual = meses.map(function (c) {
+      return '<div class="linha"><span>' + c.nome + '</span><span class="btns"><small>recebido ' + brl(c.recebido) + '</small><small>previsto ' + brl(c.previsto) + '</small><b>' + brl(c.lucro) + '</b></span></div>';
+    }).join("");
+    var lanc = d.caixa.slice().filter(function (x) { return !mesSel || String(x.data).slice(5, 7) === mesSel; })
+      .sort(function (a, b) { return String(b.data).localeCompare(String(a.data)); }).slice(0, 60).map(function (x) {
       return '<div class="linha"><span><b>' + esc(x.descricao || x.cliente) + '</b><br><small>' + esc(x.data) + ' · ' + esc(x.forma) + ' · ' + esc(x.situacao) + '</small></span><b class="' + (x.tipo === "entrada" ? "" : "neg") + '">' + (x.tipo === "entrada" ? "+" : "−") + brl(x.centavos) + '</b></div>';
-    }).join("") || '<p class="aviso">Nenhum lançamento ainda.</p>';
-    var atras = atrasados();
-    return '<div class="bloco"><h2>Caixa de ' + MESES[+m.slice(5, 7) - 1] + '</h2><div class="kpis">' +
-      '<div class="kpi"><small>Recebido</small><b>' + brl(c.recebido) + '</b></div>' +
-      '<div class="kpi"><small>Previsto</small><b>' + brl(c.previsto) + '</b></div>' +
-      '<div class="kpi"><small>Saídas</small><b>' + brl(c.saidas) + '</b></div>' +
-      '<div class="kpi"><small>Lucro estimado</small><b>' + brl(c.lucro) + '</b></div></div>' +
-      (atras.length ? '<p class="neg" style="margin-top:8px">Atrasados: ' + atras.map(function (x) { return esc(x.cliente || x.descricao) + ' ' + brl(x.centavos); }).join(" · ") + '</p>' : "") + '</div>' +
+    }).join("") || '<p class="aviso">Nenhum lançamento neste período.</p>';
+    return filtros + kpis + graficos +
       '<div class="bloco"><h2>Novo lançamento</h2><div class="form" data-form="caixa">' +
       '<label>Tipo<select name="tipo"><option value="entrada">Entrada</option><option value="saida">Saída</option><option value="investimento">Investimento</option></select></label>' +
       '<label>Data<input type="date" name="data" value="' + hoje() + '"></label>' +
@@ -230,8 +341,7 @@
       '<label>Situação<select name="situacao"><option value="recebida">Recebida</option><option value="prevista">Prevista</option></select></label>' +
       '<label>Parcelas (opcional)<input name="parcelas" inputmode="numeric" placeholder="1"></label>' +
       '<button data-salvar-caixa="1">Salvar lançamento</button></div></div>' +
-      '<div class="bloco"><h2>Projeção de ' + ano + '</h2>' + anual + '</div>' +
-      '<div class="bloco"><h2>Histórico por cliente</h2>' + clientesLista + '</div>' +
+      '<div class="bloco"><h2>Projeção mês a mês de ' + ano + '</h2>' + anual + '</div>' +
       '<div class="bloco"><h2>Últimos lançamentos</h2>' + lanc + '</div>';
   }
 
@@ -243,15 +353,18 @@
 
   var ROTINA_NOME = { "Contatos novos": "contatos-novos", "Resumo do dia": "resumo-do-dia", "Caixa do dia": "caixa-do-dia", "Post do dia": "post-do-dia" };
   function estadoRotina(nome) {
-    var rs = d.pc && d.pc.dados && d.pc.dados.rotinas; var r = (rs || []).find(function (x) { return x.nome === nome; });
+    var rs = d.pc && d.pc.dados && d.pc.dados.rotinas; if (typeof rs === "string") { try { rs = JSON.parse(rs); } catch (_) { rs = []; } }
+    var r = (Array.isArray(rs) ? rs : []).find(function (x) { return x && x.nome === nome; });
     return r && r.status ? esc(r.status) : "";
   }
   function filaBloco() {
     var atual = d.pc ? new Date(d.pc.atualizado_em) : null;
     var online = atual && (Date.now() - atual.getTime()) < 90000;
-    var cab = '<div class="bloco"><h2>Pedidos e respostas</h2><p class="aviso">' + (online ? "PC conectado" : "PC sem conexão: os pedidos esperam o computador ligar") + '</p>';
+    var env = d.pc && d.pc.dados && d.pc.dados.envio; var envStatus = env && (env.status || env.estado) ? (env.status || env.estado) : "";
+    var cab = '<div class="bloco"><h2>Pedidos e respostas</h2><p class="aviso">' + (online ? "PC conectado" : "PC sem conexão: os pedidos esperam o computador ligar") + (envStatus ? " · WhatsApp automático: " + esc(envStatus) : "") + '</p>';
     var lista = d.fila.map(function (f) {
-      var r = f.resposta && (f.resposta.texto || f.resposta.erro || f.resposta.mensagem) || "";
+      var rr = f.resposta || {};
+      var r = rr.texto || rr.erro || rr.mensagem || rr.resposta || (rr.id ? "Pedido " + rr.id + " recebido pela equipe" : "") || (typeof rr === "string" ? rr : "");
       return '<div class="linha"><span><b>' + esc(f.acao) + '</b> <small>' + esc(new Date(f.criado_em).toLocaleString("pt-BR")) + '</small><br><small>' + esc(String(r).slice(0, 300)) + '</small></span><small>' + esc(f.status) + '</small></div>';
     }).join("");
     return cab + (lista || '<p class="aviso">Nenhum pedido ainda.</p>') + '</div>';
@@ -321,6 +434,13 @@
     var b = e.target.closest("button[data-aba]"); if (!b) return;
     aba = b.dataset.aba;
     document.querySelectorAll("#abas button").forEach(function (x) { x.setAttribute("aria-pressed", String(x === b)); });
+    desenhar();
+  });
+
+  $("#conteudo").addEventListener("change", function (e) {
+    var sf = e.target.closest ? e.target.closest("select[data-filtro]") : null;
+    if (!sf) return;
+    if (sf.dataset.filtro === "ano") fAno = sf.value; else fMes = sf.value;
     desenhar();
   });
 
