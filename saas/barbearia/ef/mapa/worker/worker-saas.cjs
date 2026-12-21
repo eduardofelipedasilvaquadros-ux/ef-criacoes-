@@ -10,19 +10,43 @@ const fs = require("fs");
 const path = require("path");
 
 const DIR = __dirname;
+
+// registro em arquivo (worker-saas.log) para diagnosticar sem a janela
+const LOG = path.join(DIR, "worker-saas.log");
+const _log = console.log.bind(console), _err = console.error.bind(console);
+const gravarLog = (...a) => { try { fs.appendFileSync(LOG, new Date().toISOString() + " " + a.join(" ") + "\n"); } catch (_) {} };
+console.log = (...a) => { _log(...a); gravarLog(...a); };
+console.error = (...a) => { _err(...a); gravarLog("ERRO", ...a); };
+
+// só um worker por vez: se já houver outro vivo, este encerra (evita dois processos pegarem o mesmo pedido)
+const TRAVA = path.join(DIR, "worker-saas.lock");
+function travar() {
+  try {
+    const antes = Number(fs.readFileSync(TRAVA, "utf8"));
+    if (antes && antes !== process.pid) { try { process.kill(antes, 0); return false; } catch (_) { /* processo morto */ } }
+  } catch (_) { /* sem trava */ }
+  fs.writeFileSync(TRAVA, String(process.pid));
+  return true;
+}
 function lerEnv(arq) {
   const o = {};
   if (!fs.existsSync(arq)) return o;
-  for (const linha of fs.readFileSync(arq, "utf8").split(/\r?\n/)) {
-    const m = linha.match(/^\s*([A-Z_]+)\s*=\s*(.*?)\s*$/);
-    if (m) o[m[1]] = m[2];
+  // aceita BOM, CRLF, aspas, espaços e valor na linha de baixo (quebra ao colar)
+  const linhas = fs.readFileSync(arq, "utf8").replace(/^\uFEFF/, "").split(/\r?\n/).map((l) => l.trim());
+  for (let i = 0; i < linhas.length; i++) {
+    const m = linhas[i].match(/^([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)$/);
+    if (!m) continue;
+    let v = m[2].trim().replace(/^["']+|["']+$/g, "");
+    if (!v && linhas[i + 1] && !linhas[i + 1].includes("=")) v = linhas[i + 1].replace(/^["']+|["']+$/g, "").trim();
+    o[m[1]] = v;
   }
   return o;
 }
 const env = lerEnv(path.join(DIR, "worker-saas.env"));
-const SB = env.SUPABASE_URL, KEY = env.SUPABASE_SERVICE_KEY;
+const SB = (env.SUPABASE_URL || "").replace(/\/+$/, ""), KEY = env.SUPABASE_SERVICE_KEY || "";
 const PAINEL = env.PAINEL_URL || "http://localhost:4000";
-if (!SB || !KEY) { console.error("Falta worker-saas.env com SUPABASE_URL e SUPABASE_SERVICE_KEY."); process.exit(1); }
+const faltam = [!SB && "SUPABASE_URL", !KEY && "SUPABASE_SERVICE_KEY"].filter(Boolean);
+if (faltam.length) { console.error("No worker-saas.env falta: " + faltam.join(", ") + ". Arquivo esperado em: " + path.join(DIR, "worker-saas.env")); process.exit(1); }
 const SENHA = JSON.parse(fs.readFileSync(path.join(DIR, "config.json"), "utf8")).senha;
 
 const H = { apikey: KEY, Authorization: "Bearer " + KEY, "Content-Type": "application/json" };
@@ -81,10 +105,12 @@ async function publicarEstado() {
     const e = await painel("GET", "/api/estado");
     // a lista completa de leads fica no banco (Mapa); aqui vai só o que a tela mostra
     const { leads, ...resto } = e;
-    await sb("mapa_pc_estado?on_conflict=id", {
+    // formato de lista (upsert em lote) e sem query string: o PostgREST aceita e não reclama de JSON
+    const corpo = JSON.stringify([{ id: "estado", dados: resto, atualizado_em: new Date().toISOString() }]);
+    await sb("mapa_pc_estado", {
       method: "POST",
       headers: { Prefer: "resolution=merge-duplicates,return=minimal" },
-      body: JSON.stringify({ id: "estado", dados: resto, atualizado_em: new Date().toISOString() }),
+      body: corpo,
     });
   } catch (e) {
     console.error("estado:", e.message);
@@ -98,6 +124,7 @@ async function ciclo() {
   try { await rodarFila(); } catch (e) { console.error("fila:", e.message); }
   finally { ocupado = false; }
 }
+if (!travar()) { console.error("Já existe outro worker do Mapa rodando. Este encerra."); process.exit(0); }
 console.log("Worker do Mapa ligado. Painel:", PAINEL);
 setInterval(ciclo, 3000);
 setInterval(publicarEstado, 20000);
