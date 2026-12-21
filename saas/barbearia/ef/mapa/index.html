@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>EF Criações · Mapa da Empresa</title>
+<link rel="stylesheet" href="../../../tema.css?v=20261221mapa">
+<link rel="stylesheet" href="../ef.css?v=20261221mapa">
+<style>
+  .mapa-tabs { display: flex; gap: 6px; flex-wrap: wrap; margin: 12px 0; }
+  .mapa-tabs button { padding: 8px 12px; border-radius: 999px; border: 1px solid var(--line, #333); background: transparent; color: inherit; cursor: pointer; }
+  .mapa-tabs button[aria-pressed="true"] { background: var(--gold-hi, #d4af37); color: #111; }
+  .mapa-linha { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line, #333); }
+  .mapa-linha small { opacity: .7; }
+  .mapa-acoes { display: flex; gap: 8px; margin-top: 6px; }
+  .mapa-aviso { font-size: 13px; opacity: .75; }
+</style>
+<script src="../../config.js?v=20261221mapa"></script>
+<script src="../../vendor/supabase-2.119.2.js?v=20261221mapa"></script>
+<script src="../../nucleo.js?v=20261221mapa"></script>
+</head>
+<body>
+<main style="max-width: 760px; margin: 0 auto; padding: 16px;">
+  <header>
+    <h1 style="margin:0">Mapa da Empresa</h1>
+    <p class="mapa-aviso">Área da EF Criações. Só o administrador enxerga estes dados.</p>
+  </header>
+  <nav class="mapa-tabs" id="abas">
+    <button data-aba="inicio" aria-pressed="true">Início</button>
+    <button data-aba="leads" aria-pressed="false">Leads</button>
+    <button data-aba="aprovar" aria-pressed="false">Aprovar</button>
+    <button data-aba="caixa" aria-pressed="false">Caixa</button>
+    <button data-aba="equipe" aria-pressed="false">Equipe</button>
+  </nav>
+  <section id="conteudo" aria-live="polite">Carregando…</section>
+  <p class="mapa-aviso" id="estado"></p>
+</main>
+<script>
+(function () {
+  "use strict";
+  var sb = window.BB && BB.sb;
+  var $ = function (s) { return document.querySelector(s); };
+  var esc = function (t) { return String(t == null ? "" : t).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
+  var brl = function (c) { return (c / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" }); };
+  var hoje = new Date().toISOString().slice(0, 10);
+  var dados = { leads: [], aprovacoes: [], caixa: [] };
+  var aba = "inicio";
+
+  if (!sb) { $("#estado").textContent = "Falta ligar o banco (config.js)."; return; }
+
+  // admin da EF: a tabela ef_admins só deixa ver a própria linha
+  async function garantirAdmin() {
+    var s = await sb.auth.getSession();
+    var user = s.data && s.data.session && s.data.session.user;
+    if (!user) { location.href = "../"; return false; }
+    var r = await sb.from("ef_admins").select("user_id").eq("user_id", user.id).maybeSingle();
+    if (!r.data) { $("#estado").textContent = "Esta conta não é de administrador da EF."; $("#conteudo").innerHTML = ""; return false; }
+    return true;
+  }
+
+  async function carregarTudo() {
+    var r1 = await sb.from("mapa_leads").select("*").order("atualizado_em", { ascending: false }).limit(1000);
+    var r2 = await sb.from("mapa_aprovacoes").select("*").order("criado_em", { ascending: false }).limit(500);
+    var r3 = await sb.from("mapa_caixa").select("*").order("data", { ascending: true }).limit(2000);
+    if (r1.error || r2.error || r3.error) { $("#estado").textContent = "Não consegui carregar. Tente de novo."; return; }
+    dados.leads = r1.data || []; dados.aprovacoes = r2.data || []; dados.caixa = r3.data || [];
+    $("#estado").textContent = "Atualizado às " + new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+    desenhar();
+  }
+
+  // mesma regra do cálculo do PC (rotina caixa-do-dia): só o mês atual conta
+  function caixaDoMes() {
+    var mes = hoje.slice(0, 7);
+    var l = dados.caixa.filter(function (x) { return String(x.data).slice(0, 7) === mes && x.situacao !== "cancelada"; });
+    var recebido = l.filter(function (x) { return x.tipo === "entrada" && x.situacao !== "prevista"; }).reduce(function (n, x) { return n + x.centavos; }, 0);
+    var previsto = l.filter(function (x) { return x.tipo === "entrada" && x.situacao === "prevista"; }).reduce(function (n, x) { return n + x.centavos; }, 0);
+    var custos = l.filter(function (x) { return x.tipo !== "entrada" && x.situacao !== "prevista"; }).reduce(function (n, x) { return n + x.centavos; }, 0);
+    var aReceber = dados.caixa.filter(function (x) { return x.situacao === "prevista" && x.tipo === "entrada" && String(x.data).slice(0, 7) === mes; });
+    var atrasados = dados.caixa.filter(function (x) { return x.situacao === "prevista" && x.tipo === "entrada" && x.data < hoje; });
+    return { recebido: recebido, previsto: previsto, custos: custos, lucro: recebido + previsto - custos, aReceber: aReceber, atrasados: atrasados };
+  }
+
+  function desenhar() {
+    var pend = dados.aprovacoes.filter(function (a) { return a.status === "pendente"; });
+    var c = caixaDoMes();
+    var html = "";
+    if (aba === "inicio") {
+      html = '<div class="mapa-linha"><span>Para aprovar</span><b>' + pend.length + '</b></div>' +
+             '<div class="mapa-linha"><span>Leads no funil</span><b>' + dados.leads.length + '</b></div>' +
+             '<div class="mapa-linha"><span>Lucro estimado no mês</span><b>' + brl(c.lucro) + '</b></div>' +
+             '<div class="mapa-linha"><span>Cobranças atrasadas</span><b>' + c.atrasados.length + '</b></div>' +
+             '<h3 style="margin-top:18px">Importar do PC (só adiciona ou atualiza, não apaga)</h3>' +
+             '<p class="mapa-aviso">Escolha os arquivos de <b>C:\\Users\\natal\\EF-Vendas\\equipe-ia</b>.</p>' +
+             '<div class="mapa-linha"><span>leads.csv (segundo-cerebro)</span><input type="file" accept=".csv" data-importar="leads"></div>' +
+             '<div class="mapa-linha"><span>fluxo-caixa.json (segundo-cerebro)</span><input type="file" accept=".json" data-importar="caixa"></div>' +
+             '<div class="mapa-linha"><span>Fila: arquivos .md de para-aprovar</span><input type="file" accept=".md" multiple data-importar="fila"></div>';
+    } else if (aba === "leads") {
+      html = dados.leads.length ? dados.leads.slice(0, 200).map(function (l) {
+        return '<div class="mapa-linha"><span>' + esc(l.negocio) + '<br><small>' + esc(l.ramo) + ' · ' + esc(l.bairro) + '</small></span><small>' + esc(l.etapa) + '</small></div>';
+      }).join("") : '<p class="mapa-aviso">Nenhum lead ainda.</p>';
+    } else if (aba === "aprovar") {
+      html = pend.length ? pend.map(function (a) {
+        return '<div class="mapa-linha"><span><b>' + esc(a.titulo) + '</b><br><small>' + esc(a.tipo) + '</small><br>' + esc(a.texto) +
+               '<div class="mapa-acoes"><button data-decidir="' + esc(a.id) + '" data-status="aprovado">Aprovar</button>' +
+               '<button data-decidir="' + esc(a.id) + '" data-status="recusado">Recusar</button></div></span></div>';
+      }).join("") : '<p class="mapa-aviso">Nada esperando aprovação.</p>';
+    } else if (aba === "caixa") {
+      html = '<div class="mapa-linha"><span>Recebido no mês</span><b>' + brl(c.recebido) + '</b></div>' +
+             '<div class="mapa-linha"><span>Previsto no mês</span><b>' + brl(c.previsto) + '</b></div>' +
+             '<div class="mapa-linha"><span>Saídas no mês</span><b>' + brl(c.custos) + '</b></div>' +
+             '<div class="mapa-linha"><span>Lucro estimado no mês</span><b>' + brl(c.lucro) + '</b></div>' +
+             c.aReceber.map(function (x) { return '<div class="mapa-linha"><span>Vence ' + esc(x.data) + ' · ' + esc(x.cliente || x.descricao) + '</span><b>' + brl(x.centavos) + '</b></div>'; }).join("") +
+             c.atrasados.map(function (x) { return '<div class="mapa-linha"><span>Atrasado · ' + esc(x.cliente || x.descricao) + '</span><b>' + brl(x.centavos) + '</b></div>'; }).join("");
+    } else if (aba === "equipe") {
+      html = '<p class="mapa-aviso">Os agentes rodam no PC da EF (Claude Code). Esta tela mostra o que eles preparam e o que você aprova.</p>';
+    }
+    $("#conteudo").innerHTML = html;
+  }
+
+  // ---- importação dos arquivos do PC (feita no navegador, com o login de admin) ----
+  // CSV com ';' e aspas (leads.csv), JSON do fluxo (fluxo-caixa.json) e os .md da fila (para-aprovar)
+  function lerCsv(texto) {
+    var linhas = [], linha = [], campo = "", aspas = false;
+    for (var i = 0; i < texto.length; i++) {
+      var ch = texto[i];
+      if (aspas) {
+        if (ch === '"' && texto[i + 1] === '"') { campo += '"'; i++; }
+        else if (ch === '"') aspas = false;
+        else campo += ch;
+      } else if (ch === '"') aspas = true;
+      else if (ch === ";") { linha.push(campo); campo = ""; }
+      else if (ch === "\n") { linha.push(campo); linhas.push(linha); linha = []; campo = ""; }
+      else if (ch !== "\r") campo += ch;
+    }
+    if (campo || linha.length) { linha.push(campo); linhas.push(linha); }
+    return linhas;
+  }
+
+  async function gravarLote(tabela, linhas) {
+    for (var i = 0; i < linhas.length; i += 200) {
+      var r = await sb.from(tabela).upsert(linhas.slice(i, i + 200), { onConflict: "id" });
+      if (r.error) throw new Error(tabela + ": " + r.error.message);
+    }
+  }
+
+  async function importarLeads(file) {
+    var rows = lerCsv(await file.text());
+    var cab = rows.shift().map(function (c) { return c.trim(); });
+    var idx = function (n) { return cab.indexOf(n); };
+    var out = rows.filter(function (r) { return r[idx("id")]; }).map(function (r) {
+      var dados = {};
+      cab.forEach(function (c, i) { if (c && !["id", "negocio", "ramo", "bairro", "whatsapp", "etapa"].includes(c)) dados[c] = r[i] || ""; });
+      return { id: r[idx("id")].trim(), negocio: r[idx("negocio")] || "", ramo: (r[idx("ramo")] || "").trim(), bairro: r[idx("bairro")] || "",
+               whatsapp: r[idx("whatsapp")] || "", etapa: (r[idx("etapa")] || "novo").trim() || "novo", dados: dados, atualizado_em: new Date().toISOString() };
+    });
+    await gravarLote("mapa_leads", out);
+    return out.length;
+  }
+
+  async function importarCaixa(file) {
+    var lista = JSON.parse(await file.text());
+    var out = lista.map(function (l) {
+      return { id: String(l.id), tipo: l.tipo, data: l.data, forma: l.forma || "", centavos: Math.round(+l.centavos || 0),
+               descricao: l.descricao || "", cliente: l.cliente || "", situacao: l.situacao || "", recorrencia: l.recorrencia || null,
+               parcela: l.parcela || null, meses: l.meses || null, atualizado_em: new Date().toISOString() };
+    });
+    await gravarLote("mapa_caixa", out);
+    return out.length;
+  }
+
+  async function importarFila(files) {
+    var out = [];
+    for (var f of files) {
+      var texto = await f.text();
+      var titulo = (texto.split("\n").find(function (l) { return l.trim(); }) || f.name).replace(/^#+\s*/, "").slice(0, 200);
+      out.push({ id: f.name.replace(/\.md$/, ""), tipo: (f.name.match(/mensagem|post|proposta|cobranca/) || ["outro"])[0],
+                 titulo: titulo, texto: texto.slice(0, 20000), status: "pendente" });
+    }
+    await gravarLote("mapa_aprovacoes", out);
+    return out.length;
+  }
+
+  $("#conteudo").addEventListener("change", async function (e) {
+    var input = e.target; if (!input.dataset || !input.dataset.importar) return;
+    var files = Array.from(input.files || []); if (!files.length) return;
+    $("#estado").textContent = "Importando…";
+    try {
+      var n;
+      if (input.dataset.importar === "leads") n = await importarLeads(files[0]);
+      else if (input.dataset.importar === "caixa") n = await importarCaixa(files[0]);
+      else n = await importarFila(files);
+      $("#estado").textContent = "Importados " + n + " registro(s). Nada foi apagado.";
+      await carregarTudo();
+    } catch (err) {
+      console.error(err);
+      $("#estado").textContent = "Não consegui importar: " + err.message;
+    }
+    input.value = "";
+  });
+
+  async function decidir(id, status) {
+    var r = await sb.from("mapa_aprovacoes").update({ status: status, decidido_em: new Date().toISOString() }).eq("id", id);
+    if (r.error) { $("#estado").textContent = "Não deu para salvar. Tente de novo."; return; }
+    var a = dados.aprovacoes.find(function (x) { return x.id === id; });
+    if (a) { a.status = status; a.decidido_em = new Date().toISOString(); }
+    desenhar();
+  }
+
+  document.getElementById("abas").addEventListener("click", function (e) {
+    var b = e.target.closest("button[data-aba]"); if (!b) return;
+    aba = b.dataset.aba;
+    document.querySelectorAll("#abas button").forEach(function (x) { x.setAttribute("aria-pressed", String(x === b)); });
+    desenhar();
+  });
+  $("#conteudo").addEventListener("click", function (e) {
+    var b = e.target.closest("button[data-decidir]"); if (!b) return;
+    decidir(b.dataset.decidir, b.dataset.status);
+  });
+
+  (async function iniciar() {
+    if (!(await garantirAdmin())) return;
+    await carregarTudo();
+    // tempo real: mudou no banco, a tela atualiza
+    ["mapa_leads", "mapa_aprovacoes", "mapa_caixa"].forEach(function (t) {
+      sb.channel("mapa-" + t).on("postgres_changes", { event: "*", schema: "public", table: t }, carregarTudo).subscribe();
+    });
+    // reserva para quando o tempo real cair
+    setInterval(carregarTudo, 60000);
+  })();
+})();
+</script>
+</body>
+</html>
