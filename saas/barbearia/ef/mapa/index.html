@@ -111,12 +111,36 @@
     var r2 = await sb.from("mapa_aprovacoes").select("*").order("criado_em", { ascending: false }).limit(500);
     var r3 = await sb.from("mapa_caixa").select("*").order("data", { ascending: true }).limit(3000);
     var r4 = await sb.from("mapa_fila").select("*").order("criado_em", { ascending: false }).limit(30);
-    var r5 = await sb.from("mapa_pc_estado").select("dados,atualizado_em").eq("id", "estado").maybeSingle();
+    var r5 = await sb.from("mapa_pc_estado").select("id,dados,atualizado_em").limit(500);
     if (r1.error || r2.error || r3.error) { $("#estado").textContent = "Não consegui carregar. Tente de novo."; return; }
     d.leads = r1.data || []; d.aprovacoes = r2.data || []; d.caixa = r3.data || [];
-    d.fila = (r4 && r4.data) || []; d.pc = (r5 && r5.data) || null;
+    d.fila = (r4 && r4.data) || [];
+    d.pc = (r5 && r5.data && r5.data.length) ? { dados: montarEstado(r5.data), atualizado_em: r5.data.map(function (x) { return x.atualizado_em; }).sort().pop() } : null;
     $("#estado").textContent = "Atualizado às " + new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
     desenhar();
+  }
+
+  // O worker do PC grava o estado em linhas: "estado" (chaves pequenas) e "estado:<chave>" ou
+  // "estado:<chave>#n" (partes de até 30 KB, com dados.valor). Aqui juntamos tudo de volta.
+  function montarEstado(linhas) {
+    var out = {}, partes = {};
+    linhas.forEach(function (r) {
+      if (r.id === "estado") { Object.assign(out, r.dados || {}); return; }
+      if (String(r.id).indexOf("estado:") !== 0) return;
+      var chave = r.id.slice(7), n = 0, m = chave.match(/^(.*)#(\d+)$/);
+      if (m) { chave = m[1]; n = +m[2]; }
+      var v = r.dados && Object.prototype.hasOwnProperty.call(r.dados, "valor") ? r.dados.valor : r.dados;
+      (partes[chave] = partes[chave] || []).push([n, v]);
+    });
+    Object.keys(partes).forEach(function (k) {
+      var lista = partes[k].sort(function (a, b) { return a[0] - b[0]; }).map(function (x) { return x[1]; });
+      var val = lista.length === 1 ? lista[0] : lista.map(function (x) { return typeof x === "string" ? x : ""; }).join("");
+      if (typeof val === "string" && /^[\[{]/.test(val)) { try { val = JSON.parse(val); } catch (_) { /* texto mesmo */ } }
+      var cam = k.split("."), alvo = out;
+      cam.slice(0, -1).forEach(function (c) { alvo[c] = alvo[c] || {}; alvo = alvo[c]; });
+      alvo[cam[cam.length - 1]] = val;
+    });
+    return out;
   }
 
   // ---- caixa: mesma regra do PC (rotina caixa-do-dia) ----
@@ -243,15 +267,18 @@
 
   var ROTINA_NOME = { "Contatos novos": "contatos-novos", "Resumo do dia": "resumo-do-dia", "Caixa do dia": "caixa-do-dia", "Post do dia": "post-do-dia" };
   function estadoRotina(nome) {
-    var rs = d.pc && d.pc.dados && d.pc.dados.rotinas; var r = (rs || []).find(function (x) { return x.nome === nome; });
+    var rs = d.pc && d.pc.dados && d.pc.dados.rotinas; if (typeof rs === "string") { try { rs = JSON.parse(rs); } catch (_) { rs = []; } }
+    var r = (Array.isArray(rs) ? rs : []).find(function (x) { return x && x.nome === nome; });
     return r && r.status ? esc(r.status) : "";
   }
   function filaBloco() {
     var atual = d.pc ? new Date(d.pc.atualizado_em) : null;
     var online = atual && (Date.now() - atual.getTime()) < 90000;
-    var cab = '<div class="bloco"><h2>Pedidos e respostas</h2><p class="aviso">' + (online ? "PC conectado" : "PC sem conexão: os pedidos esperam o computador ligar") + '</p>';
+    var env = d.pc && d.pc.dados && d.pc.dados.envio; var envStatus = env && (env.status || env.estado) ? (env.status || env.estado) : "";
+    var cab = '<div class="bloco"><h2>Pedidos e respostas</h2><p class="aviso">' + (online ? "PC conectado" : "PC sem conexão: os pedidos esperam o computador ligar") + (envStatus ? " · WhatsApp automático: " + esc(envStatus) : "") + '</p>';
     var lista = d.fila.map(function (f) {
-      var r = f.resposta && (f.resposta.texto || f.resposta.erro || f.resposta.mensagem) || "";
+      var rr = f.resposta || {};
+      var r = rr.texto || rr.erro || rr.mensagem || rr.resposta || (rr.id ? "Pedido " + rr.id + " recebido pela equipe" : "") || (typeof rr === "string" ? rr : "");
       return '<div class="linha"><span><b>' + esc(f.acao) + '</b> <small>' + esc(new Date(f.criado_em).toLocaleString("pt-BR")) + '</small><br><small>' + esc(String(r).slice(0, 300)) + '</small></span><small>' + esc(f.status) + '</small></div>';
     }).join("");
     return cab + (lista || '<p class="aviso">Nenhum pedido ainda.</p>') + '</div>';
