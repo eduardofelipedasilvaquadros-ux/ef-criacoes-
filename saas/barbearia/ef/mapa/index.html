@@ -92,7 +92,7 @@
     ["Caixa do dia", "09:00", "Fecha o caixa e prepara cobranças."],
     ["Post do dia", "12:00", "Rascunho de post e roteiro para aprovação."]
   ];
-  var d = { leads: [], aprovacoes: [], caixa: [] };
+  var d = { leads: [], aprovacoes: [], caixa: [], fila: [], pc: null };
   var aba = "inicio", filtroEtapa = "todas", busca = "", editando = null;
 
   if (!sb) { $("#estado").textContent = "Falta ligar o banco (config.js)."; return; }
@@ -110,8 +110,11 @@
     var r1 = await sb.from("mapa_leads").select("*").order("atualizado_em", { ascending: false }).limit(2000);
     var r2 = await sb.from("mapa_aprovacoes").select("*").order("criado_em", { ascending: false }).limit(500);
     var r3 = await sb.from("mapa_caixa").select("*").order("data", { ascending: true }).limit(3000);
+    var r4 = await sb.from("mapa_fila").select("*").order("criado_em", { ascending: false }).limit(30);
+    var r5 = await sb.from("mapa_pc_estado").select("dados,atualizado_em").eq("id", "estado").maybeSingle();
     if (r1.error || r2.error || r3.error) { $("#estado").textContent = "Não consegui carregar. Tente de novo."; return; }
     d.leads = r1.data || []; d.aprovacoes = r2.data || []; d.caixa = r3.data || [];
+    d.fila = (r4 && r4.data) || []; d.pc = (r5 && r5.data) || null;
     $("#estado").textContent = "Atualizado às " + new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
     desenhar();
   }
@@ -234,14 +237,31 @@
 
   function rotinas() {
     return '<div class="bloco"><h2>Rotinas</h2><p class="aviso">As rotinas rodam no PC da EF (Claude Code). Para rodar agora ou ver o resultado, abra o painel do PC.</p>' +
-      ROTINAS.map(function (r) { return '<div class="linha"><span><b>' + esc(r[0]) + '</b> · ' + esc(r[1]) + '<br><small>' + esc(r[2]) + '</small></span><a href="' + PAINEL_PC + '" target="_blank" rel="noopener">Rodar no PC</a></div>'; }).join("") +
-      '</div>';
+      ROTINAS.map(function (r) { return '<div class="linha"><span><b>' + esc(r[0]) + '</b> · ' + esc(r[1]) + '<br><small>' + esc(r[2]) + '</small></span><button data-fila-rotina="' + esc(r[0]) + '" data-rotina="' + esc(ROTINA_NOME[r[0]]) + '">Rodar agora</button><small>' + estadoRotina(ROTINA_NOME[r[0]]) + '</small></div>'; }).join("") +
+      '</div>' + filaBloco();
+  }
+
+  var ROTINA_NOME = { "Contatos novos": "contatos-novos", "Resumo do dia": "resumo-do-dia", "Caixa do dia": "caixa-do-dia", "Post do dia": "post-do-dia" };
+  function estadoRotina(nome) {
+    var rs = d.pc && d.pc.dados && d.pc.dados.rotinas; var r = (rs || []).find(function (x) { return x.nome === nome; });
+    return r && r.status ? esc(r.status) : "";
+  }
+  function filaBloco() {
+    var atual = d.pc ? new Date(d.pc.atualizado_em) : null;
+    var online = atual && (Date.now() - atual.getTime()) < 90000;
+    var cab = '<div class="bloco"><h2>Pedidos e respostas</h2><p class="aviso">' + (online ? "PC conectado" : "PC sem conexão: os pedidos esperam o computador ligar") + '</p>';
+    var lista = d.fila.map(function (f) {
+      var r = f.resposta && (f.resposta.texto || f.resposta.erro || f.resposta.mensagem) || "";
+      return '<div class="linha"><span><b>' + esc(f.acao) + '</b> <small>' + esc(new Date(f.criado_em).toLocaleString("pt-BR")) + '</small><br><small>' + esc(String(r).slice(0, 300)) + '</small></span><small>' + esc(f.status) + '</small></div>';
+    }).join("");
+    return cab + (lista || '<p class="aviso">Nenhum pedido ainda.</p>') + '</div>';
   }
 
   function equipe() {
     return '<div class="bloco"><h2>Equipe de IA</h2><p class="aviso">Os agentes rodam no PC. Aqui você vê o que eles preparam; para pedir algo novo, abra o painel do PC.</p>' +
-      AGENTES.map(function (a) { return '<div class="linha"><span><b>' + esc(a[0]) + '</b><br><small>' + esc(a[1]) + '</small></span><a href="' + PAINEL_PC + '" target="_blank" rel="noopener">Pedir no PC</a></div>'; }).join("") +
-      '<div class="btns" style="margin-top:10px"><a href="' + PAINEL_PC + '" target="_blank" rel="noopener">Abrir painel do PC</a></div></div>';
+      AGENTES.map(function (a) { return '<div class="linha"><span><b>' + esc(a[0]) + '</b><br><small>' + esc(a[1]) + '</small></span></div>'; }).join("") +
+      '</div><div class="bloco"><h2>Pedir à equipe</h2><div class="form"><label style="grid-column:1/-1">O que você quer que a equipe faça?<textarea id="pedidoTexto" placeholder="Ex.: ache 10 barbearias sem site em Uvaranas"></textarea></label>' +
+      '<button data-fila-pedir="1">Enviar pedido</button></div></div>' + filaBloco();
   }
 
   function desenhar() {
@@ -283,6 +303,12 @@
     mensagemErro("Lançamento salvo."); await carregar();
   }
 
+  async function enfileirar(acao, payload, ok) {
+    var r = await sb.from("mapa_fila").insert({ acao: acao, payload: payload });
+    if (r.error) return mensagemErro("Não deu para enviar. Tente de novo.");
+    mensagemErro(ok); await carregar();
+  }
+
   async function decidir(id, status, texto) {
     var patch = { status: status, decidido_em: new Date().toISOString() };
     if (typeof texto === "string") patch.texto = texto;
@@ -308,6 +334,8 @@
     var dc = t.closest("button[data-decidir]"); if (dc) { decidir(dc.dataset.decidir, dc.dataset.status); return; }
     var st = t.closest("button[data-salvar-texto]");
     if (st) { var id = st.dataset.salvarTexto; var ta = document.querySelector('[data-texto="' + id + '"]'); decidir(id, "pendente", ta ? ta.value : ""); return; }
+    var fr = t.closest("button[data-fila-rotina]"); if (fr) { enfileirar("rodar_rotina", { rotina: fr.dataset.rotina }, "Rotina enviada ao PC."); return; }
+    if (t.closest("button[data-fila-pedir]")) { var tx = document.getElementById("pedidoTexto"); var txt = tx ? tx.value.trim() : ""; if (!txt) return mensagemErro("Escreva o pedido."); enfileirar("pedir", { texto: txt }, "Pedido enviado à equipe."); if (tx) tx.value = ""; return; }
     var cp = t.closest("button[data-copiar]");
     if (cp) { var ta2 = document.querySelector('[data-texto="' + cp.dataset.copiar + '"]'); if (ta2 && navigator.clipboard) { navigator.clipboard.writeText(ta2.value); mensagemErro("Texto copiado."); } return; }
   });
@@ -388,7 +416,7 @@
   (async function iniciar() {
     if (!(await garantirAdmin())) return;
     await carregar();
-    ["mapa_leads", "mapa_aprovacoes", "mapa_caixa"].forEach(function (t) {
+    ["mapa_leads", "mapa_aprovacoes", "mapa_caixa", "mapa_fila", "mapa_pc_estado"].forEach(function (t) {
       sb.channel("mapa-" + t).on("postgres_changes", { event: "*", schema: "public", table: t }, carregar).subscribe();
     });
     setInterval(carregar, 60000);
