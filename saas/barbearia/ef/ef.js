@@ -38,6 +38,40 @@ async function carregar() {
     if (o.valores) o.mensalidade = totalMes(o.valores); return o; });
   await carregarPagamentos();
   await carregarWpp();
+  await carregarMapa();
+}
+
+/* ---------------- Mapa da Empresa (SQL 045): resumo dentro desta tela ---------------- */
+// caixa da própria EF (mapa_caixa) é separado da "Receita mensal" dos clientes do SaaS: não soma nem duplica
+let mapa = null;
+async function carregarMapa() {
+  try {
+    const [cx, ld, ap] = await Promise.all([
+      sb.from("mapa_caixa").select("tipo,data,centavos,situacao"),
+      sb.from("mapa_leads").select("etapa"),
+      sb.from("mapa_aprovacoes").select("status"),
+    ]);
+    if (cx.error || ld.error || ap.error) { mapa = null; return; }
+    const m = hoje().slice(0, 7);
+    const doMes = cx.data.filter(l => String(l.data).slice(0, 7) === m && l.situacao !== "cancelada");
+    const soma = f => doMes.filter(f).reduce((s, l) => s + (+l.centavos || 0), 0) / 100;
+    const etapas = {};
+    ld.data.forEach(l => { etapas[l.etapa || "novo"] = (etapas[l.etapa || "novo"] || 0) + 1; });
+    mapa = {
+      recebido: soma(l => l.tipo === "entrada" && l.situacao !== "prevista"),
+      previsto: soma(l => l.tipo === "entrada" && l.situacao === "prevista"),
+      leads: ld.data.length, etapas,
+      pendentes: ap.data.filter(a => a.status === "pendente").length,
+    };
+  } catch (_) { mapa = null; }
+}
+function mapaCard() {
+  if (!mapa) return "";
+  const top = Object.entries(mapa.etapas).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k, n]) => `${esc(k)} ${n}`).join(" · ");
+  return `<div class="card ef-rec mapa-resumo"><small>Mapa da Empresa (caixa e vendas da EF)</small>
+    <div class="leg"><span>Recebido no mês: <em>${brl(mapa.recebido)}</em></span><span>Previsto: <em>${brl(mapa.previsto)}</em></span></div>
+    <div class="leg"><span>${mapa.leads} leads${top ? " · " + top : ""}</span><span class="${mapa.pendentes ? "neg" : ""}">${mapa.pendentes} para aprovar</span></div>
+    <div class="leg"><a class="btn mini" href="mapa/">Abrir Mapa da Empresa</a></div></div>`;
 }
 // plano da barbearia (SQL 044): básico R$ 69,00 ou com WhatsApp automático R$ 109,90. Sem o SQL ainda: nada muda na tela
 const PLANOS = { basico: { nome: "Básico", valor: 69 }, whatsapp: { nome: "Com WhatsApp", valor: 109.9 } };
@@ -216,6 +250,7 @@ function kpis() {
     ${exced ? `<div class="leg"><span>+ ${brl(exced * .25)} de notas extras neste mês</span></div>` : ""}
     ${pagamentos ? (() => { const m = hoje().slice(0, 7), doMes = pagamentos.filter(p => String(p.pago_em).slice(0, 7) === m), soma = doMes.reduce((t, p) => t + (+p.valor || 0), 0);
       return `<div class="leg rec-mes"><span>Recebido em ${MESES[+m.slice(5, 7) - 1]}: <em>${brl(soma)}</em>${doMes.length ? " · " + doMes.length + " pagamento" + (doMes.length > 1 ? "s" : "") : ""}</span></div>`; })() : ""}</div>
+  ${mapaCard()}
   <div class="funil">${["lead", "demo", "teste", "pagante"].map(k => `<button data-funil="${k}" class="${filtroSit === k ? "on" : ""} ${k === "pagante" ? "ok" : ""}" title="Mostrar só ${SIT[k]}"><b>${cont(k)}</b><small>${k === "teste" ? "Teste" : SIT[k]}</small></button>`).join("")}</div>`;
 }
 // funil: um toque filtra a lista (outro toque no mesmo volta para Todos)
