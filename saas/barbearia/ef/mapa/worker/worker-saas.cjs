@@ -13,16 +13,22 @@ const DIR = __dirname;
 function lerEnv(arq) {
   const o = {};
   if (!fs.existsSync(arq)) return o;
-  for (const linha of fs.readFileSync(arq, "utf8").split(/\r?\n/)) {
-    const m = linha.match(/^\s*([A-Z_]+)\s*=\s*(.*?)\s*$/);
-    if (m) o[m[1]] = m[2];
+  // aceita BOM, CRLF, aspas, espaços e valor na linha de baixo (quebra ao colar)
+  const linhas = fs.readFileSync(arq, "utf8").replace(/^\uFEFF/, "").split(/\r?\n/).map((l) => l.trim());
+  for (let i = 0; i < linhas.length; i++) {
+    const m = linhas[i].match(/^([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)$/);
+    if (!m) continue;
+    let v = m[2].trim().replace(/^["']+|["']+$/g, "");
+    if (!v && linhas[i + 1] && !linhas[i + 1].includes("=")) v = linhas[i + 1].replace(/^["']+|["']+$/g, "").trim();
+    o[m[1]] = v;
   }
   return o;
 }
 const env = lerEnv(path.join(DIR, "worker-saas.env"));
-const SB = env.SUPABASE_URL, KEY = env.SUPABASE_SERVICE_KEY;
+const SB = (env.SUPABASE_URL || "").replace(/\/+$/, ""), KEY = env.SUPABASE_SERVICE_KEY || "";
 const PAINEL = env.PAINEL_URL || "http://localhost:4000";
-if (!SB || !KEY) { console.error("Falta worker-saas.env com SUPABASE_URL e SUPABASE_SERVICE_KEY."); process.exit(1); }
+const faltam = [!SB && "SUPABASE_URL", !KEY && "SUPABASE_SERVICE_KEY"].filter(Boolean);
+if (faltam.length) { console.error("No worker-saas.env falta: " + faltam.join(", ") + ". Arquivo esperado em: " + path.join(DIR, "worker-saas.env")); process.exit(1); }
 const SENHA = JSON.parse(fs.readFileSync(path.join(DIR, "config.json"), "utf8")).senha;
 
 const H = { apikey: KEY, Authorization: "Bearer " + KEY, "Content-Type": "application/json" };
