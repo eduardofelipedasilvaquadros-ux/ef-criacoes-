@@ -48,6 +48,87 @@
   .aviso { color: var(--muted); font-size: 13px; }
   .estado { font-size: 13px; color: var(--muted); margin: 8px 0; min-height: 18px; }
   @media (max-width: 560px) { .mw { padding: 10px; } .linha { flex-direction: column; align-items: flex-start; } }
+  /* ---- visual v2: cartões explicados e gráficos responsivos ---- */
+  .mw { max-width: 1080px; }
+  .topo h1 { font-size: 28px; }
+  .abas { flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; padding: 2px 0 6px; margin: 14px 0 16px; }
+  .abas::-webkit-scrollbar { display: none; }
+  .abas button { flex: none; white-space: nowrap; }
+  .grade { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); }
+  .cartao { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 18px; min-width: 0; box-shadow: 0 10px 30px rgba(0,0,0,.18); }
+  .cartao header h2 { margin: 0; font-family: var(--font-display); font-size: 18px; }
+  .cartao header p { margin: 6px 0 16px; color: var(--muted); font-size: 13.5px; line-height: 1.5; }
+  .cartao.largo { grid-column: 1 / -1; }
+  @media (min-width: 880px) {
+    .grade { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; }
+    .cartao { padding: 22px; }
+    .kpis2 { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+  }
+  .kpis2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .kpi { background: var(--bg); border: 1px solid var(--line); border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .kpi small { color: var(--muted); font-size: 11.5px; text-transform: uppercase; letter-spacing: .04em; }
+  .kpi b { font-size: 22px; font-variant-numeric: tabular-nums; margin-top: 2px; }
+  .kpi > span { color: var(--muted); font-size: 12.5px; line-height: 1.4; }
+  .kpi .var { font-style: normal; font-size: 12.5px; margin-top: 4px; color: var(--muted); }
+  .kpi .var.alta { color: #4caf7a; }
+  .kpi .var.baixa { color: var(--bad); }
+  .kpi.alerta-kpi b { color: var(--bad); }
+  .alerta { margin: 14px 0 0; background: rgba(224,101,79,.12); border: 1px solid rgba(224,101,79,.45); border-radius: 12px; padding: 10px 12px; font-size: 13px; }
+  .legenda { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12.5px; color: var(--muted); margin: 0 0 12px; }
+  .legenda span { display: inline-flex; align-items: center; gap: 6px; }
+  .c-rec { background: #4caf7a; }
+  .c-prev { background: #d4af37; }
+  .c-sai { background: #e0654f; }
+  .legenda i, .bolinha { display: inline-block; width: 10px; height: 10px; border-radius: 3px; flex: none; }
+  .grafico { display: flex; gap: 8px; }
+  .eixo { position: relative; width: 62px; height: 200px; flex: none; font-size: 11px; color: var(--muted); }
+  .eixo span { position: absolute; right: 8px; transform: translateY(50%); white-space: nowrap; }
+  .area { flex: 1; min-width: 0; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .plot { position: relative; height: 200px; min-width: 560px; background-image: linear-gradient(to top, var(--line) 1px, transparent 1px); background-size: 100% 25%; background-position: 0 100%; background-repeat: repeat-y; }
+  .colunas { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 6px; padding: 0 6px; }
+  .coluna { display: flex; align-items: flex-end; gap: 3px; height: 100%; cursor: pointer; border-radius: 8px; }
+  .coluna:hover, .coluna:active { background: rgba(255,255,255,.05); }
+  .coluna i { flex: 1; min-height: 0; border-radius: 6px 6px 0 0; }
+  .meses { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 6px; min-width: 560px; padding: 8px 6px 0; text-align: center; }
+  .meses span { display: block; font-size: 12.5px; font-weight: 600; }
+  .meses small { display: block; font-size: 10.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .meses small.neg { color: var(--bad); }
+  .linha-wrap svg { width: 100%; height: auto; display: block; overflow: visible; }
+  .linha-wrap .zero { stroke: var(--muted); stroke-opacity: .5; stroke-width: 1; stroke-dasharray: 6 6; vector-effect: non-scaling-stroke; }
+  .linha-wrap .curva { fill: none; stroke: #d4af37; stroke-width: 3; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+  .linha-wrap .ponto { fill: #d4af37; stroke: var(--card); stroke-width: 4; cursor: pointer; }
+  .meses-l { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); text-align: center; font-size: 12px; font-weight: 600; color: var(--muted); margin-top: 6px; }
+  .resumo { margin: 12px 0 0; font-size: 13px; color: var(--muted); }
+  .resumo b { color: var(--text); }
+  .hbar { padding: 10px 0; border-bottom: 1px solid var(--line); cursor: pointer; }
+  .hbar:last-child { border-bottom: 0; }
+  .hbar-topo { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-size: 14px; }
+  .hbar-topo b { font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .hbar-topo em { font-style: normal; color: var(--muted); font-weight: 500; font-size: 12px; margin-left: 6px; }
+  .trilho { display: flex; height: 10px; background: var(--line); border-radius: 99px; overflow: hidden; margin-top: 8px; }
+  .trilho i { display: block; height: 100%; flex: none; }
+  .dica { margin-top: 14px; font-size: 13px; color: var(--muted); background: var(--bg); border: 1px dashed var(--line); border-radius: 12px; padding: 10px 12px; min-height: 20px; line-height: 1.4; }
+  .dica.ativa { color: var(--text); border-style: solid; }
+  .vazio { text-align: center; padding: 24px 12px; color: var(--muted); border: 1px dashed var(--line); border-radius: 14px; }
+  .vazio b { display: block; color: var(--text); margin-bottom: 4px; }
+  .vazio p { margin: 0; font-size: 13px; line-height: 1.5; }
+  .lista .linha { padding: 10px 0; }
+  .lanc { align-items: center; }
+  .lanc .lanc-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  details.novo { padding: 0; overflow: hidden; }
+  details.novo summary { cursor: pointer; padding: 16px 18px; font-weight: 700; font-family: var(--font-display); list-style: none; }
+  details.novo summary::-webkit-details-marker { display: none; }
+  details.novo[open] summary { border-bottom: 1px solid var(--line); }
+  details.novo .explica { margin: 14px 18px 0; color: var(--muted); font-size: 13px; line-height: 1.5; }
+  details.novo .form { padding: 14px 18px 18px; }
+  .filtros-caixa { grid-template-columns: repeat(2, minmax(120px, 220px)); }
+  @media (max-width: 560px) {
+    .mw { padding: 12px; }
+    .cartao { padding: 16px; border-radius: 16px; }
+    .kpi b { font-size: 19px; }
+    .hbar-topo { font-size: 13px; }
+  }
+
 </style>
 <script src="../../config.js?v=20261221mapa2"></script>
 <script src="../../vendor/supabase-2.119.2.js?v=20261221mapa2"></script>
@@ -164,18 +245,22 @@
   // ---- telas ----
   function inicio() {
     var m = hoje().slice(0, 7), c = caixaMes(m), pend = d.aprovacoes.filter(function (a) { return a.status === "pendente"; });
-    return '<div class="bloco"><h2>Agora</h2><div class="kpis">' +
-      '<div class="kpi"><small>Para aprovar</small><b>' + pend.length + '</b></div>' +
-      '<div class="kpi"><small>Leads no funil</small><b>' + d.leads.length + '</b></div>' +
-      '<div class="kpi"><small>Recebido no mês</small><b>' + brl(c.recebido) + '</b></div>' +
-      '<div class="kpi"><small>Previsto no mês</small><b>' + brl(c.previsto) + '</b></div>' +
-      '<div class="kpi"><small>Lucro estimado</small><b>' + brl(c.lucro) + '</b></div>' +
-      '<div class="kpi"><small>Atrasados</small><b class="' + (atrasados().length ? "neg" : "") + '">' + atrasados().length + '</b></div>' +
-      '</div></div>' +
-      '<div class="bloco"><h2>Importar do PC</h2><p class="aviso">Adiciona ou atualiza por id, sem apagar nada. Escolha os arquivos de C:\\Users\\natal\\EF-Vendas\\equipe-ia.</p>' +
+    var atr = atrasados(), nomeMes = MESES_LONGO[+m.slice(5, 7) - 1];
+    return '<div class="grade">' +
+      '<section class="cartao largo"><header><h2>Agora</h2><p>O que pede atenção hoje. Os valores são de ' + esc(nomeMes) + '.</p></header><div class="kpis2">' +
+      kpi("Para aprovar", String(pend.length), pend.length ? "Esperando a sua decisão." : "Nada pendente.") +
+      kpi("Leads no funil", String(d.leads.length), "Negócios em contato ou prospectados.") +
+      kpi("Recebido no mês", brl(c.recebido), "Já entrou em " + nomeMes + ".") +
+      kpi("Previsto no mês", brl(c.previsto), "Combinado para o mês.") +
+      kpi("Lucro estimado", brl(c.lucro), "Recebido + previsto − saídas.", "", c.lucro < 0 ? "alerta-kpi" : "") +
+      kpi("Atrasados", String(atr.length), atr.length ? "Cobranças vencidas." : "Nenhuma vencida.", "", atr.length ? "alerta-kpi" : "") +
+      "</div>" + (pend.length ? '<div class="btns" style="margin-top:14px"><button data-ir="aprovar">Ver para aprovar</button></div>' : "") + "</section>" +
+      cartao("Últimos 6 meses", "Mostra se o caixa vem crescendo. Verde: recebido. Dourado: previsto. Vermelho: saídas. Embaixo, o lucro de cada mês.", legenda() + graficoMeses(ultimosMeses(6)), "largo") +
+      '<section class="cartao"><header><h2>Importar do PC</h2><p>Adiciona ou atualiza por id, sem apagar nada. Escolha os arquivos de C:\\Users\\natal\\EF-Vendas\\equipe-ia.</p></header>' +
       '<div class="linha"><span>leads.csv (segundo-cerebro)</span><input type="file" accept=".csv" data-importar="leads"></div>' +
       '<div class="linha"><span>fluxo-caixa.json (segundo-cerebro)</span><input type="file" accept=".json" data-importar="caixa"></div>' +
-      '<div class="linha"><span>Fila: .md de para-aprovar</span><input type="file" accept=".md" multiple data-importar="fila"></div></div>';
+      '<div class="linha"><span>Fila: .md de para-aprovar</span><input type="file" accept=".md" multiple data-importar="fila"></div></section>' +
+      "</div>";
   }
 
   function leads() {
@@ -194,42 +279,11 @@
       '<div class="bloco"><h2>Funil</h2><div class="filtros">' + chips.join("") + '</div>' +
       '<input id="busca" type="search" placeholder="Buscar negócio, ramo, bairro ou telefone" value="' + esc(busca) + '" style="width:100%;margin-bottom:8px;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px">' +
       (lista.length ? lista.slice(0, 300).map(function (l) {
-        var zap = telefoneWa(l.whatsapp) ? '<button data-zap="' + esc(l.id) + '">WhatsApp</button>' : "";
-        var env = (l.dados && l.dados.zap_enviado_em) ? '<small>enviado ' + esc(new Date(l.dados.zap_enviado_em).toLocaleDateString("pt-BR")) + '</small><button data-desfazer-zap="' + esc(l.id) + '" class="ghost">Desfazer</button>' : "";
+        var zap = l.whatsapp ? '<a href="https://wa.me/' + esc(String(l.whatsapp).replace(/\D/g, "")) + '" target="_blank" rel="noopener">WhatsApp</a>' : "";
         return '<div class="linha"><span><b>' + esc(l.negocio) + '</b><br><small>' + esc(l.ramo) + ' · ' + esc(l.bairro) + ' · ' + esc(l.whatsapp) + '</small></span>' +
-          '<span class="btns"><small>' + esc(l.etapa) + '</small>' + zap + env + '<button data-editar-lead="' + esc(l.id) + '" class="ghost">Editar</button></span></div>';
+          '<span class="btns"><small>' + esc(l.etapa) + '</small>' + zap + '<button data-editar-lead="' + esc(l.id) + '" class="ghost">Editar</button></span></div>';
       }).join("") : '<p class="aviso">Nenhum lead com esse filtro.</p>') + '</div>';
   }
-  // ---- WhatsApp do lead: abre wa.me com a mensagem pronta e marca como enviado (com desfazer) ----
-  function telefoneWa(t) {
-    var n = String(t || "").replace(/\D/g, "").replace(/^0+/, "");
-    if (!n) return "";
-    if (n.indexOf("55") !== 0 || n.length <= 11) n = "55" + n;
-    return n;
-  }
-  function textoZap(l) {
-    return (l.dados && l.dados.mensagem) || ("Oi! Tudo bem? Aqui é o Eduardo, da EF Criações. Posso te mostrar como um site pode trazer mais clientes para " + (l.negocio || "o seu negócio") + "?");
-  }
-  function abrirZap(id) {
-    var l = d.leads.find(function (x) { return x.id === id; });
-    if (!l) return;
-    var tel = telefoneWa(l.whatsapp);
-    if (!tel) return mensagemErro("Este lead não tem WhatsApp cadastrado.");
-    // abre antes de qualquer await: o iPhone bloqueia janela aberta fora do toque
-    window.open("https://wa.me/" + tel + "?text=" + encodeURIComponent(textoZap(l)), "_blank");
-    marcarZap(id, new Date().toISOString());
-  }
-  async function marcarZap(id, quando) {
-    var l = d.leads.find(function (x) { return x.id === id; });
-    if (!l) return;
-    var dados = Object.assign({}, l.dados || {});
-    if (quando) dados.zap_enviado_em = quando; else delete dados.zap_enviado_em;
-    var r = await sb.from("mapa_leads").update({ dados: dados, atualizado_em: new Date().toISOString() }).eq("id", id);
-    if (r.error) return mensagemErro("Não deu para marcar. Tente de novo.");
-    mensagemErro(quando ? "WhatsApp aberto com a mensagem pronta. Marcado como enviado." : "Marcação desfeita.");
-    await carregar();
-  }
-
   function formLead(l) {
     var v = l || { id: "", negocio: "", ramo: "", bairro: "", whatsapp: "", etapa: "novo" };
     var opts = ETAPAS.map(function (e) { return '<option value="' + e + '"' + (v.etapa === e ? " selected" : "") + '>' + e + '</option>'; }).join("");
@@ -260,11 +314,45 @@
     }).join("");
   }
 
-  // ---- gráficos do caixa (SVG leve, sem bibliotecas) ----
+  // ---- caixa e início: cartões explicados, gráficos em HTML/CSS (nítidos e rolam no iPhone) ----
+  var MESES_LONGO = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];
+  var formAberto = false;
+  function curto(c) {
+    var v = Math.round((+c || 0) / 100), a = Math.abs(v);
+    var s = a >= 1000 ? (a / 1000).toLocaleString("pt-BR", { maximumFractionDigits: 1 }) + " mil" : a.toLocaleString("pt-BR");
+    return (v < 0 ? "−" : "") + "R$ " + s;
+  }
+  function passo(x) {
+    if (!(x > 0)) return 1;
+    var p = Math.pow(10, Math.floor(Math.log10(x))), f = x / p;
+    return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * p;
+  }
   function anosDisponiveis() {
     var s = {}; s[hoje().slice(0, 4)] = true;
     d.caixa.forEach(function (x) { if (x.data) s[String(x.data).slice(0, 4)] = true; });
     return Object.keys(s).sort();
+  }
+  function mesDoAno(ano, i) {
+    var c = caixaMes(ano + "-" + String(i + 1).padStart(2, "0"));
+    c.nome = MESES_LONGO[i]; return c;
+  }
+  function ultimosMeses(n) {
+    var out = [], agora = new Date();
+    for (var k = n - 1; k >= 0; k--) {
+      var dt = new Date(agora.getFullYear(), agora.getMonth() - k, 1);
+      var c = caixaMes(dt.getFullYear() + "-" + String(dt.getMonth() + 1).padStart(2, "0"));
+      c.nome = MESES_LONGO[dt.getMonth()]; out.push(c);
+    }
+    return out;
+  }
+  function totais(lista) {
+    return lista.reduce(function (t, m) { t.recebido += m.recebido; t.previsto += m.previsto; t.saidas += m.saidas; t.lucro += m.lucro; return t; }, { recebido: 0, previsto: 0, saidas: 0, lucro: 0 });
+  }
+  function periodoAnterior(ano, mesSel) {
+    var out = [], i;
+    if (mesSel) { i = +mesSel - 1; out.push(i === 0 ? mesDoAno(String(+ano - 1), 11) : mesDoAno(ano, i - 1)); }
+    else for (i = 0; i < 12; i++) out.push(mesDoAno(String(+ano - 1), i));
+    return out;
   }
   function somaPor(chave, ano, mes) {
     var out = {};
@@ -280,36 +368,65 @@
     return d.caixa.filter(function (x) { return x.tipo === "entrada" && x.situacao === "prevista" && String(x.data).slice(0, 4) === ano; })
       .reduce(function (n, x) { return n + (x.centavos || 0); }, 0);
   }
-  function svgBarras(meses) {
-    var W = 640, H = 230, pad = 8, base = 200, grupo = (W - pad * 2) / 12;
-    var max = Math.max(1, Math.max.apply(null, meses.map(function (m) { return Math.max(m.recebido, m.previsto, m.saidas); })));
-    var alt = function (v) { return Math.max(0, Math.round(v / max * (base - 10))); };
-    var out = "";
-    meses.forEach(function (m, i) {
-      var x = pad + i * grupo + 4, bw = (grupo - 8) / 3;
-      [[m.recebido, "#4caf7a", "Recebido"], [m.previsto, "#d4af37", "Previsto"], [m.saidas, "#e0654f", "Saídas"]].forEach(function (s, j) {
-        var h = alt(s[0]);
-        out += '<rect x="' + (x + j * bw).toFixed(1) + '" y="' + (base - h) + '" width="' + (bw - 2).toFixed(1) + '" height="' + h + '" fill="' + s[1] + '"><title>' + MESES[i] + ' · ' + s[2] + ': ' + brl(s[0]) + '</title></rect>';
-      });
-      out += '<text x="' + (x + bw * 1.5).toFixed(1) + '" y="' + (H - 6) + '" text-anchor="middle" class="eixo">' + MESES[i].slice(0, 3) + '</text>';
-    });
-    return '<svg viewBox="0 0 ' + W + ' ' + H + '" width="100%" role="img" aria-label="Entradas e saídas por mês"><line x1="0" x2="' + W + '" y1="' + base + '" y2="' + base + '" stroke="var(--line)"/>' + out + '</svg>';
+  function vazio(titulo, texto) { return '<div class="vazio"><b>' + esc(titulo) + '</b><p>' + esc(texto) + '</p></div>'; }
+  function legenda() {
+    return '<div class="legenda"><span><i class="c-rec"></i>Recebido</span><span><i class="c-prev"></i>Previsto</span><span><i class="c-sai"></i>Saídas</span></div>';
   }
-  function svgLinha(meses) {
-    var W = 640, H = 220, pad = 8, top = 12, base = 190, grupo = (W - pad * 2) / 12;
+  function cartao(titulo, explica, corpo, extra) {
+    return '<section class="cartao ' + (extra || "") + '"><header><h2>' + esc(titulo) + '</h2><p>' + esc(explica) + '</p></header>' + corpo +
+      '<div class="dica">Toque numa coluna, linha ou barra para ver os números.</div></section>';
+  }
+  function kpi(rotulo, valor, explica, extra, classe) {
+    return '<div class="kpi ' + (classe || "") + '"><small>' + esc(rotulo) + '</small><b>' + valor + '</b><span>' + esc(explica) + '</span>' + (extra || "") + '</div>';
+  }
+  function variacao(atual, anterior, rot, inverter) {
+    if (!anterior) return '<em class="var">' + (atual ? "sem comparação ainda" : "sem movimento") + '</em>';
+    var p = Math.round((atual - anterior) / Math.abs(anterior) * 100);
+    var bom = inverter ? p <= 0 : p >= 0;
+    return '<em class="var ' + (p === 0 ? "" : bom ? "alta" : "baixa") + '">' + (p >= 0 ? "▲ " : "▼ ") + Math.abs(p) + "% " + esc(rot) + "</em>";
+  }
+  function graficoMeses(meses) {
+    var max = Math.max.apply(null, [0].concat(meses.map(function (m) { return Math.max(m.recebido, m.previsto, m.saidas); })));
+    if (!max) return vazio("Nenhum lançamento neste período ainda.", "Registre um lançamento em Novo lançamento e o gráfico aparece aqui.");
+    var topo = passo(max / 4) * 4;
+    var pct = function (v) { return (Math.max(0, v) / topo * 100).toFixed(2); };
+    var eixo = [0, 1, 2, 3, 4].map(function (k) { return '<span style="bottom:' + (k * 25) + '%">' + (k === 0 ? "R$ 0" : curto(topo * k / 4)) + "</span>"; }).join("");
+    var colunas = meses.map(function (m) {
+      var tip = m.nome + " · recebido " + brl(m.recebido) + " · previsto " + brl(m.previsto) + " · saídas " + brl(m.saidas) + " · lucro " + brl(m.lucro);
+      return '<div class="coluna" data-tip="' + esc(tip) + '"><i class="c-rec" style="height:' + pct(m.recebido) + '%"></i><i class="c-prev" style="height:' + pct(m.previsto) + '%"></i><i class="c-sai" style="height:' + pct(m.saidas) + '%"></i></div>';
+    }).join("");
+    var rotulos = meses.map(function (m) { return "<div><span>" + m.nome.slice(0, 3) + '</span><small class="' + (m.lucro < 0 ? "neg" : "") + '">' + curto(m.lucro) + "</small></div>"; }).join("");
+    var colsCss = "grid-template-columns:repeat(" + meses.length + ",minmax(0,1fr))";
+    var larg = meses.length > 6 ? "min-width:560px;" : "min-width:0;";
+    return '<div class="grafico"><div class="eixo">' + eixo + '</div><div class="area"><div class="plot" style="' + larg + '"><div class="colunas" style="' + colsCss + '">' + colunas + '</div></div><div class="meses" style="' + colsCss + ";" + larg + '">' + rotulos + "</div></div></div>";
+  }
+  function graficoLucro(meses) {
+    if (!meses.some(function (m) { return m.recebido || m.previsto || m.saidas; })) return vazio("Sem movimento no ano ainda.", "A linha começa a aparecer quando houver o primeiro lançamento.");
+    var W = 1200, H = 260, pad = 24;
     var vals = meses.map(function (m) { return m.acum; });
     var min = Math.min(0, Math.min.apply(null, vals)), max = Math.max(0, Math.max.apply(null, vals)), faixa = (max - min) || 1;
-    var y = function (v) { return base - ((v - min) / faixa) * (base - top); };
-    var pts = meses.map(function (m, i) { return [pad + i * grupo + grupo / 2, y(m.acum)]; });
+    var x = function (i) { return (i + 0.5) / 12 * W; };
+    var y = function (v) { return H - pad - (v - min) / faixa * (H - pad * 2); };
+    var pts = meses.map(function (m, i) { return [x(i), y(m.acum)]; });
+    var base = y(0).toFixed(1);
     var linha = pts.map(function (p) { return p[0].toFixed(1) + "," + p[1].toFixed(1); }).join(" ");
-    var dots = pts.map(function (p, i) { return '<circle cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) + '" r="4" fill="var(--accent)"><title>' + MESES[i] + ': ' + brl(meses[i].acum) + '</title></circle>'; }).join("");
-    var rot = pts.map(function (p, i) { return '<text x="' + p[0].toFixed(1) + '" y="' + (H - 4) + '" text-anchor="middle" class="eixo">' + MESES[i].slice(0, 3) + '</text>'; }).join("");
-    return '<svg viewBox="0 0 ' + W + ' ' + H + '" width="100%" role="img" aria-label="Lucro acumulado no ano"><line x1="0" x2="' + W + '" y1="' + y(0).toFixed(1) + '" y2="' + y(0).toFixed(1) + '" stroke="var(--line)" stroke-dasharray="4 4"/><polyline points="' + linha + '" fill="none" stroke="var(--accent)" stroke-width="2.5"/>' + dots + rot + '</svg>';
+    var area = "M" + pts[0][0].toFixed(1) + "," + base + " " + pts.map(function (p) { return "L" + p[0].toFixed(1) + "," + p[1].toFixed(1); }).join(" ") + " L" + pts[11][0].toFixed(1) + "," + base + " Z";
+    var dots = pts.map(function (p, i) { return '<circle cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) + '" r="13" class="ponto" data-tip="' + esc(meses[i].nome + ": lucro acumulado " + brl(meses[i].acum)) + '"/>'; }).join("");
+    var svg = '<svg viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="Lucro acumulado no ano"><defs><linearGradient id="gradLucro" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#d4af37" stop-opacity=".38"/><stop offset="1" stop-color="#d4af37" stop-opacity="0"/></linearGradient></defs>' +
+      '<line x1="0" x2="' + W + '" y1="' + base + '" y2="' + base + '" class="zero"/><path d="' + area + '" fill="url(#gradLucro)"/><polyline points="' + linha + '" class="curva"/>' + dots + "</svg>";
+    var rot = meses.map(function (m) { return "<span>" + m.nome.slice(0, 3) + "</span>"; }).join("");
+    return '<div class="linha-wrap">' + svg + '<div class="meses-l">' + rot + "</div></div>" +
+      '<p class="resumo">Acumulado no fim do ano: <b>' + brl(meses[11].acum) + "</b></p>";
   }
-  function barrasHoriz(itens) {
-    if (!itens.length) return '<p class="aviso">Sem dados neste período.</p>';
-    var max = Math.max(1, Math.max.apply(null, itens.map(function (i) { return i.valor; })));
-    return itens.map(function (i) { return '<div class="linha" style="display:block;padding:6px 0"><div style="display:flex;justify-content:space-between;gap:8px"><span>' + esc(i.label) + '</span><b>' + brl(i.valor) + '</b></div><div class="barra"><i style="width:' + (i.valor / max * 100) + '%;background:var(--accent)"></i></div></div>'; }).join("");
+  function barrasH(itens, cor) {
+    if (!itens.length) return vazio("Sem valores neste período.", "Quando houver entradas, elas aparecem aqui com a parte de cada uma.");
+    var total = itens.reduce(function (n, i) { return n + i.valor; }, 0) || 1;
+    var max = Math.max.apply(null, itens.map(function (i) { return i.valor; })) || 1;
+    return itens.map(function (i) {
+      var parte = Math.round(i.valor / total * 100);
+      var tip = i.label + " · " + brl(i.valor) + " · " + parte + "% do total";
+      return '<div class="hbar" data-tip="' + esc(tip) + '"><div class="hbar-topo"><span>' + esc(i.label) + "</span><b>" + brl(i.valor) + "<em>" + parte + '%</em></b></div><div class="trilho"><i style="width:' + (i.valor / max * 100).toFixed(1) + "%;background:" + cor + '"></i></div></div>';
+    }).join("");
   }
   function barrasClientes() {
     var o = {};
@@ -319,50 +436,54 @@
       if (x.situacao === "prevista") o[x.cliente].prev += x.centavos; else o[x.cliente].rec += x.centavos;
     });
     var ks = Object.keys(o).sort(function (a, b) { return (o[b].rec + o[b].prev) - (o[a].rec + o[a].prev); });
-    if (!ks.length) return '<p class="aviso">Sem lançamentos de clientes.</p>';
-    var max = Math.max(1, Math.max.apply(null, ks.map(function (k) { return o[k].rec + o[k].prev; })));
+    if (!ks.length) return vazio("Ainda não há entradas de clientes.", "Ao lançar uma entrada com o nome do cliente, ela aparece aqui.");
+    var max = Math.max.apply(null, ks.map(function (k) { return o[k].rec + o[k].prev; })) || 1;
     return ks.map(function (k) {
-      return '<div class="linha" style="display:block"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><b>' + esc(k) + '</b><small>recebido ' + brl(o[k].rec) + ' · a receber ' + brl(o[k].prev) + '</small></div><div class="barra"><i style="width:' + (o[k].rec / max * 100) + '%;background:#4caf7a"></i><i style="width:' + (o[k].prev / max * 100) + '%;background:#d4af37"></i></div></div>';
+      var tip = k + " · recebido " + brl(o[k].rec) + " · a receber " + brl(o[k].prev);
+      return '<div class="hbar" data-tip="' + esc(tip) + '"><div class="hbar-topo"><span>' + esc(k) + "</span><b>" + brl(o[k].rec + o[k].prev) + '</b></div><div class="trilho"><i style="width:' + (o[k].rec / max * 100).toFixed(1) + '%;background:' + CORES.rec + '"></i><i style="width:' + (o[k].prev / max * 100).toFixed(1) + '%;background:' + CORES.prev + '"></i></div></div>';
     }).join("");
+  }
+  var CORES = { rec: "#4caf7a", prev: "#d4af37", sai: "#e0654f" };
+  function irPara(a) {
+    aba = a;
+    document.querySelectorAll("#abas button").forEach(function (x) { x.setAttribute("aria-pressed", String(x.dataset.aba === a)); });
+    desenhar();
   }
 
   function caixa() {
     var anos = anosDisponiveis();
     var ano = fAno && anos.indexOf(fAno) >= 0 ? fAno : hoje().slice(0, 4);
     var mesSel = fMes;
-    var meses = MESES.map(function (nome, i) {
-      var mes = ano + "-" + String(i + 1).padStart(2, "0");
-      var c = caixaMes(mes); c.nome = nome; c.mes = mes; return c;
-    });
-    var acum = 0;
-    meses.forEach(function (m) { acum += m.lucro; m.acum = acum; });
-    var escolhidos = mesSel ? [meses[+mesSel - 1]] : meses;
-    var tot = escolhidos.reduce(function (t, m) { t.recebido += m.recebido; t.previsto += m.previsto; t.saidas += m.saidas; t.lucro += m.lucro; return t; }, { recebido: 0, previsto: 0, saidas: 0, lucro: 0 });
-    var titulo = (mesSel ? MESES[+mesSel - 1] + " de " : "") + ano;
-    var filtros = '<div class="bloco"><div class="form" style="grid-template-columns:repeat(2,minmax(120px,220px))">' +
-      '<label>Ano<select data-filtro="ano">' + anos.map(function (a) { return '<option value="' + a + '"' + (a === ano ? " selected" : "") + ">" + a + "</option>"; }).join("") + '</select></label>' +
-      '<label>Mês<select data-filtro="mes"><option value="">Ano inteiro</option>' + MESES.map(function (n, i) { return '<option value="' + (i + 1) + '"' + (String(i + 1) === mesSel ? " selected" : "") + ">" + n + "</option>"; }).join("") + '</select></label></div></div>';
-    var kpis = '<div class="bloco"><h2>Caixa de ' + esc(titulo) + '</h2><div class="kpis">' +
-      '<div class="kpi"><small>Recebido</small><b>' + brl(tot.recebido) + '</b></div>' +
-      '<div class="kpi"><small>Previsto</small><b>' + brl(tot.previsto) + '</b></div>' +
-      '<div class="kpi"><small>Saídas</small><b>' + brl(tot.saidas) + '</b></div>' +
-      '<div class="kpi"><small>Lucro estimado</small><b>' + brl(tot.lucro) + '</b></div></div>' +
-      (atrasados().length ? '<p class="neg" style="margin-top:8px">Atrasados: ' + atrasados().map(function (x) { return esc(x.cliente || x.descricao) + ' ' + brl(x.centavos); }).join(" · ") + '</p>' : "") + '</div>';
-    var graficos = '<div class="bloco"><h2>Entradas e saídas de ' + ano + '</h2>' +
-      '<div class="legenda"><span><i style="background:#4caf7a"></i>Recebido</span><span><i style="background:#d4af37"></i>Previsto</span><span><i style="background:#e0654f"></i>Saídas</span></div>' + svgBarras(meses) + '</div>' +
-      '<div class="bloco"><h2>Projeção acumulada de ' + ano + '</h2><p class="aviso">Lucro (recebido + previsto − saídas) somado mês a mês.</p>' + svgLinha(meses) + '</div>' +
-      '<div class="bloco"><h2>Formas de pagamento' + (mesSel ? "" : " de " + ano) + '</h2>' + barrasHoriz(somaPor("forma", ano, mesSel)) + '</div>' +
-      '<div class="bloco"><h2>A receber por ano</h2>' + barrasHoriz(anos.map(function (a) { return { label: a, valor: previstoDoAno(a) }; })) + '</div>' +
-      '<div class="bloco"><h2>Histórico por cliente</h2>' + barrasClientes() + '</div>';
-    var anual = meses.map(function (c) {
-      return '<div class="linha"><span>' + c.nome + '</span><span class="btns"><small>recebido ' + brl(c.recebido) + '</small><small>previsto ' + brl(c.previsto) + '</small><b>' + brl(c.lucro) + '</b></span></div>';
-    }).join("");
-    var lanc = d.caixa.slice().filter(function (x) { return !mesSel || String(x.data).slice(5, 7) === mesSel; })
+    var meses = [], i;
+    for (i = 0; i < 12; i++) meses.push(mesDoAno(ano, i));
+    var acum = 0; meses.forEach(function (m) { acum += m.lucro; m.acum = acum; });
+    var tot = totais(mesSel ? [meses[+mesSel - 1]] : meses);
+    var ant = totais(periodoAnterior(ano, mesSel));
+    var rot = mesSel ? "vs mês anterior" : "vs ano anterior";
+    var rotuloPer = mesSel ? MESES_LONGO[+mesSel - 1] + " de " + ano : "ano de " + ano;
+    var atr = atrasados();
+    var filtro = '<div class="form filtros-caixa"><label>Ano<select data-filtro="ano">' +
+      anos.map(function (a) { return '<option value="' + a + '"' + (a === ano ? " selected" : "") + ">" + a + "</option>"; }).join("") +
+      '</select></label><label>Mês<select data-filtro="mes"><option value="">Ano inteiro</option>' +
+      MESES_LONGO.map(function (n, k) { return '<option value="' + (k + 1) + '"' + (String(k + 1) === mesSel ? " selected" : "") + ">" + n + "</option>"; }).join("") +
+      "</select></label></div>";
+    var topo = '<section class="cartao largo"><header><h2>Caixa · ' + esc(rotuloPer) + '</h2><p>Escolha o ano e, se quiser, um mês. Os números e os gráficos mudam com a escolha.</p></header>' + filtro +
+      (atr.length ? '<div class="alerta">Atrasados: ' + atr.map(function (x) { return esc(x.cliente || x.descricao) + " " + brl(x.centavos); }).join(" · ") + "</div>" : "") +
+      '<div class="kpis2" style="margin-top:14px">' +
+      kpi("Recebido", brl(tot.recebido), "Já entrou no caixa.", variacao(tot.recebido, ant.recebido, rot)) +
+      kpi("Previsto", brl(tot.previsto), "Combinado, ainda não pago.", variacao(tot.previsto, ant.previsto, rot)) +
+      kpi("Saídas", brl(tot.saidas), "Gastos e investimentos pagos.", variacao(tot.saidas, ant.saidas, rot, true)) +
+      kpi("Lucro estimado", brl(tot.lucro), "Recebido + previsto − saídas.", variacao(tot.lucro, ant.lucro, rot), tot.lucro < 0 ? "alerta-kpi" : "") +
+      "</div></section>";
+    var lancs = d.caixa.slice().filter(function (x) { return !mesSel || String(x.data).slice(5, 7) === mesSel; })
       .sort(function (a, b) { return String(b.data).localeCompare(String(a.data)); }).slice(0, 60).map(function (x) {
-      return '<div class="linha"><span><b>' + esc(x.descricao || x.cliente) + '</b><br><small>' + esc(x.data) + ' · ' + esc(x.forma) + ' · ' + esc(x.situacao) + '</small></span><b class="' + (x.tipo === "entrada" ? "" : "neg") + '">' + (x.tipo === "entrada" ? "+" : "−") + brl(x.centavos) + '</b></div>';
-    }).join("") || '<p class="aviso">Nenhum lançamento neste período.</p>';
-    return filtros + kpis + graficos +
-      '<div class="bloco"><h2>Novo lançamento</h2><div class="form" data-form="caixa">' +
+        var ent = x.tipo === "entrada";
+        return '<div class="linha lanc"><span class="bolinha ' + (ent ? "c-rec" : "c-sai") + '"></span><span class="lanc-txt"><b>' + esc(x.descricao || x.cliente || x.tipo) + "</b><small>" + esc(x.data) + " · " + esc(x.forma || "") + " · " + esc(x.situacao) + '</small></span><b class="' + (ent ? "" : "neg") + '">' + (ent ? "+" : "−") + brl(x.centavos) + "</b></div>";
+      }).join("") || vazio("Nenhum lançamento neste período.", "Use Novo lançamento para registrar.");
+    var projecao = meses.map(function (c) {
+      return '<div class="linha"><span><b>' + c.nome + "</b><br><small>recebido " + brl(c.recebido) + " · previsto " + brl(c.previsto) + '</small></span><b class="' + (c.lucro < 0 ? "neg" : "") + '">' + brl(c.lucro) + "</b></div>";
+    }).join("");
+    var form = '<details class="cartao largo novo"' + (formAberto ? " open" : "") + '><summary>+ Novo lançamento</summary><p class="explica">Entradas, saídas e investimentos. Uma entrada “prevista” conta como combinado até ser marcada como recebida.</p><div class="form" data-form="caixa">' +
       '<label>Tipo<select name="tipo"><option value="entrada">Entrada</option><option value="saida">Saída</option><option value="investimento">Investimento</option></select></label>' +
       '<label>Data<input type="date" name="data" value="' + hoje() + '"></label>' +
       '<label>Valor (R$)<input name="valor" inputmode="decimal" placeholder="0,00"></label>' +
@@ -371,9 +492,17 @@
       '<label>Descrição<input name="descricao"></label>' +
       '<label>Situação<select name="situacao"><option value="recebida">Recebida</option><option value="prevista">Prevista</option></select></label>' +
       '<label>Parcelas (opcional)<input name="parcelas" inputmode="numeric" placeholder="1"></label>' +
-      '<button data-salvar-caixa="1">Salvar lançamento</button></div></div>' +
-      '<div class="bloco"><h2>Projeção mês a mês de ' + ano + '</h2>' + anual + '</div>' +
-      '<div class="bloco"><h2>Últimos lançamentos</h2>' + lanc + '</div>';
+      '<button data-salvar-caixa="1">Salvar lançamento</button></div></details>';
+    var grade = '<div class="grade">' +
+      cartao("Entradas e saídas por mês", "Cada coluna é um mês. Verde: já recebido. Dourado: combinado, ainda não pago. Vermelho: saídas. Embaixo, o lucro do mês.", legenda() + graficoMeses(meses), "largo") +
+      cartao("Lucro acumulado no ano", "A linha soma o lucro mês a mês. Subindo, o caixa está no positivo. Descendo, aquele mês gastou mais do que entrou.", graficoLucro(meses)) +
+      cartao("Formas de pagamento", "De onde vem o dinheiro neste período. Conta recebido e previsto, e mostra a parte de cada forma.", barrasH(somaPor("forma", ano, mesSel), CORES.prev)) +
+      cartao("A receber por ano", "Valores combinados que ainda não entraram, somados por ano da data prevista.", barrasH(anos.map(function (a) { return { label: a, valor: previstoDoAno(a) }; }).filter(function (x) { return x.valor; }), CORES.prev)) +
+      cartao("Clientes", "Quanto cada cliente já pagou (verde) e quanto ainda deve (dourado). Vale para todo o histórico.", barrasClientes(), "largo") +
+      cartao("Projeção mês a mês", "Resumo de cada mês do ano. O lucro é só daquele mês, sem somar os anteriores.", '<div class="lista">' + projecao + "</div>") +
+      cartao("Lançamentos", "Os mais recentes do período escolhido, do mais novo para o mais antigo.", '<div class="lista">' + lancs + "</div>") +
+      "</div>";
+    return topo + form + grade;
   }
 
   function rotinas() {
@@ -475,11 +604,14 @@
     desenhar();
   });
 
+  $("#conteudo").addEventListener("toggle", function (e) { if (e.target && e.target.classList && e.target.classList.contains("novo")) formAberto = e.target.open; }, true);
+
   $("#conteudo").addEventListener("click", function (e) {
     var t = e.target;
+    var tp = t.closest && t.closest("[data-tip]");
+    if (tp) { var cg = tp.closest(".cartao"); var dc = cg && cg.querySelector(".dica"); if (dc) { dc.textContent = tp.getAttribute("data-tip"); dc.classList.add("ativa"); } return; }
+    var ir = t.closest && t.closest("button[data-ir]"); if (ir) { irPara(ir.dataset.ir); return; }
     var et = t.closest("button[data-etapa]"); if (et) { filtroEtapa = et.dataset.etapa; desenhar(); return; }
-    var zp = t.closest("button[data-zap]"); if (zp) { abrirZap(zp.dataset.zap); return; }
-    var dz = t.closest("button[data-desfazer-zap]"); if (dz) { marcarZap(dz.dataset.desfazerZap, null); return; }
     var ed = t.closest("button[data-editar-lead]"); if (ed) { editando = { tipo: "lead", id: ed.dataset.editarLead }; desenhar(); return; }
     if (t.closest("button[data-cancelar]")) { editando = null; desenhar(); return; }
     if (t.closest("button[data-salvar-lead]")) { salvarLead(t.closest(".form")); return; }
