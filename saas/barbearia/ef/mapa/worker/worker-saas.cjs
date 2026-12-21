@@ -10,6 +10,24 @@ const fs = require("fs");
 const path = require("path");
 
 const DIR = __dirname;
+
+// registro em arquivo (worker-saas.log) para diagnosticar sem a janela
+const LOG = path.join(DIR, "worker-saas.log");
+const _log = console.log.bind(console), _err = console.error.bind(console);
+const gravarLog = (...a) => { try { fs.appendFileSync(LOG, new Date().toISOString() + " " + a.join(" ") + "\n"); } catch (_) {} };
+console.log = (...a) => { _log(...a); gravarLog(...a); };
+console.error = (...a) => { _err(...a); gravarLog("ERRO", ...a); };
+
+// só um worker por vez: se já houver outro vivo, este encerra (evita dois processos pegarem o mesmo pedido)
+const TRAVA = path.join(DIR, "worker-saas.lock");
+function travar() {
+  try {
+    const antes = Number(fs.readFileSync(TRAVA, "utf8"));
+    if (antes && antes !== process.pid) { try { process.kill(antes, 0); return false; } catch (_) { /* processo morto */ } }
+  } catch (_) { /* sem trava */ }
+  fs.writeFileSync(TRAVA, String(process.pid));
+  return true;
+}
 function lerEnv(arq) {
   const o = {};
   if (!fs.existsSync(arq)) return o;
@@ -87,10 +105,12 @@ async function publicarEstado() {
     const e = await painel("GET", "/api/estado");
     // a lista completa de leads fica no banco (Mapa); aqui vai só o que a tela mostra
     const { leads, ...resto } = e;
-    await sb("mapa_pc_estado?on_conflict=id", {
+    // formato de lista (upsert em lote) e sem query string: o PostgREST aceita e não reclama de JSON
+    const corpo = JSON.stringify([{ id: "estado", dados: resto, atualizado_em: new Date().toISOString() }]);
+    await sb("mapa_pc_estado", {
       method: "POST",
       headers: { Prefer: "resolution=merge-duplicates,return=minimal" },
-      body: JSON.stringify({ id: "estado", dados: resto, atualizado_em: new Date().toISOString() }),
+      body: corpo,
     });
   } catch (e) {
     console.error("estado:", e.message);
@@ -104,6 +124,7 @@ async function ciclo() {
   try { await rodarFila(); } catch (e) { console.error("fila:", e.message); }
   finally { ocupado = false; }
 }
+if (!travar()) { console.error("Já existe outro worker do Mapa rodando. Este encerra."); process.exit(0); }
 console.log("Worker do Mapa ligado. Painel:", PAINEL);
 setInterval(ciclo, 3000);
 setInterval(publicarEstado, 20000);
