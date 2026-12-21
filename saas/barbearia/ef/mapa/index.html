@@ -1,30 +1,44 @@
 <!doctype html>
-<html lang="pt-BR">
+<html lang="pt-BR" data-tema="preto-dourado">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>EF Criações · Mapa da Empresa</title>
-<link rel="stylesheet" href="../../../tema.css?v=20261221mapa">
-<link rel="stylesheet" href="../ef.css?v=20261221mapa">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@600;700;800&display=swap">
+<link rel="stylesheet" href="../../tema.css?v=20261221visual">
+<link rel="stylesheet" href="../../painel/painel.css?v=20261221visual">
+<link rel="stylesheet" href="../ef.css?v=20261221visual">
 <style>
-  .mapa-tabs { display: flex; gap: 6px; flex-wrap: wrap; margin: 12px 0; }
-  .mapa-tabs button { padding: 8px 12px; border-radius: 999px; border: 1px solid var(--line, #333); background: transparent; color: inherit; cursor: pointer; }
-  .mapa-tabs button[aria-pressed="true"] { background: var(--gold-hi, #d4af37); color: #111; }
-  .mapa-linha { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line, #333); }
-  .mapa-linha small { opacity: .7; }
-  .mapa-acoes { display: flex; gap: 8px; margin-top: 6px; }
-  .mapa-aviso { font-size: 13px; opacity: .75; }
+  body { background: var(--bg); color: var(--text); font-family: var(--font-body); margin: 0; }
+  .mapa-wrap { max-width: 860px; margin: 0 auto; padding: 16px; }
+  .mapa-wrap h1 { font-family: var(--font-display); color: var(--gold-hi, #d4af37); margin: 4px 0 2px; }
+  .mapa-tabs { display: flex; gap: 6px; flex-wrap: wrap; margin: 14px 0; }
+  .mapa-tabs button { background: var(--card); border: 1px solid var(--line); color: var(--muted); border-radius: 10px; padding: 8px 14px; font-weight: 600; font-size: 13.5px; cursor: pointer; }
+  .mapa-tabs button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); border-color: transparent; }
+  .mapa-box { background: var(--card); border: 1px solid var(--line); border-radius: var(--r, 14px); padding: 14px; }
+  .mapa-linha { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+  .mapa-linha:last-child { border-bottom: 0; }
+  .mapa-linha small { color: var(--muted); }
+  .mapa-linha b { font-variant-numeric: tabular-nums; }
+  .mapa-acoes { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+  .mapa-acoes button, .mapa-box button, .mapa-box label.btn { background: var(--accent); color: var(--on-accent); border: 0; border-radius: 10px; padding: 9px 14px; font-weight: 600; cursor: pointer; }
+  .mapa-acoes button[data-status="recusado"] { background: transparent; color: var(--bad); border: 1px solid var(--bad); }
+  .mapa-aviso { font-size: 13px; color: var(--muted); }
+  .mapa-estado { margin-top: 12px; font-size: 13px; color: var(--muted); }
+  input[type=file] { color: var(--muted); max-width: 100%; }
+  .neg { color: var(--bad); }
+  @media (max-width: 560px) { .mapa-wrap { padding: 12px; } .mapa-linha { flex-direction: column; align-items: flex-start; } }
 </style>
 <script src="../../config.js?v=20261221mapa"></script>
 <script src="../../vendor/supabase-2.119.2.js?v=20261221mapa"></script>
 <script src="../../nucleo.js?v=20261221mapa"></script>
 </head>
 <body>
-<main style="max-width: 760px; margin: 0 auto; padding: 16px;">
+<main class="mapa-wrap">
   <header>
-    <h1 style="margin:0">Mapa da Empresa</h1>
-    <p class="mapa-aviso">Área da EF Criações. Só o administrador enxerga estes dados.</p>
+    <h1>Mapa da Empresa</h1>
+    <p class="mapa-aviso">Área da EF Criações. Só o administrador enxerga estes dados. <a href="../" style="color:var(--gold-hi,#d4af37)">← Clientes</a></p>
   </header>
   <nav class="mapa-tabs" id="abas">
     <button data-aba="inicio" aria-pressed="true">Início</button>
@@ -34,7 +48,7 @@
     <button data-aba="equipe" aria-pressed="false">Equipe</button>
   </nav>
   <section id="conteudo" aria-live="polite">Carregando…</section>
-  <p class="mapa-aviso" id="estado"></p>
+  <p class="mapa-estado" id="estado"></p>
 </main>
 <script>
 (function () {
@@ -115,7 +129,7 @@
     } else if (aba === "equipe") {
       html = '<p class="mapa-aviso">Os agentes rodam no PC da EF (Claude Code). Esta tela mostra o que eles preparam e o que você aprova.</p>';
     }
-    $("#conteudo").innerHTML = html;
+    $("#conteudo").innerHTML = '<div class="mapa-box">' + html + '</div>';
   }
 
   // ---- importação dos arquivos do PC (feita no navegador, com o login de admin) ----
