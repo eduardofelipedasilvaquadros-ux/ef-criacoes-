@@ -49,7 +49,27 @@
   .estado { font-size: 13px; color: var(--muted); margin: 8px 0; min-height: 18px; }
   @media (max-width: 560px) { .mw { padding: 10px; } .linha { flex-direction: column; align-items: flex-start; } }
   /* ---- visual v2: cartões explicados e gráficos responsivos ---- */
-  .mw { max-width: 1080px; }
+  .mw { max-width: 1480px; }
+  .grade.tres { gap: 16px; }
+  /* largura total em todas as abas: a área de conteúdo distribui os blocos pela tela */
+  #conteudo { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; width: 100%; }
+  #conteudo > .grade, #conteudo > .cartao.largo, #conteudo > details.largo, #conteudo > .alerta { grid-column: 1 / -1; }
+  #conteudo > .bloco { margin-bottom: 0; }
+  @media (min-width: 880px) { #conteudo { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; } }
+  @media (min-width: 1200px) { #conteudo { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  .pilha { display: flex; flex-direction: column-reverse; width: 72%; height: 100%; margin: 0 auto; }
+  .pilha i { display: block; flex: none; }
+  .c-cor { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: middle; }
+  .sub-t { font-family: var(--font-display); font-size: 15px; margin: 22px 0 10px; }
+  .tab-cli { display: flex; flex-direction: column; }
+  .cli-h, .cli-row { display: grid; grid-template-columns: 1.7fr 1fr 1fr 1fr; gap: 10px; align-items: center; font-size: 13.5px; padding: 10px 8px; }
+  .cli-h { color: var(--muted); font-size: 11.5px; text-transform: uppercase; letter-spacing: .04em; border-bottom: 1px solid var(--line); }
+  .cli-row { background: none; border: 0; border-bottom: 1px solid var(--line); color: var(--text); text-align: left; cursor: pointer; font: inherit; border-radius: 8px; }
+  .cli-row:hover, .cli-row.ativo { background: rgba(212,175,55,.08); }
+  .cli-row b { font-variant-numeric: tabular-nums; text-align: right; }
+  .cli-h span:not(:first-child), .cli-row span:not(:first-child) { text-align: right; font-variant-numeric: tabular-nums; }
+  @media (min-width: 1200px) { .grade.tres { grid-template-columns: repeat(3, minmax(0, 1fr)); } .grade.tres .duplo { grid-column: span 2; } }
+  @media (max-width: 560px) { .cli-h span:nth-child(2), .cli-h span:nth-child(3), .cli-row span:nth-child(2), .cli-row span:nth-child(3) { display: none; } .cli-h, .cli-row { grid-template-columns: 1fr auto; } }
   .topo h1 { font-size: 28px; }
   .abas { flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; padding: 2px 0 6px; margin: 14px 0 16px; }
   .abas::-webkit-scrollbar { display: none; }
@@ -450,6 +470,108 @@
     desenhar();
   }
 
+  var PALETA = ["#d4af37", "#4caf7a", "#5b9bd5", "#e0654f", "#b084cc", "#f0a04b", "#7f8c8d"];
+  var clienteSel = null;
+  function zerosAno() { var a = []; for (var k = 0; k < 12; k++) a.push(0); return a; }
+  function listaClientes() {
+    var o = {};
+    d.caixa.forEach(function (x) {
+      if (x.tipo !== "entrada" || !x.cliente || x.situacao === "cancelada") return;
+      o[x.cliente] = o[x.cliente] || { nome: x.cliente, rec: 0, prev: 0 };
+      if (x.situacao === "prevista") o[x.cliente].prev += x.centavos || 0; else o[x.cliente].rec += x.centavos || 0;
+    });
+    return Object.keys(o).map(function (k) { return o[k]; }).sort(function (a, b) { return (b.rec + b.prev) - (a.rec + a.prev); });
+  }
+  function clientesDoAno(ano) {
+    var tot = {}, mat = {};
+    d.caixa.forEach(function (x) {
+      var dt = String(x.data);
+      if (x.tipo !== "entrada" || !x.cliente || x.situacao === "cancelada" || dt.slice(0, 4) !== ano) return;
+      var mi = +dt.slice(5, 7) - 1;
+      if (mi < 0 || mi > 11) return;
+      mat[x.cliente] = mat[x.cliente] || zerosAno();
+      mat[x.cliente][mi] += x.centavos || 0;
+      tot[x.cliente] = (tot[x.cliente] || 0) + (x.centavos || 0);
+    });
+    var ordem = Object.keys(tot).sort(function (a, b) { return tot[b] - tot[a]; });
+    return { top: ordem.slice(0, 6), resto: ordem.slice(6), mat: mat };
+  }
+  function colunasEmpilhadas(meses, segsDe, vazioTitulo, vazioTexto) {
+    var linhas = meses.map(function (m) {
+      var s = segsDe(m).filter(function (x) { return x.v > 0; });
+      return { s: s, t: s.reduce(function (n, x) { return n + x.v; }, 0), nome: m.nome };
+    });
+    var max = Math.max.apply(null, [0].concat(linhas.map(function (x) { return x.t; })));
+    if (!max) return vazio(vazioTitulo, vazioTexto);
+    var escala = passo(max / 4) * 4;
+    var eixo = [0, 1, 2, 3, 4].map(function (k) { return '<span style="bottom:' + (k * 25) + '%">' + (k === 0 ? "R$ 0" : curto(escala * k / 4)) + "</span>"; }).join("");
+    var colunas = linhas.map(function (x) {
+      var tip = x.nome + " · total " + brl(x.t) + x.s.map(function (g) { return " · " + g.nome + " " + brl(g.v); }).join("");
+      var segs = x.s.map(function (g) { return '<i style="height:' + (g.v / escala * 100).toFixed(2) + "%;background:" + g.cor + '"></i>'; }).join("");
+      return '<div class="coluna" data-tip="' + esc(tip) + '"><div class="pilha">' + segs + "</div></div>";
+    }).join("");
+    var rotulos = linhas.map(function (x) { return "<div><span>" + x.nome.slice(0, 3) + "</span><small>" + curto(x.t) + "</small></div>"; }).join("");
+    var larg = meses.length > 6 ? "min-width:560px;" : "min-width:0;";
+    var cols = "grid-template-columns:repeat(" + meses.length + ",minmax(0,1fr))";
+    return '<div class="grafico"><div class="eixo">' + eixo + '</div><div class="area"><div class="plot" style="' + larg + '"><div class="colunas" style="' + cols + '">' + colunas + '</div></div><div class="meses" style="' + cols + ";" + larg + '">' + rotulos + "</div></div></div>";
+  }
+  function projecaoTotal(meses) {
+    return colunasEmpilhadas(meses, function (m) { return [{ v: m.recebido, cor: CORES.rec, nome: "recebido" }, { v: m.previsto, cor: CORES.prev, nome: "previsto" }]; },
+      "Sem entradas neste ano ainda.", "Os lançamentos do ano aparecem aqui em colunas empilhadas.");
+  }
+  function projecaoPorCliente(meses, ano) {
+    var c = clientesDoAno(ano);
+    var legenda = c.top.map(function (n, k) { return '<span><i class="c-cor" style="background:' + PALETA[k] + '"></i>' + esc(n) + "</span>"; }).join("") +
+      (c.resto.length ? '<span><i class="c-cor" style="background:#555"></i>Outros</span>' : "");
+    var corpo = colunasEmpilhadas(meses, function (m) {
+      var i = meses.indexOf(m);
+      var segs = c.top.map(function (n, k) { return { v: (c.mat[n] || zerosAno())[i], cor: PALETA[k], nome: n }; });
+      var outros = c.resto.reduce(function (s, n) { return s + ((c.mat[n] || zerosAno())[i]); }, 0);
+      if (outros) segs.push({ v: outros, cor: "#555", nome: "Outros" });
+      return segs;
+    }, "Sem entradas de clientes neste ano.", "Quando houver lançamentos com cliente, eles aparecem aqui por cor.");
+    return '<div class="legenda">' + legenda + "</div>" + corpo;
+  }
+  function listaClientesHtml() {
+    var ls = listaClientes();
+    if (!ls.length) return vazio("Ainda não há entradas de clientes.", "Ao lançar uma entrada com o nome do cliente, ela aparece nesta lista.");
+    return '<div class="tab-cli"><div class="cli-h"><span>Cliente</span><span>Recebido</span><span>A receber</span><span>Total</span></div>' +
+      ls.map(function (c) {
+        return '<button class="cli-row' + (clienteSel === c.nome ? " ativo" : "") + '" data-cliente="' + esc(c.nome) + '"><span>' + esc(c.nome) + "</span><span>" + brl(c.rec) + "</span><span>" + brl(c.prev) + "</span><b>" + brl(c.rec + c.prev) + "</b></button>";
+      }).join("") + "</div>";
+  }
+  function detalheCliente(nome, ano) {
+    var ls = d.caixa.filter(function (x) { return x.tipo === "entrada" && x.cliente === nome && x.situacao !== "cancelada"; })
+      .sort(function (a, b) { return String(a.data).localeCompare(String(b.data)); });
+    if (!ls.length) return null;
+    var rec = 0, prev = 0;
+    ls.forEach(function (x) { if (x.situacao === "prevista") prev += x.centavos || 0; else rec += x.centavos || 0; });
+    var meses = [];
+    for (var i = 0; i < 12; i++) {
+      var pre = ano + "-" + String(i + 1).padStart(2, "0"), r = 0, p = 0;
+      ls.forEach(function (x) { if (String(x.data).slice(0, 7) !== pre) return; if (x.situacao === "prevista") p += x.centavos || 0; else r += x.centavos || 0; });
+      meses.push({ nome: MESES_LONGO[i], recebido: r, previsto: p, saidas: 0, lucro: r + p });
+    }
+    var prox = ls.filter(function (x) { return x.situacao === "prevista"; }).slice(0, 6);
+    var txtParc = function (x) { return x.parcela && x.meses ? " · parcela " + x.parcela + " de " + x.meses : ""; };
+    var proxHtml = prox.length ? '<div class="lista">' + prox.map(function (x) {
+      return '<div class="linha"><span><b>' + esc(x.data) + "</b><br><small>" + esc(x.forma || "") + esc(txtParc(x)) + '</small></span><b>' + brl(x.centavos) + "</b></div>";
+    }).join("") + "</div>" : vazio("Nenhum vencimento previsto.", "Lançamentos com situação prevista aparecem aqui.");
+    var todos = ls.slice().reverse().map(function (x) {
+      return '<div class="linha lanc"><span class="bolinha ' + (x.situacao === "prevista" ? "c-prev" : "c-rec") + '"></span><span class="lanc-txt"><b>' + esc(x.descricao || x.cliente) + "</b><small>" + esc(x.data) + " · " + esc(x.forma || "") + " · " + esc(x.situacao) + esc(txtParc(x)) + "</small></span><b>" + brl(x.centavos) + "</b></div>";
+    }).join("");
+    var kp = '<div class="kpis2">' +
+      kpi("Total contratado", brl(rec + prev), "Recebido somado ao previsto.") +
+      kpi("Recebido", brl(rec), "Já pago.") +
+      kpi("A receber", brl(prev), "Ainda não pago.") +
+      kpi("Lançamentos", String(ls.length), "Entradas deste cliente.") + "</div>";
+    return cartao("Cliente · " + nome, "Tudo o que foi lançado para este cliente. Toque em outro cliente na lista, ou feche.",
+      '<div class="btns" style="margin-bottom:12px"><button class="ghost" data-voltar-cliente="1">Fechar detalhes</button></div>' + kp +
+      '<h3 class="sub-t">Mês a mês em ' + esc(ano) + "</h3>" + legenda() + graficoMeses(meses) +
+      '<h3 class="sub-t">Próximos vencimentos</h3>' + proxHtml +
+      '<h3 class="sub-t">Todos os lançamentos</h3><div class="lista">' + (todos || vazio("Sem lançamentos.", "")) + "</div>", "largo");
+  }
+
   function caixa() {
     var anos = anosDisponiveis();
     var ano = fAno && anos.indexOf(fAno) >= 0 ? fAno : hoje().slice(0, 4);
@@ -467,7 +589,7 @@
       '</select></label><label>Mês<select data-filtro="mes"><option value="">Ano inteiro</option>' +
       MESES_LONGO.map(function (n, k) { return '<option value="' + (k + 1) + '"' + (String(k + 1) === mesSel ? " selected" : "") + ">" + n + "</option>"; }).join("") +
       "</select></label></div>";
-    var topo = '<section class="cartao largo"><header><h2>Caixa · ' + esc(rotuloPer) + '</h2><p>Escolha o ano e, se quiser, um mês. Os números e os gráficos mudam com a escolha.</p></header>' + filtro +
+    var topo = '<section class="cartao largo"><header><h2>Caixa · ' + esc(rotuloPer) + '</h2><p>Escolha o ano (inclui os anos com lançamentos futuros) e, se quiser, um mês. Os números e os gráficos mudam com a escolha.</p></header>' + filtro +
       (atr.length ? '<div class="alerta">Atrasados: ' + atr.map(function (x) { return esc(x.cliente || x.descricao) + " " + brl(x.centavos); }).join(" · ") + "</div>" : "") +
       '<div class="kpis2" style="margin-top:14px">' +
       kpi("Recebido", brl(tot.recebido), "Já entrou no caixa.", variacao(tot.recebido, ant.recebido, rot)) +
@@ -475,14 +597,12 @@
       kpi("Saídas", brl(tot.saidas), "Gastos e investimentos pagos.", variacao(tot.saidas, ant.saidas, rot, true)) +
       kpi("Lucro estimado", brl(tot.lucro), "Recebido + previsto − saídas.", variacao(tot.lucro, ant.lucro, rot), tot.lucro < 0 ? "alerta-kpi" : "") +
       "</div></section>";
-    var lancs = d.caixa.slice().filter(function (x) { return !mesSel || String(x.data).slice(5, 7) === mesSel; })
-      .sort(function (a, b) { return String(b.data).localeCompare(String(a.data)); }).slice(0, 60).map(function (x) {
+    var lancs = d.caixa.slice().filter(function (x) { var dt = String(x.data); return dt.slice(0, 4) === ano && (!mesSel || dt.slice(5, 7) === mesSel); })
+      .sort(function (a, b) { return String(b.data).localeCompare(String(a.data)); }).slice(0, 80).map(function (x) {
         var ent = x.tipo === "entrada";
-        return '<div class="linha lanc"><span class="bolinha ' + (ent ? "c-rec" : "c-sai") + '"></span><span class="lanc-txt"><b>' + esc(x.descricao || x.cliente || x.tipo) + "</b><small>" + esc(x.data) + " · " + esc(x.forma || "") + " · " + esc(x.situacao) + '</small></span><b class="' + (ent ? "" : "neg") + '">' + (ent ? "+" : "−") + brl(x.centavos) + "</b></div>";
+        var parc = x.parcela && x.meses ? " · parcela " + x.parcela + " de " + x.meses : "";
+        return '<div class="linha lanc"><span class="bolinha ' + (ent ? "c-rec" : "c-sai") + '"></span><span class="lanc-txt"><b>' + esc(x.descricao || x.cliente || x.tipo) + "</b><small>" + esc(x.data) + " · " + esc(x.forma || "") + " · " + esc(x.situacao) + esc(parc) + '</small></span><b class="' + (ent ? "" : "neg") + '">' + (ent ? "+" : "−") + brl(x.centavos) + "</b></div>";
       }).join("") || vazio("Nenhum lançamento neste período.", "Use Novo lançamento para registrar.");
-    var projecao = meses.map(function (c) {
-      return '<div class="linha"><span><b>' + c.nome + "</b><br><small>recebido " + brl(c.recebido) + " · previsto " + brl(c.previsto) + '</small></span><b class="' + (c.lucro < 0 ? "neg" : "") + '">' + brl(c.lucro) + "</b></div>";
-    }).join("");
     var form = '<details class="cartao largo novo"' + (formAberto ? " open" : "") + '><summary>+ Novo lançamento</summary><p class="explica">Entradas, saídas e investimentos. Uma entrada “prevista” conta como combinado até ser marcada como recebida.</p><div class="form" data-form="caixa">' +
       '<label>Tipo<select name="tipo"><option value="entrada">Entrada</option><option value="saida">Saída</option><option value="investimento">Investimento</option></select></label>' +
       '<label>Data<input type="date" name="data" value="' + hoje() + '"></label>' +
@@ -493,14 +613,18 @@
       '<label>Situação<select name="situacao"><option value="recebida">Recebida</option><option value="prevista">Prevista</option></select></label>' +
       '<label>Parcelas (opcional)<input name="parcelas" inputmode="numeric" placeholder="1"></label>' +
       '<button data-salvar-caixa="1">Salvar lançamento</button></div></details>';
-    var grade = '<div class="grade">' +
+    var detalhe = clienteSel ? detalheCliente(clienteSel, ano) : null;
+    if (clienteSel && !detalhe) clienteSel = null;
+    var grade = '<div class="grade tres">' +
       cartao("Entradas e saídas por mês", "Cada coluna é um mês. Verde: já recebido. Dourado: combinado, ainda não pago. Vermelho: saídas. Embaixo, o lucro do mês.", legenda() + graficoMeses(meses), "largo") +
+      cartao("Projeção total de entradas", "Quanto o caixa deve receber em cada mês: verde o que já entrou, dourado o que ainda vai entrar.", legenda() + projecaoTotal(meses), "duplo") +
       cartao("Lucro acumulado no ano", "A linha soma o lucro mês a mês. Subindo, o caixa está no positivo. Descendo, aquele mês gastou mais do que entrou.", graficoLucro(meses)) +
+      cartao("Projeção por cliente", "Cada cor é um cliente. A altura mostra quanto ele entra em cada mês, recebido e previsto somados.", projecaoPorCliente(meses, ano), "largo") +
       cartao("Formas de pagamento", "De onde vem o dinheiro neste período. Conta recebido e previsto, e mostra a parte de cada forma.", barrasH(somaPor("forma", ano, mesSel), CORES.prev)) +
       cartao("A receber por ano", "Valores combinados que ainda não entraram, somados por ano da data prevista.", barrasH(anos.map(function (a) { return { label: a, valor: previstoDoAno(a) }; }).filter(function (x) { return x.valor; }), CORES.prev)) +
-      cartao("Clientes", "Quanto cada cliente já pagou (verde) e quanto ainda deve (dourado). Vale para todo o histórico.", barrasClientes(), "largo") +
-      cartao("Projeção mês a mês", "Resumo de cada mês do ano. O lucro é só daquele mês, sem somar os anteriores.", '<div class="lista">' + projecao + "</div>") +
-      cartao("Lançamentos", "Os mais recentes do período escolhido, do mais novo para o mais antigo.", '<div class="lista">' + lancs + "</div>") +
+      cartao("Clientes", "Toque num cliente para ver os detalhes: lançamentos, parcelas, próximos vencimentos e o gráfico mês a mês.", listaClientesHtml(), "largo") +
+      (detalhe ? detalhe.replace('<section class="cartao largo">', '<section class="cartao largo detalhe">') : "") +
+      cartao("Lançamentos", "Os mais recentes do ano e do mês escolhidos, do mais novo para o mais antigo.", '<div class="lista">' + lancs + "</div>", "largo") +
       "</div>";
     return topo + form + grade;
   }
@@ -608,6 +732,9 @@
 
   $("#conteudo").addEventListener("click", function (e) {
     var t = e.target;
+    var clk = t.closest && t.closest("[data-cliente]");
+    if (clk) { clienteSel = clk.getAttribute("data-cliente"); desenhar(); return; }
+    if (t.closest && t.closest("button[data-voltar-cliente]")) { clienteSel = null; desenhar(); return; }
     var tp = t.closest && t.closest("[data-tip]");
     if (tp) { var cg = tp.closest(".cartao"); var dc = cg && cg.querySelector(".dica"); if (dc) { dc.textContent = tp.getAttribute("data-tip"); dc.classList.add("ativa"); } return; }
     var ir = t.closest && t.closest("button[data-ir]"); if (ir) { irPara(ir.dataset.ir); return; }
