@@ -1,5 +1,5 @@
 /* =========================================================
-   Painel da oficina (SaaS EF Criações)
+   Painel da oficina (SaaS Fenrir Digital)
    Mesma base da barbearia: login, tema por cliente, tempo real,
    caixa e ficha de produção. Quem decide o que pode é o BANCO (RLS).
    ========================================================= */
@@ -46,7 +46,7 @@ async function roteiro(sessao){
   const ativas=conta.lojas;
   if(!ativas.length){
     // o SIGNED_OUT recarrega a página: guarda o aviso para ele aparecer depois do recarregamento
-    const aviso=conta.efAdmin?"Ainda não há nenhuma oficina cadastrada. Cadastre uma na área da EF, em Cliente novo › Oficina.":"Esta conta ainda não tem oficina vinculada. Fale com a EF Criações.";
+    const aviso=conta.efAdmin?"Ainda não há nenhuma oficina cadastrada. Cadastre uma na área da EF, em Cliente novo › Oficina.":"Esta conta ainda não tem oficina vinculada. Fale com a Fenrir Digital.";
     try{sessionStorage.setItem("ef_aviso_login_oficina",aviso)}catch(e){}
     await sb.auth.signOut(); mostrar("Login"); $("#loginMsg").textContent=aviso; return; }
   const pedida=qs.get("loja")||localStorage.getItem("ef_painel_oficina");
@@ -1713,7 +1713,7 @@ function notas(){
   h+=`<div class="cards" style="grid-template-columns:repeat(auto-fill,minmax(300px,1fr))"><div class="card"><h3>Uso deste mês</h3><b style="font-size:26px">${u.usadas}</b> <span class="muted">de ${u.incluidas} incluídas no plano</span>
     <div class="uso ${u.excedente?"passou":""}"><i style="width:${pct}%"></i></div>
     <p class="muted" style="margin:0;font-size:13px">${u.excedente?`${u.excedente} nota(s) além do plano: ${brl(u.valor_excedente)} na próxima mensalidade (${brl(u.preco_extra)} cada).`:`Depois de ${u.incluidas}, cada nota custa ${brl(u.preco_extra)}.`}</p>
-    ${u.configurada?"":`<div class="alerta" style="margin-top:10px">A emissão ainda não foi ligada para esta oficina. A EF Criações faz isso junto com o certificado digital.</div>`}</div>
+    ${u.configurada?"":`<div class="alerta" style="margin-top:10px">A emissão ainda não foi ligada para esta oficina. A Fenrir Digital faz isso junto com o certificado digital.</div>`}</div>
     <div class="card"><h3>Como emitir</h3><p class="muted" style="margin:0;font-size:13.5px">Abra a OS e toque em <b>Emitir nota de serviço</b>. A nota sai com o valor da mão de obra (serviços) e o CPF/CNPJ do cliente, e aparece aqui quando a prefeitura autorizar.
       Peças vendidas pedem NF-e (nota de produto), que depende do regime da oficina: combine com o contador.</p></div></div>
   <div class="card scroll-x" style="margin-top:16px"><table class="t pilha"><thead><tr><th>Data</th><th>OS</th><th>Cliente</th><th>Situação</th><th>Número</th><th class="num">Valor</th><th></th></tr></thead><tbody>
@@ -1946,7 +1946,7 @@ function config(){
   ${window.EFEntrarRosto?EFEntrarRosto.cartao():""}
   <div class="card"><h3>Sua conta</h3><p class="muted" style="font-size:13.5px;margin:0 0 12px">Entrou como ${esc(conta.email)}.</p>
    <button class="btn" id="btnTrocaSenha">Trocar senha</button> ${conta.lojas.length>1?`<button class="btn" id="btnOutraLoja">Trocar de oficina</button>`:""} <button class="btn ghost" id="btnSair">Sair</button></div>
-  ${conta.efAdmin?`<div class="ef-sep"><span>Controle da EF Criações</span><small>Só aparece para a conta da EF. A oficina não vê esta parte.</small></div>`+fichaEF(l):""}
+  ${conta.efAdmin?`<div class="ef-sep"><span>Controle da Fenrir Digital</span><small>Só aparece para a conta da EF. A oficina não vê esta parte.</small></div>`+fichaEF(l):""}
   </div>
   <div class="previa"><div class="muted" style="font-size:12.5px;margin:0 0 8px;text-align:center">Prévia do link que o cliente recebe (muda na hora)</div><div class="tel"><iframe id="ifPrevia" title="Prévia" src="../os/?previa=1"></iframe></div></div></div>`;
   previaPronta=false;
@@ -2015,7 +2015,7 @@ const KITS_EXEMPLO=[
   {nome:"Troca de óleo completa",itens:[{tipo:"servico",descricao:"Troca de óleo",qtd:1,valor:40},{tipo:"peca",descricao:"Óleo do motor (litro)",qtd:4,valor:38},{tipo:"peca",descricao:"Filtro de óleo",qtd:1,valor:35}]},
   {nome:"Freio dianteiro",itens:[{tipo:"servico",descricao:"Troca de pastilhas e revisão do freio",qtd:1,valor:110},{tipo:"peca",descricao:"Jogo de pastilhas dianteiras",qtd:1,valor:160},{tipo:"peca",descricao:"Fluido de freio",qtd:1,valor:35}]}];
 function fichaEF(l){
-  return `<div class="card ef-card"><h3>Somente EF Criações</h3><div class="campo-linha">
+  return `<div class="card ef-card"><h3>Somente Fenrir Digital</h3><div class="campo-linha">
     <div><label>Endereço curto (slug)</label><input id="efSlug" value="${esc(l.slug)}" pattern="[a-z0-9-]+" maxlength="40"></div>
     <div><label>Situação</label><select id="efAtivo"><option value="1" ${l.ativo?"selected":""}>Ativa</option><option value="0" ${l.ativo?"":"selected"}>Desativada (painel e links param)</option></select></div>
     <div><label>Notas incluídas por mês</label><input id="efNotas" value="${+l.modulos.notas_incluidas||100}" inputmode="numeric"></div>

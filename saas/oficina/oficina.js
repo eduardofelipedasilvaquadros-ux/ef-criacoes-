@@ -1,5 +1,5 @@
 /* =========================================================
-   EF Criações · SaaS Oficina · núcleo (dados + tempo real)
+   Fenrir Digital · SaaS Oficina · núcleo (dados + tempo real)
    Roda por cima do núcleo da plataforma (../barbearia/nucleo.js,
    objeto BB): mesma conexão Supabase, login, tema, logos e caixa.
    Aqui só o que é da oficina: clientes, veículos, OS e notas.
@@ -11,7 +11,7 @@
 
   const TEXTOS_PADRAO = {
     titulo_os: "Ordem de serviço",
-    rodape: "Sistema desenvolvido por EF Criações",
+    rodape: "Sistema desenvolvido por Fenrir Digital",
     aviso_os: "Qualquer dúvida sobre o orçamento, chame a gente no WhatsApp.",
     msg_orcamento: "Olá, {cliente}! Aqui é da *{loja}*.\n\nO orçamento do seu *{veiculo}* ({placa}) está pronto.\nTotal: *{total}*\n\nVeja os detalhes e aprove pelo link:\n{link}",
     msg_pronto: "Olá, {cliente}! Aqui é da *{loja}*.\n\nSeu *{veiculo}* ({placa}) está pronto para retirar.\nTotal: *{total}*\n\nAcompanhe a OS pelo link:\n{link}",
@@ -95,7 +95,7 @@
     const T = {
       OS_JA_RESPONDIDA: "Este orçamento já foi respondido.", ORCAMENTO_VAZIO: "O orçamento ainda não tem valores.",
       OS_NAO_ENCONTRADA: "Ordem de serviço não encontrada.", NOME_INVALIDO: "Digite seu nome.",
-      ITEM_INVALIDO: "Confira quantidade e valor dos itens.", NOTA_NAO_CONFIGURADA: "A emissão de notas desta oficina ainda não foi ligada pela EF Criações.",
+      ITEM_INVALIDO: "Confira quantidade e valor dos itens.", NOTA_NAO_CONFIGURADA: "A emissão de notas desta oficina ainda não foi ligada pela Fenrir Digital.",
       FISCAL_INCOMPLETO: "Preencha os dados fiscais em Configurações (CNPJ, código do serviço e alíquota do ISS).",
       SEM_SERVICO: "A nota de serviço precisa de pelo menos um item de serviço (mão de obra).",
       NOTA_JA_EMITIDA: "Esta OS já tem nota emitida ou em processamento.", TOMADOR_INVALIDO: "Confira o CPF/CNPJ do cliente.",

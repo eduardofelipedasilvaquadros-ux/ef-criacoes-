@@ -1,5 +1,5 @@
 /* =========================================================
-   App do cliente › cartão do assinante (SaaS EF Criações)
+   App do cliente › cartão do assinante (SaaS Fenrir Digital)
    Quem desenha a tela de entrada chama:
      EFAssinCli.cartao(assinatura, elemento, onde)   onde = "inicio" | "agendar"
    "assinatura" vem pronta do banco (_cliente_assinatura, sql/025).
