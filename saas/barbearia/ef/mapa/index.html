@@ -470,12 +470,17 @@
   // Mensagem por segmento. Barbearias e oficinas recebem a oferta de site + app, sem nenhum preço.
   var MODELO_ZAP = {
     barbearia: "Oi, tudo bem? Aqui é o Eduardo, da EF Criações, de Ponta Grossa. Vi a {negocio} no Google e ainda não encontrei um site de vocês.\n\nFaço para barbearias um site com a sua logo e as suas cores, e um app onde o cliente marca horário sozinho pelo celular, sem precisar ligar ou mandar mensagem.\n\nPosso montar uma prévia com a cara da {negocio}, sem compromisso?",
-    oficina: "Oi, tudo bem? Aqui é o Eduardo, da EF Criações, de Ponta Grossa. Vi a {negocio} no Google e ainda não encontrei um site de vocês.\n\nFaço para oficinas um site com a sua marca e um app onde o cliente acompanha o orçamento e aprova o serviço pelo celular. Também tem controle de ordem de serviço e de caixa.\n\nPosso montar uma prévia com a cara da {negocio}, sem compromisso?"
+    oficina: "Oi, tudo bem? Aqui é o Eduardo, da EF Criações, de Ponta Grossa. Vi a {negocio} no Google e ainda não encontrei um site de vocês.\n\nFaço para oficinas um site com a sua marca e um app onde o cliente acompanha o orçamento e aprova o serviço pelo celular. Também tem controle de ordem de serviço e de caixa.\n\nPosso montar uma prévia com a cara da {negocio}, sem compromisso?",
+    mercado: "Oi, tudo bem? Aqui é o Eduardo, da EF Criações, de Ponta Grossa. Vi a {negocio} no Google e ainda não encontrei um site de vocês.\n\nFaço para mercados um site com a sua logo, o endereço, o horário e as ofertas da semana, com um botão para o cliente chamar no WhatsApp.\n\nPosso montar uma prévia com a cara da {negocio}, sem compromisso?",
+    padaria: "Oi, tudo bem? Aqui é o Eduardo, da EF Criações, de Ponta Grossa. Vi a {negocio} no Google e ainda não encontrei um site de vocês.\n\nFaço para padarias um site com a sua logo, o cardápio, o horário e um botão para o cliente encomendar pelo WhatsApp.\n\nPosso montar uma prévia com a cara da {negocio}, sem compromisso?"
   };
   function segmentoZap(l) {
     var r = String(l.ramo || "").toLowerCase();
+    var n = String(l.negocio || "").toLowerCase();
     if (/barbear/.test(r)) return "barbearia";
     if (/automotiv|oficina|mec[aâ]nic|funilaria|pneu|auto el[eé]tric/.test(r)) return "oficina";
+    if (/padar|panific|confeit/.test(r + " " + n)) return "padaria";
+    if (/mercad|supermerc|minimerc|mercearia/.test(r + " " + n) && !/pet/.test(r)) return "mercado";
     return "";
   }
   function textoZap(l) {
