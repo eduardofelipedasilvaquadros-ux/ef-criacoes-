@@ -467,7 +467,20 @@
     if (n.indexOf("55") !== 0 || n.length <= 11) n = "55" + n;
     return n;
   }
+  // Mensagem por segmento. Barbearias e oficinas recebem a oferta de site + app, sem nenhum preço.
+  var MODELO_ZAP = {
+    barbearia: "Oi, tudo bem? Aqui é o Eduardo, da EF Criações, de Ponta Grossa. Vi a {negocio} no Google e ainda não encontrei um site de vocês.\n\nFaço para barbearias um site com a sua logo e as suas cores, e um app onde o cliente marca horário sozinho pelo celular, sem precisar ligar ou mandar mensagem.\n\nPosso montar uma prévia com a cara da {negocio}, sem compromisso?",
+    oficina: "Oi, tudo bem? Aqui é o Eduardo, da EF Criações, de Ponta Grossa. Vi a {negocio} no Google e ainda não encontrei um site de vocês.\n\nFaço para oficinas um site com a sua marca e um app onde o cliente acompanha o orçamento e aprova o serviço pelo celular. Também tem controle de ordem de serviço e de caixa.\n\nPosso montar uma prévia com a cara da {negocio}, sem compromisso?"
+  };
+  function segmentoZap(l) {
+    var r = String(l.ramo || "").toLowerCase();
+    if (/barbear/.test(r)) return "barbearia";
+    if (/automotiv|oficina|mec[aâ]nic|funilaria|pneu|auto el[eé]tric/.test(r)) return "oficina";
+    return "";
+  }
   function textoZap(l) {
+    var seg = segmentoZap(l);
+    if (seg) return MODELO_ZAP[seg].split("{negocio}").join(l.negocio || "sua empresa");
     return (l.dados && l.dados.mensagem) || ("Oi! Tudo bem? Aqui é o Eduardo, da EF Criações. Posso te mostrar como um site pode trazer mais clientes para " + (l.negocio || "o seu negócio") + "?");
   }
   function abrirZap(id) {
