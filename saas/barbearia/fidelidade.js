@@ -1,5 +1,5 @@
 /* =========================================================
-   EF Criações · SaaS Barbearia · entrada do cliente + cartão fidelidade
+   Fenrir Digital · SaaS Barbearia · entrada do cliente + cartão fidelidade
    (link do cliente; carregar DEPOIS do nucleo.js)
 
    - Primeira tela do link: nome + WhatsApp. Fica guardado neste

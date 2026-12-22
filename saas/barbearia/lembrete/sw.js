@@ -1,4 +1,4 @@
-/* EF Criações · app do cliente: service worker só do lembrete do horário.
+/* Fenrir Digital · app do cliente: service worker só do lembrete do horário.
    Fica numa pasta própria (lembrete/) para não mexer em nenhuma outra página:
    não controla o site, só recebe o aviso que a função push-lembrete manda
    e abre o link do horário (confirmar, remarcar ou cancelar) ao tocar. */
