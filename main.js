@@ -8,7 +8,7 @@ const WHATSAPP = "5542991339702";
   const send = document.getElementById("f-send");
   function build(){
     const v = id => document.getElementById(id).value.trim();
-    let t = "Olá! Vim pelo site da Fenrir Digital.";
+    let t = "Olá! Vim pelo site da EF Criações.";
     if (v("f-nome")) t += "\nNome: " + v("f-nome");
     if (v("f-empresa")) t += "\nEmpresa: " + v("f-empresa");
     t += "\nPreciso de: " + v("f-tipo");
