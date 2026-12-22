@@ -1,5 +1,5 @@
 /* =========================================================
-   DADOS DA BARBEARIA  (base Fenrir Digital para barbearias)
+   DADOS DA BARBEARIA  (base EF Criações para barbearias)
    Para outra barbearia: copie a pasta, troque as logos e edite só este arquivo.
    Serviços, preços, barbeiros e horários abaixo são EXEMPLOS editáveis.
    ========================================================= */

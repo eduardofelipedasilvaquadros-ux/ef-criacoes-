@@ -1,5 +1,5 @@
 /* =========================================================
-   Fenrir Digital · Modelos padrão de cada nicho (a "base")
+   EF Criações · Modelos padrão de cada nicho (a "base")
    Todo cliente novo nasce daqui: só muda nome, logo e cores.
    Usado pelo assistente de cliente novo (ef/) e pela demonstração.
    Mudou o padrão? Muda aqui e vale para os próximos clientes.
@@ -64,11 +64,11 @@ window.EF_MODELOS = {
 
   // mensagem de boas-vindas que a EF manda ao dono no WhatsApp (assistente de cliente novo)
   boasVindas: {
-    barbearia: "Olá, {dono}! Aqui é o Eduardo, da Fenrir Digital. A {loja} já está no ar! 🎉\n\n" +
+    barbearia: "Olá, {dono}! Aqui é o Eduardo, da EF Criações. A {loja} já está no ar! 🎉\n\n" +
       "📲 Link para seus clientes agendarem (pode colocar na bio do Instagram e mandar no WhatsApp):\n{link_cliente}\n\n" +
       "💈 Seu painel (agenda, caixa e financeiro):\n{link_painel}\n{acesso}\n\n" +
       "Seu teste grátis vai até {vencimento}. Qualquer dúvida é só chamar aqui.",
-    oficina: "Olá, {dono}! Aqui é o Eduardo, da Fenrir Digital. O sistema da {loja} já está no ar! 🎉\n\n" +
+    oficina: "Olá, {dono}! Aqui é o Eduardo, da EF Criações. O sistema da {loja} já está no ar! 🎉\n\n" +
       "🔧 Seu painel (ordens de serviço, caixa, financeiro e notas):\n{link_painel}\n{acesso}\n\n" +
       "Cada OS gera um link para o seu cliente aprovar o orçamento pelo celular.\n\n" +
       "Seu teste grátis vai até {vencimento}. Qualquer dúvida é só chamar aqui.",
@@ -83,11 +83,11 @@ window.EF_MODELOS = {
     oficina: "Olá, {dono}! Olha como o seu cliente recebe e aprova o orçamento da {loja} pelo celular (pode testar, os dados são de exemplo):\n\n{link_app}"
   },
   demo: {
-    barbearia: "Olá, {dono}! Aqui é o Eduardo, da Fenrir Digital. Montei uma demonstração do sistema com a marca da {loja} para você ver como fica:\n\n{link_demo}\n\n" +
+    barbearia: "Olá, {dono}! Aqui é o Eduardo, da EF Criações. Montei uma demonstração do sistema com a marca da {loja} para você ver como fica:\n\n{link_demo}\n\n" +
       "Só a tela que o seu cliente vê no celular: {link_app}\n\n" +
       "Dá para testar o agendamento pelo celular como se fosse seu cliente e ver chegando na hora no painel. Os dados são de exemplo. " +
       "São 30 dias grátis, sem cartão e sem fidelidade, e eu deixo tudo configurado para você.",
-    oficina: "Olá, {dono}! Aqui é o Eduardo, da Fenrir Digital. Montei uma demonstração do sistema com a marca da {loja} para você ver como fica:\n\n{link_demo}\n\n" +
+    oficina: "Olá, {dono}! Aqui é o Eduardo, da EF Criações. Montei uma demonstração do sistema com a marca da {loja} para você ver como fica:\n\n{link_demo}\n\n" +
       "Só a tela que o seu cliente vê no celular: {link_app}\n\n" +
       "Dá para abrir uma OS, mandar o orçamento e aprovar pelo celular como se fosse seu cliente. Os dados são de exemplo. " +
       "São 30 dias grátis, sem cartão e sem fidelidade, e eu deixo tudo configurado para você."

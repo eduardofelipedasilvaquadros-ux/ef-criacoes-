@@ -1,5 +1,5 @@
 /* =========================================================
-   Fenrir Digital · Marca a partir da logo (linha de produção)
+   EF Criações · Marca a partir da logo (linha de produção)
    Recebe a logo do cliente e devolve, sem ninguém mexer em cor:
    - as cores da marca (principal e secundária)
    - o tema base mais parecido e o fundo (claro ou escuro)

@@ -1,5 +1,5 @@
 /* =========================================================
-   Fenrir Digital · Modo demonstração (para vender)
+   EF Criações · Modo demonstração (para vender)
    Ligado só quando o endereço tem ?demo=...  Sem isso, não faz nada.
 
    Troca o Supabase por um banco de mentira no navegador, já com
@@ -108,7 +108,7 @@
     }
     if (!supabaseReal || !REAL.SUPABASE_URL || !REAL.SUPABASE_CHAVE_PUBLICA) throw new Error("DEMO_SEM_BANCO");
     const c = clienteReal();
-    // aparelho da EF (marcado ao entrar em Fenrir Clientes): a demo não conta visita nem avisa (SQL 043)
+    // aparelho da EF (marcado ao entrar em EF Clientes): a demo não conta visita nem avisa (SQL 043)
     let { data, error } = await c.rpc("demo_publica", souEF ? { p_slug: chave, p_sou_ef: true } : { p_slug: chave });
     if (error && souEF) ({ data, error } = await c.rpc("demo_publica", { p_slug: chave }));   // banco ainda sem o 043
     if (error || !data) throw new Error("DEMO_NAO_ENCONTRADA");

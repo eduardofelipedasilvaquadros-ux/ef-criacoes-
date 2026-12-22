@@ -95,7 +95,7 @@ async function telaConvite(token) {
     v.innerHTML = `<div class="auth"><h2>Convite</h2><p class="mut">${esc(TR.msgErro(err))}</p><button class="btn full" id="bEntrar">Ir para a entrada</button></div>`;
     $('#bEntrar').onclick = () => telaLogin(); return; }
   v.innerHTML = `<div class="auth"><h2>Acesso da central</h2>
-    <p class="mut">A Fenrir Digital liberou a gestão da TR Oliveira Corridas${cv.email ? ` para <b>${esc(cv.email)}</b>` : ''}. ${cv.email ? 'Crie sua senha para entrar.' : 'Cadastre o e-mail e a senha que você vai usar para entrar.'}</p>
+    <p class="mut">A EF Criações liberou a gestão da TR Oliveira Corridas${cv.email ? ` para <b>${esc(cv.email)}</b>` : ''}. ${cv.email ? 'Crie sua senha para entrar.' : 'Cadastre o e-mail e a senha que você vai usar para entrar.'}</p>
     <form id="fC">
       <label class="f" for="cNome">Seu nome ou da empresa</label><input type="text" id="cNome" required maxlength="80" autocomplete="name" value="${esc(cv.nome || '')}">
       ${cv.email ? '' : '<label class="f" for="cEmail">E-mail</label><input type="email" id="cEmail" required maxlength="120" autocomplete="email">'}
@@ -120,7 +120,7 @@ async function telaConvite(token) {
 function telaSuspenso(lic) {
   const v = $('#vAuth'); v.hidden = false;
   v.innerHTML = `<div class="auth"><h2>Acesso da central suspenso</h2>
-    <p class="mut">A gestão da TR Oliveira Corridas está ${lic.situacao === 'cancelado' ? 'cancelada' : 'suspensa'} no momento. Fale com a Fenrir Digital para liberar.</p>
+    <p class="mut">A gestão da TR Oliveira Corridas está ${lic.situacao === 'cancelado' ? 'cancelada' : 'suspensa'} no momento. Fale com a EF Criações para liberar.</p>
     <button class="btn full" id="bx">Sair</button></div>`;
   $('#bx').onclick = () => db.auth.signOut();
 }
@@ -163,7 +163,7 @@ const editando = () => { const a = document.activeElement; return a && /INPUT|TE
 async function telaLogin() {
   const v = $('#vAuth'); v.hidden = false;
   v.innerHTML = `<div class="auth"><h2>Entrar na gestão</h2>
-    <p class="mut">Use o e-mail e a senha da central. O primeiro acesso é liberado pela Fenrir Digital, com um link de convite.</p>
+    <p class="mut">Use o e-mail e a senha da central. O primeiro acesso é liberado pela EF Criações, com um link de convite.</p>
     <form id="fL">
       <label class="f" for="lEmail">E-mail</label><input type="email" id="lEmail" required autocomplete="email">
       <label class="f" for="lSenha">Senha</label><input type="password" id="lSenha" required minlength="6" maxlength="72" autocomplete="current-password">
@@ -458,7 +458,7 @@ async function telaConfig() {
       <div class="card"><b>Cartão fidelidade</b><label class="f"><input type="checkbox" id="fA" ${f.ativo ? 'checked' : ''} style="width:auto;min-height:0"> Ligado</label>${n('fS', f.selos, 1, 'Pedidos para encher o cartão')}${n('fD', f.desconto, 0.01, 'Desconto (R$)')}
         <label class="f" for="fQ">Quem paga o desconto</label><select id="fQ"><option value="central" ${f.quem_paga === 'central' ? 'selected' : ''}>A central (devolve ao motorista no acerto)</option><option value="motorista" ${f.quem_paga === 'motorista' ? 'selected' : ''}>O motorista</option></select></div>
       <div class="card"><b>Comissão e fila</b>${n('cP', c.comissao_pct, 0.1, 'Comissão da central (%)', 'Calculada sobre o valor cheio da corrida.')}${n('cO', c.oferta_seg, 1, 'Segundos para o motorista aceitar')}${n('cOx', c.oferta_extra_seg ?? 15, 1, 'Segundos a mais se o app dele estiver fechado')}${n('cF', c.fila_min ?? 120, 1, 'Minutos na fila com o app fechado', 'Depois disso o motorista sai da fila e recebe um aviso. 120 = 2 horas.')}${n('cPs', c.perdidas_para_sair ?? 2, 1, 'Corridas seguidas sem resposta para sair da fila')}${n('cBm', c.busca_max_seg, 1, 'Tempo máximo procurando motorista (segundos)')}${n('cR', c.raio_max_km, 1, 'Distância máxima do motorista (km)')}${n('cN', c.nota_fila, 0.1, 'Nota mínima para ir na frente da fila')}${n('cE', c.espera_nao_apareceu_min, 1, 'Minutos de espera para "passageiro não apareceu"')}</div>
-      <div class="card"><b>Plano do app (mensalidade)</b><p class="mut">Valor de referência combinado com a Fenrir Digital, só para conferência.</p>${n('pMin', pl.minimo, 1, 'Mínimo por mês (R$)')}${n('pInc', pl.incluidos, 1, 'Motoristas incluídos no mínimo')}${n('pExt', pl.por_motorista_extra, 1, 'Por motorista a mais (R$)')}<p style="margin-top:8px">Hoje: <b>${count || 0}</b> motoristas aprovados → <b class="money">${brl(mens)}</b> por mês.</p></div>
+      <div class="card"><b>Plano do app (mensalidade)</b><p class="mut">Valor de referência combinado com a EF Criações, só para conferência.</p>${n('pMin', pl.minimo, 1, 'Mínimo por mês (R$)')}${n('pInc', pl.incluidos, 1, 'Motoristas incluídos no mínimo')}${n('pExt', pl.por_motorista_extra, 1, 'Por motorista a mais (R$)')}<p style="margin-top:8px">Hoje: <b>${count || 0}</b> motoristas aprovados → <b class="money">${brl(mens)}</b> por mês.</p></div>
     </div>
     <p class="mut" style="margin-top:12px">Preço: fechado no pedido (o passageiro vê o valor antes e ele não muda).</p>
     <button class="btn" id="cfgOk" style="margin-top:8px">Salvar alterações</button>`;
