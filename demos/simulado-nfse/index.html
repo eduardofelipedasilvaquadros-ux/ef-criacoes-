@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Simulação de NFS-e · EF Criações</title>
+<title>Simulação de NFS-e · Fenrir Digital</title>
 <meta name="robots" content="noindex">
 <meta name="description" content="Simulação de emissão de nota fiscal de serviço (NFS-e) pelo app da oficina. Sem valor fiscal.">
-<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="icon" href="../../favicon.png" type="image/png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
 <style>
@@ -132,7 +132,7 @@ input:disabled{opacity:.45}
 </head>
 <body>
 <header class="top"><div class="in">
-  <div class="marca"><i>EF</i><div>EF Criações<small>App da oficina · Notas fiscais</small></div></div>
+  <div class="marca"><i>EF</i><div>Fenrir Digital<small>App da oficina · Notas fiscais</small></div></div>
   <span class="selo">Simulação</span>
 </div></header>
 <div class="aviso">SIMULAÇÃO, SEM VALOR FISCAL · todos os dados são fictícios (CNPJ, CPF, números com 9)</div>
@@ -348,7 +348,7 @@ function danfse(){
     <div class="d-sec"><h4>TOTAIS APROXIMADOS DOS TRIBUTOS (EXEMPLO)</h4><div class="d-g">
       ${campo("Federais",brl(t.aprFed)+" (13,45%)")}${campo("Estaduais",brl(0))}${campo("Municipais",brl(t.aprMun)+" ("+pct(S.aliq)+")")}</div></div>
     <div class="d-sec" style="border:0"><h4>INFORMAÇÕES COMPLEMENTARES</h4><div style="font-size:12px">Referente à OS nº ${OS.numero}.${sn?" Documento emitido por ME ou EPP optante pelo Simples Nacional; ISS recolhido no DAS.":""}${S.cancelada?" NFS-e cancelada. Motivo: "+esc(S.motivo):""} DOCUMENTO DE SIMULAÇÃO, SEM VALOR FISCAL.</div></div>
-    <div class="d-rod">Gerado no app da oficina (EF Criações) em modo de simulação. Chave, números, CNPJ e CPF são fictícios.</div>
+    <div class="d-rod">Gerado no app da oficina (Fenrir Digital) em modo de simulação. Chave, números, CNPJ e CPF são fictícios.</div>
   </div>`;
 }
 function v4(){

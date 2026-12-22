@@ -2,7 +2,7 @@
 // Função "ef-aviso" (Supabase Edge Function)
 // Chamada pelo banco (gatilho ef_demo_avisa, sql/043) quando um prospect
 // mexe na demonstração. Manda uma notificação para os aparelhos da EF que
-// ativaram o aviso em EF Clientes › Ajustes › Aviso no celular.
+// ativaram o aviso em Fenrir Clientes › Ajustes › Aviso no celular.
 //
 //   POST {barbearia_id, evento}  ->  {ok, enviados, removidos}
 //   evento: abriu | agendou | aprovou | quero

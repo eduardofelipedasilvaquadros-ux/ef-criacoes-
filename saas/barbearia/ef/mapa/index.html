@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex">
-<title>EF Criações · Mapa da Empresa</title>
+<title>Fenrir Digital · Mapa da Empresa</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@600;700;800&display=swap">
 <link rel="stylesheet" href="../../tema.css?v=20261221mapa2">
 <link rel="stylesheet" href="../../painel/painel.css?v=20261221mapa2">
@@ -208,7 +208,7 @@
 <main class="mw">
   <div class="topo">
     <h1>Mapa da Empresa</h1>
-    <div class="sub">Caixa, leads e aprovações da EF Criações. Só o administrador vê.
+    <div class="sub">Caixa, leads e aprovações da Fenrir Digital. Só o administrador vê.
       <a href="../" style="color:var(--gold-hi,#d4af37)">← Clientes</a></div>
   </div>
   <nav class="abas" id="abas">
@@ -469,10 +469,10 @@
   }
   // Mensagem por segmento. Barbearias e oficinas recebem a oferta de site + app, sem nenhum preço.
   var MODELO_ZAP = {
-    barbearia: "Oi, tudo bem? Aqui é o Eduardo, da EF Criações, de Ponta Grossa. Vi a {negocio} no Google e ainda não encontrei um site de vocês.\n\nFaço para barbearias um site com a sua logo e as suas cores, e um app onde o cliente marca horário sozinho pelo celular, sem precisar ligar ou mandar mensagem.\n\nPosso montar uma prévia com a cara da {negocio}, sem compromisso?",
-    oficina: "Oi, tudo bem? Aqui é o Eduardo, da EF Criações, de Ponta Grossa. Vi a {negocio} no Google e ainda não encontrei um site de vocês.\n\nFaço para oficinas um site com a sua marca e um app onde o cliente acompanha o orçamento e aprova o serviço pelo celular. Também tem controle de ordem de serviço e de caixa.\n\nPosso montar uma prévia com a cara da {negocio}, sem compromisso?",
-    mercado: "Oi, tudo bem? Aqui é o Eduardo, da EF Criações, de Ponta Grossa. Vi a {negocio} no Google e ainda não encontrei um site de vocês.\n\nFaço para mercados um site com a sua logo, o endereço, o horário e as ofertas da semana, com um botão para o cliente chamar no WhatsApp.\n\nPosso montar uma prévia com a cara da {negocio}, sem compromisso?",
-    padaria: "Oi, tudo bem? Aqui é o Eduardo, da EF Criações, de Ponta Grossa. Vi a {negocio} no Google e ainda não encontrei um site de vocês.\n\nFaço para padarias um site com a sua logo, o cardápio, o horário e um botão para o cliente encomendar pelo WhatsApp.\n\nPosso montar uma prévia com a cara da {negocio}, sem compromisso?"
+    barbearia: "Oi, tudo bem? Aqui é o Eduardo, da Fenrir Digital, de Ponta Grossa. Vi a {negocio} no Google e ainda não encontrei um site de vocês.\n\nFaço para barbearias um site com a sua logo e as suas cores, e um app onde o cliente marca horário sozinho pelo celular, sem precisar ligar ou mandar mensagem.\n\nPosso montar uma prévia com a cara da {negocio}, sem compromisso?",
+    oficina: "Oi, tudo bem? Aqui é o Eduardo, da Fenrir Digital, de Ponta Grossa. Vi a {negocio} no Google e ainda não encontrei um site de vocês.\n\nFaço para oficinas um site com a sua marca e um app onde o cliente acompanha o orçamento e aprova o serviço pelo celular. Também tem controle de ordem de serviço e de caixa.\n\nPosso montar uma prévia com a cara da {negocio}, sem compromisso?",
+    mercado: "Oi, tudo bem? Aqui é o Eduardo, da Fenrir Digital, de Ponta Grossa. Vi a {negocio} no Google e ainda não encontrei um site de vocês.\n\nFaço para mercados um site com a sua logo, o endereço, o horário e as ofertas da semana, com um botão para o cliente chamar no WhatsApp.\n\nPosso montar uma prévia com a cara da {negocio}, sem compromisso?",
+    padaria: "Oi, tudo bem? Aqui é o Eduardo, da Fenrir Digital, de Ponta Grossa. Vi a {negocio} no Google e ainda não encontrei um site de vocês.\n\nFaço para padarias um site com a sua logo, o cardápio, o horário e um botão para o cliente encomendar pelo WhatsApp.\n\nPosso montar uma prévia com a cara da {negocio}, sem compromisso?"
   };
   function segmentoZap(l) {
     var r = String(l.ramo || "").toLowerCase();
@@ -486,7 +486,7 @@
   function textoZap(l) {
     var seg = segmentoZap(l);
     if (seg) return MODELO_ZAP[seg].split("{negocio}").join(l.negocio || "sua empresa");
-    return (l.dados && l.dados.mensagem) || ("Oi! Tudo bem? Aqui é o Eduardo, da EF Criações. Posso te mostrar como um site pode trazer mais clientes para " + (l.negocio || "o seu negócio") + "?");
+    return (l.dados && l.dados.mensagem) || ("Oi! Tudo bem? Aqui é o Eduardo, da Fenrir Digital. Posso te mostrar como um site pode trazer mais clientes para " + (l.negocio || "o seu negócio") + "?");
   }
   function abrirZap(id) {
     var l = d.leads.find(function (x) { return x.id === id; });

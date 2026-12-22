@@ -134,7 +134,7 @@ main#telaApp{max-width:1240px;margin:0 auto;padding:22px 20px 48px}
 @media(max-width:800px){.val-grid{grid-template-columns:1fr}.val-adic-linha{grid-template-columns:minmax(0,1fr) 100px auto}}
 .val-link{color:inherit;text-decoration:underline dotted;text-underline-offset:3px}
 
-/* ===== Novo visual (EF Clientes) ===== */
+/* ===== Novo visual (Fenrir Clientes) ===== */
 .ef-tit{display:flex;align-items:center;gap:10px}
 .ef-tit::before{content:"";width:4px;height:20px;border-radius:4px;background:var(--accent);flex:0 0 auto}
 .pend-g{border-radius:18px;box-shadow:0 8px 26px rgba(0,0,0,.18)}

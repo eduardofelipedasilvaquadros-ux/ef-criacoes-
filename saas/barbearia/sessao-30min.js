@@ -1,5 +1,5 @@
 /* =========================================================
-   EF Criações · Saída automática depois de 30 minutos sem uso
+   Fenrir Digital · Saída automática depois de 30 minutos sem uso
    (painel da barbearia, tela do barbeiro, painel da oficina e app da EF)
 
    Conta como "uso" tocar, clicar, digitar ou rolar a tela. Vale para

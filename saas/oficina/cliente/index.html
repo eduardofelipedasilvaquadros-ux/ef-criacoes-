@@ -106,7 +106,7 @@ function render(D){
     <div class="card"><h2>Suas ordens de serviço</h2>${lista||`<p class="muted" style="margin:0">Nenhuma ainda.</p>`}</div>
     ${l.whatsapp?`<a class="btn zap big" target="_blank" rel="noopener" href="${esc(zap("Olá! Vim pelo meu link da "+(l.nome||"oficina")+"."))}">Falar com a oficina no WhatsApp</a>`:""}
     ${l.endereco||l.mapa?`<div class="card" style="font-size:14px">${esc(l.endereco||"")}${l.cidade?" · "+esc(l.cidade):""}${l.telefone?`<div class="muted" style="margin-top:4px">${esc(l.telefone)}</div>`:""}${/^https:\/\//.test(l.mapa||"")?`<a class="btn" style="margin-top:10px;width:100%" href="${esc(l.mapa)}" target="_blank" rel="noopener">Abrir no mapa</a>`:""}</div>`:""}
-    <div class="rodape">Este link é só seu. Não compartilhe.<br>${esc(T.rodape||"Sistema desenvolvido por EF Criações")}</div></div>`;
+    <div class="rodape">Este link é só seu. Não compartilhe.<br>${esc(T.rodape||"Sistema desenvolvido por Fenrir Digital")}</div></div>`;
 }
 async function carregar(){
   const {data,error}=await sb.rpc("cliente_portal",{p_token:token});

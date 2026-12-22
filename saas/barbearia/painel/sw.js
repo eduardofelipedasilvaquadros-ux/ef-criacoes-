@@ -1,4 +1,4 @@
-/* EF Criações · painel da barbearia: service worker do aviso no celular.
+/* Fenrir Digital · painel da barbearia: service worker do aviso no celular.
    Só mostra a notificação que o banco manda (push-agendamento) e abre o painel ao tocar. */
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", e => e.waitUntil(self.clients.claim()));

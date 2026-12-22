@@ -1,5 +1,5 @@
 /* =========================================================
-   EF Criações · SaaS Barbearia · ligação com o banco (Supabase)
+   Fenrir Digital · SaaS Barbearia · ligação com o banco (Supabase)
    Um arquivo só para TODOS os clientes. A identidade de cada
    barbearia (logo, cores, textos, serviços) fica no banco e é
    editada na Ficha do cliente (pasta ef/), sem mexer em código.
