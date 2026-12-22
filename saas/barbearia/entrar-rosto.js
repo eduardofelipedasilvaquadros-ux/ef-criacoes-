@@ -1,5 +1,5 @@
 /* =========================================================
-   EF Criações · Entrar com o rosto (painel da barbearia, da oficina,
+   Fenrir Digital · Entrar com o rosto (painel da barbearia, da oficina,
    tela do barbeiro e app da EF)
 
    Usa a "chave de acesso" (passkey) do próprio celular: o rosto é lido
@@ -32,7 +32,7 @@
     if (c === "webauthn_credential_exists") return "Este celular já está ligado a esta conta.";
     if (c === "too_many_passkeys") return "Esta conta já tem aparelhos demais ligados. Desligue um antigo antes.";
     if (c === "email_not_confirmed") return "Confirme o e-mail da conta antes (link que a EF mandou).";
-    if (c === "user_banned") return "Esta conta está bloqueada. Fale com a EF Criações.";
+    if (c === "user_banned") return "Esta conta está bloqueada. Fale com a Fenrir Digital.";
     if (/support/i.test(m)) return "Este navegador não tem entrada pelo rosto. Use o Safari (iPhone) ou o Chrome (Android).";
     return "Não deu certo agora. Use e-mail e senha.";
   }

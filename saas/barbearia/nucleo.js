@@ -1,5 +1,5 @@
 /* =========================================================
-   EF Criações · SaaS Barbearia · núcleo compartilhado
+   Fenrir Digital · SaaS Barbearia · núcleo compartilhado
    (link do cliente, painel da loja e ficha da EF)
 
    - Dados no Supabase, um banco para todas as barbearias.
@@ -38,7 +38,7 @@
     botao_agendar: "Agendar horário",
     titulo_servicos: "Serviços",
     titulo_equipe: "Nossa equipe",
-    rodape: "Sistema desenvolvido por EF Criações",
+    rodape: "Sistema desenvolvido por Fenrir Digital",
     aviso_topo: "",
     msg_confirmacao: "Olá, {cliente}! Aqui é da {loja}. Seu horário está confirmado: {servico} com {barbeiro}, {data} às {hora}. Qualquer coisa é só chamar aqui.",
     msg_lembrete: "Olá, {cliente}! Passando para lembrar do seu horário amanhã, {data} às {hora}, na {loja}: {servico} com {barbeiro}.\nConfirme sua presença (ou remarque) por aqui: {link}",

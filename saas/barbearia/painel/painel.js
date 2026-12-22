@@ -1,5 +1,5 @@
 /* =========================================================
-   Painel da barbearia (SaaS EF Criações)
+   Painel da barbearia (SaaS Fenrir Digital)
    Segurança: quem decide o que pode é o BANCO (regras RLS).
    Esta tela só facilita.
    ========================================================= */
@@ -61,7 +61,7 @@ async function roteiro(sessao){
     // login do barbeiro (sql/041): só a agenda dele e a comissão
     let pb=null; try{ pb=await BB.painelBarbeiro(qs.get("loja")); }catch(e){ console.error(e); }
     if(pb&&window.EFBarbeiro){ EFBarbeiro.abrir(pb); mostrar("Barbeiro"); return; }
-    await sb.auth.signOut(); mostrar("Login"); $("#loginMsg").textContent="Esta conta ainda não tem barbearia vinculada. Fale com a EF Criações."; return; }
+    await sb.auth.signOut(); mostrar("Login"); $("#loginMsg").textContent="Esta conta ainda não tem barbearia vinculada. Fale com a Fenrir Digital."; return; }
   const pedida=qs.get("loja")||localStorage.getItem("ef_painel_loja");
   const achou=ativas.find(l=>l.id===pedida||l.slug===pedida);
   if(achou) return abrirLoja(achou.id);
@@ -691,7 +691,7 @@ function produtos(){
   const lnk=new URL("../?b="+encodeURIComponent(C.id)+"&v=produtos",location.href).href;
   let html=topo("Produtos");
   html+=vende?`<div class="prod-info on"><div><b>Aparece no app do cliente</b>No botão “Produtos”, com foto e preço. Mudou aqui, muda lá na hora. O cliente pede pelo WhatsApp e retira aqui.</div><a class="btn" target="_blank" rel="noopener" href="${esc(lnk)}">Ver como o cliente vê ↗</a></div>`
-    :`<div class="prod-info"><div><b>Por enquanto, só no caixa</b>${conta.efAdmin?"Ligue “Vende produtos” para o botão Produtos aparecer no app do cliente.":"Quer mostrar seus produtos no app do cliente, com foto e preço? Peça para a EF Criações ligar o botão Produtos."}</div>${conta.efAdmin?`<button class="btn prim" id="btnLigarVitrine">Ligar “Vende produtos”</button>`:""}</div>`;
+    :`<div class="prod-info"><div><b>Por enquanto, só no caixa</b>${conta.efAdmin?"Ligue “Vende produtos” para o botão Produtos aparecer no app do cliente.":"Quer mostrar seus produtos no app do cliente, com foto e preço? Peça para a Fenrir Digital ligar o botão Produtos."}</div>${conta.efAdmin?`<button class="btn prim" id="btnLigarVitrine">Ligar “Vende produtos”</button>`:""}</div>`;
   html+=`<div class="prod-topo"><button class="btn prim" id="btnNovoProd">+ Adicionar produto</button><span class="muted" style="font-size:13px">${l.length?l.length+" produto(s). Toque em um para editar.":""}</span></div>`;
   html+=l.length?`<div class="prod-lista">${l.map((p,i)=>{const st=SIT_PROD[p.situacao||""]||SIT_PROD[""];
     return `<button class="prod-i ${p.situacao==="esgotado"?"esgotado":""}" data-prod="${i}"><span class="ft">${p.foto?`<img src="${esc(BB.urlArq(p.foto))}" alt="" loading="lazy">`:esc((p.nome||"?").charAt(0).toUpperCase())}</span>
@@ -745,7 +745,7 @@ function editarProduto(i){
 /* =========================================================
    CONFIGURAÇÕES = FICHA DO CLIENTE (com prévia ao vivo do link)
    Tudo aqui é por formulário: logo, cores, textos, serviços.
-   A EF Criações vê também endereço, domínio, ativo e módulos.
+   A Fenrir Digital vê também endereço, domínio, ativo e módulos.
    ========================================================= */
 let previaPronta=false;
 function postarPrevia(){ const f=$("#ifPrevia"); if(f&&previaPronta&&f.contentWindow)f.contentWindow.postMessage({tipo:"ef-previa",loja:BB.loja},location.origin); }
@@ -892,12 +892,12 @@ function avisoContraste(t){
   const c=BB.contraste(t.cor1,fundo);
   return c<3?`<div class="alerta">A cor principal tem pouco contraste com o fundo ${t.modo==="claro"?"claro":"escuro"} (${c.toFixed(1)}:1). Textos e botões podem ficar difíceis de ler: escolha uma cor ${t.modo==="claro"?"mais escura":"mais clara"} ou troque o fundo.</div>`:"";
 }
-/* --- só para a EF Criações: endereço, domínio, ativo e módulos --- */
+/* --- só para a Fenrir Digital: endereço, domínio, ativo e módulos --- */
 const NOMES_MOD={app_cliente:"Link de agendamento do cliente",precos_no_app:"Mostrar preços no link",equipe_no_app:"Mostrar equipe no link",escolher_barbeiro:"Cliente escolhe o barbeiro",
   caixa:"Caixa / comanda",financeiro:"Financeiro",vendas:"Vendas",produtos:"Produtos e bebidas",comissao:"Comissão da equipe",lembretes:"Confirmação e lembrete no WhatsApp",
   vende_produtos:"Vende produtos (botão “Produtos” no app do cliente)"};
 function fichaEF(L){
-  return `<div class="card ef-card"><h3>Somente EF Criações</h3><div class="campo-linha">
+  return `<div class="card ef-card"><h3>Somente Fenrir Digital</h3><div class="campo-linha">
     <div><label>Endereço curto (slug)</label><input id="efSlug" value="${esc(L.slug)}" pattern="[a-z0-9-]+" maxlength="40"></div>
     <div><label>Domínio próprio (opcional)</label><input id="efDom" value="${esc(L.dominio||"")}" placeholder="agenda.barbearia.com.br"></div>
     <div><label>Situação</label><select id="efAtivo"><option value="1" ${L.ativo?"selected":""}>Ativa</option><option value="0" ${L.ativo?"":"selected"}>Desativada (link e painel param)</option></select></div></div>

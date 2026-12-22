@@ -1,4 +1,4 @@
-/* EF Criações · EF Clientes: service worker do aviso no celular.
+/* Fenrir Digital · Fenrir Clientes: service worker do aviso no celular.
    Só mostra o aviso que o banco manda (função ef-aviso) e abre a ficha do cliente ao tocar. */
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", e => e.waitUntil(self.clients.claim()));
@@ -6,8 +6,8 @@ self.addEventListener("activate", e => e.waitUntil(self.clients.claim()));
 self.addEventListener("push", e => {
   let d = {};
   try { d = e.data ? e.data.json() : {}; } catch (_) { d = { corpo: e.data ? e.data.text() : "" }; }
-  e.waitUntil(self.registration.showNotification(d.titulo || "EF Clientes", {
-    body: d.corpo || "Abra o EF Clientes para ver.",
+  e.waitUntil(self.registration.showNotification(d.titulo || "Fenrir Clientes", {
+    body: d.corpo || "Abra o Fenrir Clientes para ver.",
     tag: d.tag || "ef-" + Date.now(),
     renotify: true,
     vibrate: [200, 100, 200],

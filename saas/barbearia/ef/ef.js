@@ -1,5 +1,5 @@
 /* =========================================================
-   Área da EF Criações: gestão dos clientes do SaaS
+   Área da Fenrir Digital: gestão dos clientes do SaaS
    - funil (lead > demo > teste > pagante, suspenso/cancelado)
    - vencimento, mensalidade, uso e último acesso de cada cliente
    - "O que precisa de você": cobranças, testes acabando, demos abertas...
@@ -208,12 +208,12 @@ function preencher(t, c, extra) {
   return String(t).replace(/\{(\w+)\}/g, (m, k) => v[k] != null ? v[k] : m);
 }
 const MSG = {
-  cobrar: "Olá, {dono}! Aqui é o Eduardo, da EF Criações. A mensalidade do sistema da {loja} ({valor}) venceu em {vencimento}. Consegue acertar hoje? Se já pagou, me manda o comprovante que eu dou baixa. Obrigado!",
-  teste_fim: "Olá, {dono}! Aqui é o Eduardo, da EF Criações. Seu teste grátis do sistema da {loja} vai até {vencimento}. Tá gostando? Para continuar é só {valor} por mês, sem fidelidade. Posso deixar ativo?",
+  cobrar: "Olá, {dono}! Aqui é o Eduardo, da Fenrir Digital. A mensalidade do sistema da {loja} ({valor}) venceu em {vencimento}. Consegue acertar hoje? Se já pagou, me manda o comprovante que eu dou baixa. Obrigado!",
+  teste_fim: "Olá, {dono}! Aqui é o Eduardo, da Fenrir Digital. Seu teste grátis do sistema da {loja} vai até {vencimento}. Tá gostando? Para continuar é só {valor} por mês, sem fidelidade. Posso deixar ativo?",
   demo_aberta: "Olá, {dono}! Vi que você abriu a demonstração da {loja}. O que achou? Quer que eu deixe o seu pronto para usar? São 30 dias grátis, sem cartão.",
   demo_lembrar: "Olá, {dono}! Conseguiu ver a demonstração do sistema com a marca da {loja}? Segue o link de novo: {link_demo}",
-  parado: "Olá, {dono}! Aqui é o Eduardo, da EF Criações. Vi que o sistema da {loja} ainda está paradinho. Quer que eu te ajude a começar? Em 10 minutos por chamada eu te mostro tudo.",
-  geral: "Olá, {dono}! Aqui é o Eduardo, da EF Criações. "
+  parado: "Olá, {dono}! Aqui é o Eduardo, da Fenrir Digital. Vi que o sistema da {loja} ainda está paradinho. Quer que eu te ajude a começar? Em 10 minutos por chamada eu te mostro tudo.",
+  geral: "Olá, {dono}! Aqui é o Eduardo, da Fenrir Digital. "
 };
 // mensagens prontas editáveis (Ajustes › Mensagens prontas): o texto editado fica salvo neste aparelho
 const MSG_NOMES = { cobrar: "Cobrança", teste_fim: "Fim do teste", demo_aberta: "Demo aberta", demo_lembrar: "Lembrar a demo", parado: "Cliente parado", geral: "Conversa geral" };
@@ -559,7 +559,7 @@ const PushEF = (() => {
   async function situacao() {
     if (!VAPID) return { nivel: "desligado", msg: "Falta a chave do aviso (config.js)." };
     if (!suportado()) return { nivel: "nao", msg: "Este aparelho ou navegador não aceita aviso no celular." };
-    if (iphone && !instalado()) return { nivel: "instalar", msg: "No iPhone: adicione o EF Clientes à Tela de Início (Compartilhar › Adicionar à Tela de Início), abra por esse ícone e volte aqui." };
+    if (iphone && !instalado()) return { nivel: "instalar", msg: "No iPhone: adicione o Fenrir Clientes à Tela de Início (Compartilhar › Adicionar à Tela de Início), abra por esse ícone e volte aqui." };
     if (Notification.permission === "denied") return { nivel: "negado", msg: "Notificações bloqueadas neste aparelho. Libere nos ajustes do aparelho e tente de novo." };
     const reg = await navigator.serviceWorker.getRegistration("./"), sub = reg && (await reg.pushManager.getSubscription());
     if (!sub) return { nivel: "inativo", msg: "Receba um aviso quando um prospect mexer na demonstração." };
@@ -581,7 +581,7 @@ const PushEF = (() => {
       ${s.nivel === "ativo" ? `<div class="av-lista">${AVISOS.map(([k, t, sub]) => `<label class="avc"><input type="checkbox" data-av="${k}"${av[k] === false ? "" : " checked"}><span><b>${t}</b>${sub ? `<small>${sub}</small>` : ""}</span></label>`).join("")}</div>` : ""}
       <div class="bts">${s.nivel === "inativo" ? `<button class="btn prim" id="avAtivar">Ativar neste aparelho</button>` : ""}
         ${s.nivel === "ativo" ? `<button class="btn ghost" id="avTestar">Testar aviso</button><button class="btn ghost" id="avDesligar">Desligar neste aparelho</button>` : ""}</div>
-      <p class="muted" style="font-size:12.5px">Ative em cada aparelho que deve avisar. As demos que você abre num aparelho com o EF Clientes não avisam nem contam visita.</p>`;
+      <p class="muted" style="font-size:12.5px">Ative em cada aparelho que deve avisar. As demos que você abre num aparelho com o Fenrir Clientes não avisam nem contam visita.</p>`;
     const q = x => el.querySelector(x);
     if (q("#avAtivar")) q("#avAtivar").onclick = async e => { e.target.disabled = true; try { await ativar(); toast("Aviso ativado neste aparelho."); } catch (er) { console.error(er); toast(er.message || "Não deu para ativar o aviso."); } desenhar(el); };
     if (q("#avDesligar")) q("#avDesligar").onclick = async e => { e.target.disabled = true; try { await sb.from("ef_push_inscricoes").delete().eq("endpoint", s.sub.endpoint); await s.sub.unsubscribe(); toast("Aviso desligado neste aparelho."); } catch (er) { console.error(er); toast("Não deu para desligar agora."); } desenhar(el); };

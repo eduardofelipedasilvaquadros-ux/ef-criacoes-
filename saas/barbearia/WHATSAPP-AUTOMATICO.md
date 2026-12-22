@@ -11,12 +11,12 @@ O cliente só recebe se marcar “Quero receber a confirmação e o lembrete no 
 
 ## Como funciona
 
-- Sai de **um número só, da EF Criações**, com o nome da barbearia dentro da mensagem e um botão que abre o link do horário (confirmar, remarcar, cancelar).
+- Sai de **um número só, da Fenrir Digital**, com o nome da barbearia dentro da mensagem e um botão que abre o link do horário (confirmar, remarcar, cancelar).
 - Banco (`sql/044_whatsapp_automatico.sql`): coluna `barbearias.plano_ef` (`basico`/`whatsapp`, só a EF muda), fila `wpp_envios`, gatilho nos agendamentos, lembretes a cada 10 min (pg_cron `ef-wpp`).
 - Função `supabase/functions/wpp-enviar`: pega a fila e manda os modelos aprovados pela Meta. Com `WPP_MODO` diferente de `real`, **não manda nada** (só marca como teste).
 - Cliente: `whatsapp-cliente.js` + 2 linhas no `index.html`.
 - Painel: `painel/whatsapp.js` (cartão em Configurações, só no plano Com WhatsApp).
-- EF Clientes: `ef/ef.js` mostra o plano e as mensagens do mês na ficha, e tem “Ligar o WhatsApp automático” / “Voltar para o plano Básico” em Cobrança (pergunta se muda a mensalidade junto).
+- Fenrir Clientes: `ef/ef.js` mostra o plano e as mensagens do mês na ficha, e tem “Ligar o WhatsApp automático” / “Voltar para o plano Básico” em Cobrança (pergunta se muda a mensalidade junto).
 
 ## Custo (tabela da Meta para o Brasil, mensagem de utilidade)
 
@@ -50,9 +50,9 @@ Exemplos para a Meta: {{1}} Maria, {{2}} Barbearia do Zé, {{3}} amanhã, {{4}} 
 
 ## O que só o Eduardo faz na Meta
 
-1. **Portfólio empresarial** (business.facebook.com): CNPJ, endereço, site e e-mail da EF Criações.
+1. **Portfólio empresarial** (business.facebook.com): CNPJ, endereço, site e e-mail da Fenrir Digital.
 2. **App de desenvolvedor** (developers.facebook.com) com o produto WhatsApp: cria a conta do WhatsApp Business.
-3. **Número**: um chip que **não** esteja em uso no WhatsApp, recebe código por SMS ou ligação. Nome de exibição “EF Criações” (passa por aprovação).
+3. **Número**: um chip que **não** esteja em uso no WhatsApp, recebe código por SMS ou ligação. Nome de exibição “Fenrir Digital” (passa por aprovação).
 4. **Verificação da empresa**: documento do CNPJ, comprovante de endereço ou telefone, domínio.
 5. **Forma de pagamento** em Faturamento (cobrança em reais).
 6. **Enviar os 3 modelos** acima para aprovação.
@@ -64,7 +64,7 @@ Exemplos para a Meta: {{1}} Maria, {{2}} Barbearia do Zé, {{3}} amanhã, {{4}} 
 1. Rodar `sql/044_whatsapp_automatico.sql` no banco (cria a fila, o gatilho e o cron; todas as barbearias começam no Básico).
 2. Publicar a função: `supabase functions deploy wpp-enviar --no-verify-jwt` (sem segredos = modo teste, nada sai).
 3. Publicar o site: `whatsapp-cliente.js`, `index.html`, `painel/whatsapp.js`, `painel/painel.js`, `painel/index.html`, `ef/ef.js`.
-4. Ligar uma barbearia de teste em EF Clientes, agendar com o próprio celular, conferir no painel que aparece “Teste (não saiu)”.
+4. Ligar uma barbearia de teste em Fenrir Clientes, agendar com o próprio celular, conferir no painel que aparece “Teste (não saiu)”.
 5. Com a Meta pronta e os modelos aprovados: gravar os segredos e `WPP_MODO=real`.
 
 Para desligar tudo de uma vez: `WPP_MODO=simulado` (ou apagar o segredo).

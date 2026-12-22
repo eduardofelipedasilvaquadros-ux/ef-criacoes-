@@ -124,7 +124,7 @@
     if (d.length !== 8) return "";
     const t = m => d + "T" + hhmm(m).replace(":", "") + "00";
     const lim = x => String(x || "").replace(/[\;,]/g, m => "\\" + m).replace(/\r?\n/g, " ");
-    const ics = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//EF Criacoes//Agendamento//PT", "BEGIN:VEVENT",
+    const ics = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Fenrir Digital//Agendamento//PT", "BEGIN:VEVENT",
       "UID:" + (a.id || Date.now()) + "@efcriacoes", "DTSTAMP:" + new Date().toISOString().replace(/[-:]/g, "").slice(0, 15) + "Z",
       "DTSTART:" + t(ini), "DTEND:" + t(fim), "SUMMARY:" + lim((a.servico_nome || "Horário") + " · " + nomeLoja()),
       C().endereco ? "LOCATION:" + lim(C().endereco) : "", "BEGIN:VALARM", "ACTION:DISPLAY", "DESCRIPTION:" + lim("Seu horário na " + nomeLoja()),

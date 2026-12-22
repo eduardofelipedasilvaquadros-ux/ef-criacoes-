@@ -1,5 +1,5 @@
 /* =========================================================
-   Painel › Assinaturas (clube mensal) · SaaS EF Criações
+   Painel › Assinaturas (clube mensal) · SaaS Fenrir Digital
    Regras e status vêm do BANCO (sql/025_assinaturas.sql):
    esta tela só mostra e chama as funções.
    Entra no menu pelo PainelExtra (registrado em painel.js).

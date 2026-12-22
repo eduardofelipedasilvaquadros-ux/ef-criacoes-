@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// EF Criações · Worker do Mapa da Empresa (roda NO PC, junto com o painel local).
+// Fenrir Digital · Worker do Mapa da Empresa (roda NO PC, junto com o painel local).
 // 1) lê os pedidos pendentes em mapa_fila (Supabase), 2) executa no painel local (localhost:4000),
 // 3) grava o resultado de volta, 4) publica a foto do painel em mapa_pc_estado para a tela do SaaS.
 // Configuração: worker-saas.env (ao lado deste arquivo, NÃO vai para o repositório):
