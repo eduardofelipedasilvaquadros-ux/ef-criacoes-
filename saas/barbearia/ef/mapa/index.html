@@ -821,7 +821,7 @@
   }
 
   function rotinas() {
-    return '<div class="bloco"><h2>Rotinas</h2><p class="aviso">As rotinas rodam no PC da EF (Claude Code). Para rodar agora ou ver o resultado, abra o painel do PC.</p>' +
+    return '<div class="bloco"><h2>Rotinas</h2><p class="aviso">As rotinas rodam no PC da Fenrir (Claude Code). Para rodar agora ou ver o resultado, abra o painel do PC.</p>' +
       ROTINAS.map(function (r) { return '<div class="linha"><span><b>' + esc(r[0]) + '</b> · ' + esc(r[1]) + '<br><small>' + esc(r[2]) + '</small></span><button data-fila-rotina="' + esc(r[0]) + '" data-rotina="' + esc(ROTINA_NOME[r[0]]) + '">Rodar agora</button><small>' + estadoRotina(ROTINA_NOME[r[0]]) + '</small></div>'; }).join("") +
       '</div>' + filaBloco();
   }
