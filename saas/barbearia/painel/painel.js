@@ -585,7 +585,7 @@ function financeiro(){
   <div class="kpi"><small>Saldo</small><b data-conta="f-saldo" data-v="${ent-sai}">${U.brl(ent-sai)}</b></div><div class="kpi"><small>Dinheiro em caixa (hoje)</small><b data-conta="f-din" data-v="${din}">${U.brl(din)}</b></div></div>
   <div class="card" style="margin-bottom:16px"><h3>Faturamento dos últimos 7 dias</h3>
    <div style="display:flex;align-items:flex-end;gap:10px;height:150px;padding-top:10px">${dias.map(([d,v])=>`<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;height:100%;justify-content:flex-end">
-   <span style="font-size:11.5px;color:var(--muted)">${v?Math.round(v):""}</span><div title="${U.brl(v)}" style="width:100%;max-width:46px;height:${Math.max(2,v/mx*100)}%;background:${d===U.hoje()?"var(--accent)":"var(--accent2)"};border-radius:6px 6px 2px 2px;opacity:${d===U.hoje()?1:.75}"></div>
+   <span style="font-size:11.5px;color:var(--muted)">${v?Math.round(v):""}</span><div title="${U.brl(v)}" style="width:100%;max-width:46px;height:${Math.max(2,v/mx*100)}%;background:${d===U.hoje()?"var(--tinta)":"var(--a55)"};border-radius:9px 9px 3px 3px"></div>
    <span style="font-size:14.5px;color:var(--muted)">${U.DIAS_C[U.parse(d).getDay()]}</span></div>`).join("")}</div></div>
   <div class="card scroll-x"><h3>Lançamentos (${ms.length})</h3><table class="t tl t-lan"><thead><tr><th>Data</th><th>Descrição</th><th>Categoria</th><th>Forma</th><th class="num">Valor</th><th></th></tr></thead><tbody>
   ${ms.slice(0,200).map(m=>`<tr data-k="m-${m.id}"><td>${U.dataCurta(m.data)} ${m.hora}</td><td>${esc(m.descricao)}</td><td>${esc(m.categoria)}</td><td>${FORMAS[m.forma]||""}</td>
@@ -837,6 +837,8 @@ document.addEventListener("click",async e=>{
   const r=await tentar(async()=>{const {error}=await sb.rpc("barbeiro_salvar_contato",{p_barbearia:BB.loja.id,p_email:$("#ctEmail").value,p_celular:$("#ctFone").value});if(error){if(String(error.message).includes("EMAIL_INVALIDO"))throw new Error("Confira o e-mail.");if(String(error.message).includes("CELULAR_INVALIDO"))throw new Error("Confira o celular, com DDD.");throw error;}await BB.iniciarPainel(BB.loja.id);return true;},"Contato salvo.");
   btn.disabled=false; if(r)render();
 });
+// miniatura do painel nas cores do tema (menu, fundo, cartão e botão)
+const miniTema=(k,estilo)=>`<span class="mt" ${k?`data-tema="${k}"`:""} style="${estilo||""}" aria-hidden="true"><i></i><b></b><u></u><s></s></span>`;
 function config(){
   const L=BB.loja, t=L.tema, T=L.textos;
   const tabela=(tipo,l)=>`<table class="t tl t-${tipo}"><thead><tr><th>Nome</th>${tipo==="servicos"?"<th>Min</th>":""}<th>Preço (R$)</th>${tipo==="servicos"?"<th>Descrição</th>":""}<th></th></tr></thead><tbody>
@@ -845,7 +847,6 @@ function config(){
     <button class="btn mini" data-novo="${tipo}" style="margin-top:10px">+ Adicionar</button>`;
   const campo=(k,rot,ph,max)=>`<div><label>${rot}</label><input data-loja="${k}" value="${esc(L[k]||"")}" placeholder="${esc(ph||"")}" maxlength="${max||120}"></div>`;
   const texto=(k,rot,area)=>`<div><label>${rot}</label>${area?`<textarea data-texto="${k}" rows="3" maxlength="500">${esc(T[k]||"")}</textarea>`:`<input data-texto="${k}" value="${esc(T[k]||"")}" maxlength="120">`}</div>`;
-  const aviso=HEXok(t.cor1)?avisoContraste(t):"";
   let html=topo("Configurações");
   html+=`<div class="ficha"><div style="display:grid;gap:16px;min-width:0">
   <div class="card"><h3>Link do cliente</h3><div class="linkbox"><input id="lnkTxt" readonly value="${esc(linkCliente())}"><button class="btn" id="btnCopiar">Copiar</button><a class="btn" target="_blank" rel="noopener" href="${esc(linkCliente())}">Abrir</a>
@@ -862,15 +863,15 @@ function config(){
       <div class="img">${C.logoArte?`<img src="${esc(C.logoArte)}" alt="">`:"Arte"}</div><div style="display:grid;gap:6px">
       <label style="margin:0">Logo grande (capa do link, fundo transparente)${t.modo==="claro"?" · no fundo claro use a versão escura":""}</label><input type="file" id="upArte" accept="image/png,image/jpeg,image/webp,image/svg+xml" style="max-width:280px"></div></div>
     <label style="margin-top:16px">Tema base</label>
-    <div class="swatch">${BB.PRESETS.map(([k,n,a,b])=>`<button data-preset="${k}" class="${t.preset===k?"on":""}"><i style="background:linear-gradient(135deg,${b} 50%,${a} 50%);border:1px solid ${a}"></i>${n}</button>`).join("")}</div>
+    <div class="swatch temas">${BB.usaMarca(Object.assign({},t,{usar:"marca"}))?`<button data-usar-marca class="${BB.usaMarca(t)?"on":""}" aria-pressed="${BB.usaMarca(t)}">${miniTema("",Object.entries(BB.tonsDaMarca(t)||{}).map(([k,v])=>`--${k}:${v}`).join(";"))}Cores da sua logo</button>`:""}${BB.PRESETS.map(([k,n])=>{const on=t.preset===k&&!BB.usaMarca(t);return `<button data-preset="${k}" class="${on?"on":""}" aria-pressed="${on}">${miniTema(k)}${n}</button>`;}).join("")}</div>
     <div class="grid3" style="margin-top:14px">
       <div><label>Fundo</label><div class="seg" style="width:100%"><button data-modo="escuro" class="${t.modo!=="claro"?"on":""}" style="flex:1">Escuro</button><button data-modo="claro" class="${t.modo==="claro"?"on":""}" style="flex:1">Claro</button></div></div>
       <div><label>Fonte dos títulos</label><select id="selFonte">${[["classica","Clássica (serifada)"],["moderna","Moderna"],["forte","Forte (condensada)"]].map(([k,v])=>`<option value="${k}" ${(t.fonte||"classica")===k?"selected":""}>${v}</option>`).join("")}</select></div>
       <div></div></div>
-    <label style="margin-top:14px">Cores da marca (opcional, ficam por cima do tema)</label>
+    <label style="margin-top:14px">Cores da sua logo (opcional: pintam o app inteiro no lugar do tema)</label>
     <div class="cores"><div><label>Principal</label><input type="color" id="cor1" value="${HEXok(t.cor1)?t.cor1:"#d4af5f"}"></div><div><label>Secundária</label><input type="color" id="cor2" value="${HEXok(t.cor2)?t.cor2:"#a8853c"}"></div>
-      <button class="btn" id="btnCorAplicar">Usar estas cores</button><button class="btn" id="btnCorLogo">Pegar da logo</button>${HEXok(t.cor1)?`<button class="btn ghost" id="btnCorLimpar">Voltar às cores do tema</button>`:""}</div>
-    ${aviso}</div>
+      <button class="btn" id="btnCorAplicar">Usar estas cores</button><button class="btn" id="btnCorLogo">Pegar da logo</button>${BB.usaMarca(t)?`<button class="btn ghost" id="btnCorLimpar">Voltar às cores do tema</button>`:""}</div>
+    </div>
 
   <div class="card"><h3>Dados da barbearia</h3><div class="campo-linha">
     ${campo("nome","Nome","",80)}${campo("slogan","Frase de efeito","Ex.: corte clássico, atendimento de respeito",160)}${campo("cidade","Cidade","Ponta Grossa-PR",80)}
@@ -915,12 +916,13 @@ function config(){
   $("#main").innerHTML=html;
   const m=$("#main");
   $("#btnCopiar").onclick=()=>{navigator.clipboard.writeText($("#lnkTxt").value).then(()=>toast("Link copiado."));};
-  m.querySelectorAll("[data-preset]").forEach(b=>b.onclick=()=>salvar({tema:Object.assign({},t,{preset:b.dataset.preset})}).then(config));
+  m.querySelectorAll("[data-preset]").forEach(b=>b.onclick=()=>salvar({tema:Object.assign({},t,{preset:b.dataset.preset,usar:"tema"})}).then(config));
+  m.querySelectorAll("[data-usar-marca]").forEach(b=>b.onclick=()=>salvar({tema:Object.assign({},t,{usar:"marca"})}).then(config));
   m.querySelectorAll("[data-modo]").forEach(b=>b.onclick=()=>salvar({tema:Object.assign({},t,{modo:b.dataset.modo})}).then(config));
   m.querySelectorAll("[data-foto]").forEach(b=>b.onclick=()=>salvar({tema:Object.assign({},t,{foto:b.dataset.foto})},"Foto de abertura trocada.").then(config));
   $("#selFonte").onchange=e=>salvar({tema:Object.assign({},t,{fonte:e.target.value})}).then(config);
-  $("#btnCorAplicar").onclick=()=>{const n=Object.assign({},t,{cor1:$("#cor1").value,cor2:$("#cor2").value});delete n.cores;salvar({tema:n},"Cores aplicadas.").then(config);};
-  const bl=$("#btnCorLimpar"); if(bl)bl.onclick=()=>{const n=Object.assign({},t);delete n.cor1;delete n.cor2;delete n.cores;salvar({tema:n}).then(config);};
+  $("#btnCorAplicar").onclick=()=>{const n=Object.assign({},t,{cor1:$("#cor1").value,cor2:$("#cor2").value,usar:"marca"});delete n.cores;salvar({tema:n},"Cores aplicadas.").then(config);};
+  const bl=$("#btnCorLimpar"); if(bl)bl.onclick=()=>{salvar({tema:Object.assign({},t,{usar:"tema"})}).then(config);};
   $("#btnCorLogo").onclick=()=>{const src=C.logoArte||C.logo; if(!src){toast("Envie a logo primeiro.");return;}
     EFMarca.carregar(src).then(img=>{const a=EFMarca.analisar(img);if(!a.cor1){toast("A logo é de uma cor só (preto/branco): o tema escolhido já combina.");return;}
       const n=Object.assign({},t,EFMarca.temaDaLogo(a,"barbearia",t.modo));salvar({tema:n},"Cores da logo aplicadas (versão para fundo claro e escuro).").then(config);}).catch(()=>toast("Não deu para abrir a logo."));};
@@ -959,11 +961,6 @@ function config(){
   if(SN&&$("#cardSinal"))SN.ligarConfig(salvar);
 }
 const HEXok=c=>/^#[0-9a-fA-F]{6}$/.test(c||"");
-function avisoContraste(t){
-  const fundo=t.modo==="claro"?"#FFFFFF":"#141416";
-  const c=BB.contraste(t.cor1,fundo);
-  return c<3?`<div class="alerta">A cor principal tem pouco contraste com o fundo ${t.modo==="claro"?"claro":"escuro"} (${c.toFixed(1)}:1). Textos e botões podem ficar difíceis de ler: escolha uma cor ${t.modo==="claro"?"mais escura":"mais clara"} ou troque o fundo.</div>`:"";
-}
 /* --- só para a Fenrir Digital: endereço, domínio, ativo e módulos --- */
 const NOMES_MOD={app_cliente:"Link de agendamento do cliente",precos_no_app:"Mostrar preços no link",equipe_no_app:"Mostrar equipe no link",escolher_barbeiro:"Cliente escolhe o barbeiro",
   caixa:"Caixa / comanda",financeiro:"Financeiro",vendas:"Vendas",produtos:"Produtos e bebidas",comissao:"Comissão da equipe",lembretes:"Confirmação e lembrete no WhatsApp",
