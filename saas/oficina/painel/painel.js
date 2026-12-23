@@ -1785,7 +1785,8 @@ window.addEventListener("message",e=>{ if(e.origin===location.origin&&e.data&&e.
    peças: barbearias.produtos (o mesmo catálogo da OS), com código, custo, estoque e fornecedor
    fornecedores: tabela ofi_fornecedores (sql/015)
    ========================================================= */
-let pAba="pecas", pBusca="", pFiltro="todas", pPag=1, pPP=+(localStorage.getItem("ef_peca_pp"))||100, fBusca="", forn=null;
+const PECAS_PAG=12; // 12 fecha linhas inteiras com 2, 3 ou 4 cartões por linha
+let pAba="pecas", pBusca="", pFiltro="todas", pPag=1, fBusca="", forn=null;
 async function carregarForn(){
   const {data,error}=await sb.from("ofi_fornecedores").select("*").eq("barbearia_id",L().id).order("nome").limit(2000);
   forn=error?{erro:true}:(data||[]);
@@ -1795,6 +1796,25 @@ OF.on("recarregou",()=>{if(view==="pecas"&&Array.isArray(forn))carregarForn();el
 const fornLista=()=>Array.isArray(forn)?forn:[];
 const fmtNum=v=>(+v||0).toLocaleString("pt-BR",{maximumFractionDigits:3});
 const sit=p=>({neg:p.estoque!=null&&+p.estoque<0,zero:!(+p.preco>0),abaixo:+p.custo>0&&+p.preco>0&&+p.preco<+p.custo,rep:!!p.revisar});
+function cardPeca(p,i,fn){
+  const s=sit(p), e=p.estoque!=null?+p.estoque:null, f=fn.get(p.fornecedor_id);
+  return `<button type="button" class="fa-pc" data-peca="${i}">${p.foto?`<img src="${esc(p.foto)}" alt="" loading="lazy">`:""}<b title="${esc(p.nome)}">${esc(p.nome)}</b>
+    <small class="fa-cod">${esc([p.codigo?"Cód. "+p.codigo:"",f||""].filter(Boolean).join(", "))}</small>
+    ${e!=null?`<span class="fa-esto${e<=0?" zero":e<3?" pouco":""}" aria-hidden="true">${[0,1,2,3,4,5].map(n=>`<i class="${n<e?"f":""}"></i>`).join("")}</span>`:""}
+    <span class="vl"><strong class="${s.zero||s.abaixo?"neg":""}">${+p.preco>0?brl(+p.preco):"Sem preço"}</strong>${p.custo!=null?`<small>custo ${brl(+p.custo)}</small>`:""}</span>
+    <small class="${e!=null&&e<=0?"neg":""}">${e==null?"estoque não informado":e<0?"estoque negativo ("+fmtNum(e)+")":e===0?"sem estoque":fmtNum(e)+" em estoque"}</small>${s.abaixo?`<small class="neg">venda abaixo do custo</small>`:""}${s.rep?`<span class="chip" title="${esc(p.revisar)}">pode ser repetida</span>`:""}</button>`;
+}
+// números das páginas embaixo dos cartões e uma lista para pular direto para qualquer uma
+function pagPecas(total,pag,paginas,ini){
+  if(!total)return "";
+  const cont=`<span class="muted pag-cont">${ini+1} a ${Math.min(ini+PECAS_PAG,total)} de ${total.toLocaleString("pt-BR")} ${total===1?"peça":"peças"}</span>`;
+  if(paginas===1)return `<div class="pag fa-pag">${cont}</div>`;
+  let a=Math.max(1,pag-1), b=Math.min(paginas,pag+1); if(pag<=3){a=1;b=Math.min(paginas,5);} if(pag>=paginas-2){a=Math.max(1,paginas-4);b=paginas;}
+  const ns=[]; if(a>1)ns.push(1); if(a===3)ns.push(2); else if(a>3)ns.push(0); for(let n=a;n<=b;n++)ns.push(n); if(b===paginas-2)ns.push(paginas-1); else if(b<paginas-2)ns.push(0); if(b<paginas)ns.push(paginas);
+  const st=(n,rot,ic)=>`<button type="button" class="btn mini ghost ${n<pag?"ant":"prox"}" data-pag="${n}" ${n<1||n>paginas?"disabled":""} aria-label="${rot}">${ic}</button>`;
+  return `<nav class="pag fa-pag" aria-label="Páginas de peças">${st(pag-1,"Página anterior","‹")}<div class="pag-nums">${ns.map(n=>n?`<button type="button" class="btn mini ${n===pag?"prim":"ghost"}" data-pag="${n}" ${n===pag?'aria-current="page"':""}>${n}</button>`:`<span class="muted pag-gap">…</span>`).join("")}</div>${st(pag+1,"Próxima página","›")}
+    <label class="pular">Página <select id="pecaPag" aria-label="Ir para a página">${Array.from({length:paginas},(_,k)=>`<option ${k+1===pag?"selected":""}>${k+1}</option>`).join("")}</select> de ${paginas}</label>${cont}</nav>`;
+}
 function pecas(){
   if(forn===null){forn="carregando";carregarForn();}
   const abas=`<div class="seg"><button data-paba="pecas" class="${pAba==="pecas"?"on":""}">Peças</button><button data-paba="fornecedores" class="${pAba==="fornecedores"?"on":""}">Fornecedores</button></div>`;
@@ -1809,25 +1829,21 @@ function pecas(){
   let h=topo("Peças e fornecedores",`${abas}<input class="busca" id="inPBusca" placeholder="Buscar nome ou código" value="${esc(pBusca)}">${ehDono()?`<button class="btn ghost" id="btnPImp">Importar planilha</button>`:""}<button class="btn" id="btnNovaPeca">+ Peça</button>`);
   // os quadros abrem a lista já filtrada
   const kq=(k,t,b,sub,cl)=>`<button type="button" class="kpi kpi-click ${pFiltro===k?"on":""}" data-pfil="${k}" title="Ver na lista"><small>${t}</small><b class="${cl||""}">${b}</b><span>${sub}</span></button>`;
-  h+=`<div class="kpis">${kq("todas","Peças cadastradas",todas.length.toLocaleString("pt-BR"),"no catálogo da OS")}${kq("negativo","Estoque negativo",nNeg,"saiu mais do que entrou",nNeg?"neg":"")}${kq("sem_preco","Sem preço de venda",nZero,nAb+" vendidas abaixo do custo")}${kq("estoque","Estoque a custo",brl(valor),"só o que tem saldo positivo ("+nEst+")")}</div>`;
+  const resumo=`<div class="kpis fa-resumo">${kq("todas","Peças cadastradas",todas.length.toLocaleString("pt-BR"),"no catálogo da OS")}${kq("negativo","Estoque negativo",nNeg,"saiu mais do que entrou",nNeg?"neg":"")}${kq("sem_preco","Sem preço de venda",nZero,nAb+" vendidas abaixo do custo")}${kq("estoque","Estoque a custo",brl(valor),"só o que tem saldo positivo ("+nEst+")")}</div>`;
   const chip=(k,t,n)=>`<button class="chip ${pFiltro===k?"on":""}" data-pfil="${k}">${t}${n!=null?` <span class="n">${n}</span>`:""}</button>`;
   h+=`<div class="pfiltros">${chip("todas","Todas",todas.length)}${chip("estoque","Em estoque",nEst)}${chip("negativo","Estoque negativo",nNeg)}${chip("sem_preco","Sem preço",nZero)}${chip("abaixo","Venda abaixo do custo",nAb)}${nRep||pFiltro==="repetidas"?chip("repetidas","Podem ser repetidas",nRep):""}</div>`;
-  if(![25,50,100,200].includes(pPP))pPP=100;
-  const pPags=Math.max(1,Math.ceil(fil.length/pPP)); if(pPag>pPags)pPag=pPags; if(pPag<1)pPag=1;
-  const pIni=(pPag-1)*pPP;
-  h+=`<div class="card scroll-x" id="listaPecas"><table class="t pilha tpecas"><thead><tr><th>Código</th><th>Peça</th><th class="num">Custo</th><th class="num">Venda</th><th class="num">Estoque</th><th>NCM</th><th>Fornecedor</th></tr></thead><tbody>
-    ${fil.slice(pIni,pIni+pPP).map(([p,i])=>{const s=sit(p);return `<tr class="click" data-peca="${i}"><td class="muted cd">${p.codigo?`<span class="rot">Cód. </span>`+esc(p.codigo):""}</td><td class="nm">${p.foto?`<img class="p-mini" src="${esc(p.foto)}" alt="" loading="lazy">`:""}<b>${esc(p.nome)}</b>${p.estoque!=null?`<span class="fa-esto${+p.estoque<=0?" zero":+p.estoque<3?" pouco":""}" aria-hidden="true">${[0,1,2,3,4,5].map(n=>`<i class="${n<+p.estoque?"f":""}"></i>`).join("")}</span>`:""}${s.rep?` <span class="chip" title="${esc(p.revisar)}">revisar</span>`:""}</td>
-      <td class="num cu"><span class="rot">Custo </span>${p.custo!=null?brl(+p.custo):'<span class="muted">—</span>'}</td><td class="num vd ${s.zero||s.abaixo?"neg":""}" ${s.abaixo?'title="Venda menor que o custo"':""}><span class="rot">Venda </span>${brl(+p.preco||0)}</td>
-      <td class="num es ${s.neg?"neg":""}"><span class="rot">Estoque </span>${p.estoque!=null?fmtNum(p.estoque):'<span class="muted">—</span>'}</td><td class="muted ncm">${esc(p.ncm||"")}</td><td class="muted fo">${esc(fn.get(p.fornecedor_id)||"")}</td></tr>`;}).join("")
-      ||`<tr><td colspan="7" class="muted">${todas.length?"Nenhuma peça com essa busca.":"Nenhuma peça ainda. Cadastre uma ou importe a planilha do sistema antigo."}</td></tr>`}</tbody></table>
-    </div>${paginacao(fil.length,pPag,pPags,pPP,pIni,"pecaPP","Peças")}`;
+  const pPags=Math.max(1,Math.ceil(fil.length/PECAS_PAG)); if(pPag>pPags)pPag=pPags; if(pPag<1)pPag=1;
+  const pIni=(pPag-1)*PECAS_PAG;
+  h+=`<div class="fa-pcs" id="listaPecas">${fil.slice(pIni,pIni+PECAS_PAG).map(([p,i])=>cardPeca(p,i,fn)).join("")
+      ||`<p class="muted">${todas.length?"Nenhuma peça com essa busca.":"Nenhuma peça ainda. Cadastre uma ou importe a planilha do sistema antigo."}</p>`}</div>${pagPecas(fil.length,pPag,pPags,pIni)}${resumo}`;
   $("#main").innerHTML=h; ligarAbas();
   const ib=$("#inPBusca"); ib.oninput=()=>{pBusca=ib.value;pPag=1;const pos=ib.selectionStart;pecas();const n=$("#inPBusca");n.focus();n.setSelectionRange(pos,pos);};
-  $("#main").querySelectorAll("[data-pfil]").forEach(b=>b.onclick=()=>{pFiltro=b.dataset.pfil;pPag=1;pecas();});
+  $("#main").querySelectorAll("[data-pfil]").forEach(b=>b.onclick=()=>{pFiltro=b.dataset.pfil;pPag=1;pecas();if(b.classList.contains("kpi"))window.scrollTo(0,0);});
   $("#main").querySelectorAll("[data-peca]").forEach(tr=>tr.onclick=()=>modalPeca(+tr.dataset.peca));
   $("#btnNovaPeca").onclick=()=>modalPeca(null);
-  $("#main").querySelectorAll("[data-pag]").forEach(b=>b.onclick=()=>{pPag=+b.dataset.pag;pecas();const l=$("#listaPecas");l&&l.scrollIntoView({block:"start"});});
-  const spp=$("#pecaPP"); if(spp)spp.onchange=()=>{pPP=+spp.value;pPag=1;try{localStorage.setItem("ef_peca_pp",pPP)}catch(e){}pecas();};
+  const irPag=n=>{pPag=n;pecas();const l=$("#listaPecas");l&&l.scrollIntoView({block:"start"});};
+  $("#main").querySelectorAll("[data-pag]").forEach(b=>b.onclick=()=>irPag(+b.dataset.pag));
+  const sp=$("#pecaPag"); if(sp)sp.onchange=()=>irPag(+sp.value);
   const bi=$("#btnPImp"); if(bi)bi.onclick=()=>{view="importar";render();window.scrollTo(0,0);};
 }
 function ligarAbas(){$("#main").querySelectorAll("[data-paba]").forEach(b=>b.onclick=()=>{pAba=b.dataset.paba;pecas();});}

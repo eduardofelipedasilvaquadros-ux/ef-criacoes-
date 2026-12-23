@@ -78,7 +78,7 @@ table.t tr.click:hover td{background:color-mix(in srgb,var(--text) 5%,transparen
 /* ---------- menu do computador: barra no topo ---------- */
 .layout{display:block;position:relative;min-height:100vh;isolation:isolate}
 #telaCarregando aside{display:none}
-#telaApp>aside{position:sticky;top:0;z-index:30;height:84px;flex-direction:row;align-items:center;gap:4px;padding:0 var(--fa-m);border:0;overflow:visible;background:linear-gradient(180deg,var(--bg) 30%,color-mix(in srgb,var(--bg) 86%,transparent) 72%,transparent)}
+#telaApp>aside{position:sticky;top:0;z-index:30;height:84px;flex-direction:row;align-items:center;gap:4px;padding:0 max(var(--fa-m),calc((100% - 1520px)/2 + var(--fa-m)));border:0;overflow:visible;background:linear-gradient(180deg,var(--bg) 30%,color-mix(in srgb,var(--bg) 86%,transparent) 72%,transparent)}
 aside .marca,aside .marca.com-arte{flex:none;flex-direction:row;align-items:center;gap:12px;padding:0;margin-right:auto;max-width:230px}
 aside .marca img{width:46px;height:46px;border:0;border-radius:13px}
 aside .marca.com-arte img{max-height:54px;max-width:190px}
@@ -210,7 +210,17 @@ main#main{max-width:1520px;margin:0 auto;padding:18px var(--fa-m) 90px;position:
 /* ---------- números das outras telas ---------- */
 .kpis{gap:14px;margin-bottom:24px}.kpi{padding:18px 20px}.kpi small{font-size:15px}.kpi b{font-size:29px;font-weight:600;font-stretch:110%;letter-spacing:-.035em;margin-top:6px;transform-origin:left}.kpi span{font-size:14.5px}
 button.kpi{border:0;background:var(--fa-sup);border-radius:22px}.kpi-click:hover,.kpi-click:focus-visible{transform:none;filter:brightness(1.12)}.kpi-click.on{box-shadow:inset 0 0 0 2px var(--fa-cla)}
-.fa-esto{display:none}
+.fa-esto{display:flex;gap:4px;margin:10px 3px 8px}.fa-esto i{flex:1;height:8px;border-radius:2px;transform:skewX(-24deg);background:var(--fa-ap)}.fa-esto .f{background:var(--fa-luz)}.fa-esto.pouco .f{background:var(--warn)}.fa-esto.zero i{background:color-mix(in srgb,var(--bad) 38%,transparent)}
+/* peças: 12 cartões por página */
+.fa-pcs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;grid-auto-rows:1fr;scroll-margin-top:100px}.fa-pcs>p{grid-column:1/-1;font-size:16.5px}
+.fa-pc{display:flex;flex-direction:column;min-width:0;padding:20px;border:0;border-radius:22px;background:var(--fa-sup);box-shadow:var(--fa-brilho);color:var(--text);font:400 15px/1.4 var(--font-body);text-align:left;cursor:pointer;transition:filter .2s,transform .2s}.fa-pc:hover{filter:brightness(1.12)}.fa-pc:active{transform:scale(.985)}
+.fa-pc img{width:100%;aspect-ratio:1/.56;object-fit:cover;border-radius:14px;margin-bottom:14px}.fa-pc b{font-size:17px;font-weight:600;line-height:1.25;letter-spacing:-.015em;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.fa-pc small{font-size:15px;color:var(--muted)}.fa-pc .fa-cod{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:3px 0 auto}.fa-pc .fa-cod:empty{margin:0 0 auto}.fa-pc .neg{color:var(--bad)}
+.fa-pc .vl{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:0 10px;margin-top:4px}.fa-pc strong{font-size:25px;font-weight:600;font-stretch:108%;letter-spacing:-.035em;white-space:nowrap}.fa-pc .chip{align-self:flex-start;margin-top:8px}
+.fa-pag{justify-content:center;gap:8px;margin:26px 0 0}.fa-pag .btn{min-width:46px;min-height:46px;padding:0 10px;justify-content:center;font-size:16px}.fa-pag .btn[disabled]{opacity:.35}.fa-pag .pag-nums{flex-wrap:nowrap}.fa-pag .pular{display:flex;align-items:center;gap:8px;margin:0 0 0 18px;color:var(--muted);font-size:16px}.fa-pag select{width:auto;min-height:46px;padding:8px 12px}.fa-pag .pag-cont{width:auto;margin-left:14px}
+.fa-resumo{margin:44px 0 0}
+@media(max-width:1180px){.fa-pcs{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:860px){.fa-pcs{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .bar,.uso,.br .bar{background:var(--fa-ap)}.br{font-size:15.5px;gap:6px 14px}.br .bar{height:10px;border-radius:2px;transform:skewX(-24deg)}.br .bar i{border-radius:2px;background:linear-gradient(90deg,color-mix(in srgb,var(--fa-cla) 60%,transparent),var(--fa-luz))}.br small{font-size:14px}
 .fx-graf small,.fx-col small{font-size:13px}.fx-bar i.e,.fx-leg .e{background:var(--fa-cla);color:var(--fa-luz)}.fx-leg .e{background:none}.fx-bar i.s{background:color-mix(in srgb,var(--text) 32%,transparent);opacity:1}.fx-leg .s{color:var(--muted)}.fx-leg{font-size:15px}
 .t tr.fx-grupo td{text-transform:none;letter-spacing:-.01em;font-size:16px;color:var(--fa-luz)}.fx-dem th,.fx-dem td{font-size:14.5px}.fx-dem td:first-child{background:#15181B}[data-modo="claro"] .fx-dem td:first-child{background:#fff}
@@ -295,13 +305,8 @@ input[type=file]::file-selector-button{border:0;border-radius:10px;padding:8px 1
   .ord-os select{flex:1}
   .t.pilha tr{border:0;border-radius:20px;background:var(--fa-sup);box-shadow:var(--fa-brilho);padding:16px;margin-bottom:10px;gap:5px 10px}
   .card .t.pilha tr{background:none;box-shadow:none;border-radius:0;padding:14px 0;margin:0;border-top:1px solid var(--line)}.card .t.pilha tr:first-child{border-top:0}
-  .card.lista-cli,#listaPecas.card{background:none;box-shadow:none;padding:0}.card.lista-cli .t.pilha tr,#listaPecas .t.pilha tr{background:var(--fa-sup);box-shadow:var(--fa-brilho);border:0;border-radius:20px;padding:16px;margin-bottom:10px}
+  .card.lista-cli{background:none;box-shadow:none;padding:0}.card.lista-cli .t.pilha tr{background:var(--fa-sup);box-shadow:var(--fa-brilho);border:0;border-radius:20px;padding:16px;margin-bottom:10px}
   .kpis{gap:10px}.kpi{padding:15px 16px;border-radius:20px}.kpi b{font-size:22px}
-  /* peças: dois por linha, com a barra de estoque */
-  #listaPecas .tpecas tbody{display:grid;grid-template-columns:1fr 1fr;gap:10px}#listaPecas .t.pilha.tpecas tr{display:flex;flex-direction:column;align-items:stretch;gap:3px;margin:0;min-width:0}
-  #listaPecas .tpecas td{text-align:left;margin:0;font-size:15px}#listaPecas .tpecas td[colspan]{grid-column:1/-1}#listaPecas .tpecas tr:has(td[colspan]){grid-column:1/-1}
-  .tpecas .cd,.tpecas .cu,.tpecas .ncm,.tpecas .fo{display:none!important}.tpecas .nm{flex:1;display:flex!important;flex-direction:column}.tpecas .nm b{font-size:16.5px;font-weight:600;line-height:1.2;margin-bottom:auto;overflow-wrap:anywhere}.tpecas .p-mini{width:100%;height:96px;border:0;border-radius:12px;margin:0 0 10px}
-  .tpecas .vd{font-size:21px!important;font-weight:600;letter-spacing:-.03em;margin-top:5px!important;color:var(--text)}.tpecas .vd .rot{display:none}.tpecas .vd.neg{color:var(--bad)}.tpecas .es{color:var(--muted)}.tpecas .es.neg{color:var(--bad)}
   .fa-esto{display:flex;gap:3px;margin:12px 3px 2px}.fa-esto i{flex:1;height:7px;border-radius:2px;transform:skewX(-24deg);background:var(--fa-ap)}.fa-esto .f{background:var(--fa-luz)}.fa-esto.pouco .f{background:var(--warn)}.fa-esto.zero i{background:color-mix(in srgb,var(--bad) 38%,transparent)}
   /* caixa */
   .fa-saldo>b{font-size:clamp(44px,15.5vw,64px);margin-bottom:14px}.fa-saldo dl{gap:12px;justify-content:space-between}.fa-saldo dt{font-size:14.5px}.fa-saldo dd{font-size:17px;white-space:nowrap}.fa-dias .g{height:150px;gap:5px}.fa-dias .g span{gap:2px}
@@ -334,7 +339,7 @@ input[type=file]::file-selector-button{border:0;border-radius:10px;padding:8px 1
   .ofi-mais .mais-folha{background:#16191D;border-radius:28px 28px 0 0;padding:12px 18px calc(20px + env(safe-area-inset-bottom));animation:faSobe .34s cubic-bezier(.2,.8,.2,1)}[data-modo="claro"] .ofi-mais .mais-folha{background:#fff}
 }
 @media(max-width:400px){.oscard .fa-placa{--h:35px}.oscard .l1{gap:12px}}
-@media(max-width:360px){.oscard .fa-placa,.fa-dec .fa-placa{--h:29px}.oscard .l1,.fa-dec .q{gap:10px}.oscard .m b{font-size:16px}.oscard .m strong{font-size:15px}.bx-res{gap:20px}.bx-res b{font-size:25px}.topo>.fa-nova{font-size:15px;padding:0 13px 0 9px}.ofi-meio>span{font-size:12px}#listaPecas .tpecas tbody{grid-template-columns:1fr}}
+@media(max-width:360px){.oscard .fa-placa,.fa-dec .fa-placa{--h:29px}.oscard .l1,.fa-dec .q{gap:10px}.oscard .m b{font-size:16px}.oscard .m strong{font-size:15px}.bx-res{gap:20px}.bx-res b{font-size:25px}.topo>.fa-nova{font-size:15px;padding:0 13px 0 9px}.ofi-meio>span{font-size:12px}}
 @media(prefers-reduced-motion:reduce){#telaApp::before,.fa-faro i::after,.fa-dias i,.modal,.mais-folha{animation:none!important}.fa-pal .ft.on{transition:none}}
 @media print{#telaApp::before,.fa-pal,.fa-acao{display:none!important}}
 @media(max-width:760px){#detCli>.card>div:first-child{position:relative}#detCli>.card>div:first-child h3{flex:1 1 100%;padding-right:60px;min-height:46px;display:flex;align-items:center;font-size:24px}#detCli>.card>div:first-child>.btn:not(:last-child){margin-left:0!important;flex:1}#detCli>.card>div:first-child>.btn:last-child:not(#btnEdCli,.zap){position:absolute;right:0;top:0;width:46px;height:46px;padding:0}}
@@ -365,3 +370,10 @@ input[type=file]::file-selector-button{border:0;border-radius:10px;padding:8px 1
 .toast{width:max-content;max-width:min(520px,calc(100vw - 40px))}.modal.larga .aj-det,.aj-partes{font-size:15.5px}
 @media(max-width:760px){.topo>:not(.fa-logo,.fa-nova,.impt-lin,h1,.aj-mini){order:2}.topo>.per-pop,.topo>.per{flex:1 1 100%}}
 @media(max-width:760px){.fx-abas{flex:1 1 calc(100% + 40px)!important;max-width:calc(100% + 40px);min-width:0}.fx-ctl{max-width:100%;min-width:0;flex-wrap:wrap}.fx-ctl select{width:auto;flex:1 1 110px;min-width:0}}
+@media(max-width:760px){.fa-pcs{gap:10px;scroll-margin-top:76px}.fa-pc{padding:15px;border-radius:20px}.fa-pc b{font-size:15.5px}.fa-pc strong{font-size:21px}.fa-pc small{font-size:14.5px}.fa-pc .fa-esto{gap:3px}
+  .fa-pag{gap:12px 8px}.fa-pag .pag-nums{order:-1;flex:1 1 100%;justify-content:center;gap:5px}.fa-pag .pag-nums .btn{min-width:42px;padding:0 6px}.fa-pag .ant{order:1}.fa-pag .pular{order:2;margin:0}.fa-pag .prox{order:3}.fa-pag .pag-cont{order:4;width:100%;margin:0;text-align:center}.fa-resumo{margin-top:30px}}
+@media(max-width:360px){.fa-pcs{grid-template-columns:1fr}.fa-pag .pag-nums .btn{min-width:35px;padding:0 3px;font-size:15px}.fa-pag .pag-nums{gap:3px}}
+@media(max-width:760px){.fa-pc b{-webkit-line-clamp:4}}
+@media(max-width:360px){.fa-pag .pular{font-size:15px;gap:6px}.fa-pag .pular select{padding:8px 6px}.fa-pag>.btn{min-width:42px}}
+@media(min-width:761px) and (max-width:980px){.impt-fixo{left:auto;right:var(--fa-m)}}
+@media(min-width:761px) and (max-width:980px){#telaApp>aside button.nav{flex-direction:row;white-space:nowrap}}

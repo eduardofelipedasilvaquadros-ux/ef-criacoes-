@@ -44,7 +44,7 @@ clientes:{t:"Clientes e veículos",
     "Use a quantidade por página no fim da lista para ver mais clientes de uma vez."]},
 "pecas.pecas":{t:"Peças",
   o:"É o estoque de peças da oficina, com preço, quantidade e de qual fornecedor vem.",
-  partes:[["Cartões do topo","Clique em um cartão para filtrar a lista (em estoque, estoque negativo e outros)."],
+  partes:[["Cartões e páginas","São 12 peças por página. Embaixo, toque no número ou escolha a página na lista para pular direto."],["Resumo do estoque","No fim da página. Clique em um quadro para filtrar a lista (em estoque, estoque negativo e outros)."],
     ["Filtros","Todas, Em estoque e Estoque negativo."],
     ["Editar peça","Clique na peça para mudar preço, quantidade, foto e fornecedor."]],
   dicas:["Estoque negativo quer dizer que saiu mais do que entrou: confira a contagem.",
@@ -161,8 +161,8 @@ clientes:[
  ["Botões do topo",[["+ Cliente","Cadastro novo."],["Importar planilha","Traz clientes do sistema antigo. Só o dono vê."]]]
 ],
 "pecas.pecas":[
- ["Cartões do topo",[["Peças cadastradas","Total do catálogo."],["Estoque negativo","Peças em que saiu mais do que entrou."],["Sem preço de venda","Peças com preço zerado: não dá para orçar direito."],["Estoque a custo","Quanto vale o que está na prateleira pelo custo."],["Clique","Cada cartão filtra a lista."]]],
- ["Filtros e busca",[["Todas, Em estoque e Estoque negativo","Os filtros principais."],["Sem preço e Venda abaixo do custo","Peças para corrigir o preço."],["Podem ser repetidas","Nomes muito parecidos com outra peça. Aparece só quando existe."],["Buscar nome ou código","Filtra enquanto você digita."],["Mostrar mais","A lista mostra 100 por vez."]]],
+ ["Resumo do estoque, no fim da página",[["Peças cadastradas","Total do catálogo."],["Estoque negativo","Peças em que saiu mais do que entrou."],["Sem preço de venda","Peças com preço zerado: não dá para orçar direito."],["Estoque a custo","Quanto vale o que está na prateleira pelo custo."],["Clique","Cada cartão filtra a lista."]]],
+ ["Filtros e busca",[["Todas, Em estoque e Estoque negativo","Os filtros principais."],["Sem preço e Venda abaixo do custo","Peças para corrigir o preço."],["Podem ser repetidas","Nomes muito parecidos com outra peça. Aparece só quando existe."],["Buscar nome ou código","Filtra enquanto você digita."],["Páginas","São 12 peças por página. Ao buscar ou filtrar, as páginas contam só o que foi achado."]]],
  ["Editar peça",[["Nome e código","Como aparece na busca da OS."],["Código de barras e NCM","Para leitor e nota."],["Custo e venda (R$)","O preço de venda é o que entra no orçamento."],["Estoque","Quantidade na prateleira."],["Fornecedor","De quem a oficina compra."],["Foto da peça","Enviar ou Remover foto."],["Não é repetida","Tira o aviso de repetida."],["Remover","Tira do catálogo. OS antigas não mudam."]]],
  ["Botões do topo",[["+ Peça","Cadastro novo."],["Importar planilha","Traz a lista do sistema antigo. Só o dono vê."]]]
 ],
