@@ -1,14 +1,13 @@
 /* =========================================================
    Painel da barbearia · artes da Divulgação (carregar ANTES do divulgacao.js)
 
-   Cinco modelos desenhados em <canvas>, a 1080 px de largura, nos dois
+   Quatro modelos desenhados em <canvas>, a 1080 px de largura, nos dois
    formatos (Stories 1080x1920 e feed 1080x1350; cada formato tem o seu
    desenho, nenhum é o outro encolhido):
      cinema    foto em tela cheia, o primeiro horário gigante
      letreiro  a cor da barbearia inteira, letra alta de cartaz
      vitrine   claro, foto de um lado e a lista de horários do outro
      neon      letreiro de neon aceso numa parede de azulejo
-     placar    o dia inteiro: livre aceso, ocupado apagado
 
    Canvas em vez de SVG porque o Safari não embute fonte e foto de SVG
    com segurança na hora de virar PNG. A prévia da tela é o próprio
@@ -22,7 +21,7 @@ window.DivArtes = (function () {
   const W = 1080;
   const HK = "'ArteHanken',Arial,sans-serif", LG = "'ArteLeague','Arial Narrow',Arial,sans-serif", NE = "'ArteNeon',Arial,sans-serif";
   const PASTA = "../visual/";
-  const MODELOS = [["cinema", "Cinema"], ["letreiro", "Letreiro"], ["vitrine", "Vitrine"], ["neon", "Neon"], ["placar", "Placar do dia"]];
+  const MODELOS = [["cinema", "Cinema"], ["letreiro", "Letreiro"], ["vitrine", "Vitrine"], ["neon", "Neon"]];
   const COM_FOTO = { cinema: 1, vitrine: 1 };
 
   /* ---------- cor ---------- */
@@ -347,39 +346,6 @@ window.DivArtes = (function () {
     g.shadowBlur = 0; tx(g, s, x, y, Object.assign(q, { c: mist(cor, "#ffffff", .5) })); g.restore();
   }
 
-  /* ========== 5. Placar do dia ========== */
-  function placar(g, M, H, A) {
-    const st = H > 1500, P = A.pal, T = st ? 230 : 52, B = st ? 1670 : 1292, X = 60, L = W - 120, cor = P.viva;
-    const fundo = mist(P.cor, "#0b0b0c", .86);
-    enche(g, fundo, 0, 0, W, H);
-    enche(g, luz(g, W * .5, -60, 1100, [[0, alfa(P.cor, .55)], [1, alfa(P.cor, 0)]]), 0, 0, W, H);
-    logo(g, A.logoEsc, M, X, T, 400, st ? 140 : 104, mist(fundo, P.cor, .3), "i", "#ffffff");
-    tx(g, M.diaSem, W - X, T + (st ? 60 : 46), { t: st ? 46 : 40, p: 620, c: "#ffffff", a: "f", e: -.03 });
-    tx(g, `${M.diaNum} de ${M.mes}`, W - X, T + (st ? 114 : 92), { t: st ? 40 : 35, p: 480, c: "rgba(255,255,255,.76)", a: "f", e: -.02 });
-    const [tit, apoio] = chamada(M);
-    if (semHora(M)) { empilha(g, tit, apoio, X, T + (st ? 200 : 146), L, B - (st ? 180 : 150), { t: 100, p: 640, e: -.05, c: "#ffffff" }, "rgba(255,255,255,.8)"); contato(g, M, X, B - (st ? 92 : 86), { t: st ? 62 : 56, c: "#ffffff", s: "rgba(255,255,255,.78)", i: cor }); return; }
-    let y = T + (st ? 140 : 104) + (st ? 136 : 104);
-    const o = cabe(g, tit, { t: st ? 122 : 98, p: 640, c: "#ffffff", e: -.05 }, L); tx(g, tit, X - 4, y, o);
-    const sub = M.vazio ? apoio : M.barb ? `Agenda de ${M.barb}` : ""; if (sub) { y += st ? 60 : 50; tx(g, sub, X, y, cabe(g, sub, { t: st ? 42 : 36, p: 500, c: "rgba(255,255,255,.8)", e: -.015 }, L)); }
-    y += st ? 76 : 50;
-    // no dia cheio mostra as próximas vagas, todas acesas
-    const S = M.vazio ? M.horas.map(t => ({ t, livre: true })) : M.slots, n = S.length, yC = B - (st ? 92 : 86), hD = yC - (st ? 60 : 40) - y;
-    if (n) {
-      const gap = n > 24 ? 12 : 16, gd = grade(n, L, hD, { lx: 2.75, ly: 1.5, gx: gap, gy: gap, cols: st ? 4 : 5, max: 190 }), y0 = y;
-      const alt = Math.min((hD - (gd.l - 1) * gap) / gd.l, gd.cw * .62, 330);
-      S.forEach((h, i) => {
-        const x = X + (i % gd.c) * (gd.cw + gap), yy = y0 + Math.floor(i / gd.c) * (alt + gap), R = Math.min(26, alt * .22), t = Math.min(gd.t, alt * .62), my = yy + alt / 2;
-        g.save();
-        if (h.livre) { g.shadowColor = alfa(cor, .5); g.shadowBlur = 34; }
-        rr(g, x, yy, gd.cw, alt, R); g.fillStyle = h.livre ? grad(g, 0, yy, 0, yy + alt, [[0, mist(cor, "#ffffff", .2)], [.495, cor], [.505, mist(cor, "#000000", .1)], [1, cor]]) : "rgba(0,0,0,.3)"; g.fill(); g.restore();
-        tx(g, h.t, x + gd.cw / 2, my + t * .355, { t, p: h.livre ? 680 : 480, c: h.livre ? "#100d0b" : "rgba(255,255,255,.36)", a: "m", e: -.045 });
-        // a emenda da plaqueta que vira, e o risco de quem já marcou
-        enche(g, h.livre ? "rgba(0,0,0,.28)" : "rgba(0,0,0,.4)", x, my - 1.5, gd.cw, 3);
-      });
-    }
-    contato(g, M, X, yC, { t: st ? 62 : 56, c: "#ffffff", s: "rgba(255,255,255,.78)", i: cor });
-  }
-
   // sem nenhum horário para mostrar: a frase ocupa o lugar deles, uma palavra por linha
   function empilha(g, tit, apoio, x, y0, L, y1, o, cApoio) {
     const ps = tit.split(" ").reduce((a, p) => { if (a.length && (a[a.length - 1].length < 3 || p.length < 3)) a[a.length - 1] += " " + p; else a.push(p); return a; }, []);
@@ -388,7 +354,7 @@ window.DivArtes = (function () {
     tx(g, apoio, x, y + 90, cabe(g, apoio, { t: 48, p: 560, c: cApoio, e: -.02 }, L));
   }
 
-  const DES = { cinema, letreiro, vitrine, neon, placar };
+  const DES = { cinema, letreiro, vitrine, neon };
   /* M: dados do dia; A: { pal, foto, fotoChave, logoEsc, logoClaro }; larguraPx: tamanho de saída */
   function desenhar(chave, M, alt, A, larguraPx, cv) {
     cv = cv || document.createElement("canvas"); const k = (larguraPx || W) / W;

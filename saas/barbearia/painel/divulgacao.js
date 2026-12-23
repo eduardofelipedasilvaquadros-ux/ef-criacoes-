@@ -2,7 +2,7 @@
    Painel da barbearia · Divulgação de horários livres
    (carregar DEPOIS do painel.js; entra no menu por PainelExtra)
 
-   - Cinco modelos com a logo e a cor da própria barbearia, desenhados
+   - Quatro modelos com a logo e a cor da própria barbearia, desenhados
      em divulgacao-artes.js. Sem horário livre, a arte avisa e mostra a
      próxima data com vaga.
    - Os horários saem da mesma agenda do app do cliente
@@ -33,7 +33,7 @@
   const guardar = (q, v) => { try { localStorage.setItem(chaveGuarda(q), v); } catch (_) {} };
   const nomeModelo = k => (A.MODELOS.find(m => m[0] === k) || ["", ""])[1];
   // quem usava um modelo antigo cai no novo mais parecido
-  const ANTIGOS = { classico: "letreiro", noite: "cinema", linha: "vitrine", linhaEscura: "placar" };
+  const ANTIGOS = { classico: "letreiro", noite: "cinema", linha: "vitrine", linhaEscura: "neon" };
   function modeloAtual() {
     if (!est.modelo) { let m = guardado("modelo"); m = ANTIGOS[m] || m; est.modelo = nomeModelo(m) ? m : "cinema"; }
     return est.modelo;
@@ -58,7 +58,7 @@
   .dv-grupo>div{display:flex;gap:8px;flex-wrap:wrap}
   .dv-grupo button{border:0;background:var(--vidro);border-radius:22px;min-height:44px;padding:0 20px;font:inherit;font-size:16px;font-weight:550;color:var(--text);cursor:pointer;transition:box-shadow .2s,transform .2s}
   .dv-grupo button.on{background:var(--forte);color:var(--on-forte)}
-  .dv-grupo .dv-mods{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px;max-width:760px}
+  .dv-grupo .dv-mods{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;max-width:620px}
   .dv-grupo .dv-mod{padding:0 0 4px;background:none;border-radius:16px;display:grid;gap:9px;justify-items:center;align-content:start;font-size:15px;line-height:1.2;color:var(--muted)}
   .dv-mod canvas{width:100%;height:auto;display:block;border-radius:14px;background:var(--vidro);transition:box-shadow .2s,transform .25s}
   .dv-mod:active canvas{transform:scale(.97)}
@@ -84,7 +84,6 @@
 
   /* ---------- dados (só leitura da agenda) ---------- */
   const toMin = t => { const [h, m] = String(t || "0:0").split(":").map(Number); return h * 60 + m; };
-  const hhmmDe = m => String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0");
 
   function dados() {
     const L = BB.loja;
@@ -128,7 +127,7 @@
   function contexto(d) {
     const L = BB.loja || {}, h = BB.horarioDoDia(d.data) || {}, p = partesDia(d.data);
     const dur = (d.serv && d.serv.duracao) || 30, passo = Math.max(5, +(BB.C && BB.C.intervaloMin) || 30);
-    const livres = d.manha.concat(d.tarde), tem = new Set(livres), grade = new Set(livres);
+    const livres = d.manha.concat(d.tarde);
     const agora = est.dia === "hoje" ? U.agoraMin() : -1;
     let restaHora = false;
     if (h.aberto) {
@@ -137,8 +136,7 @@
       const pI = h.pausaIni ? toMin(h.pausaIni) : null, pF = h.pausaFim ? toMin(h.pausaFim) : null;
       for (let t = abre, n = 0; t + dur <= fecha && n < 96; t += passo, n++) {
         if (pI != null && pF != null && t < pF && t + dur > pI) continue;
-        if (t <= agora) continue;               // o que já passou não é vaga perdida: fica fora do placar
-        restaHora = true; grade.add(hhmmDe(t));
+        if (t > agora) { restaHora = true; break; }   // ainda há atendimento hoje: sem vaga quer dizer lotado, não encerrado
       }
     }
     const vazio = !livres.length, prox = d.proximo && partesDia(d.proximo.data);
@@ -147,8 +145,7 @@
       quando: d.rotuloDia, Quando: cap(d.rotuloDia), diaSem: cap(p.sem), diaNum: p.num, mes: p.mes,
       vazio, fechado: d.fechado, fim: vazio && !d.fechado && !restaHora,
       prox: prox ? `${prox.fds ? "no" : "na"} ${prox.sem}, ${prox.num} de ${prox.mes}` : "",
-      horas: vazio ? (d.proximo ? d.proximo.horas : []) : livres,
-      slots: [...grade].sort().map(t => ({ t, livre: tem.has(t) }))
+      horas: vazio ? (d.proximo ? d.proximo.horas : []) : livres
     };
   }
 
