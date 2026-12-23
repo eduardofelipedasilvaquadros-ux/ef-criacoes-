@@ -140,7 +140,7 @@ gl_FragColor=vec4(clamp(f,0.,1.),1.);}`;
   let pesado = false, medido = false; try { pesado = sessionStorage.getItem("ef_vidro_leve") === "1"; } catch (e) {}
   function mede() {
     if (medido || pesado || !lentes || !document.querySelector("#main [data-lente]")) return; medido = true; const L = []; let a = performance.now();
-    const q = t => { L.push(t - a); a = t; if (L.length < 26) return requestAnimationFrame(q); L.sort((x, y) => x - y); if (L[13] < 24) return;
+    const q = t => { L.push(t - a); a = t; if (L.length < 26) return requestAnimationFrame(q); L.sort((x, y) => x - y); if (L[18] < 24) return;
       pesado = true; try { sessionStorage.setItem("ef_vidro_leve", "1"); } catch (e) {}
       document.querySelectorAll("#main [data-lente]").forEach(x => { x._leve = true; x.style.backdropFilter = ""; delete x.dataset.lente; }); };
     requestAnimationFrame(q);
