@@ -412,3 +412,19 @@ input[type=file]::file-selector-button{border:0;border-radius:14px;background:va
 .fotos img{display:block;width:100%;aspect-ratio:158/180;object-fit:cover;border-radius:18px;margin-bottom:8px;box-shadow:0 0 0 1px var(--fio)}
 .fotos button.on img{box-shadow:0 0 0 2px var(--bg),0 0 0 4.5px var(--accent)}
 @media(max-width:480px){.fotos{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* PC com janela baixa (notebook, escala do Windows em 125% ou 150%): menu mais junto e Configurações preso no pé.
+   A rolagem do menu fica no painel.css, que a oficina também usa. */
+@media(min-width:981px) and (max-height:880px){
+  #telaApp aside{gap:0;padding-top:12px;padding-bottom:0;scrollbar-color:var(--muted) transparent}
+  #telaApp aside button.nav{min-height:33px;padding-top:5px;padding-bottom:5px}
+  #telaApp aside .grupo{padding-top:9px;padding-bottom:2px}
+  #telaApp aside .marca{padding-bottom:6px}
+}
+@media(min-width:981px) and (max-height:690px){
+  #telaApp aside .nav[data-v="config"]{position:sticky;bottom:0;z-index:3;background:var(--bg);border-radius:0;box-shadow:0 -5px 6px -2px var(--bg)}
+}
+/* janela estreita no PC: o menu de cima quebra em linhas em vez de esconder os últimos itens */
+@media(min-width:761px) and (max-width:980px){
+  #telaApp aside{position:static;flex-wrap:wrap;overflow:visible}
+}
