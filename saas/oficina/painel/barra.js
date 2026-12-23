@@ -56,11 +56,13 @@
     fundo.innerHTML = `<div class="mais-folha" role="dialog" aria-label="Outras telas"><span class="pega"></span><b class="ofi-mt">Outras telas</b>
       <div class="ofi-grade">${resto.map(b => { const n = badge(b);
         return `<button type="button" data-ir="${b.dataset.v}" class="${b.classList.contains("on") ? "on" : ""}">${svg(b)}<span>${rotulo(b)}</span>${n ? `<i>${n}</i>` : ""}</button>`; }).join("")}</div>
+      <button type="button" class="fa-guia" data-guia><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.4 2.3c-.6.3-.9.8-.9 1.5M12 16.8h.01"/></svg>Guia do sistema</button>
       ${window.efSair ? `<button type="button" class="ofi-sair" data-sair>${ICONE_SAIR}<span>Sair da conta</span></button>` : ""}
     </div>`;
     fundo.onclick = e => {
       const ir = e.target.closest("[data-ir]");
       if (ir) { const b = resto.find(y => y.dataset.v === ir.dataset.ir); fecharMais(); b && b.click(); return; }
+      if (e.target.closest("[data-guia]")) { setTimeout(fecharMais); return; } // o painel abre o guia
       if (e.target.closest("[data-sair]")) { fecharMais(); if (confirm("Sair da conta?")) window.efSair(); return; }
       if (e.target === fundo) fecharMais();
     };
@@ -75,6 +77,29 @@
     const refazer = () => { if (agendado) return; agendado = true; requestAnimationFrame(() => { agendado = false; if (!document.getElementById("maisCel")) montar(); }); };
     new MutationObserver(refazer).observe(aside, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ["class", "hidden", "style"] });
     document.addEventListener("keydown", e => { if (e.key === "Escape") fecharMais(); });
+    // no computador, o Mais do topo abre as telas que não couberam na barra
+    const mais = document.getElementById("faMais");
+    if (mais) {
+      const escondidas = () => navs().filter(b => visivel(b) && !b.offsetParent);
+      const marcar = () => { const l = escondidas(), on = l.some(b => b.classList.contains("on")), pt = mais.querySelector(".ponto"), tem = l.some(badge);
+        if (mais.classList.contains("on") !== on) mais.classList.toggle("on", on); if (pt.hidden === tem) pt.hidden = !tem; };
+      mais.onclick = e => { e.stopPropagation(); document.getElementById("maisCel") ? fecharMais() : abrirMais(escondidas()); };
+      // a barra do topo mostra o que couber ao lado da logo da loja; o resto fica no Mais
+      const caber = () => {
+        if (innerWidth <= 760 || !aside.offsetWidth) return;
+        const nova = aside.querySelector(".fa-nova"), lim = () => aside.getBoundingClientRect().right - parseFloat(getComputedStyle(aside).paddingRight) + 1;
+        const ordem = ["clientes", "pecas", "financeiro", "caixa", "baixa"].map(v => aside.querySelector(`.nav[data-v="${v}"]`)).filter(Boolean);
+        ordem.forEach(b => b.classList.remove("fa-fora"));
+        for (const b of ordem) { if (nova.getBoundingClientRect().right <= lim()) break; b.classList.add("fa-fora"); }
+        marcar();
+      };
+      let largura = "";
+      const medir = new ResizeObserver(() => { const l = [aside, ...aside.querySelectorAll(".marca, .nav .badge")].map(e => Math.round(e.offsetWidth)).join(); if (l !== largura) { largura = l; caber(); } });
+      medir.observe(aside); const mc = aside.querySelector(".marca"); if (mc) medir.observe(mc);
+      if (document.fonts) document.fonts.ready.then(caber);
+      new MutationObserver(marcar).observe(aside, { subtree: true, attributes: true, attributeFilter: ["class", "hidden"] });
+      addEventListener("resize", marcar); marcar();
+    }
     montar();
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", iniciar); else iniciar();
