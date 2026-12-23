@@ -142,12 +142,16 @@
   function lum(h) { const c = rgb(h).map(v => { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }); return .2126 * c[0] + .7152 * c[1] + .0722 * c[2]; }
   function contraste(a, b) { const x = lum(a), y = lum(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); }
   function misturar(h, alvo, t) { const a = rgb(h), b = rgb(alvo); return "#" + a.map((v, i) => pad(Math.round(v + (b[i] - v) * t).toString(16))).join(""); }
+  // fotos de abertura do app do cliente (tema.foto); sem escolha, vale a primeira
+  const FOTOS = [["poste", "Poste clássico"], ["navalha", "Navalha na barba"], ["degrade", "Degradê"], ["caramelo", "Couro caramelo"]];
+  const fotoDoTema = t => FOTOS.some(f => f[0] === (t && t.foto)) ? t.foto : "poste";
   function aplicarTema(t) {
     t = t || (L && L.tema) || {};
     const r = document.documentElement;
     r.setAttribute("data-tema", t.preset || "preto-prata");
     r.setAttribute("data-modo", t.modo === "claro" ? "claro" : "escuro");
     r.setAttribute("data-fonte", t.fonte || "classica");
+    r.setAttribute("data-foto", fotoDoTema(t));
     ["--accent", "--accent2", "--on-accent", "--accent-soft"].forEach(v => r.style.removeProperty(v));
     // cores da marca: a versão do modo (claro/escuro) se existir; senão a única, clareada/escurecida até ler bem no fundo
     const doModo = t.cores && t.cores[t.modo === "claro" ? "claro" : "escuro"];
@@ -652,7 +656,7 @@
   window.BB = {
     sb, configErro, C, cfg, U, D, PRESETS, demo: window.EF_DEMO || null, arteDoModo, TEXTOS_PADRAO, MODULOS_PADRAO, AVISOS_PADRAO,
     get loja() { return L; }, get aoVivo() { return aoVivo; }, get minhaReserva() { return minhaReserva; }, get ocupacoesProntas() { return ocupacoesProntas || modo !== "cliente"; },
-    on, setLoja, aplicarTema, coresDaImagem, contraste, urlArq, erroAmigavel, lojaDoEndereco,
+    on, setLoja, aplicarTema, FOTOS, fotoDoTema, coresDaImagem, contraste, urlArq, erroAmigavel, lojaDoEndereco,
     servico, barbeiro, horarioDoDia, barbeiroTrabalha, horariosLivres, fazServico, precoServico, faixaPreco, sinalVencido,
     agendamentos: () => D.agendamentos, movimentos: () => D.movimentos,
     // cliente
