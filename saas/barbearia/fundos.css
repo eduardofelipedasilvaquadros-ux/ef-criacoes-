@@ -1,0 +1,12 @@
+/* fundos em teste para o painel: 1 luz de canto · 2 degradê · 3 mármore · 4 arcos */
+html[data-fundo] body{background:var(--bg)}
+html[data-fundo] #telaApp:has(>aside)::before{inset:0;transform:none;opacity:1;transition:none}
+html[data-fundo][data-modo="claro"]{--bg:color-mix(in srgb,var(--forte) 9%,#FBFAF8)!important}
+html[data-fundo="1"] #telaApp:has(>aside)::before{background:radial-gradient(75vw 85vh at 100% 0,color-mix(in srgb,var(--forte) 40%,transparent),color-mix(in srgb,var(--forte) 15%,transparent) 48%,transparent 100%)}
+html[data-fundo="1"][data-modo="claro"] #telaApp:has(>aside)::before{background:radial-gradient(80vw 95vh at 100% 0,color-mix(in srgb,var(--forte) 42%,transparent),color-mix(in srgb,var(--forte) 17%,transparent) 46%,transparent 100%)}
+html[data-fundo="2"] #telaApp:has(>aside)::before{background:linear-gradient(180deg,color-mix(in srgb,var(--forte) 25%,transparent),color-mix(in srgb,var(--forte) 10%,transparent) 42%,transparent 88%)}
+html[data-fundo="2"][data-modo="claro"] #telaApp:has(>aside)::before{background:linear-gradient(180deg,color-mix(in srgb,var(--forte) 38%,transparent),color-mix(in srgb,var(--forte) 15%,transparent) 45%,transparent 92%)}
+html[data-fundo="3"] #telaApp:has(>aside)::before{background:linear-gradient(135deg,color-mix(in srgb,var(--luz) 45%,#b9b4ae),color-mix(in srgb,var(--luz) 30%,#8f8b87));-webkit-mask:url(visual/marmore.webp) center/cover;mask:url(visual/marmore.webp) center/cover;opacity:.27}
+html[data-fundo="3"][data-modo="claro"] #telaApp:has(>aside)::before{background:color-mix(in srgb,var(--accent) 60%,#77706a);opacity:.42}
+html[data-fundo="4"] #telaApp:has(>aside)::before{--t:color-mix(in srgb,var(--forte) 9%,transparent);background:radial-gradient(circle at 104% 0,var(--t) 0 30vw,transparent calc(30vw + 1px)),radial-gradient(circle at 104% 0,var(--t) 0 47vw,transparent calc(47vw + 1px)),radial-gradient(circle at 104% 0,var(--t) 0 66vw,transparent calc(66vw + 1px))}
+html[data-fundo="4"][data-modo="claro"] #telaApp:has(>aside)::before{--t:color-mix(in srgb,var(--forte) 12%,transparent)}
