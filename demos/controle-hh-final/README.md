@@ -4,7 +4,9 @@ Pacote publicado em 13/12/2026 para continuação do trabalho. Não substitui a 
 
 ## Estrutura
 
-- `index.html` — Site de apresentação "Monitoramento da Planta": abertura original (garrafa blueprint que vira logo), tela Planta com alertas e as 3 linhas, Visão geral, Perdas (Pareto + mapa de calor), Paradas, HH, Coleta, Diagnóstico, Guia, modo TV em tela cheia sem rolagem e relatório do turno para imprimir/PDF.
+- `index.html` — Site de apresentação "Monitoramento da Planta", visual em vidro (23/12/2026): abertura com a gota que vira garrafa e entra na logo, janelas de vidro animadas, tela Planta com as 3 linhas e alertas, Visão geral, Perdas (faixa "Linha agora" com funil, Pareto e mapa de calor), Paradas, HH, Coleta, Diagnóstico, Guia, modo TV com 6 telas e relatório do turno para imprimir/PDF.
+- `capa.jpg` — Imagem mostrada ao compartilhar o link.
+- Versão anterior completa: `demos/controle-hh-backup/`.
 - `paineis/index.html` — Painéis operacionais (substituem o visual do Grafana): Visão geral, Equipamentos, Perdas por linha, Paradas/MTBF/MTTR, HH da manutenção e Saúde do sistema. Cada painel é alimentado por um objeto JSON próprio e separado no código (`DADOS_VISAO_GERAL`, `DADOS_EQUIPAMENTOS` etc.), pronto para trocar pelos dados reais do SIL. Filtros de período, linha e turno; atualização simulada a cada 1 minuto; modo TV girando os painéis.
 - `manual/index.html` — Manual ilustrado do usuário, 9 capítulos em português simples, com sumário e versão para imprimir/PDF.
 
