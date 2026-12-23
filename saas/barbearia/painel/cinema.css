@@ -142,7 +142,7 @@ main p{line-height:1.45}
 .bl.aguardando_sinal{background:var(--bg);box-shadow:inset 0 0 0 1px var(--warn)}
 .bl.atr{box-shadow:inset 0 0 0 1px var(--warn)}
 /* quem está na cadeira agora: acende, e a parte já feita fica mais escura */
-.bl.atendendo{color:var(--on-accent);background:linear-gradient(rgba(0,0,0,.22) var(--p),transparent calc(var(--p) + 12px)),linear-gradient(180deg,var(--brilho),var(--accent));box-shadow:0 0 38px var(--a55),inset 0 1px 0 rgba(255,255,255,.55);z-index:3}
+.bl.atendendo{color:var(--on-forte);background:linear-gradient(rgba(0,0,0,.10) var(--p),transparent calc(var(--p) + 12px)),var(--tinta);box-shadow:0 0 38px var(--a55),inset 0 1px 0 rgba(255,255,255,.55);z-index:3}
 .bl.atendendo .h,.bl.atendendo small{color:inherit;opacity:.85}
 .bl.novo{animation:cn-novo 1.2s ease 4}
 @keyframes cn-novo{50%{box-shadow:0 0 0 2px var(--luz),0 0 40px var(--a55)}}
@@ -428,3 +428,57 @@ input[type=file]::file-selector-button{border:0;border-radius:14px;background:va
 @media(min-width:761px) and (max-width:980px){
   #telaApp aside{position:static;flex-wrap:wrap;overflow:visible}
 }
+
+/* ---------- a cor do tema no painel inteiro ---------- */
+body{background:radial-gradient(900px 520px at 100% -80px,var(--a34),transparent 78%) no-repeat,radial-gradient(700px 480px at 22% 110%,var(--a16),transparent 80%) no-repeat fixed,var(--bg)}
+#telaApp aside{background:linear-gradient(180deg,var(--lat1),var(--lat2));color:var(--text);border-right:0}
+html[data-modo="escuro"] #telaApp aside{background:linear-gradient(180deg,color-mix(in srgb,var(--lat1) 70%,var(--bg)),color-mix(in srgb,var(--lat2) 70%,var(--bg)))}
+#telaApp aside .nav svg{color:var(--luz)}
+#telaApp aside .nav{color:var(--text)}
+#telaApp aside .grupo,#telaApp aside .rodape,#telaApp aside .rodape a,#telaApp aside .marca small{color:var(--muted)}
+#telaApp aside .nav.on,#telaApp aside .nav.on svg,#telaApp aside .nav.on .badge{color:var(--on-forte)}
+#telaApp aside .nav.on{font-weight:650}
+#telaApp aside .efa-marca{background:var(--tinta);box-shadow:0 8px 26px -8px var(--a55)}
+#telaApp aside .nav[data-v="config"]{background-color:transparent}
+.dinh .num,.kpi b,.cx-hoje b,.gaveta b,.pend-g>h3 .n,.comanda .tt,body .as-plano b.preco{color:var(--luz)}
+.card,.pend-g,.at,.prod-i,.prod-info,.bb-at{background:linear-gradient(160deg,var(--a16),transparent 46%),var(--card)}
+.kpi{background:radial-gradient(130% 120% at 100% 0,var(--a34),transparent 70%),var(--card)}
+.kpis .kpi:first-child{background:var(--tinta);color:var(--on-forte)}
+.kpis .kpi:first-child :is(small,b,span,b.pos,b.neg){color:inherit}
+[data-modo="claro"] :is(.card,.pend-g,.kpi,.at,.prod-i,.prod-info,.bb-at){box-shadow:0 0 0 1px var(--fio),0 14px 34px -22px var(--accent)}
+.seg button.on{background:var(--tinta);color:var(--on-forte);box-shadow:none}
+.seg .efa-marca{background:none;box-shadow:none}
+.formas button.on,.chip.on{background:var(--tinta);color:var(--on-forte);box-shadow:none}
+.item-b{background:var(--vidro2)}.item-b.on{background:radial-gradient(110% 140% at 40% -20%,var(--a55),var(--vidro2) 86%)}
+[data-modo="claro"] .item-b:not(.on){background:var(--card);box-shadow:0 0 0 1px var(--fio),0 10px 24px -18px var(--accent)}[data-modo="claro"] .item-b span{color:var(--accent);font-weight:550}
+.av{background:radial-gradient(circle at 50% 12%,var(--a55),var(--a16) 80%)}
+table.t th{color:var(--luz)}
+.tubo{height:9px}.tubo i{background:linear-gradient(90deg,var(--forte),var(--luz))}
+.form4 i,.leg i{background:var(--forte);opacity:max(.28,var(--v,1))}
+.cad{background:var(--n-bg)}
+.cad .ft{filter:brightness(.72) saturate(.9)}.cad.on .ft{filter:brightness(1.12) saturate(1.1)}
+.cad::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(rgba(8,8,8,.72),transparent 32% 44%,rgba(8,8,8,.9) 78%)}
+.cad .lu,.cad.on .lu{background:radial-gradient(120% 70% at 50% 100%,color-mix(in srgb,var(--forte) 46%,transparent),transparent 76%)}
+.cad{text-shadow:0 1px 8px rgba(0,0,0,.7)}
+.bl:not(.atendendo):not(.concluido):not(.aguardando_sinal){background:linear-gradient(90deg,var(--a34),transparent 70%),var(--chapa)}
+.data-nav,.seg,.bb-dias .seg{background:var(--vidro2)}
+/* menu já é vermelho: ícones claros e, no claro, o item escolhido vira branco para aparecer */
+[data-tema="vermelho-carbono"]:not([style*="--lat1"]) #telaApp aside{--accent:#FFD0D0;--muted:#F3C9CB}
+[data-modo="claro"][data-tema="vermelho-carbono"]:not([style*="--lat1"]) #telaApp aside{--on-forte:#A90F19}
+[data-modo="claro"][data-tema="vermelho-carbono"]:not([style*="--lat1"]) #telaApp aside .efa-marca{background:#fff}
+.bl.atendendo,.bl.atendendo b{color:var(--on-forte)}
+/* escolha do tema: cada botão é uma miniatura do painel */
+.swatch.temas{display:grid;grid-template-columns:repeat(auto-fill,minmax(138px,1fr));gap:12px}
+.swatch.temas button{display:block;padding:0;background:none;box-shadow:none;border-radius:20px;text-align:left;font-size:14.5px;font-weight:600;line-height:1.25}
+.mt{position:relative;display:block;height:86px;margin-bottom:8px;border-radius:18px;overflow:hidden;background:radial-gradient(90% 90% at 100% 0,color-mix(in srgb,var(--forte) 42%,transparent),transparent),var(--bg);box-shadow:0 0 0 1px var(--line)}
+.swatch.temas button.on .mt{box-shadow:0 0 0 3px var(--chapa),0 0 0 6px var(--luz)}
+.swatch.temas .mt>*{position:absolute;display:block;width:auto;height:auto;border:0;border-radius:6px;text-decoration:none}
+.swatch.temas .mt i{inset:0 auto 0 0;width:27%;border-radius:0;background:linear-gradient(var(--lat1),var(--lat2))}
+html[data-modo="escuro"] .swatch.temas .mt i{background:linear-gradient(var(--card2),var(--bg2))}
+.swatch.temas .mt b{left:5%;width:17%;top:16px;height:9px;background:var(--n-forte)}
+.swatch.temas .mt u{left:34%;right:8%;top:14px;height:32px;background:var(--card);box-shadow:0 0 0 1px var(--line)}
+.swatch.temas .mt s{left:34%;width:36%;bottom:13px;height:15px;border-radius:9px;background:var(--forte)}
+@media(max-width:480px){.swatch.temas{grid-template-columns:1fr 1fr}}
+@media(min-width:981px) and (max-height:690px){#telaApp aside .nav[data-v="config"]:not(.on){background:var(--lat2)}html[data-modo="escuro"] #telaApp aside .nav[data-v="config"]:not(.on){background:var(--bg2)}#telaApp aside .nav[data-v="config"]{box-shadow:none}}
+/* o botão "Claro" tem data-modo e pegaria as cores do modo claro */
+.seg button[data-modo]:not(.on){color:inherit;opacity:.8}
