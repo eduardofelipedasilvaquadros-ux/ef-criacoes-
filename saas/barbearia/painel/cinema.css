@@ -223,7 +223,7 @@ main p{line-height:1.45}
 
 /* ---------- entrada ---------- */
 .login{align-items:end;padding:0;background:var(--bg);isolation:isolate}
-.login::before{z-index:-1;left:0;top:0;width:100%;height:min(66vh,620px);border-radius:0;transform:none;animation:cn-surge 1.2s;background:linear-gradient(rgba(0,0,0,.35),transparent 40%),url(../visual/capa.webp) 50% 0/cover;-webkit-mask-image:linear-gradient(#000 40%,transparent 96%);mask-image:linear-gradient(#000 40%,transparent 96%)}
+.login::before{z-index:-1;left:0;top:0;width:100%;height:min(66vh,620px);border-radius:0;transform:none;animation:cn-surge 1.2s;background:linear-gradient(rgba(0,0,0,.35),transparent 40%),url(../visual/capa.webp?v=2) 50% 0/cover;-webkit-mask-image:linear-gradient(#000 40%,transparent 96%);mask-image:linear-gradient(#000 40%,transparent 96%)}
 .login .box{width:min(440px,100%);background:none;border:0;box-shadow:none;border-radius:0;text-align:left;padding:24px 24px calc(28px + env(safe-area-inset-bottom,0px))}
 .login img{margin:0 0 14px;width:120px;filter:drop-shadow(0 10px 30px rgba(0,0,0,.6))}
 .login h1{font-size:36px;font-weight:500;letter-spacing:-.03em;line-height:1.08}
