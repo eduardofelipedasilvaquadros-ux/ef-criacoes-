@@ -852,6 +852,9 @@ function config(){
     <a class="btn zap" target="_blank" rel="noopener" href="${esc("https://wa.me/?text="+encodeURIComponent("Agende seu horário na "+C.nome+" por aqui: "+linkCliente()))}">Divulgar no WhatsApp</a></div>
     <p class="muted" style="font-size:14.5px;margin:8px 0 0">Funciona no navegador, sem baixar nada. Quem quiser pode adicionar à tela inicial.</p></div>
 
+  ${BB.FOTOS?`<div class="card"><h3>Foto de abertura do app</h3><p class="muted" style="font-size:14.5px;margin:0 0 12px">É a foto que o cliente vê ao abrir o link. Toque em uma para trocar.</p>
+    <div class="fotos">${BB.FOTOS.map(([k,n])=>`<button type="button" data-foto="${k}" class="${BB.fotoDoTema(t)===k?"on":""}" aria-pressed="${BB.fotoDoTema(t)===k}"><img src="../visual/mini-${k}.webp" alt="" loading="lazy">${n}</button>`).join("")}</div></div>
+`:""}
   <div class="card"><h3>Visual (logo, cores e fonte)</h3>
     <div class="unica"><div><b>Logo única: monta tudo sozinho</b><span class="muted">Envie a logo como veio do cliente (PNG, JPG ou print). O sistema tira o fundo, recorta, gera o ícone, a capa para fundo claro e escuro, escolhe o tema e as cores legíveis.</span></div><div style="display:flex;gap:8px;flex-wrap:wrap"><label class="btn prim" style="margin:0">Enviar logo<input type="file" id="upUnica" accept="image/png,image/jpeg,image/webp,image/svg+xml" hidden></label><button class="btn" id="btnLimparAtual" type="button">Limpar a logo atual</button></div></div>
     <div class="logo-box"><div class="img">${C.logo?`<img src="${esc(C.logo)}" alt="">`:"Logo"}</div><div style="display:grid;gap:6px">
@@ -864,8 +867,6 @@ function config(){
       <div><label>Fundo</label><div class="seg" style="width:100%"><button data-modo="escuro" class="${t.modo!=="claro"?"on":""}" style="flex:1">Escuro</button><button data-modo="claro" class="${t.modo==="claro"?"on":""}" style="flex:1">Claro</button></div></div>
       <div><label>Fonte dos títulos</label><select id="selFonte">${[["classica","Clássica (serifada)"],["moderna","Moderna"],["forte","Forte (condensada)"]].map(([k,v])=>`<option value="${k}" ${(t.fonte||"classica")===k?"selected":""}>${v}</option>`).join("")}</select></div>
       <div></div></div>
-    ${BB.FOTOS?`<label style="margin-top:16px">Foto de abertura do app</label>
-    <div class="fotos">${BB.FOTOS.map(([k,n])=>`<button type="button" data-foto="${k}" class="${BB.fotoDoTema(t)===k?"on":""}" aria-pressed="${BB.fotoDoTema(t)===k}"><img src="../visual/mini-${k}.webp" alt="" loading="lazy">${n}</button>`).join("")}</div>`:""}
     <label style="margin-top:14px">Cores da marca (opcional, ficam por cima do tema)</label>
     <div class="cores"><div><label>Principal</label><input type="color" id="cor1" value="${HEXok(t.cor1)?t.cor1:"#d4af5f"}"></div><div><label>Secundária</label><input type="color" id="cor2" value="${HEXok(t.cor2)?t.cor2:"#a8853c"}"></div>
       <button class="btn" id="btnCorAplicar">Usar estas cores</button><button class="btn" id="btnCorLogo">Pegar da logo</button>${HEXok(t.cor1)?`<button class="btn ghost" id="btnCorLimpar">Voltar às cores do tema</button>`:""}</div>
