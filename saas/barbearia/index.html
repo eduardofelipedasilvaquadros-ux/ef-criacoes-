@@ -19,6 +19,7 @@
 <link rel="stylesheet" href="tema.css?v=20261208k">
 <link rel="stylesheet" href="luz.css?v=20261223t">
 <link rel="stylesheet" href="cinema.css?v=20261223u">
+<link rel="stylesheet" href="vidro.css?v=20261223v">
 <script>
 // tema da última visita já na primeira pintura (o esqueleto sai com as cores da barbearia)
 try{var q=new URLSearchParams(location.search).get("b")||localStorage.getItem("ef_loja"),t=q&&JSON.parse(localStorage.getItem("ef_loja_cache_"+q.toLowerCase())||"null");
@@ -34,6 +35,7 @@ if(t&&/^https:\/\//.test(t.logo_url||"")){var l=document.createElement("link");l
 <!-- modo demonstração: o demo.js só baixa quando o endereço tem ?demo= (cliente de verdade não paga esse peso) -->
 <script>if(/[?&]demo=/.test(location.search))document.write('<script defer src="../demo/demo.js?v=20261216imp"><\/script>')</script>
 <script defer src="nucleo.js?v=20261223t"></script>
+<script defer src="vidro.js?v=20261223v"></script>
 <script defer src="pix.js?v=20261208k"></script>
 <script defer src="sinal.js?v=20261223c"></script>
 <script defer src="lembrete-cliente.js?v=20261223c"></script>
@@ -61,9 +63,11 @@ if(t&&/^https:\/\//.test(t.logo_url||"")){var l=document.createElement("link");l
   <!-- INÍCIO -->
   <section id="v-inicio">
     <div class="topo-cine noite">
+      <div class="lamina">
       <div class="vaga" id="vaga" aria-live="polite"></div>
       <button class="btn prim cta" id="heroBotao"></button>
       <button class="btn ghost" id="btnOutros"></button>
+      </div>
     </div>
     <div id="proximoBox"></div>
     <div id="instalarBox"></div>

@@ -1,0 +1,111 @@
+/* =========================================================
+   Vidro líquido da barbearia (carregar por último, com vidro.js)
+   Janelas translúcidas com borda que pega a luz. As cores vêm do tema.
+   ========================================================= */
+:root{--borda:linear-gradient(140deg,rgba(255,255,255,.62),rgba(255,255,255,.10) 26%,rgba(255,255,255,.03) 56%,rgba(255,255,255,.34));--brasa:color-mix(in srgb,var(--luz) 30%,transparent);--sopro:var(--a16);--mola2:cubic-bezier(.2,1.12,.32,1)}
+[data-modo="claro"]{--sopro:color-mix(in srgb,var(--a16) 74%,transparent);--borda:linear-gradient(140deg,#fff,rgba(255,255,255,.5) 30%,color-mix(in srgb,var(--accent) 24%,transparent) 62%,#fff)}
+
+/* ---------- borda de vidro (serve para as duas pontas) ---------- */
+.card,.kpi,.pend-g,.comanda,.modal,.cad,.lamina,.barra-cel,nav.tabs .in,.fid-card,.mais-folha{position:relative}
+.comanda{position:sticky}.barra-cel{position:fixed}
+.card::after,.kpi::after,.pend-g::after,.comanda::after,.modal::after,.cad::before,.lamina::after,.barra-cel::after,nav.tabs .in::after,.fid-card::after,.mais-folha::after,body .ac-card::after{content:"";position:absolute;inset:0;z-index:2;border-radius:inherit;padding:1.3px;background:var(--borda);pointer-events:none;
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
+body .ac-card{position:relative}
+
+/* ---------- link do cliente ---------- */
+.lamina{margin:calc(max(26vh,150px) - 22px) -10px 0;margin-top:calc(max(26dvh,150px) - 22px);padding:20px 18px 8px;border-radius:36px;background:linear-gradient(165deg,color-mix(in srgb,var(--bg) 22%,transparent),color-mix(in srgb,var(--bg) 52%,transparent));box-shadow:0 26px 60px -22px rgba(0,0,0,.55),inset 0 0 34px -10px var(--brasa)}
+html:not(.vidro-gl) .lamina{-webkit-backdrop-filter:blur(14px) saturate(1.5);backdrop-filter:blur(14px) saturate(1.5)}
+.lamina .vaga{padding-top:0}
+@media (max-height:700px){.lamina{margin-top:calc(19vh - 20px)}}
+.gl-capa{position:absolute;inset:0;width:100%;height:100%;display:block}
+.vidro-gl .cena[data-c="inicio"] .c-capa{animation:none}
+.topo-cine>.gl-capa{z-index:-1;inset:0 0 auto;height:min(66vh,560px);-webkit-mask-image:linear-gradient(#000 50%,transparent 97%);mask-image:linear-gradient(#000 50%,transparent 97%)}
+nav.tabs .in,.barra-cel{background:color-mix(in srgb,var(--card) 62%,transparent);-webkit-backdrop-filter:blur(18px) saturate(1.7);backdrop-filter:blur(18px) saturate(1.7);box-shadow:0 18px 44px -8px rgba(0,0,0,.5),inset 0 -12px 22px -16px var(--luz)}
+[data-modo="claro"] nav.tabs .in,[data-modo="claro"] .barra-cel{background:linear-gradient(180deg,color-mix(in srgb,var(--lat1) 80%,transparent),color-mix(in srgb,var(--lat2) 88%,transparent))}
+.fid-card,body .ac-card{box-shadow:0 24px 50px -30px rgba(0,0,0,.6),inset 0 0 40px -14px var(--brasa)}
+/* botão principal: vidro cheio de cor, com reflexo em cima */
+.btn.prim{box-shadow:inset 0 1.5px 0 rgba(255,255,255,.55),inset 0 -10px 16px -10px rgba(255,255,255,.4),0 14px 34px -12px var(--a55)}
+.btn.prim::before{content:"";position:absolute;left:3%;right:3%;top:3px;height:42%;border-radius:99px;background:linear-gradient(rgba(255,255,255,.34),rgba(255,255,255,.02));pointer-events:none}
+.hora-b{position:relative;overflow:hidden;box-shadow:inset 0 1px 0 var(--fio),inset 0 -8px 14px -10px var(--brasa)}
+.hora-b.sel{animation:vd-gota .55s var(--mola2)}
+.barb.sel .av{animation:vd-gota .55s var(--mola2)}
+@keyframes vd-gota{0%{transform:scale(.86,1.12)}45%{transform:scale(1.09,.93)}72%{transform:scale(.98,1.02)}100%{transform:none}}
+
+/* ---------- luz de fundo em feixes ---------- */
+body>#telaApp:has(>aside){position:relative;isolation:isolate}
+body>#telaApp:not(:has(>aside))::before{-webkit-mask-image:linear-gradient(#000 62%,transparent 88%);mask-image:linear-gradient(#000 62%,transparent 88%)}
+
+#telaApp::before{content:"";position:fixed;inset:-10% -20%;z-index:-1;pointer-events:none;transform:translate3d(var(--feixe,0),0,0);transition:transform 1.6s cubic-bezier(.22,1,.36,1);
+  background:linear-gradient(112deg,transparent 47%,var(--a16) 52%,transparent 57%),linear-gradient(112deg,transparent 62%,var(--a34) 68%,transparent 71%),linear-gradient(112deg,transparent 74%,var(--a16) 82%,transparent 84%)}
+[data-modo="claro"] #telaApp::before{opacity:.75}
+.card,.pend-g,.at,.prod-i,.prod-info,.bb-at{background:linear-gradient(160deg,var(--sopro),transparent 46%),color-mix(in srgb,var(--card) 74%,transparent);box-shadow:inset 0 0 44px -16px var(--brasa),0 22px 50px -34px rgba(0,0,0,.7)}
+.kpi{background:radial-gradient(130% 120% at 100% 0,var(--a34),transparent 70%),color-mix(in srgb,var(--card) 74%,transparent);box-shadow:inset 0 -14px 26px -18px var(--luz)}
+.kpis .kpi:first-child{box-shadow:inset 0 -14px 26px -16px rgba(255,255,255,.7),0 16px 34px -16px var(--a55)}
+[data-modo="claro"] :is(.card,.pend-g,.kpi,.at,.prod-i,.prod-info,.bb-at){box-shadow:0 0 0 1px var(--fio),0 18px 40px -26px var(--accent),inset 0 0 40px -18px var(--a34)}
+.item-b{box-shadow:inset 0 1px 0 rgba(255,255,255,.16),inset 0 -12px 20px -16px var(--luz)}
+@media(hover:hover) and (pointer:fine){
+  :is(.card,.kpi,.pend-g,.cad,.comanda)::after{background:radial-gradient(240px 240px at var(--mx,-300px) var(--my,-300px),rgba(255,255,255,.95),transparent 70%),var(--borda)}
+  .kpi,.item-b,.cad{transition:transform .5s var(--mola2)}.kpi:hover,.cad:hover{transform:translateY(-4px)}.item-b:hover{transform:translateY(-3px)}
+}
+#telaApp aside .efa-marca{box-shadow:inset 0 1.5px 0 rgba(255,255,255,.6),inset 0 -8px 12px -8px rgba(255,255,255,.5),0 10px 26px -8px var(--a55);transition:left .5s var(--mola2),top .5s var(--mola2),width .4s,height .4s}
+.seg button.on,.formas button.on,.chip.on{box-shadow:inset 0 1.5px 0 rgba(255,255,255,.5),inset 0 -7px 12px -8px rgba(255,255,255,.45)}
+.seg button.on,.formas button.on{animation:vd-gota .5s var(--mola2)}
+.bl.atendendo{box-shadow:inset 0 1.5px 0 rgba(255,255,255,.6),inset 0 -12px 20px -12px rgba(255,255,255,.4),0 0 34px var(--a55)}
+
+/* janelas: o fundo aparece curvado e embaçado */
+.modal-bg,.mais-fundo{background:color-mix(in srgb,var(--n-bg,#000) 52%,transparent)}
+.modal,.mais-folha,.toast,.efa-feito{background:linear-gradient(165deg,color-mix(in srgb,var(--chapa) 78%,transparent),color-mix(in srgb,var(--chapa) 90%,transparent));-webkit-backdrop-filter:blur(26px) saturate(1.6);backdrop-filter:blur(26px) saturate(1.6);box-shadow:inset 0 0 50px -18px var(--brasa),0 40px 100px -20px rgba(0,0,0,.6)}
+.modal :is(.at,.card){background:none;box-shadow:none}.modal .card::after{content:none}
+
+/* ---------- nas cadeiras agora: o copo enche com o tempo do atendimento ---------- */
+.cads{gap:12px}
+.abre:has(.cads[data-n="muitos"]){grid-template-columns:1fr}
+.cad{isolation:isolate;border:0;overflow:hidden;display:flex;flex-direction:column;align-items:flex-start;text-align:left;min-width:0}
+.cad>span{display:block;max-width:100%}
+.cad .lq{position:absolute}
+.cads[data-n="muitos"]{grid-template-columns:repeat(auto-fit,minmax(168px,1fr))}
+.cad,.cad.on{--liq:color-mix(in srgb,var(--forte) 29%,var(--card));height:256px;padding:16px;border-radius:30px;color:var(--text);text-shadow:none;background:linear-gradient(160deg,var(--sopro),transparent 60%),color-mix(in srgb,var(--card) 66%,transparent);box-shadow:inset 0 0 40px -14px var(--brasa),0 24px 46px -30px rgba(0,0,0,.7)}
+[data-modo="claro"] .cad{--liq:color-mix(in srgb,var(--forte) 34%,#fff);box-shadow:0 0 0 1px var(--fio),0 20px 40px -26px var(--accent),inset 0 0 36px -16px var(--a34)}
+.cad::after{content:none}
+.cad::before{z-index:3}
+.cad .lq{inset:0;z-index:-1;overflow:hidden;border-radius:inherit}
+.cad .lq u{position:absolute;left:0;right:0;bottom:0;height:calc(var(--p)*1%);background:linear-gradient(var(--liq),color-mix(in srgb,var(--liq) 91%,var(--forte)));transition:height 1.4s var(--mola2)}
+.cad .lq svg{position:absolute;left:0;bottom:calc(100% - 1px);width:200%;height:15px;fill:var(--liq);animation:vd-onda 5.5s linear infinite}
+.cad .lq svg+svg{opacity:.45;height:21px;animation-duration:8.5s;animation-direction:reverse}
+@keyframes vd-onda{to{transform:translateX(-50%)}}
+.cad .nm.nm{display:flex;align-items:center;gap:8px;font-size:16.5px;font-weight:600;min-width:0}
+.cad .nm::before{content:"";flex:none;width:9px;height:9px;border-radius:50%;box-shadow:inset 0 0 0 2px var(--muted)}
+.cad.on .nm::before{background:var(--luz);box-shadow:0 0 12px 2px var(--a55)}
+.cad.veio .nm::before{background:var(--ok);box-shadow:none}
+.cad .est{font-size:14.5px;color:var(--muted);margin-top:auto;padding-top:14px}
+.cad .gr{margin:2px 0 0 -2px;font-size:46px;font-weight:300;letter-spacing:-.05em;line-height:1;white-space:nowrap;font-variant-numeric:tabular-nums}
+.cad.on .gr{color:var(--text)}
+.cad .gr small{font-size:.4em;font-weight:450;letter-spacing:-.01em;color:inherit;margin-left:.2em}
+.cad .gr.tx{font-size:34px;letter-spacing:-.035em;font-weight:400}
+.cad .qm{margin-top:8px;font-size:16px;font-weight:600;line-height:1.2;overflow-wrap:anywhere}
+.cad .sv{font-size:14px;line-height:1.3;color:var(--muted);margin-top:2px}
+.cad.on .sv,.cad.on .est{color:var(--text)}
+.cad .dp{font-size:14px;line-height:1.3;color:var(--muted);margin-top:8px;padding-top:8px;border-top:1px solid var(--fio)}
+.cad.on .dp{color:var(--text)}
+.cad.fg{opacity:.72}
+/* uma cadeira só: cartão largo, com o próximo ao lado */
+.cads[data-n="1"] .cad{height:auto;min-height:220px;padding:22px 24px}
+.cads[data-n="1"] .gr{font-size:74px}.cads[data-n="1"] .gr.tx{font-size:52px}
+.cads[data-n="1"] .nm{font-size:19px}.cads[data-n="1"] .qm{font-size:19px}.cads[data-n="1"] .sv,.cads[data-n="1"] .est,.cads[data-n="1"] .dp{font-size:15.5px}
+.cads[data-n="2"] .gr{font-size:60px}.cads[data-n="2"] .gr.tx{font-size:42px}
+@media(max-width:980px){
+  .cads{gap:9px;padding:2px 2px 26px;margin-bottom:-26px}.cad,.cad.on{height:264px;padding:14px 12px;border-radius:26px}
+  .cads[data-n="3"]{grid-template-columns:repeat(3,minmax(112px,1fr))}
+  .cads[data-n="muitos"]{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(132px,38vw);scroll-snap-type:x proximity}.cads[data-n="muitos"] .cad{scroll-snap-align:start}
+  .cads[data-n="3"] .gr,.cads[data-n="muitos"] .gr{font-size:38px}.cads[data-n="3"] .gr.tx,.cads[data-n="muitos"] .gr.tx{font-size:23px}
+  .cads[data-n="3"] .qm,.cads[data-n="muitos"] .qm{font-size:15px}.cads[data-n="3"] :is(.sv,.dp,.est),.cads[data-n="muitos"] :is(.sv,.dp,.est){font-size:13.5px}
+}
+
+/* ---------- telas do painel se formam ---------- */
+main.chega>*:not(.abre):not(.pends){animation:vd-forma .75s calc(var(--k,0)*45ms) var(--mola2) backwards}
+main.chega :is(.kpi,.cad,.pend-g,.dinh){animation:vd-forma .8s calc(var(--k,0)*45ms) var(--mola2) backwards}
+main.chega .cad .lq u{animation:vd-enche 1.5s calc(var(--k,0)*45ms + .2s) var(--mola2) backwards}
+@keyframes vd-forma{from{opacity:0;transform:translateY(30px) scale(.955)}}
+@keyframes vd-enche{from{height:0}}
+@media(prefers-reduced-motion:reduce){.cad .lq svg{animation:none!important}#telaApp::before{transition:none}}
+@media print{#telaApp::before{display:none}}
