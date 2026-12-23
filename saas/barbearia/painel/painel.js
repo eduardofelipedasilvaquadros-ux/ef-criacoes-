@@ -203,12 +203,12 @@ function inicio(){
   const fat=BB.movimentos().filter(m=>m.data===hj&&m.tipo==="entrada"&&!m.interno).reduce((s,m)=>s+m.valor,0);
   const prox=fila.find(a=>U.min(a.hora)+a.duracao>=U.agoraMin());
   const grupos=listaPendencias().filter(x=>x.itens.length);
-  const previsto=doDia.filter(a=>a.status!=="falta").reduce((s,a)=>s+totalAg(a),0), total=Math.max(previsto,fat), marcados=doDia.filter(a=>a.status!=="falta").length, feitos=doDia.filter(a=>a.status==="concluido").length;
+  const previsto=doDia.filter(a=>a.status!=="falta").reduce((s,a)=>s+totalAg(a),0), total=Math.max(previsto,fat), marcados=doDia.filter(a=>a.status!=="falta").length, pelo=doDia.filter(a=>a.status!=="falta"&&a.origem==="app").length;
   let html=`<div class="topo inicio-t"><h1>${U.dataLonga(hj)}<small>${esc(C.nome)}</small></h1><button class="btn prim" id="btnNovoAt" aria-label="Atendimento sem agendamento">${I.mais}<span>Atendimento sem agendamento</span></button></div>`;
   if(!BB.loja.whatsapp)html+=`<div class="alerta">Falta o WhatsApp da barbearia: sem ele, os botões de WhatsApp somem no app do cliente. Preencha em Configurações › WhatsApp.</div>`;
   html+=`<div class="abre"><div class="dinh"><span class="muted">Recebido hoje</span><div class="num" data-conta="i-fat" data-v="${fat}">${U.brl(fat)}</div>
-    <div class="tubo"><i style="width:${total?Math.min(100,fat/total*100):0}%"></i></div><p class="muted">${previsto>fat?`A agenda de hoje fecha em ${semCent(previsto)}. `:""}${marcados?`${marcados} ${marcados===1?"atendimento":"atendimentos"}, ${feitos} ${feitos===1?"concluído":"concluídos"}, ${doDia.filter(a=>a.origem==="app").length} pelo link.`:"Nenhum atendimento marcado ainda."}</p></div>
-    ${htmlCadeiras(doDia)}</div>`;
+    <div class="tubo"><i style="width:${total?Math.min(100,fat/total*100):0}%"></i></div><p class="muted">${previsto>fat?`A agenda de hoje fecha em ${semCent(previsto)}. `:""}${marcados?`${pelo} de ${marcados} ${marcados===1?"veio":"vieram"} pelo link.`:"Nenhum atendimento marcado ainda."}</p></div>
+    ${htmlCadeiras(doDia)}</div>${cfg.barbeiros().length>1?resumoDia(doDia,cfg.barbeiros()):""}`;
   html+=`<h2 class="sec">Precisa de você</h2>`;
   const assinPend=window.EFAssin?EFAssin.blocoInicio():"";   // assinaturas (painel/assinaturas.js)
   html+=grupos.length||assinPend?`<div class="pends">${assinPend}${grupos.map(g=>`<div class="pend-g"><h3>${g.tit} <span class="n">${g.itens.length}</span><small>${g.dica}</small>${g.id==="lembrete"&&g.itens.length>1?`<button class="btn mini zap" data-todos="1">Enviar todos (${g.itens.length})</button>`:""}</h3>
@@ -219,7 +219,7 @@ function inicio(){
   $("#main").innerHTML=html;
   ligarAcoes($("#main"));
   if(window.EFAssin)EFAssin.ligarInicio($("#main"));
-  $("#btnNovoAt").onclick=()=>modalAtendimento();
+  $("#btnNovoAt").onclick=()=>modalAtendimento(); ligarCadeiras($("#main"));
   $("#main").querySelectorAll("[data-cad]").forEach(b=>b.onclick=()=>{ if(b.dataset.cad)return fichaAt(b.dataset.cad); view="agenda";modoAgenda="dia";dia=U.hoje();render();window.scrollTo(0,0); });
   $("#main").querySelectorAll("[data-todos]").forEach(b=>b.onclick=()=>filaLembretes());
   const va=$("#btnVerAmanha"); if(va)va.onclick=()=>{view="agenda";modoAgenda="dia";dia=U.addDias(U.hoje(),1);render();window.scrollTo(0,0);};
@@ -246,7 +246,48 @@ function htmlCadeiras(doDia){
       const fim=trab&&U.min(BB.horarioDoDia(hj).fecha)<=ag;
       corpo=`<span class="est">${trab?"Sem próximos hoje":"Não trabalha hoje"}</span><span class="gr tx">${!trab?"Folga":fim?"Encerrado":"Livre"}</span>${trab&&!fim?`<span class="sv">Agenda aberta até ${BB.horarioDoDia(hj).fecha}</span>`:""}`;
     }
-    return `<button class="cad ${at?"on":veio?"veio":trab?"":"fg"}" data-cad="${esc(at?at.id:n?n.id:"")}" style="--i:${i};--p:${p.toFixed(0)}"><i class="lq">${at?`<u>${ONDA}${ONDA}</u>`:""}</i><span class="nm">${esc(b.nome)}</span>${corpo}</button>`;}).join("")}</div></div>`;
+    const cl=`cad ${at?"on":veio?"veio":trab?"":"fg"}`, est=`style="--i:${i};--p:${p.toFixed(0)}"`, liq=`<i class="lq">${at?`<u>${ONDA}${ONDA}</u>`:""}</i>`, id=`data-cad="${esc(at?at.id:n?n.id:"")}"`;
+    if(bs.length>1)return `<button class="${cl}" ${id} ${est}>${liq}<span class="nm">${esc(b.nome)}</span>${corpo}</button>`;
+    return `<div class="${cl} larga" ${est}>${liq}<button class="cad-ab" ${id}><span class="nm">${esc(b.nome)}</span>${corpo}</button>${resumoDia(doDia,bs)}</div>`;}).join("")}</div></div>`;
+}
+
+/* resumo do dia: quantos clientes, a linha do expediente e os horários livres.
+   Um barbeiro só: ocupa o resto do cartão da cadeira. Dois ou mais: um cartão da loja inteira, com uma linha por barbeiro. */
+function vagas(bs){   // próximas vagas, pelo serviço mais curto de cada um; sem vaga hoje, procura nos próximos 7 dias
+  const curto=b=>cfg.servicos().filter(x=>BB.fazServico(b,x.id)).sort((x,y)=>x.duracao-y.duracao)[0];
+  for(let k=0;k<8;k++){
+    const data=U.addDias(U.hoje(),k), m={};
+    bs.forEach(b=>{const sv=curto(b); if(sv)BB.horariosLivres(data,sv.id,b.id).forEach(x=>{(m[x.hora]=m[x.hora]||[]).push(b);});});
+    const hs=Object.keys(m).sort(); if(hs.length)return{k,data,hs:hs.map(h=>[h,m[h]])};
+  }
+  return null;
+}
+function linhaDia(b,l,h){   // expediente em escala: feitos claros, marcados cheios, pausa listrada e o agora
+  const abre=U.min(h.abre), fecha=U.min(h.fecha), pI=U.min(h.pausaIni), pF=U.min(h.pausaFim), ag=U.agoraMin();
+  const pc=x=>(Math.max(abre,Math.min(fecha,x))-abre)/(fecha-abre)*100, em=(i,f)=>`left:${pc(i).toFixed(2)}%;width:${(pc(f)-pc(i)).toFixed(2)}%`;
+  const fora=!BB.barbeiroTrabalha(b,U.hoje());
+  return `<div class="rg ${fora?"fg":""}" aria-hidden="true">${pI!=null&&pF>pI?`<i class="ps" style="${em(pI,pF)}"></i>`:""}${l.filter(a=>a.barbeiroId===b.id&&a.status!=="falta").map(a=>{const i=U.min(a.hora);return `<i class="${a.status==="concluido"?"ft":a.status==="atendendo"?"at":"mk"}" style="${em(i,i+(a.duracao||30))}"></i>`;}).join("")}${ag>abre&&ag<fecha?`<b style="left:${pc(ag).toFixed(2)}%"></b>`:""}</div>`;
+}
+function resumoDia(doDia,bs){
+  const hj=U.hoje(), h=BB.horarioDoDia(hj), so=bs.length===1, l=doDia.filter(a=>bs.some(b=>b.id===a.barbeiroId)), q=(...x)=>l.filter(a=>x.includes(a.status)).length;
+  const ok=q("concluido"), na=q("atendendo"), vem=q("agendado","chegou"), falta=q("falta"), n=ok+na+vem, v=vagas(bs);
+  const det=n||falta?[ok&&`${ok} ${ok===1?"atendido":"atendidos"}`,na&&`${na} na cadeira`,vem&&`${vem} por vir`,falta&&`${falta} ${falta===1?"faltou":"faltaram"}`].filter(Boolean).join(", "):"Ninguém marcado ainda";
+  let horas="",linhas="";
+  if(h.aberto){
+    const abre=U.min(h.abre), fecha=U.min(h.fecha), passo=fecha-abre>480?120:60;
+    for(let t=Math.ceil(abre/60)*60;t<=fecha;t+=passo)horas+=`<span style="left:${((t-abre)/(fecha-abre)*100).toFixed(2)}%">${Math.floor(t/60)}h</span>`;
+    linhas=`<div class="rd-l">${bs.map(b=>`<div>${so?"":`<span>${esc(b.nome)}</span>`}${linhaDia(b,l,h)}</div>`).join("")}<div class="rd-h" aria-hidden="true">${so?"":"<span></span>"}<div>${horas}</div></div></div>`;
+  }
+  const cabe=8, sobra=v?v.hs.length-cabe:0, quando=!v?"":v.k===0?"Horários livres":v.k===1?"Livres amanhã":"Livres em "+U.dataCurta(v.data);
+  return `<div class="rd ${so?"so":"card"}">
+    <div class="rd-n"><b data-conta="i-cli" data-v="${n}" data-fmt="n">${n}</b><span>${n===1?"cliente hoje":"clientes hoje"}<small>${det}</small></span></div>${linhas}
+    ${v?`<div class="rd-v"><p><b>${quando}</b>${window.PainelExtra&&VIEWS.divulgacao?`<button data-divulgar="1">Divulgar</button>`:""}</p><div>${v.hs.slice(0,sobra>0?cabe-1:cabe).map(([x,q])=>`<button data-vaga="${esc(q[0].id)}|${x}|${v.data}" aria-label="Marcar às ${x}, ${esc(q.map(b=>b.nome).join(", "))}">${x}${so?"":`<small>${q.length>1?q.length+" livres":esc(q[0].nome)}</small>`}</button>`).join("")}${sobra>0?`<button class="ma" data-veragenda="${v.data}">mais ${sobra+1}</button>`:""}</div></div>`:`<p class="rd-0">Sem horário livre nos próximos dias.</p>`}</div>`;
+}
+function ligarCadeiras(m){
+  const vai=d=>{view="agenda";modoAgenda="dia";dia=d;render();window.scrollTo(0,0);};
+  m.querySelectorAll("[data-vaga]").forEach(b=>b.onclick=()=>{const [barbeiroId,hora,data]=b.dataset.vaga.split("|");modalAtendimento({barbeiroId,hora,data});});
+  m.querySelectorAll("[data-veragenda]").forEach(b=>b.onclick=()=>vai(b.dataset.veragenda));
+  m.querySelectorAll("[data-divulgar]").forEach(b=>b.onclick=()=>{const n=document.querySelector('aside .nav[data-v="divulgacao"]');if(n)n.click();});
 }
 
 /* ---------- AMANHÃ: todos os horários do dia seguinte e quem já confirmou ---------- */
@@ -475,7 +516,7 @@ function abrirCobranca(id){
 function modalAtendimento(em){
   em=em||{}; const agoraH=U.hhmm(Math.floor(U.agoraMin()/5)*5%1440), h0=em.hora||agoraH, jaVai=!em.hora&&(view!=="agenda"||dia===U.hoje());
   const bs=cfg.barbeiros(), ss=cfg.servicos();
-  const d0=view==="agenda"?dia:U.hoje();
+  const d0=em.data||(view==="agenda"?dia:U.hoje());
   modal(`<h2>${em.hora?"Encaixar às "+em.hora:"Atendimento sem agendamento"}</h2><div class="campos">
     <div class="grid2"><div><label>Cliente</label><input id="mCli" placeholder="Nome do cliente" maxlength="80"></div><div><label>WhatsApp (opcional)</label><input id="mFone" inputmode="tel" placeholder="(42) 9 0000-0000"></div></div>
     <div class="grid2"><div><label>Serviço</label><select id="mServ">${ss.map(s=>`<option value="${esc(s.id)}">${esc(s.nome)} · ${U.brl(s.preco)}</option>`).join("")}</select></div>
