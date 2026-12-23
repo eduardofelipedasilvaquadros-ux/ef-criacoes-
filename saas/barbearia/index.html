@@ -18,11 +18,11 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600&family=Oswald:wght@600&display=swap" media="print" onload="this.onload=null;this.media='all'">
 <link rel="stylesheet" href="tema.css?v=20261208k">
 <link rel="stylesheet" href="luz.css?v=20261223c">
-<link rel="stylesheet" href="cinema.css?v=20261223c">
+<link rel="stylesheet" href="cinema.css?v=20261223f">
 <script>
 // tema da última visita já na primeira pintura (o esqueleto sai com as cores da barbearia)
 try{var q=new URLSearchParams(location.search).get("b")||localStorage.getItem("ef_loja"),t=q&&JSON.parse(localStorage.getItem("ef_loja_cache_"+q.toLowerCase())||"null");
-if(t&&t.tema){document.documentElement.setAttribute("data-tema",t.tema.preset||"preto-prata");document.documentElement.setAttribute("data-modo",t.tema.modo==="claro"?"claro":"escuro");document.documentElement.setAttribute("data-fonte",t.tema.fonte||"classica");}
+if(t&&t.tema){document.documentElement.setAttribute("data-tema",t.tema.preset||"preto-prata");document.documentElement.setAttribute("data-modo",t.tema.modo==="claro"?"claro":"escuro");document.documentElement.setAttribute("data-fonte",t.tema.fonte||"classica");document.documentElement.setAttribute("data-foto",/^(navalha|degrade|caramelo)$/.test(t.tema.foto)?t.tema.foto:"poste");}
 // já começa a baixar o ícone da barbearia antes dos scripts
 if(t&&/^https:\/\//.test(t.logo_url||"")){var l=document.createElement("link");l.rel="preload";l.as="image";l.href=t.logo_url;document.head.appendChild(l);}
 }catch(e){}
@@ -33,7 +33,7 @@ if(t&&/^https:\/\//.test(t.logo_url||"")){var l=document.createElement("link");l
 <script defer src="modelos.js?v=20261208k"></script>
 <!-- modo demonstração: o demo.js só baixa quando o endereço tem ?demo= (cliente de verdade não paga esse peso) -->
 <script>if(/[?&]demo=/.test(location.search))document.write('<script defer src="../demo/demo.js?v=20261216imp"><\/script>')</script>
-<script defer src="nucleo.js?v=20261213rosto"></script>
+<script defer src="nucleo.js?v=20261223f"></script>
 <script defer src="pix.js?v=20261208k"></script>
 <script defer src="sinal.js?v=20261223c"></script>
 <script defer src="lembrete-cliente.js?v=20261223c"></script>
