@@ -100,6 +100,13 @@
       new MutationObserver(marcar).observe(aside, { subtree: true, attributes: true, attributeFilter: ["class", "hidden"] });
       addEventListener("resize", marcar); marcar();
     }
+    // aba aberta sempre à vista quando a fila de abas rola para o lado
+    const main = document.getElementById("main");
+    if (main) new MutationObserver(() => main.querySelectorAll(".seg, .pfiltros, .fin-abas").forEach(l => {
+      const on = l.querySelector(".on"); if (!on || l.scrollWidth <= l.clientWidth) return;
+      const a = l.getBoundingClientRect(), b = on.getBoundingClientRect();
+      if (b.right > a.right - 20 || b.left < a.left) l.scrollLeft += b.left - a.left - (a.width - b.width) / 2;
+    })).observe(main, { childList: true });
     montar();
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", iniciar); else iniciar();

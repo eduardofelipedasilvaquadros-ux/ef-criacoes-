@@ -254,7 +254,7 @@ input[type=file]::file-selector-button{border:0;border-radius:10px;padding:8px 1
 /* ---------- entrada ---------- */
 #splash{background:#000}#splash .sp-pts i{border-radius:2px;width:26px;height:7px;transform:skewX(-24deg);animation-name:faPts}@keyframes faPts{0%,100%{opacity:.2}50%{opacity:1}}
 .login h1{font-size:34px;font-weight:600;letter-spacing:-.035em}.login .btn.prim{min-height:58px;font-size:18px}
-.login.ent .ent-lado{background:linear-gradient(180deg,rgba(0,0,0,.6),transparent 22%,rgba(0,0,0,.35) 36%,rgba(0,0,0,.93) 62%,#000),url(farol/capa.jpg) 50% 0/auto 82% #000!important;border:0!important;color:#fff}
+.login.ent .ent-lado{background:linear-gradient(180deg,rgba(0,0,0,.6),transparent 22%,rgba(0,0,0,.35) 36%,rgba(0,0,0,.93) 62%,#000),url(farol/capa.jpg) 50% 0/max(100%,72vh) auto no-repeat #000!important;border:0!important;color:#fff}
 .ent-marca{justify-content:flex-start!important}.ent-marca img{margin:0!important;border:0!important;box-shadow:none!important}.ent-marca>div{margin:0!important;text-align:left}.ent-marca b{color:#fff;font-weight:600;letter-spacing:-.015em}.ent-lado :is(small,.ent-sub,.ent-lista,.ent-rod){color:#C9CED4!important}.ent-lista b{color:#fff;font-weight:600}.ent-meio{margin-top:auto}
 .ent-campo label,.ent-campo span{text-transform:none!important;letter-spacing:0!important;font-size:15px!important;font-weight:500!important}.ent-lado::before,.ent-lado::after{display:none!important}.ent-tit{font-weight:600!important;font-stretch:118%;letter-spacing:-.04em!important}.ent-tit em{font-style:normal!important;color:inherit!important}
 
@@ -338,13 +338,13 @@ input[type=file]::file-selector-button{border:0;border-radius:10px;padding:8px 1
 @media(prefers-reduced-motion:reduce){#telaApp::before,.fa-faro i::after,.fa-dias i,.modal,.mais-folha{animation:none!important}.fa-pal .ft.on{transition:none}}
 @media print{#telaApp::before,.fa-pal,.fa-acao{display:none!important}}
 @media(max-width:760px){#detCli>.card>div:first-child{position:relative}#detCli>.card>div:first-child h3{flex:1 1 100%;padding-right:60px;min-height:46px;display:flex;align-items:center;font-size:24px}#detCli>.card>div:first-child>.btn:not(:last-child){margin-left:0!important;flex:1}#detCli>.card>div:first-child>.btn:last-child:not(#btnEdCli,.zap){position:absolute;right:0;top:0;width:46px;height:46px;padding:0}}
-@media(max-width:980px){.login.ent{position:relative;isolation:isolate}.login.ent::before{content:"";position:absolute;z-index:-1;inset:0 0 auto;height:430px;background:linear-gradient(180deg,rgba(0,0,0,.6),rgba(0,0,0,.1) 26%,rgba(0,0,0,.72) 66%,var(--bg)),url(farol/capa.jpg) 50% 40%/cover}.login.ent .ent-tit{color:#fff;margin-top:120px!important}}
+@media(max-width:980px){.login.ent{position:relative;isolation:isolate}.login.ent::before{content:"";display:block;opacity:1;animation:none;transform:none;filter:none;position:absolute;z-index:-1;inset:0 0 auto;width:auto;border-radius:0;height:430px;background:linear-gradient(180deg,rgba(0,0,0,.6),rgba(0,0,0,.1) 26%,rgba(0,0,0,.72) 66%,var(--bg)),url(farol/capa.jpg) 50% 40%/cover}.login.ent .ent-tit{color:#fff;margin-top:120px!important}}
 
 /* ---------- marca escura e fundo claro ---------- */
 [data-marca-escura]:not([data-modo="claro"]),[data-marca-escura] :is(.fa-pal,.fa-dec){--fa-luz:color-mix(in oklab,var(--accent) 38%,#fff);--fa-cla:color-mix(in oklab,var(--accent) 62%,#fff)}
 .fa-dup{display:none!important}
 /* o Início é sempre a foto à noite, também para a loja que usa fundo claro */
-[data-modo="claro"] :is(#telaApp[data-tela=inicio],body:has(#telaApp[data-tela=inicio]:not([hidden]))>.barra-cel){--bg:#000;--bg2:#0D0F11;--card:#14171A;--card2:#22262B;--line:rgba(255,255,255,.12);--text:#F6F7F8;--muted:#A4ABB3;--ok:#3CCB87;--warn:#FFC24B;--bad:#FF8073;--info:#86B7FF;
+[data-modo="claro"] :is(#telaApp[data-tela=inicio],body:has(#telaApp[data-tela=inicio]:not([hidden])) .barra-cel){--bg:#000;--bg2:#0D0F11;--card:#14171A;--card2:#22262B;--line:rgba(255,255,255,.12);--text:#F6F7F8;--muted:#A4ABB3;--ok:#3CCB87;--warn:#FFC24B;--bad:#FF8073;--info:#86B7FF;
   --fa-sup:linear-gradient(180deg,#191C20,#111316);--fa-brilho:inset 0 1px 0 rgba(255,255,255,.09);--fa-ap:rgba(255,255,255,.14);--fa-campo:#1A1D21;--fa-luz:color-mix(in oklab,var(--accent) 80%,#fff);--fa-cla:color-mix(in oklab,var(--accent) 92%,#fff);color:var(--text);background-color:#000}
 [data-modo="claro"][data-marca-escura] #telaApp[data-tela=inicio]{--fa-luz:color-mix(in oklab,var(--accent) 38%,#fff);--fa-cla:color-mix(in oklab,var(--accent) 62%,#fff)}
 [data-modo="claro"] body:has(#telaApp[data-tela=inicio]:not([hidden])){background:#000}
@@ -355,8 +355,13 @@ input[type=file]::file-selector-button{border:0;border-radius:10px;padding:8px 1
 [data-modo="claro"] .fa-dec .acts .btn.zap+.btn,[data-modo="claro"] .fa-dec .acts .btn+.btn.zap{background:#2A2F35}
 [data-modo="claro"] #telaApp[data-tela=inicio] .fa-dec .acts .btn:first-child:not(.zap){background:var(--accent)}
 @media(max-width:760px){
-  [data-modo="claro"] body:has(#telaApp[data-tela=inicio]:not([hidden]))>.barra-cel.ofi-barra,[data-modo="claro"] body:has(#telaApp[data-tela=inicio]:not([hidden]))>.barra-cel.ofi-barra::after{background:#16191D}
-  [data-modo="claro"] body:has(#telaApp[data-tela=inicio]:not([hidden]))>.barra-cel.ofi-barra>button{color:#B9BFC6}[data-modo="claro"] body:has(#telaApp[data-tela=inicio]:not([hidden]))>.barra-cel.ofi-barra>button.on{color:#fff;background:rgba(255,255,255,.13)}
+  [data-modo="claro"] body:has(#telaApp[data-tela=inicio]:not([hidden])) .barra-cel.ofi-barra,[data-modo="claro"] body:has(#telaApp[data-tela=inicio]:not([hidden])) .barra-cel.ofi-barra::after{background:#16191D}
+  [data-modo="claro"] body:has(#telaApp[data-tela=inicio]:not([hidden])) .barra-cel.ofi-barra>button{color:#B9BFC6}[data-modo="claro"] body:has(#telaApp[data-tela=inicio]:not([hidden])) .barra-cel.ofi-barra>button.on{color:#fff;background:rgba(255,255,255,.13)}
   [data-modo="claro"] .fa-pal::after{background:linear-gradient(180deg,rgba(0,0,0,.55) 0,transparent 24%,transparent 36%,rgba(0,0,0,.84) 72%,#000);bottom:-22px;border-radius:0 0 26px 26px}[data-modo="claro"] .fa-pal .ft{bottom:-22px;border-radius:0 0 26px 26px}[data-modo="claro"] .fa-cr{padding-top:40px}
   [data-modo="claro"] .barra-cel.ofi-barra{box-shadow:0 0 0 1px rgba(20,24,30,.08),0 14px 34px rgba(20,24,30,.22)}
 }
+.card:has(>.acoes-os):not(:has(.acoes-os>:not(.fa-dup))),.acoes-os.card:not(:has(>:not(.fa-dup))){display:none}
+@media(min-width:1400px){#telaApp[data-tela=pecas] .topo .seg{margin:0 6px 0 22px}}
+.toast{width:max-content;max-width:min(520px,calc(100vw - 40px))}.modal.larga .aj-det,.aj-partes{font-size:15.5px}
+@media(max-width:760px){.topo>:not(.fa-logo,.fa-nova,.impt-lin,h1,.aj-mini){order:2}.topo>.per-pop,.topo>.per{flex:1 1 100%}}
+@media(max-width:760px){.fx-abas{flex:1 1 calc(100% + 40px)!important;max-width:calc(100% + 40px);min-width:0}.fx-ctl{max-width:100%;min-width:0;flex-wrap:wrap}.fx-ctl select{width:auto;flex:1 1 110px;min-width:0}}
