@@ -185,7 +185,7 @@ h2 .bl{color:var(--blue2)}
 .step p{color:var(--mut);font-size:14px;line-height:1.6}
 
 /* loja */
-.store{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.store{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}
 @media(max-width:820px){.store{grid-template-columns:1fr}}
 .store-card{border:1px solid var(--line);border-radius:20px;padding:28px;background:var(--card)}
 .store-card h3{font-family:Anton;font-weight:400;font-size:24px;text-transform:uppercase;margin-bottom:16px}
@@ -193,10 +193,39 @@ h2 .bl{color:var(--blue2)}
 .row:last-child{border-bottom:none}
 .row span{color:var(--mut)}
 .row b{text-align:right}
-.pay{display:flex;flex-wrap:wrap;gap:9px}
-.pay span{border:1px solid var(--line);border-radius:10px;padding:9px 14px;font-weight:700;font-size:13.5px;background:var(--bg2)}
-.pay .hl{border-color:#7a4a12;color:#ffb35c}
-.pay .hl2{border-color:#14532d;color:#7ee2a0}
+/* formas de pagamento — editorial em preto */
+.pay-card{background:#000;border-color:#2b3542;padding:0;overflow:hidden;display:flex;flex-direction:column}
+.pay-head{padding:30px 30px 0}
+.pay-kicker{display:flex;justify-content:space-between;align-items:center;font-size:11px;font-weight:800;letter-spacing:.22em;text-transform:uppercase;color:var(--mut);border-bottom:1px solid #232b36;padding-bottom:16px}
+.pay-kicker b{color:var(--lime)}
+.pay-card h3{font-size:clamp(34px,4.4vw,46px);line-height:.98;margin:22px 0 6px}
+.pay-card h3 .out{color:transparent;-webkit-text-stroke:1.5px #fff}
+.pay-sub{color:var(--mut);font-size:14px;line-height:1.55;max-width:38ch}
+.pay-pix{margin:24px 30px 0;border:1px solid #2c4a12;background:linear-gradient(120deg,#14240a,#000 68%);border-radius:16px;padding:20px 22px;display:flex;align-items:center;justify-content:space-between;gap:16px}
+.pay-pix .pix-name{font-family:Anton;font-size:52px;line-height:.9;color:var(--lime);text-transform:uppercase}
+.pay-pix p{font-size:13.5px;color:#c8d2dc;line-height:1.5;text-align:right;max-width:20ch}
+.pay-pix p b{color:#fff;display:block;font-size:15px}
+.pay-list{list-style:none;padding:8px 30px 0;margin-top:10px}
+.pay-list li{display:flex;align-items:baseline;gap:16px;padding:15px 0;border-bottom:1px solid #1b222c}
+.pay-list li:last-child{border-bottom:none}
+.pay-list .idx{font-family:Anton;font-size:13px;color:#4d5a69;flex:none;width:26px}
+.pay-list .name{font-size:18px;font-weight:800;letter-spacing:-.01em;flex:1}
+.pay-list .tag{font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--mut);text-align:right;white-space:nowrap}
+.pay-list .caju .name{color:#ffb35c}
+.pay-list .vr .name{color:#7ee2a0}
+.pay-list .recorrencia .name{color:var(--blue2)}
+.pay-foot{margin-top:auto;border-top:1px dashed #2b3542;padding:20px 30px 28px;display:flex;gap:14px;align-items:flex-start}
+.pay-foot .star{font-family:Anton;font-size:22px;color:var(--lime);line-height:1;flex:none}
+.pay-foot p{color:var(--mut);font-size:13.5px;line-height:1.6}
+.pay-foot p b{color:#fff}
+@media(max-width:560px){
+  .pay-head{padding:24px 22px 0}
+  .pay-pix{margin:20px 22px 0;padding:18px}
+  .pay-pix .pix-name{font-size:42px}
+  .pay-list{padding:6px 22px 0}
+  .pay-list .name{font-size:16px}
+  .pay-foot{padding:18px 22px 24px}
+}
 
 /* final */
 .final{text-align:center;padding:96px 0}
@@ -345,17 +374,27 @@ footer{border-top:1px solid var(--line);padding:30px 0 calc(96px + max(env(safe-
         <div class="row"><span>Instagram</span><b>@abasesuplementos</b></div>
         <div class="row"><span>Loja online</span><b>abasesuplementos.com</b></div>
       </div>
-      <div class="store-card reveal from-right">
-        <h3>Formas de pagamento</h3>
-        <div class="pay">
-          <span class="hl2">Pix com desconto</span>
-          <span>Cartão de crédito</span>
-          <span>Cartão de débito</span>
-          <span class="hl">Cartão Caju</span>
-          <span class="hl2">Cartão VR</span>
-          <span>Até 3x sem juros na recorrência</span>
+      <div class="store-card pay-card reveal from-right">
+        <div class="pay-head">
+          <div class="pay-kicker"><span>Pagamento</span><b>Do seu jeito</b></div>
+          <h3 class="display">Formas de<br><span class="out">pagamento</span></h3>
+          <p class="pay-sub">Na loja física ou pedindo pelo WhatsApp, você paga como preferir.</p>
         </div>
-        <p style="color:var(--mut);font-size:14px;line-height:1.6;margin-top:18px">E tem programa de fidelidade pra quem compra sempre: pergunte na loja ou no WhatsApp como participar e acumular vantagem a cada compra.</p>
+        <div class="pay-pix">
+          <span class="pix-name">Pix</span>
+          <p><b>Com desconto</b>em todo o site, direto no preço</p>
+        </div>
+        <ul class="pay-list">
+          <li><span class="idx">01</span><span class="name">Cartão de crédito</span><span class="tag">Aceito</span></li>
+          <li><span class="idx">02</span><span class="name">Cartão de débito</span><span class="tag">Aceito</span></li>
+          <li class="caju"><span class="idx">03</span><span class="name">Cartão Caju</span><span class="tag">Benefício</span></li>
+          <li class="vr"><span class="idx">04</span><span class="name">Cartão VR</span><span class="tag">Benefício</span></li>
+          <li class="recorrencia"><span class="idx">05</span><span class="name">Até 3x sem juros</span><span class="tag">Na recorrência</span></li>
+        </ul>
+        <div class="pay-foot">
+          <span class="star">★</span>
+          <p><b>Programa de fidelidade</b> pra quem compra sempre: pergunte na loja ou no WhatsApp como participar e acumular vantagem a cada compra.</p>
+        </div>
       </div>
     </div>
   </div>
