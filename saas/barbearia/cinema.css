@@ -363,10 +363,10 @@ nav.tabs .foco::before{content:"";position:absolute;top:0;left:30%;right:30%;hei
 
 /* ---------- foto de abertura escolhida pela barbearia (tema.foto, em Configurações) ----------
    html[data-foto] só existe depois que a barbearia é conhecida: ninguém vê nem baixa a foto de outra. */
-[data-foto="poste"] .cena .c-capa{background-image:url(visual/capa.webp),url(data:image/webp;base64,UklGRrYAAABXRUJQVlA4IKoAAABQBgCdASoYACMAPyV+tFGuKKUisBqqqcAkiWoAuzOYQHsZpUY3veW8wA8LGNB7+4w0R7Svm4q3LCC8AAD+Ec0aj306FpAZSqxwxsLVUkZBLF/7rSx2f8eya31q2Pvi1rnWOqzGZIofC2TEzYcBP353a2/DjxrUev2soTCOaD1BMgWlV4BFFLKCCTGCxvSmEUay1ZiBDsBjGoEUlW58CWCf2A8pCVXDqUAAAA==)}
+[data-foto="poste"] .cena .c-capa{background-image:url(visual/capa.webp?v=2),url(data:image/webp;base64,UklGRjwBAABXRUJQVlA4IDABAACwBwCdASoYACMAPu1mrE+ppSQiKrgMATAdiWwAgM9Cc0cIhBYG5ywAQOBAeUZlp3lsonR0C4hljdEWJ6Qvg8H3vM6np9MwAPpghLB51awEeyxAMM0avRxWfytxU+VQEkrrN/ux0tlvyCwNVU1CMl87iPBnYAOU+b0ln2QT+X/+5mPfKm8Wh+F+2U+jmOtQ1ZuUdr7Obu00CrazLiYOkhEE5wsiwtgCZgLWQmV8OqROqcTp4iO1Ef4juCNhwl0owpB90g4v+6n/w8QWeTCbtGWmuujnVAeUgt82apuP370wKH2MuKgoGIFy+fYXukCEiRHu8/w1Ed1tcyt8ku+3L/MOh6uhHqS+YAmEOWliYbnC45QyWvLFYl/QCs9mTNx3iAZnsuvJI5VLH172kvsfqswA)}
 [data-foto="poste"] .cena[data-c="agendar"] .c-fundo,[data-foto="poste"] .cena[data-c="hora"] .c-fundo{background-image:url(visual/fundo.webp)}
-[data-foto="poste"][data-modo="claro"] .topo-cine::before{background-image:linear-gradient(rgba(0,0,0,.6),transparent 24%),url(visual/capa.webp)}
-[data-foto="poste"] .fid-entrar::before{background-image:linear-gradient(rgba(0,0,0,.4),rgba(0,0,0,.1)),url(visual/capa.webp)}
+[data-foto="poste"][data-modo="claro"] .topo-cine::before{background-image:linear-gradient(rgba(0,0,0,.6),transparent 24%),url(visual/capa.webp?v=2)}
+[data-foto="poste"] .fid-entrar::before{background-image:linear-gradient(rgba(0,0,0,.4),rgba(0,0,0,.1)),url(visual/capa.webp?v=2)}
 [data-foto="navalha"] .cena .c-capa{background-image:url(visual/capa-navalha.webp),url(data:image/webp;base64,UklGRqAAAABXRUJQVlA4IJQAAAAQBwCdASoYACMAPyF6r1GtJ6QitVQMAaAkCWIAgyYC46W+LfzRn5dfC3bb104Us+d47wvQgM3LfKgqiPQAPwj2AAD+6+02ciezN14INGnBBJSGv7tR050eAxNySxlfndGUQqSuGdunwS28QtlwCGIeZivv6KPsDrmNQwL6tTWTC+Gg9u3qUswtT3lI2IoAeA5gAQAA)}
 [data-foto="navalha"] .cena[data-c="agendar"] .c-fundo,[data-foto="navalha"] .cena[data-c="hora"] .c-fundo{background-image:url(visual/fundo-navalha.webp)}
 [data-foto="navalha"][data-modo="claro"] .topo-cine::before{background-image:linear-gradient(rgba(0,0,0,.6),transparent 24%),url(visual/capa-navalha.webp)}
@@ -394,3 +394,5 @@ nav.tabs button.on svg{color:var(--luz)}
 [data-modo="claro"][data-tema="vermelho-carbono"]:not([style*="--lat1"]) .topo-cine{background:radial-gradient(90% 60% at 90% 40%,var(--a34),transparent 80%),linear-gradient(180deg,var(--lat2),var(--n-bg) 70%)}
 .tem-sel .serv:not(.sel){opacity:.78}
 .vaga p{text-shadow:0 0 3px rgba(0,0,0,.45),0 1px 14px rgba(0,0,0,.75)}
+/* PC: o poste fica ao lado do horário, não atrás dele */
+@media (min-width:900px){[data-foto="poste"] .cena .c-capa{left:62%;max-width:620px;background-position:50% 8%}}
