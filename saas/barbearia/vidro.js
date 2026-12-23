@@ -165,7 +165,6 @@ gl_FragColor=vec4(clamp(f,0.,1.),1.);}`;
       const on = $("#telaApp aside .nav.on"), v = on && on.dataset.v; if (!v || v === atual || !main.children.length) return; atual = v; if (quieto()) return;
       let k = 0; main.querySelectorAll(":scope>*,.kpi,.cad,.pend-g").forEach(x => x.style.setProperty("--k", Math.min(k++, 14)));
       main.classList.remove("chega"); void main.offsetWidth; main.classList.add("chega"); clearTimeout(tm); tm = setTimeout(() => main.classList.remove("chega"), 1700);
-      raiz.style.setProperty("--feixe", (atual.length * 37 % 90 - 45) + "px");
     };
     let q = 0; const veja = () => { olha(); if (lentes) { cancelAnimationFrame(q); q = requestAnimationFrame(() => caixas(main)); } };
     new MutationObserver(veja).observe(main, { childList: true }); veja();
