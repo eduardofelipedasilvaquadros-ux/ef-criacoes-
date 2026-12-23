@@ -71,18 +71,6 @@ main p{line-height:1.45}
 .dinh p{margin:12px 0 0}
 .abre .sec{margin-top:0}
 .cads{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:10px}
-.cad{position:relative;isolation:isolate;height:256px;border:0;border-radius:26px;overflow:hidden;background:#101011;color:#fff;padding:15px 14px;display:flex;flex-direction:column;text-align:left;box-shadow:inset 0 1px 0 rgba(255,255,255,.1)}
-.cad i{position:absolute;inset:0;z-index:-1}
-.cad .ft{background:url(../visual/cadeira1.webp) 0 0/cover;filter:brightness(.36) saturate(.6);transition:filter 1.2s}
-.cad .ft.f2{background-image:url(../visual/cadeira2.webp);background-position:0 0}
-.cad.on .ft{filter:brightness(1.08)}
-.cad .lu{background:linear-gradient(rgba(8,8,8,.6),transparent 26% 44%,rgba(8,8,8,.92) 82%)}
-.cad.on .lu{background:linear-gradient(rgba(8,8,8,.6),transparent 26% 44%,rgba(8,8,8,.92) 84%),conic-gradient(from 138deg at 50% -14%,transparent 0,var(--a16) 34deg 50deg,transparent 84deg);animation:cn-acende 1.6s calc(var(--i)*200ms + 200ms) linear backwards}
-.cad.on{box-shadow:inset 0 1.5px 0 var(--luz)}
-@keyframes cn-acende{0%,16%{opacity:.05}19%{opacity:.75}22%{opacity:.12}33%{opacity:.14}37%{opacity:.95}41%{opacity:.4}47%{opacity:.5}56%,100%{opacity:1}}
-.cad b{font-weight:600;font-size:16.5px}
-.cad span{margin-top:auto;font-size:16.5px;font-weight:550;line-height:1.2;overflow-wrap:anywhere}
-.cad small{font-size:14px;color:rgba(255,255,255,.78);line-height:1.3;margin-top:3px}
 .pends{gap:14px}
 .pend-g{padding:18px 20px 6px;overflow:visible}
 .pend-g>h3{border:0;padding:0 0 8px;font-size:18px;font-weight:550;letter-spacing:-.01em;flex-wrap:wrap;gap:4px 10px;align-items:baseline}
@@ -455,11 +443,6 @@ html[data-modo="escuro"] #telaApp aside{background:linear-gradient(180deg,color-
 table.t th{color:var(--luz)}
 .tubo{height:9px}.tubo i{background:linear-gradient(90deg,var(--forte),var(--luz))}
 .form4 i,.leg i{background:var(--forte);opacity:max(.28,var(--v,1))}
-.cad{background:var(--n-bg)}
-.cad .ft{filter:brightness(.72) saturate(.9)}.cad.on .ft{filter:brightness(1.12) saturate(1.1)}
-.cad::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(rgba(8,8,8,.72),transparent 32% 44%,rgba(8,8,8,.9) 78%)}
-.cad .lu,.cad.on .lu{background:radial-gradient(120% 70% at 50% 100%,color-mix(in srgb,var(--forte) 46%,transparent),transparent 76%)}
-.cad{text-shadow:0 1px 8px rgba(0,0,0,.7)}
 .bl:not(.atendendo):not(.concluido):not(.aguardando_sinal){background:linear-gradient(90deg,var(--a34),transparent 70%),var(--chapa)}
 .data-nav,.seg,.bb-dias .seg{background:var(--vidro2)}
 /* menu já é vermelho: ícones claros e, no claro, o item escolhido vira branco para aparecer */

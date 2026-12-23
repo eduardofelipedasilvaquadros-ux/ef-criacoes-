@@ -226,13 +226,27 @@ function inicio(){
   $("#main").querySelectorAll("[data-visto]").forEach(b=>b.onclick=()=>{vistos.add(b.dataset.visto);try{localStorage.setItem("ef_cancel_vistos",JSON.stringify([...vistos].slice(-200)))}catch(e){}render();});
 }
 const nomeB=id=>(BB.barbeiro(id)||{}).nome||"";
-/* as cadeiras de hoje: acesa = tem cliente sentado agora; apagada = quem é o próximo */
+/* as cadeiras de hoje: o copo enche conforme o atendimento anda; vazio = livre, com quanto falta para o próximo */
+const ONDA=`<svg viewBox="0 0 400 20" preserveAspectRatio="none" aria-hidden="true"><path d="M0 10Q25 0 50 10T100 10T150 10T200 10T250 10T300 10T350 10T400 10V20H0Z"/></svg>`;
+const emTempo=m=>m<60?`${m}<small>min</small>`:`${Math.floor(m/60)}<small>h</small>${m%60?` ${U.pad(m%60)}`:""}`;
 function htmlCadeiras(doDia){
   const hj=U.hoje(), ag=U.agoraMin(), bs=cfg.barbeiros(); if(!bs.length)return "";
-  return `<div class="cads-w"><h2 class="sec">Nas cadeiras agora</h2><div class="cads" style="--n:${bs.length}">${bs.map((b,i)=>{
+  return `<div class="cads-w"><h2 class="sec">Nas cadeiras agora</h2><div class="cads" data-n="${bs.length>3?"muitos":bs.length}" style="--n:${bs.length}">${bs.map((b,i)=>{
     const l=doDia.filter(a=>a.barbeiroId===b.id).sort(ordem), at=l.find(a=>a.status==="atendendo"), n=l.find(a=>a.status==="chegou")||l.find(a=>a.status==="agendado"&&U.min(a.hora)+a.duracao>ag), trab=BB.barbeiroTrabalha(b,hj)&&BB.horarioDoDia(hj).aberto;
-    return `<button class="cad ${at?"on":""}" data-cad="${esc(at?at.id:n?n.id:"")}" style="--i:${i}"><i class="ft f${i%2+1}"></i><i class="lu"></i><b>${esc(b.nome)}</b>${at?`<span>${esc(at.cliente)}</span><small>${esc(at.servicoNome)}<br>até ${U.hhmm(U.min(at.hora)+at.duracao)}</small>`
-      :n?`<span>${n.status==="chegou"?"Já chegou":"Livre"}</span><small>${esc(n.cliente)}<br>às ${n.hora}</small>`:`<span>${trab?"Livre":"Folga"}</span><small>${trab?"sem próximos hoje":"não trabalha hoje"}</small>`}</button>`;}).join("")}</div></div>`;
+    const veio=!at&&n&&n.status==="chegou"; let p=0,corpo;
+    if(at){
+      const ini=U.min(at.hora), falta=ini+at.duracao-ag; p=Math.max(8,Math.min(94,(ag-ini)/(at.duracao||30)*100));
+      corpo=`<span class="est">${falta>0?"Termina em":falta<0?"Passou do horário":"Termina agora"}</span><span class="gr">${emTempo(Math.abs(falta))}</span><span class="qm">${esc(at.cliente)}</span><span class="sv">${esc(at.servicoNome)}, até ${U.hhmm(ini+at.duracao)}</span>${n?`<span class="dp">Depois: ${esc(n.cliente)}, ${n.hora}</span>`:""}`;
+    }else if(n){
+      const em=U.min(n.hora)-ag;
+      corpo=veio?`<span class="est">Cliente esperando</span><span class="gr tx">Já chegou</span><span class="qm">${esc(n.cliente)}</span><span class="sv">${esc(n.servicoNome)}, ${n.hora}</span>`
+        :em>0?`<span class="est">Livre por</span><span class="gr">${emTempo(em)}</span><span class="qm">${esc(n.cliente)}</span><span class="sv">${esc(n.servicoNome)}, às ${n.hora}</span>`
+        :`<span class="est">Era às ${n.hora}</span><span class="gr tx">Esperando</span><span class="qm">${esc(n.cliente)}</span><span class="sv">${esc(n.servicoNome)}</span>`;
+    }else{
+      const fim=trab&&U.min(BB.horarioDoDia(hj).fecha)<=ag;
+      corpo=`<span class="est">${trab?"Sem próximos hoje":"Não trabalha hoje"}</span><span class="gr tx">${!trab?"Folga":fim?"Encerrado":"Livre"}</span>${trab&&!fim?`<span class="sv">Agenda aberta até ${BB.horarioDoDia(hj).fecha}</span>`:""}`;
+    }
+    return `<button class="cad ${at?"on":veio?"veio":trab?"":"fg"}" data-cad="${esc(at?at.id:n?n.id:"")}" style="--i:${i};--p:${p.toFixed(0)}"><i class="lq">${at?`<u>${ONDA}${ONDA}</u>`:""}</i><span class="nm">${esc(b.nome)}</span>${corpo}</button>`;}).join("")}</div></div>`;
 }
 
 /* ---------- AMANHÃ: todos os horários do dia seguinte e quem já confirmou ---------- */
