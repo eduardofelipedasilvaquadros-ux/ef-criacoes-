@@ -37,7 +37,9 @@ const faLogo=()=>{const arte=OF.logoArte(), larga=!!(L().logo_arte_url||((L().te
 const FA_MAIS='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
 // texto do botão na cor da loja: o que ler melhor entre preto e branco
 function faContraste(){const r=document.documentElement, c=getComputedStyle(r).getPropertyValue("--accent").trim();
-  if(/^#[0-9a-f]{6}$/i.test(c)&&BB.contraste)r.style.setProperty("--on-accent",BB.contraste(c,"#0C0D0F")>=BB.contraste(c,"#FFFFFF")?"#0C0D0F":"#FFFFFF");}
+  if(/^#[0-9a-f]{6}$/i.test(c)&&BB.contraste)r.style.setProperty("--on-accent",BB.contraste(c,"#0C0D0F")>=BB.contraste(c,"#FFFFFF")?"#0C0D0F":"#FFFFFF");
+  // cor de marca muito escura: em cima do preto, a luz usa um tom mais claro da mesma cor
+  if(/^#[0-9a-f]{6}$/i.test(c)&&BB.contraste)r.toggleAttribute("data-marca-escura",BB.contraste(c,"#000000")<4);}
 let view="inicio", osDe="balcao", osAtual=null, osSujo=false, periodo="mes", busca="", clienteSel=null, cliPag=1, cliPP=+(localStorage.getItem("ef_cli_pp"))||100, verFechadas=false, destaque=new Set();
 let conta={lojas:[],efAdmin:false,email:""};
 
@@ -822,6 +824,7 @@ function faAcao(){
   else if(o.status==="entregue")l=[...(sd>0.009?[P("Receber","#btnReceber","prim")]:[]),P("Pedir avaliação","#btnZapPesq","zap"),P("Emitir nota","#btnNota","prim")];
   const a=l.find(x=>pop.querySelector(x.sel))||P("Salvar alterações","#btnSalvarOS","prim"), t=totaisOS(o).total, pago=+o.pago_valor||0;
   b.innerHTML=`<div><small>${pago>0&&t-pago>0.009?"Falta receber":"Total"}</small><b id="faTot">${brl(pago>0&&t-pago>0.009?t-pago:t)}</b></div><button type="button" class="btn ${a.cl}">${a.t}</button>`;
+  pop.querySelectorAll(".fa-dup").forEach(x=>x.classList.remove("fa-dup"));const dup=pop.querySelector(".acoes-os "+a.sel);if(dup)dup.classList.add("fa-dup"); // o mesmo botão não aparece duas vezes
   b.querySelector("button").onclick=()=>{const x=pop.querySelector(a.sel);x&&x.click();};
 }
 function editorOS(){
