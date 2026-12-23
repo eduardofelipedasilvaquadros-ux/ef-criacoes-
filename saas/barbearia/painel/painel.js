@@ -36,6 +36,9 @@ let conta={lojas:[],efAdmin:false,email:""};
 let comanda=novaComanda();
 function novaComanda(){return{itens:[],cliente:"",barbeiroId:(cfg.barbeiros()[0]||{}).id,desconto:0,descTipo:"r",forma:"pix",recebido:"",agendamentoId:null,sinal:0};}
 const M=()=>cfg.modulos();
+const ico=(p,w)=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w||2}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+const I={mais:ico('<path d="M12 5v14M5 12h14"/>'),v:ico('<path d="M5 12.5l4.5 4.5L19 7.5"/>',2.4),esq:ico('<path d="M15 5l-7 7 7 7"/>'),dir:ico('<path d="M9 5l7 7-7 7"/>'),baixo:ico('<path d="M6 9l6 6 6-6"/>'),cal:ico('<rect x="4" y="5.5" width="16" height="14.500" rx="2.500"/><path d="M4 10h16M8.500 3.500v4M15.500 3.500v4"/>',1.8)};
+const semCent=v=>U.brl(v).replace(/,00$/,"");
 
 if(BB.configErro){ document.body.innerHTML=`<div class="carregando"><div><h2>Falta configurar</h2><p class="muted">${esc(BB.configErro)}</p></div></div>`; return; }
 
@@ -66,7 +69,7 @@ async function roteiro(sessao){
   const achou=ativas.find(l=>l.id===pedida||l.slug===pedida);
   if(achou) return abrirLoja(achou.id);
   if(ativas.length===1) return abrirLoja(ativas[0].id);
-  $("#listaLojas").innerHTML=ativas.map(l=>`<button class="btn" data-loja="${l.id}" style="justify-content:space-between;padding:14px 16px"><span>${esc(l.nome)}</span><span class="muted" style="font-size:12.5px">${l.ativo?esc(l.slug):"desativada"}</span></button>`).join("");
+  $("#listaLojas").innerHTML=ativas.map(l=>`<button class="btn" data-loja="${l.id}" style="justify-content:space-between;padding:14px 16px"><span>${esc(l.nome)}</span><span class="muted" style="font-size:14.5px">${l.ativo?esc(l.slug):"desativada"}</span></button>`).join("");
   $("#listaLojas").onclick=e=>{const b=e.target.closest("[data-loja]");if(b)abrirLoja(b.dataset.loja);};
   mostrar("Lojas");
 }
@@ -131,6 +134,7 @@ const VIEWS={inicio,agenda,caixa,financeiro,vendas,produtos,equipe,horarios,conf
 if(window.EFA)EFA.observar($("#main"),()=>view==="agenda"?"agenda:"+dia+":"+modoAgenda:view);
 function render(){
   document.querySelectorAll("aside .nav").forEach(b=>b.classList.toggle("on",b.dataset.v===view));
+  document.body.dataset.v=view; if(view!=="caixa")document.body.classList.remove("tem-comanda");
   badges(); VIEWS[view]();
 }
 function badges(){
@@ -199,37 +203,45 @@ function inicio(){
   const fat=BB.movimentos().filter(m=>m.data===hj&&m.tipo==="entrada"&&!m.interno).reduce((s,m)=>s+m.valor,0);
   const prox=fila.find(a=>U.min(a.hora)+a.duracao>=U.agoraMin());
   const grupos=listaPendencias().filter(x=>x.itens.length);
-  let html=topo("Início",`<button class="btn prim" id="btnNovoAt">+ Atendimento sem agendamento</button>`);
+  const previsto=doDia.filter(a=>a.status!=="falta").reduce((s,a)=>s+totalAg(a),0), total=Math.max(previsto,fat), marcados=doDia.filter(a=>a.status!=="falta").length, feitos=doDia.filter(a=>a.status==="concluido").length;
+  let html=`<div class="topo inicio-t"><h1>${U.dataLonga(hj)}<small>${esc(C.nome)}</small></h1><button class="btn prim" id="btnNovoAt" aria-label="Atendimento sem agendamento">${I.mais}<span>Atendimento sem agendamento</span></button></div>`;
   if(!BB.loja.whatsapp)html+=`<div class="alerta">Falta o WhatsApp da barbearia: sem ele, os botões de WhatsApp somem no app do cliente. Preencha em Configurações › WhatsApp.</div>`;
-  html+=`<div class="kpis">
-    <div class="kpi"><small>Agenda de hoje</small><b data-conta="i-ag" data-fmt="n" data-v="${doDia.filter(a=>a.status!=="falta").length}">${doDia.filter(a=>a.status!=="falta").length}</b><span>${doDia.filter(a=>a.origem==="app").length} pelo link do cliente</span></div>
-    <div class="kpi"><small>Próximo cliente</small><b style="font-size:19px">${prox?prox.hora+" · "+esc(prox.cliente.split(" ")[0]):"—"}</b><span>${prox?esc(prox.servicoNome)+" com "+esc(nomeB(prox.barbeiroId)):"ninguém na fila"}</span></div>
-    <div class="kpi"><small>Concluídos</small><b data-conta="i-conc" data-fmt="n" data-v="${doDia.filter(a=>a.status==="concluido").length}">${doDia.filter(a=>a.status==="concluido").length}</b><span>${fila.length} ainda na fila</span></div>
-    <div class="kpi"><small>Faturamento de hoje</small><b data-conta="i-fat" data-v="${fat}">${U.brl(fat)}</b><span>previsto ${U.brl(doDia.filter(a=>a.status!=="falta").reduce((s,a)=>s+totalAg(a),0))}</span></div></div>`;
-  html+=`<h2 class="serif" style="font-size:21px;margin:6px 0 12px">O que precisa de você</h2>`;
+  html+=`<div class="abre"><div class="dinh"><span class="muted">Recebido hoje</span><div class="num" data-conta="i-fat" data-v="${fat}">${U.brl(fat)}</div>
+    <div class="tubo"><i style="width:${total?Math.min(100,fat/total*100):0}%"></i></div><p class="muted">${previsto>fat?`A agenda de hoje fecha em ${semCent(previsto)}. `:""}${marcados?`${marcados} ${marcados===1?"atendimento":"atendimentos"}, ${feitos} ${feitos===1?"concluído":"concluídos"}, ${doDia.filter(a=>a.origem==="app").length} pelo link.`:"Nenhum atendimento marcado ainda."}</p></div>
+    ${htmlCadeiras(doDia)}</div>`;
+  html+=`<h2 class="sec">Precisa de você</h2>`;
   const assinPend=window.EFAssin?EFAssin.blocoInicio():"";   // assinaturas (painel/assinaturas.js)
   html+=grupos.length||assinPend?`<div class="pends">${assinPend}${grupos.map(g=>`<div class="pend-g"><h3>${g.tit} <span class="n">${g.itens.length}</span><small>${g.dica}</small>${g.id==="lembrete"&&g.itens.length>1?`<button class="btn mini zap" data-todos="1">Enviar todos (${g.itens.length})</button>`:""}</h3>
     ${g.itens.slice(0,30).map(a=>itemPend(g.id,a)).join("")}</div>`).join("")}</div>`
     :`<div class="tudo-ok">Tudo em dia por aqui. Quando alguém agendar pelo link, aparece aqui na hora.</div>`;
   html+=cardAmanha();
-  html+=`<div class="card" style="margin-top:18px"><h3>Fila de hoje</h3>${fila.length?`<table class="t"><tbody>${fila.map(a=>`<tr><td style="width:70px"><b>${a.hora}</b></td><td>${esc(a.cliente)}<div class="muted" style="font-size:12.5px">${esc(a.servicoNome)} · ${esc(nomeB(a.barbeiroId))}${prodsAg(a).length?" · 🛍 "+esc(txtProds(a)):""}</div></td><td class="num"><span class="st ${a.status}">${NOME_ST[a.status]}</span></td></tr>`).join("")}</tbody></table>`:`<div class="livre">Ninguém na fila agora.</div>`}</div>`;
+  html+=`<div class="card" style="margin-top:18px"><h3>Fila de hoje</h3>${fila.length?`<table class="t"><tbody>${fila.map(a=>`<tr><td style="width:70px"><b>${a.hora}</b></td><td>${esc(a.cliente)}<div class="muted" style="font-size:14.5px">${esc(a.servicoNome)} · ${esc(nomeB(a.barbeiroId))}${prodsAg(a).length?" · "+esc(txtProds(a)):""}</div></td><td class="num"><span class="st ${a.status}">${NOME_ST[a.status]}</span></td></tr>`).join("")}</tbody></table>`:`<div class="livre">Ninguém na fila agora.</div>`}</div>`;
   $("#main").innerHTML=html;
   ligarAcoes($("#main"));
   if(window.EFAssin)EFAssin.ligarInicio($("#main"));
   $("#btnNovoAt").onclick=()=>modalAtendimento();
+  $("#main").querySelectorAll("[data-cad]").forEach(b=>b.onclick=()=>{ if(b.dataset.cad)return fichaAt(b.dataset.cad); view="agenda";modoAgenda="dia";dia=U.hoje();render();window.scrollTo(0,0); });
   $("#main").querySelectorAll("[data-todos]").forEach(b=>b.onclick=()=>filaLembretes());
   const va=$("#btnVerAmanha"); if(va)va.onclick=()=>{view="agenda";modoAgenda="dia";dia=U.addDias(U.hoje(),1);render();window.scrollTo(0,0);};
   $("#main").querySelectorAll("[data-visto]").forEach(b=>b.onclick=()=>{vistos.add(b.dataset.visto);try{localStorage.setItem("ef_cancel_vistos",JSON.stringify([...vistos].slice(-200)))}catch(e){}render();});
 }
 const nomeB=id=>(BB.barbeiro(id)||{}).nome||"";
+/* as cadeiras de hoje: acesa = tem cliente sentado agora; apagada = quem é o próximo */
+function htmlCadeiras(doDia){
+  const hj=U.hoje(), ag=U.agoraMin(), bs=cfg.barbeiros(); if(!bs.length)return "";
+  return `<div class="cads-w"><h2 class="sec">Nas cadeiras agora</h2><div class="cads" style="--n:${bs.length}">${bs.map((b,i)=>{
+    const l=doDia.filter(a=>a.barbeiroId===b.id).sort(ordem), at=l.find(a=>a.status==="atendendo"), n=l.find(a=>a.status==="chegou")||l.find(a=>a.status==="agendado"&&U.min(a.hora)+a.duracao>ag), trab=BB.barbeiroTrabalha(b,hj)&&BB.horarioDoDia(hj).aberto;
+    return `<button class="cad ${at?"on":""}" data-cad="${esc(at?at.id:n?n.id:"")}" style="--i:${i}"><i class="ft f${i%2+1}"></i><i class="lu"></i><b>${esc(b.nome)}</b>${at?`<span>${esc(at.cliente)}</span><small>${esc(at.servicoNome)}<br>até ${U.hhmm(U.min(at.hora)+at.duracao)}</small>`
+      :n?`<span>${n.status==="chegou"?"Já chegou":"Livre"}</span><small>${esc(n.cliente)}<br>às ${n.hora}</small>`:`<span>${trab?"Livre":"Folga"}</span><small>${trab?"sem próximos hoje":"não trabalha hoje"}</small>`}</button>`;}).join("")}</div></div>`;
+}
 
 /* ---------- AMANHÃ: todos os horários do dia seguinte e quem já confirmou ---------- */
 function sitConf(a){
   if(a.status==="cancelado")return["cancelou",a.canceladoPeloCliente?"Cancelou":"Cancelado"];
   if(a.status!=="agendado")return["ok",NOME_ST[a.status]];
   if(a.clienteConfirmouEm)return["confirmou","✓ Confirmou"];
-  if(a.lembreteEm)return["aguarda",a.lembreteAuto?"🔔 Lembrete no celular enviado":"Lembrete enviado · aguardando"];
-  if(a.lembreteAuto)return["aguarda","🔔 Lembrete automático"];
+  if(a.lembreteEm)return["aguarda",a.lembreteAuto?"Lembrete no celular enviado":"Lembrete enviado · aguardando"];
+  if(a.lembreteAuto)return["aguarda","Lembrete automático"];
   if(!a.telefone)return["semfone","Sem WhatsApp"];
   return["pendente","Lembrete não enviado"];
 }
@@ -261,9 +273,9 @@ function filaLembretes(){
     if(!a||a.status!=="agendado"||!a.telefone){i++;passo();return;}
     modal(`<h2>Enviar lembretes <span class="muted" style="font-size:14px;font-weight:500">${i+1} de ${fila.length}</span></h2>
       <div class="fila-bar"><i style="width:${Math.round(i/fila.length*100)}%"></i></div>
-      <div class="fila-cli"><div class="av">${esc(ini(a.cliente))}</div><div><b>${esc(a.cliente)}</b><div class="muted" style="font-size:13px">${a.hora} · ${esc(a.servicoNome)} · ${esc(nomeB(a.barbeiroId))} · ${esc(a.telefone)}</div></div></div>
+      <div class="fila-cli"><div class="av">${esc(ini(a.cliente))}</div><div><b>${esc(a.cliente)}</b><div class="muted" style="font-size:14.5px">${a.hora} · ${esc(a.servicoNome)} · ${esc(nomeB(a.barbeiroId))} · ${esc(a.telefone)}</div></div></div>
       <label for="fMsg">Mensagem (pode mudar antes de abrir)</label><textarea id="fMsg" rows="6" maxlength="900">${esc(msgZap(a,"lembrete"))}</textarea>
-      <p class="muted" style="font-size:12.5px;margin:8px 0 0">Toque em Abrir WhatsApp, aperte enviar lá e volte para esta tela: o próximo cliente já fica pronto.</p>
+      <p class="muted" style="font-size:14.5px;margin:8px 0 0">Toque em Abrir WhatsApp, aperte enviar lá e volte para esta tela: o próximo cliente já fica pronto.</p>
       <div class="fim"><button class="btn ghost" data-fechar>Parar</button><button class="btn" id="fPular">Pular</button><button class="btn zap" id="fAbrir">Abrir WhatsApp</button></div>`,()=>{
         $("#fAbrir").onclick=()=>{
           window.open(BB.linkZap(a.telefone,$("#fMsg").value),"_blank","noopener");
@@ -285,7 +297,7 @@ function itemPend(g,a){
   if(g==="cobrar")acts=`<button class="btn mini prim" data-acao="cobrar" data-id="${a.id}">Cobrar ${U.brl(restaAg(a))}</button>`;
   if(g==="sinal"&&SN)acts=SN.acoes(a);
   if(g==="cancel")acts=`${a.telefone?`<a class="btn mini" target="_blank" rel="noopener" href="${esc(BB.linkZap(a.telefone,"Olá, "+a.cliente.split(" ")[0]+"! Vimos que você cancelou seu horário na "+C.nome+". Quer remarcar?"))}">Oferecer outro horário</a>`:""}<button class="btn mini ghost" data-visto="${a.id}">Ok</button>`;
-  return `<div class="pend-i ${destaque.has(a.id)?"novo":""}"><div class="av">${esc(ini(a.cliente))}</div><div class="txt"><b>${esc(a.cliente)}</b><div>${quando} · ${esc(a.servicoNome)} · ${esc(nomeB(a.barbeiroId))}${a.telefone?" · "+esc(a.telefone):""}</div>${prodsAg(a).length?`<div>🛍 Separar: ${esc(txtProds(a))}</div>`:""}${g==="sinal"&&SN?SN.infoSinal(a):""}</div><div class="acts">${acts}</div></div>`;
+  return `<div class="pend-i ${destaque.has(a.id)?"novo":""}"><div class="av">${esc(ini(a.cliente))}</div><div class="txt"><b>${esc(a.cliente)}</b><div>${quando} · ${esc(a.servicoNome)} · ${esc(nomeB(a.barbeiroId))}${a.telefone?" · "+esc(a.telefone):""}</div>${prodsAg(a).length?`<div>Separar: ${esc(txtProds(a))}</div>`:""}${g==="sinal"&&SN?SN.infoSinal(a):""}</div><div class="acts">${acts}</div></div>`;
 }
 function ligarAcoes(raiz){
   raiz.querySelectorAll("[data-acao]").forEach(b=>b.onclick=()=>acao(b.dataset.id,b.dataset.acao));
@@ -301,30 +313,22 @@ function agenda(){
   const ativos=hj.filter(a=>a.status!=="cancelado");
   const fat=BB.movimentos().filter(m=>m.data===dia&&m.tipo==="entrada"&&!m.interno).reduce((s,m)=>s+m.valor,0);
   const h=BB.horarioDoDia(dia);
-  let html=topo("Agenda",`<button class="btn prim" id="btnNovoAt">+ Atendimento sem agendamento</button>`);
-  html+=`<div class="kpis">
-    <div class="kpi"><small>Atendimentos ${dia===U.hoje()?"hoje":"no dia"}</small><b>${ativos.filter(a=>a.status!=="falta").length}</b><span>${hj.filter(a=>a.origem==="app").length} pelo link do cliente</span></div>
-    <div class="kpi"><small>Concluídos</small><b>${hj.filter(a=>a.status==="concluido").length}</b><span>${hj.filter(a=>["agendado","chegou","atendendo"].includes(a.status)).length} ainda na fila</span></div>
-    <div class="kpi"><small>Faltas</small><b>${hj.filter(a=>a.status==="falta").length}</b><span>${hj.filter(a=>a.status==="cancelado").length} cancelados</span></div>
-    <div class="kpi"><small>Faturamento do dia</small><b data-conta="a-fat-${dia}" data-v="${fat}">${U.brl(fat)}</b><span>previsto ${U.brl(ativos.filter(a=>a.status!=="falta").reduce((s,a)=>s+totalAg(a),0))}</span></div></div>`;
-  html+=`<div class="barra"><div class="seg"><button data-modo="dia" class="${modoAgenda==="dia"?"on":""}">Dia</button><button data-modo="31" class="${modoAgenda==="31"?"on":""}">Próximos 31 dias</button></div>`;
-  if(modoAgenda==="dia") html+=`<div class="data-nav"><button data-mv="-1" aria-label="Dia anterior">‹</button><input type="date" id="inDia" value="${dia}"><button data-mv="1" aria-label="Próximo dia">›</button></div>
-    <button class="btn" id="btnHoje">Hoje</button><button class="btn" id="btnProx">Próxima data com agendamentos ›</button><span class="data-tit">${U.dataLonga(dia)}${h.aberto?` · ${esc(h.abre)}–${esc(h.fecha)}${h.especial?" ("+esc(h.especial)+")":""}`:` · <span class="neg">${esc(h.motivo)}</span>`}</span>`;
+  const prev=ativos.filter(a=>a.status!=="falta").reduce((s,a)=>s+totalAg(a),0), nA=ativos.filter(a=>a.status!=="falta").length, nC=hj.filter(a=>a.status==="concluido").length, ehHoje=dia===U.hoje();
+  const nomeDia=ehHoje?"Hoje":dia===U.addDias(U.hoje(),1)?"Amanhã":U.DIAS[U.parse(dia).getDay()];
+  let html=`<div class="topo ag-t"><h1>${modoAgenda==="31"?"Agenda":nomeDia}</h1>${modoAgenda==="dia"&&!ehHoje?`<button class="btn" id="btnHoje">Hoje</button>`:""}<button class="btn prim" id="btnNovoAt" aria-label="Atendimento sem agendamento">${I.mais}<span>Atendimento sem agendamento</span></button></div>`;
+  html+=`<div class="barra ag-b"><div class="seg"><button data-modo="dia" class="${modoAgenda==="dia"?"on":""}">Dia</button><button data-modo="31" class="${modoAgenda==="31"?"on":""}">31 dias</button></div>`;
+  if(modoAgenda==="dia") html+=`<div class="data-nav"><button data-mv="-1" aria-label="Dia anterior">${I.esq}</button><label class="dt">${U.DIAS_C[U.parse(dia).getDay()]}, ${U.dataCurta(dia)}<input type="date" id="inDia" value="${dia}" aria-label="Escolher a data"></label><button data-mv="1" aria-label="Próximo dia">${I.dir}</button></div>
+`;
   html+=`</div>`;
+  if(modoAgenda==="dia") html+=`<div class="ag-res"><p class="muted">${h.aberto?"":`<b class="neg">${esc(h.motivo)}.</b> `}${nA?`${nA} ${nA===1?"atendimento":"atendimentos"}, ${nC} ${nC===1?"concluído":"concluídos"}. ${fat?semCent(fat)+" recebidos de "+semCent(Math.max(prev,fat)):"Previsto "+semCent(prev)}.`:h.aberto?"Nenhum horário marcado neste dia.":""}${h.especial?" "+esc(h.especial)+".":""} <button class="lk" id="btnProx">Ver a próxima data marcada</button></p>${nA?`<div class="tubo"><i style="width:${Math.max(prev,fat)?Math.min(100,fat/Math.max(prev,fat)*100):0}%"></i></div>`:""}</div>`;
   if(modoAgenda==="31"){
     const bs=cfg.barbeiros(), linhas=[];
     for(let i=0;i<31;i++){const d=U.addDias(U.hoje(),i);const l=ag.filter(a=>a.data===d&&a.status!=="cancelado");const hd=BB.horarioDoDia(d);
       linhas.push(`<tr class="click" data-dia="${d}"><td>${U.dataCurta(d)}</td><td>${U.DIAS[U.parse(d).getDay()]}</td><td>${hd.aberto?esc(hd.abre)+"–"+esc(hd.fecha):`<span class="neg">${esc(hd.motivo)}</span>`}</td>
       <td class="num">${l.length}</td>${bs.map(b=>`<td class="num">${l.filter(a=>a.barbeiroId===b.id).length||"–"}</td>`).join("")}<td class="num">${U.brl(l.reduce((s,a)=>s+a.preco,0))}</td></tr>`);}
-    html+=`<div class="card scroll-x"><table class="t"><thead><tr><th>Data</th><th>Dia</th><th>Expediente</th><th class="num">Agendados</th>${bs.map(b=>`<th class="num">${esc(b.nome)}</th>`).join("")}<th class="num">Previsto</th></tr></thead><tbody>${linhas.join("")}</tbody></table></div>`;
+    html+=`<div class="card scroll-x"><table class="t tl t-31"><thead><tr><th>Data</th><th>Dia</th><th>Expediente</th><th class="num">Agendados</th>${bs.map(b=>`<th class="num">${esc(b.nome)}</th>`).join("")}<th class="num">Previsto</th></tr></thead><tbody>${linhas.join("")}</tbody></table></div>`;
   } else {
-    const ids=new Set(cfg.barbeiros().map(b=>b.id)); hj.forEach(a=>ids.add(a.barbeiroId));
-    const bs=[...ids].map(id=>BB.barbeiro(id)||{id,nome:"(removido)",dias:[]});
-    html+=`<div class="colunas" style="--n:${Math.max(1,bs.length)}">`+bs.map(b=>{
-      const l=hj.filter(a=>a.barbeiroId===b.id).sort((x,y)=>x.hora.localeCompare(y.hora));
-      const trab=BB.barbeiroTrabalha(b,dia);
-      return `<div class="col"><div class="col-h"><div class="av">${esc(ini(b.nome))}</div><div><b>${esc(b.nome)}</b><small>${trab?l.filter(a=>a.status!=="cancelado").length+" atendimentos":"Folga / não trabalha"}</small></div></div>
-      <div class="col-b">${l.length?l.map(cardAt).join(""):`<div class="livre">${trab&&h.aberto?"Nenhum horário marcado":"—"}</div>`}</div></div>`}).join("")+`</div>`;
+    html+=htmlRegua(hj,h);
   }
   $("#main").innerHTML=html;
   const m=$("#main");
@@ -336,6 +340,60 @@ function agenda(){
   const bp=$("#btnProx"); if(bp)bp.onclick=()=>{const d=ag.filter(a=>a.data>dia&&a.status==="agendado").map(a=>a.data).sort()[0];if(d){dia=d;agenda();}else toast("Nenhum agendamento depois desta data.");};
   $("#btnNovoAt").onclick=()=>modalAtendimento();
   ligarAcoes(m);
+  m.querySelectorAll("[data-ab]").forEach(b=>b.onclick=()=>fichaAt(b.dataset.ab));
+  m.querySelectorAll("[data-vago]").forEach(b=>b.onclick=()=>{const [bb,hr]=b.dataset.vago.split("|");modalAtendimento({barbeiroId:bb,hora:hr});});
+  const rs=m.querySelector(".rg-s"); if(rs){ rs.scrollLeft=reguaX; const h=m.querySelector(".rg-h"), par=()=>{reguaX=rs.scrollLeft;h.scrollLeft=reguaX;}; par(); rs.addEventListener("scroll",par,{passive:true}); }   // com muitas cadeiras, os nomes andam junto
+  const rg=m.querySelector(".regua"), chave=dia+"|"+modoAgenda;
+  if(rg&&reguaVista!==chave){ reguaVista=chave;   // ao abrir o dia de hoje, a tela já desce até a hora de agora
+    const ag=rg.querySelector(".agora"); if(ag)requestAnimationFrame(()=>window.scrollTo(0,Math.max(0,ag.getBoundingClientRect().top+scrollY-innerHeight*.36))); }
+}
+let reguaVista="", reguaX=0;
+/* A régua do dia: uma coluna por cadeira, a altura é a duração, a linha acesa é a hora de agora. */
+const PX=2.3;   // pixels por minuto
+function htmlRegua(hj,h){
+  const ids=new Set(cfg.barbeiros().map(b=>b.id)); hj.forEach(a=>ids.add(a.barbeiroId));
+  const bs=[...ids].map(id=>BB.barbeiro(id)||{id,nome:"(removido)",dias:[]});
+  const NAO=["cancelado","falta"], blocos=hj.filter(a=>!NAO.includes(a.status)), fora=hj.filter(a=>NAO.includes(a.status)).sort(ordem);
+  const fim=a=>U.min(a.hora)+(a.duracao||30), ag=U.agoraMin(), ehHoje=dia===U.hoje();
+  let html="";
+  if(h.aberto||blocos.length){
+    const de=Math.floor(Math.min(h.aberto?U.min(h.abre):1440,...blocos.map(a=>U.min(a.hora)))/60)*60, ate=Math.ceil(Math.max(h.aberto?U.min(h.fecha):0,...blocos.map(fim))/30)*30;
+    const y=m=>Math.round((m-de)*PX), horas=[]; for(let t=de;t<=ate;t+=60)horas.push(t);
+    const pI=h.aberto&&h.pausaIni?U.min(h.pausaIni):null, pF=h.aberto&&h.pausaFim?U.min(h.pausaFim):null, passo=C.intervaloMin||30, vivo=ehHoje&&ag>=de&&ag<=ate;
+    html+=`<div class="regua ${bs.length>3?"larga":""}" style="--n:${bs.length};--alt:${y(ate)}px"><div class="rg-h"><span></span>${bs.map(b=>{const n=blocos.filter(a=>a.barbeiroId===b.id).length, on=ehHoje&&blocos.some(a=>a.barbeiroId===b.id&&a.status==="atendendo");
+        return `<div class="${on?"on":""}"><b>${esc(b.nome)}</b><small>${BB.barbeiroTrabalha(b,dia)?(n?n+(n===1?" cliente":" clientes"):"livre"):n?n+" fora da escala":"folga"}</small></div>`;}).join("")}</div>
+      <div class="rg-s"><div class="rg-c"><div class="rg-r">${horas.map(t=>`<time style="top:${y(t)}px">${U.hhmm(t).slice(0,2)}</time>`).join("")}${vivo?`<span class="ag-h" style="top:${y(ag)}px">${U.hhmm(ag)}</span>`:""}</div>${horas.map(t=>`<i class="ln" style="top:${y(t)}px"></i>`).join("")}
+      ${bs.map(b=>{
+        const l=blocos.filter(a=>a.barbeiroId===b.id).sort(ordem), trab=h.aberto&&BB.barbeiroTrabalha(b,dia);
+        const ini=trab?Math.max(U.min(h.abre),U.min(b.inicio)||0):ate, sai=trab?Math.min(U.min(h.fecha),U.min(b.fim)||1440):ate;
+        let vagos=""; if(trab&&dia>=U.hoje())for(let t=ini;t+passo<=sai;t+=passo){ if(ehHoje&&t+passo/2<ag)continue; if(pI!=null&&pF!=null&&t<pF&&t+passo>pI)continue; if(l.some(a=>t<fim(a)&&t+passo>U.min(a.hora)))continue;
+          vagos+=`<button class="vago" data-vago="${esc(b.id)}|${U.hhmm(t)}" style="top:${y(t)}px;height:${passo*PX}px" aria-label="Encaixar às ${U.hhmm(t)} com ${esc(b.nome)}">${I.mais}</button>`; }
+        const sombra=(a,z,t)=>z>a?`<i class="sm" style="top:${y(a)}px;height:${y(z)-y(a)}px">${t||""}</i>`:"";
+        return `<div class="rg-b">${trab?sombra(de,ini)+sombra(sai,ate)+(pI!=null&&pF!=null?sombra(pI,pF,"pausa"):""):sombra(de,ate)}${vagos}${l.map(a=>blocoAt(a,y,fim,ag,ehHoje)).join("")}</div>`;
+      }).join("")}
+      ${vivo?`<div class="agora" style="top:${y(ag)}px"></div>`:""}</div></div></div>`;
+  } else html+=`<div class="tudo-ok">${esc(h.motivo||"Fechado")}. Nada marcado neste dia.</div>`;
+  if(fora.length)html+=`<h2 class="sec">Faltas e cancelados</h2><div class="fora">${fora.map(cardAt).join("")}</div>`;
+  return html;
+}
+// nos blocos curtos o sobrenome vira inicial, para caber sem cortar
+const nomeCurto=n=>{const p=String(n||"").trim().split(/\s+/);return p.length<2?esc(n):`${esc(p[0])}<s> ${esc(p.slice(1).join(" "))}</s><q> ${esc(p[p.length-1][0])}.</q>`;};
+function blocoAt(a,y,fim,ag,ehHoje){
+  const i=U.min(a.hora), alt=y(fim(a))-y(i)-3, feito=a.status==="atendendo"&&ehHoje?Math.max(0,Math.min(100,(ag-i)/(a.duracao||30)*100)):0;
+  const devendo=a.status==="concluido"&&!a.pago&&M().caixa&&!(a.assinaturaId&&restaAg(a)===0), atras=ehHoje&&["agendado","chegou"].includes(a.status)&&fim(a)<ag;
+  const sinal=a.status==="agendado"?(a.clienteConfirmouEm?`<em class="ok" title="Confirmou">${I.v}</em>`:`<em title="Ainda não confirmou"></em>`):a.status==="chegou"?`<em class="ch">chegou</em>`:"";
+  const rot=atras?"sem baixa":devendo?(a.fiadoEm?"fiado":"a cobrar"):a.status==="aguardando_sinal"?"aguarda sinal":"";
+  return `<button class="bl ${a.status} ${alt<34?"p":alt<60?"m":alt<84?"c":""} ${devendo?"dv":""} ${atras?"atr":""} ${destaque.has(a.id)?"novo":""}" data-ab="${a.id}" data-k="at-${a.id}" style="top:${y(i)+1}px;height:${Math.max(24,alt)}px;--p:${feito}%"
+    aria-label="${a.hora}, ${esc(a.cliente)}, ${esc(a.servicoNome)}, ${NOME_ST[a.status]}"><span class="h">${a.hora}</span><b>${alt<84?nomeCurto(a.cliente):esc(a.cliente)}</b><small>${esc(a.servicoNome)}${prodsAg(a).length?" + produto":""}</small>${rot?`<u>${rot}</u>`:sinal}</button>`;
+}
+// toque num horário: a ficha dele sobe com tudo o que dá para fazer
+function fichaAt(id){
+  const a=BB.agendamentos().find(x=>x.id===id); if(!a)return;
+  modal(`<div class="ficha-at"><p class="muted">${a.data===U.hoje()?"Hoje":U.dataLonga(a.data)}, com ${esc(nomeB(a.barbeiroId))}</p>${cardAt(a)}<button class="btn ghost" data-fechar>Fechar</button></div>`,()=>{
+    const m=$("#modal");
+    m.querySelectorAll("[data-acao],[data-zap]").forEach(b=>b.addEventListener("click",()=>fecharModal(),true));   // fecha a ficha antes de agir
+    ligarAcoes(m);
+  });
 }
 function cardAt(a){
   const pago=a.pago?`<span class="origem">✓ pago${a.forma?" · "+FORMAS[a.forma]:""}</span>`:"";
@@ -353,7 +411,7 @@ function cardAt(a){
   if(a.telefone&&a.status==="cancelado"&&!a.canceladoPeloCliente)ac+=`<button class="btn mini zap" data-zap="cancelamento" data-id="${a.id}" title="Abre o WhatsApp com o aviso de cancelamento pronto">Avisar cancelamento</button>`;
   return `<div class="at ${a.status} ${destaque.has(a.id)?"novo":""}" data-k="at-${a.id}"><div class="l1"><span class="h">${a.hora}</span><span class="st ${a.status}">${NOME_ST[a.status]}${a.canceladoPeloCliente&&a.status==="cancelado"?" pelo cliente":""}</span></div>
     <div class="cli">${esc(a.cliente)}</div><div class="sv">${esc(a.servicoNome)} · ${a.assinaturaId?"no plano":U.brl(a.preco)}</div>
-    ${prodsAg(a).length?`<div class="sv prods-ag">🛍 ${esc(txtProds(a))} · ${U.brl(totalAg(a)-a.preco)}</div>`:""}
+    ${prodsAg(a).length?`<div class="sv prods-ag">Levar: ${esc(txtProds(a))} · ${U.brl(totalAg(a)-a.preco)}</div>`:""}
     <div class="origem">${a.origem==="app"?"Agendado pelo link":"Balcão"}${a.telefone?" · "+esc(a.telefone):""} ${pago}</div>
     ${SN?SN.infoSinal(a):""}
     ${a.status==="agendado"&&a.data>=U.hoje()&&M().lembretes&&(a.clienteConfirmouEm||a.lembreteEm)?`<div class="conf-l"><span class="cf ${sitConf(a)[0]}">${sitConf(a)[1]}</span></div>`:""}
@@ -400,15 +458,16 @@ function abrirCobranca(id){
   comanda.sinal=sinalPago(a);
   view="caixa"; render();
 }
-function modalAtendimento(){
+function modalAtendimento(em){
+  em=em||{}; const agoraH=U.hhmm(Math.floor(U.agoraMin()/5)*5%1440), h0=em.hora||agoraH, jaVai=!em.hora&&(view!=="agenda"||dia===U.hoje());
   const bs=cfg.barbeiros(), ss=cfg.servicos();
   const d0=view==="agenda"?dia:U.hoje();
-  modal(`<h2>Atendimento sem agendamento</h2><div class="campos">
+  modal(`<h2>${em.hora?"Encaixar às "+em.hora:"Atendimento sem agendamento"}</h2><div class="campos">
     <div class="grid2"><div><label>Cliente</label><input id="mCli" placeholder="Nome do cliente" maxlength="80"></div><div><label>WhatsApp (opcional)</label><input id="mFone" inputmode="tel" placeholder="(42) 9 0000-0000"></div></div>
     <div class="grid2"><div><label>Serviço</label><select id="mServ">${ss.map(s=>`<option value="${esc(s.id)}">${esc(s.nome)} · ${U.brl(s.preco)}</option>`).join("")}</select></div>
-    <div><label>Barbeiro</label><select id="mBarb">${bs.map(b=>`<option value="${esc(b.id)}">${esc(b.nome)}</option>`).join("")}</select></div></div>
-    <div class="grid2"><div><label>Data</label><input type="date" id="mData" value="${d0}"></div><div><label>Horário</label><input type="time" id="mHora" value="${U.hhmm(Math.floor(U.agoraMin()/5)*5%1440)}" step="300"></div></div>
-    <label class="chk"><input type="checkbox" id="mJa" checked> Já iniciar o atendimento</label>
+    <div><label>Barbeiro</label><select id="mBarb">${bs.map(b=>`<option value="${esc(b.id)}" ${b.id===em.barbeiroId?"selected":""}>${esc(b.nome)}</option>`).join("")}</select></div></div>
+    <div class="grid2"><div><label>Data</label><input type="date" id="mData" value="${d0}"></div><div><label>Horário</label><input type="time" id="mHora" value="${h0}" step="300"></div></div>
+    <label class="chk"><input type="checkbox" id="mJa" ${jaVai?"checked":""}> Já iniciar o atendimento</label>
   </div><div class="fim"><button class="btn ghost" data-fechar>Cancelar</button><button class="btn prim" id="mOk">Adicionar</button></div>`,()=>{
     $("#mOk").onclick=async()=>{
       $("#mOk").disabled=true;
@@ -427,14 +486,16 @@ function caixa(){
   const pend=pendentes(), movH=BB.movimentos().filter(m=>m.data===U.hoje());
   const porForma=Object.keys(FORMAS).map(f=>[f,movH.filter(m=>m.tipo==="entrada"&&!m.interno&&m.forma===f).reduce((s,m)=>s+m.valor,0)]);
   const dinheiroCaixa=movH.filter(m=>m.forma==="dinheiro").reduce((s,m)=>s+(m.tipo==="entrada"?m.valor:-m.valor),0);
-  let html=topo("Caixa",`<button class="btn" id="btnSangria">Sangria / retirada</button><button class="btn" id="btnSupr">Suprimento</button>`);
-  html+=`<div class="kpis">${porForma.map(([f,v])=>`<div class="kpi"><small>${FORMAS[f]} hoje</small><b>${U.brl(v)}</b></div>`).join("")}</div>`;
+  const tot=porForma.reduce((s,x)=>s+x[1],0), forca={pix:100,dinheiro:68,debito:42,credito:24};
+  let html=`<div class="topo"><h1>Caixa</h1><span class="cx-hoje"><small>hoje</small> <b data-conta="c-tot" data-v="${tot}">${U.brl(tot)}</b></span></div>
+  <div class="form4" aria-hidden="true">${tot?porForma.filter(x=>x[1]>0).map(([f,v])=>`<i style="--v:${forca[f]/100};flex:${v}"></i>`).join(""):`<i style="--v:0;flex:1"></i>`}</div>
+  <div class="leg">${porForma.map(([f,v])=>`<span><small><i style="--v:${forca[f]/100}"></i>${FORMAS[f]}</small><b>${semCent(v)}</b></span>`).join("")}</div>`;
   html+=`<div class="pdv"><div>
-    ${pend.length?`<div class="card" style="margin-bottom:16px"><h3>Atendimentos concluídos aguardando pagamento</h3>${pend.map(a=>`<div class="pend"><div class="av">${esc(ini(a.cliente))}</div><div><b style="font-size:14px">${esc(a.cliente)}</b><div class="muted" style="font-size:12.5px">${a.data===U.hoje()?"":U.dataCurta(a.data)+" · "}${a.hora} · ${esc(a.servicoNome)}${prodsAg(a).length?" + "+esc(txtProds(a)):""} · ${esc(nomeB(a.barbeiroId))}</div></div><button class="btn prim" data-cobrar="${a.id}">Cobrar ${U.brl(restaAg(a))}</button></div>`).join("")}</div>`:""}
-    <div class="card" style="margin-bottom:16px"><h3>Serviços</h3><div class="catalogo">${cfg.servicos().map(s=>`<button class="item-b" data-add="servico:${esc(s.id)}"><b>${esc(s.nome)}</b><span>${U.brl(s.preco)}</span></button>`).join("")}</div></div>
-    ${M().produtos?`<div class="card"><h3>Produtos e bebidas</h3><div class="catalogo">${cfg.produtos().map(p=>`<button class="item-b" data-add="produto:${esc(p.id)}"><b>${esc(p.nome)}</b><span>${U.brl(p.preco)}</span></button>`).join("")||`<div class="livre">Cadastre produtos em Configurações.</div>`}</div></div>`:""}
-    <div class="card" style="margin-top:16px"><h3>Dinheiro na gaveta agora</h3><b style="font-size:26px">${U.brl(dinheiroCaixa)}</b><p class="muted" style="font-size:13px;margin:6px 0 0">Troco inicial + vendas em dinheiro − sangrias de hoje.</p></div>
-  </div><div class="card comanda" id="comanda"></div></div>`;
+    ${pend.length?`<h2 class="sec">Falta receber</h2><div class="lst">${pend.map(a=>`<div class="pend"><div class="tx"><b>${esc(a.cliente)}</b><small>${a.data===U.hoje()?"":U.dataCurta(a.data)+", "}${a.hora}, ${esc(a.servicoNome)}${prodsAg(a).length?" + "+esc(txtProds(a)):""}, ${esc(nomeB(a.barbeiroId))}</small></div><button class="btn ${comanda.agendamentoId===a.id?"prim":""}" data-cobrar="${a.id}">Cobrar ${semCent(restaAg(a))}</button></div>`).join("")}</div>`:""}
+    <h2 class="sec">Serviços</h2><div class="catalogo">${cfg.servicos().map(s=>`<button class="item-b" data-add="servico:${esc(s.id)}"><b>${esc(s.nome)}</b><span>${U.brl(s.preco)}</span></button>`).join("")}</div>
+    ${M().produtos?`<h2 class="sec">Produtos e bebidas</h2><div class="catalogo">${cfg.produtos().map(p=>`<button class="item-b" data-add="produto:${esc(p.id)}"><b>${esc(p.nome)}</b><span>${U.brl(p.preco)}</span></button>`).join("")||`<div class="livre">Cadastre produtos em Configurações.</div>`}</div>`:""}
+    <h2 class="sec">Gaveta</h2><div class="gaveta"><div><b>${U.brl(dinheiroCaixa)}</b><small>Troco inicial, mais vendas em dinheiro, menos as sangrias de hoje.</small></div><button class="btn" id="btnSangria">Sangria ou retirada</button><button class="btn" id="btnSupr">Suprimento</button></div>
+  </div><div class="comanda" id="comanda"></div></div>`;
   $("#main").innerHTML=html;
   $("#main").querySelectorAll("[data-cobrar]").forEach(b=>b.onclick=()=>abrirCobranca(b.dataset.cobrar));
   $("#main").querySelectorAll("[data-add]").forEach(b=>b.onclick=()=>{const [t,id]=b.dataset.add.split(":");const it=(t==="servico"?cfg.servicos():cfg.produtos()).find(x=>x.id===id);
@@ -446,21 +507,28 @@ function caixa(){
 function totais(){const sub=comanda.itens.reduce((s,i)=>s+i.preco*i.qtd,0);const d=Math.min(sub,comanda.descTipo==="p"?sub*(+comanda.desconto||0)/100:(+comanda.desconto||0));
   const sn=Math.min(Math.max(0,sub-d),+comanda.sinal||0);   // sinal por Pix já recebido (entrou no caixa antes)
   return{sub,desc:Math.round(d*100)/100,sinal:Math.round(sn*100)/100,total:Math.round((sub-d-sn)*100)/100};}
+let comandaAberta=false;   // no celular a comanda fica resumida; o toque abre os detalhes
 function renderComanda(){
   const el=$("#comanda"); if(!el)return; const t=totais();
-  el.innerHTML=`<h3>Comanda ${comanda.agendamentoId?'<span class="tag" style="margin-left:6px">do agendamento</span>':""}</h3>
-  <div class="grid2"><div><label>Cliente</label><input id="cCli" value="${esc(comanda.cliente)}" placeholder="Opcional" maxlength="80"></div>
+  const vazia=!comanda.itens.length; el.classList.toggle("vazia",vazia); el.classList.toggle("aberta",comandaAberta); document.body.classList.toggle("tem-comanda",view==="caixa"&&!vazia);
+  // quantas vezes cada item do catálogo está na comanda
+  document.querySelectorAll("#main [data-add]").forEach(b=>{const [t,id]=b.dataset.add.split(":"), x=comanda.itens.find(i=>i.tipo===t&&i.id===id); b.classList.toggle("on",!!x); let e=b.querySelector("em"); if(x){if(!e){e=document.createElement("em");b.appendChild(e);} if(e.textContent!==String(x.qtd)){e.textContent=x.qtd;e.style.animation="none";void e.offsetWidth;e.style.animation="";}} else if(e)e.remove();});
+  el.innerHTML=`<button class="c-topo" id="cAbre" aria-expanded="${comandaAberta}"><span class="res"><b>${comanda.cliente?esc(comanda.cliente):comanda.agendamentoId?"Do agendamento":"Comanda"}</b><small>${vazia?"Toque em um serviço ou produto para adicionar.":esc(comanda.itens.map(i=>(i.qtd>1?i.qtd+" ":"")+i.nome).join(", "))}</small></span><span class="tt">${semCent(t.total)}</span><i class="seta">${I.baixo}</i></button>
+  <div class="c-det">
+  <div style="margin-top:4px">${comanda.itens.map((i,k)=>`<div class="linha-item"><span class="n">${esc(i.nome)}</span><span class="qtd"><button data-q="${k}:-1" aria-label="Tirar um">−</button><span>${i.qtd}</span><button data-q="${k}:1" aria-label="Mais um">+</button></span><span style="min-width:78px;text-align:right">${U.brl(i.preco*i.qtd)}</span></div>`).join("")}</div>
+  <div class="grid2" style="margin-top:12px"><div><label>Cliente</label><input id="cCli" value="${esc(comanda.cliente)}" placeholder="Opcional" maxlength="80"></div>
   <div><label>Barbeiro</label><select id="cBarb">${cfg.barbeiros().map(b=>`<option value="${esc(b.id)}" ${b.id===comanda.barbeiroId?"selected":""}>${esc(b.nome)}</option>`).join("")}</select></div></div>
-  <div style="margin-top:10px">${comanda.itens.length?comanda.itens.map((i,k)=>`<div class="linha-item"><span class="n">${esc(i.nome)}</span><span class="qtd"><button data-q="${k}:-1">−</button><span>${i.qtd}</span><button data-q="${k}:1">+</button></span><span style="min-width:78px;text-align:right">${U.brl(i.preco*i.qtd)}</span></div>`).join(""):`<div class="livre">Toque em um serviço ou produto para adicionar.</div>`}</div>
   <div class="grid2" style="margin-top:12px"><div><label>Desconto</label><input id="cDesc" inputmode="decimal" value="${comanda.desconto||""}" placeholder="0"></div>
   <div><label>&nbsp;</label><div class="seg" style="width:100%"><button data-dt="r" class="${comanda.descTipo==="r"?"on":""}" style="flex:1">R$</button><button data-dt="p" class="${comanda.descTipo==="p"?"on":""}" style="flex:1">%</button></div></div></div>
+  <div class="muted c-l"><span>Subtotal</span><span>${U.brl(t.sub)}</span></div>
+  ${t.desc?`<div class="muted c-l"><span>Desconto</span><span>− ${U.brl(t.desc)}</span></div>`:""}
+  ${t.sinal?`<div class="muted c-l"><span>Sinal já pago (Pix)</span><span>− ${U.brl(t.sinal)}</span></div>`:""}
+  <button class="btn ghost" id="cLimpar">Limpar comanda</button>
+  </div>
   <div class="formas">${Object.entries(FORMAS).map(([k,v])=>`<button data-f="${k}" class="${comanda.forma===k?"on":""}">${v}</button>`).join("")}</div>
-  ${comanda.forma==="dinheiro"?`<div class="grid2"><div><label>Valor recebido</label><input id="cRec" inputmode="decimal" value="${esc(comanda.recebido)}"></div><div><label>Troco</label><div style="padding:10px 0;font-weight:700;font-size:17px" id="cTroco"></div></div></div>`:""}
-  <div class="muted" style="display:flex;justify-content:space-between;font-size:13.5px;margin-top:12px"><span>Subtotal</span><span>${U.brl(t.sub)}</span></div>
-  ${t.desc?`<div class="muted" style="display:flex;justify-content:space-between;font-size:13.5px"><span>Desconto</span><span>− ${U.brl(t.desc)}</span></div>`:""}
-  ${t.sinal?`<div class="muted" style="display:flex;justify-content:space-between;font-size:13.5px"><span>Sinal já pago (Pix)</span><span>− ${U.brl(t.sinal)}</span></div>`:""}
-  <div class="total"><span>Total</span><b>${U.brl(t.total)}</b></div>
-  <div class="grid2"><button class="btn ghost" id="cLimpar">Limpar</button><button class="btn prim" id="cFinal" ${comanda.itens.length?"":"disabled"} style="padding:13px">Finalizar pagamento</button></div>`;
+  ${comanda.forma==="dinheiro"&&!vazia?`<div class="troco"><input id="cRec" inputmode="decimal" value="${esc(comanda.recebido)}" placeholder="Valor recebido" aria-label="Valor recebido em dinheiro"><span>Troco <b id="cTroco"></b></span></div>`:""}
+  <button class="btn prim cta" id="cFinal" ${vazia?"disabled":""}>Receber ${vazia?"":semCent(t.total)}</button>`;
+  $("#cAbre").onclick=()=>{comandaAberta=!comandaAberta;el.classList.toggle("aberta",comandaAberta);$("#cAbre").setAttribute("aria-expanded",comandaAberta);};
   const troco=()=>{const r=parseFloat(String(comanda.recebido).replace(",","."))||0;const tr=$("#cTroco");if(tr)tr.textContent=r?U.brl(Math.max(0,r-totais().total)):"—";};troco();
   $("#cCli").oninput=e=>comanda.cliente=e.target.value;
   $("#cBarb").onchange=e=>comanda.barbeiroId=e.target.value;
@@ -482,7 +550,7 @@ async function finalizar(){
   if(!ok){return;}
   if(comanda.agendamentoId)await tentar(()=>BB.atualizarAgendamento(comanda.agendamentoId,{pago:true,forma:comanda.forma,status:"concluido"}));
   toast(`Pagamento de ${U.brl(t.total)} registrado (${FORMAS[comanda.forma]}).`);
-  comanda=novaComanda(); render();
+  comanda=novaComanda(); comandaAberta=false; render();
 }
 function modalMov(tipo,cat){
   modal(`<h2>${tipo==="saida"?"Saída":"Entrada"} manual</h2><div class="campos">
@@ -518,8 +586,8 @@ function financeiro(){
   <div class="card" style="margin-bottom:16px"><h3>Faturamento dos últimos 7 dias</h3>
    <div style="display:flex;align-items:flex-end;gap:10px;height:150px;padding-top:10px">${dias.map(([d,v])=>`<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;height:100%;justify-content:flex-end">
    <span style="font-size:11.5px;color:var(--muted)">${v?Math.round(v):""}</span><div title="${U.brl(v)}" style="width:100%;max-width:46px;height:${Math.max(2,v/mx*100)}%;background:${d===U.hoje()?"var(--accent)":"var(--accent2)"};border-radius:6px 6px 2px 2px;opacity:${d===U.hoje()?1:.75}"></div>
-   <span style="font-size:12px;color:var(--muted)">${U.DIAS_C[U.parse(d).getDay()]}</span></div>`).join("")}</div></div>
-  <div class="card scroll-x"><h3>Lançamentos (${ms.length})</h3><table class="t"><thead><tr><th>Data</th><th>Descrição</th><th>Categoria</th><th>Forma</th><th class="num">Valor</th><th></th></tr></thead><tbody>
+   <span style="font-size:14.5px;color:var(--muted)">${U.DIAS_C[U.parse(d).getDay()]}</span></div>`).join("")}</div></div>
+  <div class="card scroll-x"><h3>Lançamentos (${ms.length})</h3><table class="t tl t-lan"><thead><tr><th>Data</th><th>Descrição</th><th>Categoria</th><th>Forma</th><th class="num">Valor</th><th></th></tr></thead><tbody>
   ${ms.slice(0,200).map(m=>`<tr data-k="m-${m.id}"><td>${U.dataCurta(m.data)} ${m.hora}</td><td>${esc(m.descricao)}</td><td>${esc(m.categoria)}</td><td>${FORMAS[m.forma]||""}</td>
    <td class="num ${m.tipo==="entrada"?"pos":"neg"}">${m.tipo==="entrada"?"+":"−"} ${U.brl(m.valor)}</td><td>${m.manual&&dono?`<button class="btn mini ghost" data-del="${m.id}">Excluir</button>`:""}</td></tr>`).join("")||`<tr><td colspan="6" class="livre">Sem lançamentos no período.</td></tr>`}</tbody></table></div>`;
   $("#main").innerHTML=html;
@@ -535,12 +603,12 @@ function vendas(){
   html+=`<div class="barra">${segPeriodo()}<select id="fBarb" style="width:auto"><option value="todos">Todos os barbeiros</option>${BB.loja.barbeiros.map(b=>`<option value="${esc(b.id)}" ${filtroBarb===b.id?"selected":""}>${esc(b.nome)}</option>`).join("")}</select></div>
   <div class="kpis"><div class="kpi"><small>Vendas</small><b>${vs.length}</b></div><div class="kpi"><small>Total</small><b>${U.brl(tot)}</b></div>
   <div class="kpi"><small>Ticket médio</small><b>${U.brl(vs.length?tot/vs.length:0)}</b></div><div class="kpi"><small>Descontos dados</small><b>${U.brl(vs.reduce((s,m)=>s+(m.desconto||0),0))}</b></div></div>
-  <div class="card scroll-x" style="margin-bottom:16px"><h3>Por barbeiro</h3><table class="t"><thead><tr><th>Barbeiro</th><th class="num">Atendimentos</th><th class="num">Serviços</th><th class="num">Produtos</th>${com?`<th class="num">Comissão</th><th class="num">A pagar</th>`:""}</tr></thead><tbody>
+  <div class="card scroll-x" style="margin-bottom:16px"><h3>Por barbeiro</h3><table class="t tl t-pb"><thead><tr><th>Barbeiro</th><th class="num">Atendimentos</th><th class="num">Serviços</th><th class="num">Produtos</th>${com?`<th class="num">Comissão</th><th class="num">A pagar</th>`:""}</tr></thead><tbody>
   ${BB.loja.barbeiros.map(b=>{const l=vs.filter(m=>m.barbeiroId===b.id);if(!l.length&&b.ativo===false)return"";const sv=l.reduce((s,m)=>s+m.itens.filter(i=>i.tipo==="servico").reduce((x,i)=>x+i.preco*i.qtd,0)-(m.desconto||0),0);
     const pr=l.reduce((s,m)=>s+m.itens.filter(i=>i.tipo==="produto").reduce((x,i)=>x+i.preco*i.qtd,0),0);
     return `<tr><td>${esc(b.nome)}</td><td class="num">${l.length}</td><td class="num">${U.brl(sv)}</td><td class="num">${U.brl(pr)}</td>${com?`<td class="num">${b.comissao||0}%</td><td class="num"><b>${U.brl(sv*(b.comissao||0)/100)}</b></td>`:""}</tr>`}).join("")}</tbody></table></div>
-  <div class="card scroll-x"><h3>Todas as vendas</h3><table class="t"><thead><tr><th>Data</th><th>Cliente</th><th>Itens</th><th>Barbeiro</th><th>Forma</th><th class="num">Desc.</th><th class="num">Total</th></tr></thead><tbody>
-  ${vs.slice(0,300).map(m=>`<tr><td>${U.dataCurta(m.data)} ${m.hora}</td><td>${esc(m.cliente||"—")}</td><td>${esc(m.itens.map(i=>(i.qtd>1?i.qtd+"x ":"")+i.nome).join(", "))}</td><td>${esc(nomeB(m.barbeiroId))}</td><td>${FORMAS[m.forma]}</td><td class="num">${m.desconto?U.brl(m.desconto):"—"}</td><td class="num">${U.brl(m.valor)}</td></tr>`).join("")||`<tr><td colspan="7" class="livre">Sem vendas no período.</td></tr>`}</tbody></table></div>`;
+  <div class="card scroll-x"><h3>Todas as vendas</h3><table class="t tl t-ven"><thead><tr><th>Data</th><th>Cliente</th><th>Itens</th><th>Barbeiro</th><th>Forma</th><th class="num">Desc.</th><th class="num">Total</th></tr></thead><tbody>
+  ${vs.slice(0,300).map(m=>`<tr><td>${U.dataCurta(m.data)} ${m.hora}</td><td>${esc(m.cliente||"—")}</td><td>${esc(m.itens.map(i=>(i.qtd>1?i.qtd+"x ":"")+i.nome).join(", "))}</td><td>${esc(nomeB(m.barbeiroId))}</td><td>${FORMAS[m.forma]}</td><td class="num">${m.desconto?U.brl(m.desconto):`<span class="nd">—</span>`}</td><td class="num">${U.brl(m.valor)}</td></tr>`).join("")||`<tr><td colspan="7" class="livre">Sem vendas no período.</td></tr>`}</tbody></table></div>`;
   $("#main").innerHTML=html;
   $("#main").querySelectorAll("[data-p]").forEach(b=>b.onclick=()=>{periodo=b.dataset.p;vendas();});
   $("#fBarb").onchange=e=>{filtroBarb=e.target.value;vendas();};
@@ -562,22 +630,22 @@ function equipe(){
   const bs=BB.loja.barbeiros.filter(b=>b.ativo!==false), ss=cfg.servicos(), fs=cfg.folgas().filter(f=>f.data>=U.hoje()).sort((a,b)=>a.data.localeCompare(b.data));
   let html=topo("Equipe",`<button class="btn prim" id="btnAddB">+ Cadastrar barbeiro</button>`);
   html+=`<div class="cards">${bs.map((b,i)=>`<div class="card"><div style="display:flex;gap:10px;align-items:center;margin-bottom:12px"><div class="av">${esc(ini(b.nome))}</div>
-    <div style="flex:1"><input value="${esc(b.nome)}" data-campo="${esc(b.id)}:nome" style="font-weight:700;padding:6px 8px" maxlength="40"><input value="${esc(b.especialidade||"")}" data-campo="${esc(b.id)}:especialidade" placeholder="Especialidade" style="margin-top:4px;padding:5px 8px;font-size:12.5px" maxlength="60"></div>
+    <div style="flex:1"><input value="${esc(b.nome)}" data-campo="${esc(b.id)}:nome" class="nm" maxlength="40" aria-label="Nome"><input value="${esc(b.especialidade||"")}" data-campo="${esc(b.id)}:especialidade" placeholder="Especialidade" class="esp" maxlength="60" aria-label="Especialidade"></div>
     <button class="btn mini ghost" data-up="${i}" ${i?"":"disabled"} title="Subir">↑</button><button class="btn mini ghost" data-down="${i}" ${i<bs.length-1?"":"disabled"} title="Descer">↓</button></div>
     <label>Dias de trabalho (escala)</label><div class="chips" style="margin-bottom:12px">${[1,2,3,4,5,6,0].map(d=>`<button class="chip ${b.dias.includes(d)?"on":""}" data-dia="${esc(b.id)}:${d}">${U.DIAS_C[d]}</button>`).join("")}</div>
-    <div class="grid3"><div><label>Entra</label><input type="time" value="${esc(b.inicio||"")}" data-campo="${esc(b.id)}:inicio"></div><div><label>Sai</label><input type="time" value="${esc(b.fim||"")}" data-campo="${esc(b.id)}:fim"></div>
+    <div class="grid3 g-hor"><div><label>Entra</label><input type="time" value="${esc(b.inicio||"")}" data-campo="${esc(b.id)}:inicio"></div><div><label>Sai</label><input type="time" value="${esc(b.fim||"")}" data-campo="${esc(b.id)}:fim"></div>
     ${M().comissao?`<div><label>Comissão %</label><input inputmode="numeric" value="${b.comissao||0}" data-campo="${esc(b.id)}:comissao"></div>`:""}</div>
-    <p class="muted" style="font-size:12px;margin:8px 0 12px">Entrada e saída em branco seguem o horário da barbearia.</p>
+    <p class="muted" style="font-size:14.5px;margin:8px 0 12px">Entrada e saída em branco seguem o horário da barbearia.</p>
     ${ss.length>1?`<label>Serviços que faz</label><div class="chips" style="margin-bottom:6px">${ss.map(s=>`<button class="chip ${BB.fazServico(b,s.id)?"on":""}" data-sv="${esc(b.id)}:${esc(s.id)}">${esc(s.nome)}</button>`).join("")}</div>
-    <p class="muted" style="font-size:12px;margin:0 0 12px">${Array.isArray(b.servicos)&&b.servicos.length?"No link do cliente, "+esc(b.nome.split(" ")[0])+" só aparece para esses serviços.":"Faz todos os serviços, inclusive os que você cadastrar depois."}</p>`:""}
+    <p class="muted" style="font-size:14.5px;margin:0 0 12px">${Array.isArray(b.servicos)&&b.servicos.length?"No link do cliente, "+esc(b.nome.split(" ")[0])+" só aparece para esses serviços.":"Faz todos os serviços, inclusive os que você cadastrar depois."}</p>`:""}
     ${(()=>{const fz=ss.filter(s=>BB.fazServico(b,s.id)),n=fz.filter(s=>b.precos&&+b.precos[s.id]>0).length;
       return `<details class="precos-b" data-det="${esc(b.id)}" ${precosAbertos.has(b.id)?"open":""}><summary>Preços de ${esc(b.nome.split(" ")[0])}${n?` · ${n} diferente${n>1?"s":""}`:""}</summary>
       <div class="pl-b">${fz.map(s=>`<span>${esc(s.nome)}</span><label class="pin-b ${b.precos&&+b.precos[s.id]>0?"dif":""}">R$<input inputmode="decimal" data-pr="${esc(b.id)}:${esc(s.id)}" placeholder="${String(s.preco).replace(".",",")}" value="${b.precos&&+b.precos[s.id]>0?String(b.precos[s.id]).replace(".",","):""}" aria-label="Preço de ${esc(s.nome)} com ${esc(b.nome)}"></label>`).join("")}</div>
-      <p class="muted" style="font-size:12px;margin:6px 0 0">Em branco, ${esc(b.nome.split(" ")[0])} cobra o preço normal da barbearia.</p></details>`;})()}
-    <div class="acesso-b" data-acesso="${esc(b.id)}"><span class="muted">📱 Acesso ao app: verificando…</span></div>
+      <p class="muted" style="font-size:14.5px;margin:6px 0 0">Em branco, ${esc(b.nome.split(" ")[0])} cobra o preço normal da barbearia.</p></details>`;})()}
+    <div class="acesso-b" data-acesso="${esc(b.id)}"><span class="muted">Acesso ao app: verificando…</span></div>
     <button class="btn mini bad" data-rem="${esc(b.id)}">Tirar da equipe</button></div>`).join("")}</div>
   <div class="card" style="margin-top:16px"><h3>Folgas e exceções por data</h3>
-   <div class="grid3" style="grid-template-columns:1fr 1fr 2fr auto;align-items:end;gap:10px"><div><label>Barbeiro</label><select id="fgB">${bs.map(b=>`<option value="${esc(b.id)}">${esc(b.nome)}</option>`).join("")}</select></div>
+   <div class="lin lin-f"><div><label>Barbeiro</label><select id="fgB">${bs.map(b=>`<option value="${esc(b.id)}">${esc(b.nome)}</option>`).join("")}</select></div>
    <div><label>Data</label><input type="date" id="fgD" value="${U.addDias(U.hoje(),1)}"></div><div><label>Motivo</label><input id="fgM" placeholder="Ex.: consulta médica" maxlength="80"></div><button class="btn prim" id="fgOk">Adicionar folga</button></div>
    <table class="t" style="margin-top:12px"><tbody>${fs.map(f=>`<tr><td>${U.dataLonga(f.data)}</td><td>${esc(nomeB(f.barbeiroId))}</td><td class="muted">${esc(f.motivo||"")}</td><td class="num"><button class="btn mini ghost" data-delf="${esc(f.id)}">Remover</button></td></tr>`).join("")||`<tr><td class="livre">Nenhuma folga marcada.</td></tr>`}</tbody></table></div>`;
   $("#main").innerHTML=html;
@@ -619,8 +687,8 @@ async function acessosEquipe(bs){
   bs.forEach(b=>{
     const el=document.querySelector(`[data-acesso="${CSS.escape(b.id)}"]`); if(!el)return;
     const a=lista.find(x=>x.barbeiro_id===b.id);
-    el.innerHTML=a?`<span>📱 Entra no app com <b>${esc(a.email)}</b></span><button class="btn mini ghost" data-tira="${esc(b.id)}">Tirar acesso</button>`
-      :`<span class="muted">📱 Ainda não entra no app</span><button class="btn mini" data-da="${esc(b.id)}">Dar acesso ao app</button>`;
+    el.innerHTML=a?`<span>Entra no app com <b>${esc(a.email)}</b></span><button class="btn mini ghost" data-tira="${esc(b.id)}">Tirar acesso</button>`
+      :`<span class="muted">Ainda não entra no app</span><button class="btn mini" data-da="${esc(b.id)}">Dar acesso ao app</button>`;
   });
   $("#main").querySelectorAll("[data-tira]").forEach(x=>x.onclick=async()=>{const b=bs.find(y=>y.id===x.dataset.tira);
     if(!confirm("Tirar o acesso de "+b.nome+" ao app? Ele deixa de ver a agenda na hora."))return;
@@ -630,9 +698,9 @@ async function acessosEquipe(bs){
 function modalAcesso(b,bs){
   const painel=location.origin+location.pathname;
   modal(`<h2>Acesso de ${esc(b.nome)} ao app</h2>
-    <p class="muted" style="font-size:13.5px;margin-top:0">${esc(b.nome)} vai ver só a agenda dele${M().comissao?" e a comissão do dia e do mês":""}. Não vê o caixa, o financeiro, os clientes nem as configurações.</p>
+    <p class="muted" style="font-size:14.5px;margin-top:0">${esc(b.nome)} vai ver só a agenda dele${M().comissao?" e a comissão do dia e do mês":""}. Não vê o caixa, o financeiro, os clientes nem as configurações.</p>
     <div class="campos"><div><label>E-mail de ${esc(b.nome)}</label><input id="acE" type="email" inputmode="email" autocomplete="off" placeholder="nome@gmail.com"></div></div>
-    <p class="neg" id="acErro" style="font-size:13.5px" hidden></p>
+    <p class="neg" id="acErro" style="font-size:14.5px" hidden></p>
     <div class="fim"><button class="btn ghost" data-fechar>Cancelar</button><button class="btn prim" id="acOk">Criar acesso</button></div>`,()=>{
     $("#acOk").onclick=async()=>{
       const email=$("#acE").value.trim().toLowerCase(), erro=$("#acErro");
@@ -646,8 +714,8 @@ function modalAcesso(b,bs){
       try{ if(link){const u=new URL(link),th=u.searchParams.get("token"),tp=u.searchParams.get("type"); if(th)link=painel+"?convite="+encodeURIComponent(th)+"&tipo="+encodeURIComponent(tp||"invite");} }catch(e){}
       const txt=link?`Oi, ${b.nome}! Agora você vê a sua agenda da ${C.nome} no celular. Toque no link, crie sua senha e depois entre com o e-mail ${email}:\n${link}`
         :`Oi, ${b.nome}! Agora você vê a sua agenda da ${C.nome} no celular. Entre em ${painel} com o e-mail ${email} e a senha que você já usa.`;
-      $("#modal .modal").innerHTML=`<h2>Acesso pronto</h2><p class="muted" style="font-size:13.5px">Mande para ${esc(b.nome)}:</p>
-        <textarea readonly style="min-height:130px;font-size:13.5px">${esc(txt)}</textarea>
+      $("#modal .modal").innerHTML=`<h2>Acesso pronto</h2><p class="muted" style="font-size:14.5px">Mande para ${esc(b.nome)}:</p>
+        <textarea readonly style="min-height:130px;font-size:14.5px">${esc(txt)}</textarea>
         <div class="fim"><button class="btn ghost" id="acCopiar">Copiar</button><a class="btn zap" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(txt)}" data-fechar>Enviar no WhatsApp</a></div>`;
       $("#acCopiar").onclick=()=>{navigator.clipboard&&navigator.clipboard.writeText(txt).then(()=>toast("Copiado."));};
       acessosEquipe(bs);
@@ -656,15 +724,15 @@ function modalAcesso(b,bs){
 function horarios(){
   const ex=cfg.expediente(), es=cfg.especiais().slice().sort((a,b)=>a.data.localeCompare(b.data));
   let html=topo("Horários");
-  html+=`<div class="card scroll-x" style="margin-bottom:16px"><h3>Expediente semanal</h3><table class="t"><thead><tr><th>Dia</th><th>Aberto</th><th>Abre</th><th>Fecha</th><th>Pausa de</th><th>até</th></tr></thead><tbody>
-  ${[1,2,3,4,5,6,0].map(d=>{const e=ex[d];return `<tr><td><b>${U.DIAS[d]}</b></td><td><button class="chip ${e.aberto?"on":""}" data-ab="${d}">${e.aberto?"Aberto":"Fechado"}</button></td>
+  html+=`<div class="card scroll-x" style="margin-bottom:16px"><h3>Expediente semanal</h3><table class="t tl t-exp"><thead><tr><th>Dia</th><th>Aberto</th><th>Abre</th><th>Fecha</th><th>Pausa de</th><th>até</th></tr></thead><tbody>
+  ${[1,2,3,4,5,6,0].map(d=>{const e=ex[d];return `<tr class="${e.aberto?"":"fech"}"><td><b>${U.DIAS[d]}</b></td><td><button class="chip ${e.aberto?"on":""}" data-ab="${d}">${e.aberto?"Aberto":"Fechado"}</button></td>
    ${["abre","fecha","pausaIni","pausaFim"].map(c=>`<td><input type="time" value="${esc(e[c]||"")}" data-ex="${d}:${c}" ${e.aberto?"":"disabled"} style="min-width:110px"></td>`).join("")}</tr>`}).join("")}</tbody></table></div>
-  <div class="card" style="margin-bottom:16px"><h3>Regras do link do cliente</h3><div class="grid3">
+  <div class="card" style="margin-bottom:16px"><h3>Regras do link do cliente</h3><div class="grid3 g-1">
    <div><label>Grade de horários</label><select id="rInt">${[10,15,20,30,45,60].map(v=>`<option value="${v}" ${C.intervaloMin===v?"selected":""}>de ${v} em ${v} min</option>`).join("")}</select></div>
    <div><label>Agenda aberta até</label><select id="rDias">${[7,14,21,30,45,60,90].map(v=>`<option value="${v}" ${C.diasAgenda===v?"selected":""}>${v} dias à frente</option>`).join("")}</select></div>
    <div><label>Antecedência mínima</label><select id="rAnt">${[0,15,30,60,120,240].map(v=>`<option value="${v}" ${C.antecedencia===v?"selected":""}>${v?v<60?v+" min":v/60+" h":"nenhuma"}</option>`).join("")}</select></div></div></div>
   <div class="card"><h3>Datas especiais (feriados, horário diferente)</h3>
-   <div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr 2fr auto;gap:10px;align-items:end"><div><label>Data</label><input type="date" id="eD" value="${U.addDias(U.hoje(),7)}"></div>
+   <div class="lin lin-e"><div><label>Data</label><input type="date" id="eD" value="${U.addDias(U.hoje(),7)}"></div>
    <div><label>Tipo</label><select id="eT"><option value="fechado">Fechado</option><option value="horario">Horário especial</option></select></div>
    <div><label>Abre</label><input type="time" id="eA" value="09:00"></div><div><label>Fecha</label><input type="time" id="eF" value="14:00"></div>
    <div><label>Nome</label><input id="eN" placeholder="Ex.: Natal" maxlength="40"></div><button class="btn prim" id="eOk">Adicionar</button></div>
@@ -692,7 +760,7 @@ function produtos(){
   let html=topo("Produtos");
   html+=vende?`<div class="prod-info on"><div><b>Aparece no app do cliente</b>No botão “Produtos”, com foto e preço. Mudou aqui, muda lá na hora. O cliente pede pelo WhatsApp e retira aqui.</div><a class="btn" target="_blank" rel="noopener" href="${esc(lnk)}">Ver como o cliente vê ↗</a></div>`
     :`<div class="prod-info"><div><b>Por enquanto, só no caixa</b>${conta.efAdmin?"Ligue “Vende produtos” para o botão Produtos aparecer no app do cliente.":"Quer mostrar seus produtos no app do cliente, com foto e preço? Peça para a Fenrir Digital ligar o botão Produtos."}</div>${conta.efAdmin?`<button class="btn prim" id="btnLigarVitrine">Ligar “Vende produtos”</button>`:""}</div>`;
-  html+=`<div class="prod-topo"><button class="btn prim" id="btnNovoProd">+ Adicionar produto</button><span class="muted" style="font-size:13px">${l.length?l.length+" produto(s). Toque em um para editar.":""}</span></div>`;
+  html+=`<div class="prod-topo"><button class="btn prim" id="btnNovoProd">+ Adicionar produto</button><span class="muted" style="font-size:14.5px">${l.length?l.length+" produto(s). Toque em um para editar.":""}</span></div>`;
   html+=l.length?`<div class="prod-lista">${l.map((p,i)=>{const st=SIT_PROD[p.situacao||""]||SIT_PROD[""];
     return `<button class="prod-i ${p.situacao==="esgotado"?"esgotado":""}" data-prod="${i}"><span class="ft">${p.foto?`<img src="${esc(BB.urlArq(p.foto))}" alt="" loading="lazy">`:esc((p.nome||"?").charAt(0).toUpperCase())}</span>
       <span class="tx"><b>${esc(p.nome)}</b><small><span class="chip ${st[0]}">${st[1]}</span>${esc(p.desc||"")}</small></span><span class="pr">${U.brl(p.preco)}</span></button>`;}).join("")}</div>`
@@ -714,7 +782,7 @@ function editarProduto(i){
     <div><label>Preço (R$)</label><input id="pePreco" inputmode="decimal" placeholder="35,00" value="${p.preco?String(p.preco).replace(".",","):""}"></div>
     <div><label>Descrição curta (opcional)</label><textarea id="peDesc" rows="2" maxlength="140" placeholder="Fixação média, efeito seco.">${esc(p.desc||"")}</textarea></div>
     <div><label>Situação</label><div class="seg" id="peSit">${Object.entries(SIT_PROD).map(([k,[c,t]])=>`<button type="button" data-s="${k}">${t}</button>`).join("")}</div>
-      <small class="muted" id="peSitTxt" style="display:block;margin-top:6px;font-size:12.5px"></small></div>
+      <small class="muted" id="peSitTxt" style="display:block;margin-top:6px;font-size:14.5px"></small></div>
   </div>
   <div class="rodape-ed">${novo?"":`<button type="button" class="btn bad" id="peRemover">Remover</button>`}<button type="button" class="btn ghost" data-fechar>Cancelar</button><button type="button" class="btn prim" id="peSalvar">Salvar</button></div>`,()=>{
     $("#modal .modal").classList.add("prod-ed");
@@ -758,7 +826,7 @@ function linkCliente(){
 }
 function cartaoContatoBarbeiro(){
   const c=BB.loja.contato||{};
-  return `<div class="card"><h3>Contato do barbeiro</h3><p class="muted" style="font-size:13px;margin:0 0 12px">E-mail e celular do barbeiro. O e-mail é usado no aviso de agendamento. Pode deixar vazio.</p>
+  return `<div class="card"><h3>Contato do barbeiro</h3><p class="muted" style="font-size:14.5px;margin:0 0 12px">E-mail e celular do barbeiro. O e-mail é usado no aviso de agendamento. Pode deixar vazio.</p>
     <div class="campo-linha"><div><label>E-mail</label><input id="ctEmail" type="email" value="${esc(c.email||"")}" maxlength="120"></div>
     <div><label>Celular (com DDD)</label><input id="ctFone" inputmode="numeric" value="${esc(c.whatsapp||"")}" maxlength="15"></div></div>
     <div style="margin-top:12px"><button class="btn prim" id="ctSalvar">Salvar contato</button></div></div>`;
@@ -771,7 +839,7 @@ document.addEventListener("click",async e=>{
 });
 function config(){
   const L=BB.loja, t=L.tema, T=L.textos;
-  const tabela=(tipo,l)=>`<table class="t"><thead><tr><th>Nome</th>${tipo==="servicos"?"<th>Min</th>":""}<th>Preço (R$)</th>${tipo==="servicos"?"<th>Descrição</th>":""}<th></th></tr></thead><tbody>
+  const tabela=(tipo,l)=>`<table class="t tl t-${tipo}"><thead><tr><th>Nome</th>${tipo==="servicos"?"<th>Min</th>":""}<th>Preço (R$)</th>${tipo==="servicos"?"<th>Descrição</th>":""}<th></th></tr></thead><tbody>
     ${l.map((s,i)=>`<tr><td><input value="${esc(s.nome)}" data-ed="${tipo}:${i}:nome" maxlength="50"></td>${tipo==="servicos"?`<td><input value="${s.duracao}" inputmode="numeric" data-ed="${tipo}:${i}:duracao" style="max-width:70px"></td>`:""}
     <td><input value="${s.preco}" inputmode="decimal" data-ed="${tipo}:${i}:preco" style="max-width:100px"></td>${tipo==="servicos"?`<td><input value="${esc(s.desc||"")}" data-ed="${tipo}:${i}:desc" maxlength="120"></td>`:""}<td class="num"><button class="btn mini ghost" data-rm="${tipo}:${i}">Remover</button></td></tr>`).join("")}</tbody></table>
     <button class="btn mini" data-novo="${tipo}" style="margin-top:10px">+ Adicionar</button>`;
@@ -782,7 +850,7 @@ function config(){
   html+=`<div class="ficha"><div style="display:grid;gap:16px;min-width:0">
   <div class="card"><h3>Link do cliente</h3><div class="linkbox"><input id="lnkTxt" readonly value="${esc(linkCliente())}"><button class="btn" id="btnCopiar">Copiar</button><a class="btn" target="_blank" rel="noopener" href="${esc(linkCliente())}">Abrir</a>
     <a class="btn zap" target="_blank" rel="noopener" href="${esc("https://wa.me/?text="+encodeURIComponent("Agende seu horário na "+C.nome+" por aqui: "+linkCliente()))}">Divulgar no WhatsApp</a></div>
-    <p class="muted" style="font-size:12.5px;margin:8px 0 0">Funciona no navegador, sem baixar nada. Quem quiser pode adicionar à tela inicial.</p></div>
+    <p class="muted" style="font-size:14.5px;margin:8px 0 0">Funciona no navegador, sem baixar nada. Quem quiser pode adicionar à tela inicial.</p></div>
 
   <div class="card"><h3>Visual (logo, cores e fonte)</h3>
     <div class="unica"><div><b>Logo única: monta tudo sozinho</b><span class="muted">Envie a logo como veio do cliente (PNG, JPG ou print). O sistema tira o fundo, recorta, gera o ícone, a capa para fundo claro e escuro, escolhe o tema e as cores legíveis.</span></div><div style="display:flex;gap:8px;flex-wrap:wrap"><label class="btn prim" style="margin:0">Enviar logo<input type="file" id="upUnica" accept="image/png,image/jpeg,image/webp,image/svg+xml" hidden></label><button class="btn" id="btnLimparAtual" type="button">Limpar a logo atual</button></div></div>
@@ -815,30 +883,30 @@ function config(){
     ${texto("hero_titulo","Título da capa")}${texto("botao_agendar","Texto do botão")}${texto("aviso_topo","Faixa de aviso no topo (vazio = sem faixa)")}
     ${texto("titulo_servicos","Título da lista de serviços")}${texto("titulo_equipe","Título da equipe")}${texto("rodape","Rodapé")}</div>
     <div style="display:grid;gap:12px;margin-top:12px">${texto("msg_confirmacao","Mensagem de confirmação",1)}${texto("msg_lembrete","Mensagem de lembrete (dia anterior)",1)}${texto("msg_cancelamento","Mensagem de cancelamento (quando a barbearia cancela)",1)}${texto("msg_cliente_avisa","Mensagem que o cliente manda para a barbearia",1)}</div>
-    <p class="muted" style="font-size:12.5px;margin:8px 0 0">Use {cliente}, {servico}, {barbeiro}, {data}, {hora}, {valor} e {loja}: o sistema troca pelos dados de cada agendamento. No lembrete, {link} vira o link para o cliente confirmar. No cancelamento, {link} vira o link para escolher outro horário.</p></div>
+    <p class="muted" style="font-size:14.5px;margin:8px 0 0">Use {cliente}, {servico}, {barbeiro}, {data}, {hora}, {valor} e {loja}: o sistema troca pelos dados de cada agendamento. No lembrete, {link} vira o link para o cliente confirmar. No cancelamento, {link} vira o link para escolher outro horário.</p></div>
 
   ${M().lembretes?`<div class="card"><h3>Lembrete do dia anterior</h3>
     <div style="display:grid;gap:10px">
       <label class="chk"><input type="checkbox" data-aviso="lembrete" ${L.avisos.lembrete?"checked":""}> Mostrar no Início os horários de amanhã com o botão “Enviar lembrete”</label>
       <label class="chk"><input type="checkbox" data-aviso="link_confirmacao" ${L.avisos.link_confirmacao?"checked":""}> Mandar junto o link para o cliente confirmar, remarcar ou cancelar (a resposta aparece aqui na hora)</label></div>
-    <p class="muted" style="font-size:12.5px;margin:10px 0 0">O texto da mensagem fica em “Mensagem de lembrete”, logo acima. O envio é pelo seu WhatsApp: um toque por cliente, sem custo.</p></div>
+    <p class="muted" style="font-size:14.5px;margin:10px 0 0">O texto da mensagem fica em “Mensagem de lembrete”, logo acima. O envio é pelo seu WhatsApp: um toque por cliente, sem custo.</p></div>
   ${window.PainelWpp?PainelWpp.cartao():""}
   <div class="card"><h3>Lembretes automáticos</h3>
     <label class="chave"><input type="checkbox" data-aviso="lembrete_auto" ${L.avisos.lembrete_auto?"checked":""}><i></i><span>Oferecer ao cliente um lembrete no celular dele</span></label>
     <div style="display:flex;align-items:center;gap:10px;margin-top:12px;flex-wrap:wrap"><label for="fLembH" style="margin:0">Avisar</label>
       <select id="fLembH" data-aviso-num="lembrete_horas" style="width:auto" ${L.avisos.lembrete_auto?"":"disabled"}>${[1,2,3,4,6,12,24].map(h=>`<option value="${h}" ${(+L.avisos.lembrete_horas||2)===h?"selected":""}>${h===1?"1 hora":h+" horas"} antes</option>`).join("")}</select></div>
-    <p class="muted" style="font-size:12.5px;margin:10px 0 0">Depois de agendar pelo link, o cliente vê “Quer um lembrete antes do horário?”. Quem tocar em Sim recebe o aviso sozinho, sem você mandar nada, e sai da lista “Lembretes para amanhã”. No iPhone, só funciona para quem adicionou o site à Tela de Início; os outros continuam na lista do WhatsApp.</p></div>`:""}
+    <p class="muted" style="font-size:14.5px;margin:10px 0 0">Depois de agendar pelo link, o cliente vê “Quer um lembrete antes do horário?”. Quem tocar em Sim recebe o aviso sozinho, sem você mandar nada, e sai da lista “Lembretes para amanhã”. No iPhone, só funciona para quem adicionou o site à Tela de Início; os outros continuam na lista do WhatsApp.</p></div>`:""}
 
-  <div class="cards" style="grid-template-columns:repeat(auto-fill,minmax(420px,1fr))"><div class="card scroll-x"><h3>Serviços e preços</h3>${tabela("servicos",L.servicos)}</div>
-  ${M().produtos?`<div class="card"><h3>Produtos e bebidas</h3><p class="muted" style="font-size:13.5px;margin:0 0 12px">${L.produtos.length} cadastrado(s)${M().vende_produtos?", aparecem no botão Produtos do app":""}. Foto, preço, esgotado e remover ficam na tela Produtos.</p><button class="btn" id="btnIrProdutos">Abrir Produtos</button></div>`:""}</div>
+  <div class="cards" style="grid-template-columns:repeat(auto-fill,minmax(min(100%,420px),1fr))"><div class="card scroll-x"><h3>Serviços e preços</h3>${tabela("servicos",L.servicos)}</div>
+  ${M().produtos?`<div class="card"><h3>Produtos e bebidas</h3><p class="muted" style="font-size:14.5px;margin:0 0 12px">${L.produtos.length} cadastrado(s)${M().vende_produtos?", aparecem no botão Produtos do app":""}. Foto, preço, esgotado e remover ficam na tela Produtos.</p><button class="btn" id="btnIrProdutos">Abrir Produtos</button></div>`:""}</div>
 
   ${conta.efAdmin?fichaEF(L):""}
 
   ${window.EFEntrarRosto?EFEntrarRosto.cartao():""}
-  <div class="card"><h3>Sua conta</h3><p class="muted" style="font-size:13.5px;margin:0 0 12px">Entrou como ${esc(conta.email)}.</p>
+  <div class="card"><h3>Sua conta</h3><p class="muted" style="font-size:14.5px;margin:0 0 12px">Entrou como ${esc(conta.email)}.</p>
    <button class="btn" id="btnTrocaSenha">Trocar senha</button> ${conta.lojas.length>1?`<button class="btn" id="btnOutraLoja">Trocar de barbearia</button>`:""} <button class="btn ghost" id="btnSair">Sair</button></div>
   </div>
-  <div class="previa"><div class="muted" style="font-size:12.5px;margin:0 0 8px;text-align:center">Prévia do link do cliente (muda na hora)</div><div class="tel"><iframe id="ifPrevia" title="Prévia" src="../?b=${encodeURIComponent(C.id)}&previa=1"></iframe></div></div>
+  <div class="previa"><div class="muted" style="font-size:14.5px;margin:0 0 8px;text-align:center">Prévia do link do cliente (muda na hora)</div><div class="tel"><iframe id="ifPrevia" title="Prévia" src="../?b=${encodeURIComponent(C.id)}&previa=1"></iframe></div></div>
   </div>`;
   previaPronta=false;
   $("#main").innerHTML=html;
@@ -955,7 +1023,7 @@ function avisoSom(){
   if(b)return;
   b=document.createElement("button"); b.id="somAviso"; b.className="btn prim";
   b.style.cssText="position:fixed;left:50%;transform:translateX(-50%);bottom:18px;z-index:60;box-shadow:0 6px 24px rgba(0,0,0,.35)";
-  b.textContent="🔔 Toque aqui para ouvir o aviso de agendamento";
+  b.textContent="Toque aqui para ouvir o aviso de agendamento";
   b.onclick=()=>{ somAtivo(); setTimeout(()=>{ if(SOM&&SOM.state==="running"){ b.remove(); bip(true); } }, 150); };
   document.body.appendChild(b);
 }
