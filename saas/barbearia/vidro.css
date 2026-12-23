@@ -37,10 +37,11 @@ body>#telaApp:not(:has(>aside))::before{-webkit-mask-image:linear-gradient(#000 
 
 #telaApp::before{content:"";position:fixed;inset:-10% -20%;z-index:-1;pointer-events:none;transform:translate3d(var(--feixe,0),0,0);transition:transform 1.6s cubic-bezier(.22,1,.36,1);
   background:linear-gradient(112deg,transparent 47%,var(--a16) 52%,transparent 57%),linear-gradient(112deg,transparent 62%,var(--a34) 68%,transparent 71%),linear-gradient(112deg,transparent 74%,var(--a16) 82%,transparent 84%)}
-/* no painel os feixes cobrem a tela inteira: é o que o vidro das caixas deixa passar e curva */
-#telaApp:has(>aside)::before{background:linear-gradient(112deg,transparent 22%,var(--a16) 27%,transparent 28.5%),linear-gradient(112deg,transparent 31%,var(--a34) 37%,transparent 39%),linear-gradient(112deg,transparent 45%,var(--a16) 51%,transparent 53%),linear-gradient(112deg,transparent 57%,var(--a34) 64%,transparent 66%),linear-gradient(112deg,transparent 71%,var(--a34) 78%,transparent 80%)}
-
-#telaApp:has(>aside)::before{opacity:.56}[data-modo="claro"] #telaApp:has(>aside)::before{opacity:.62}
+/* no painel, bancada de mármore: veios discretos na cor da loja, que o vidro das caixas deixa passar e curva */
+html:has(#telaApp>aside)[data-modo="claro"]{--bg:color-mix(in srgb,var(--forte) 9%,#FBFAF8)!important}
+body:has(>#telaApp>aside){background:var(--bg)}
+#telaApp:has(>aside)::before{inset:0;transform:none;transition:none;background:linear-gradient(135deg,color-mix(in srgb,var(--luz) 45%,#b9b4ae),color-mix(in srgb,var(--luz) 30%,#8f8b87));opacity:.27;-webkit-mask:url(visual/marmore.webp) center/cover;mask:url(visual/marmore.webp) center/cover}
+[data-modo="claro"] #telaApp:has(>aside)::before{background:color-mix(in srgb,var(--accent) 60%,#77706a);opacity:.42}
 #telaApp>main .alerta{background:linear-gradient(color-mix(in srgb,var(--warn) 9%,transparent) 0 0),color-mix(in srgb,var(--card) 62%,transparent);color:color-mix(in srgb,var(--warn) 74%,var(--text));box-shadow:var(--espessura)}
 #telaApp>main .av{background:radial-gradient(circle at 50% 12%,var(--a34),var(--a16) 80%)}#telaApp>main .btn.zap{background:#137C3D}
 /* letra de apoio mais forte, porque agora há luz passando atrás dela */
