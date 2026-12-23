@@ -2,7 +2,7 @@
    Painel da barbearia · Divulgação de horários livres
    (carregar DEPOIS do painel.js; entra no menu por PainelExtra)
 
-   - Quatro modelos com a logo e a cor da própria barbearia, desenhados
+   - Três modelos com a logo e a cor da própria barbearia, desenhados
      em divulgacao-artes.js. Sem horário livre, a arte avisa e mostra a
      próxima data com vaga.
    - Os horários saem da mesma agenda do app do cliente
@@ -33,7 +33,7 @@
   const guardar = (q, v) => { try { localStorage.setItem(chaveGuarda(q), v); } catch (_) {} };
   const nomeModelo = k => (A.MODELOS.find(m => m[0] === k) || ["", ""])[1];
   // quem usava um modelo antigo cai no novo mais parecido
-  const ANTIGOS = { classico: "letreiro", noite: "cinema", linha: "vitrine", linhaEscura: "neon" };
+  const ANTIGOS = { classico: "vitrine", noite: "cinema", linha: "vitrine", linhaEscura: "neon" };
   function modeloAtual() {
     if (!est.modelo) { let m = guardado("modelo"); m = ANTIGOS[m] || m; est.modelo = nomeModelo(m) ? m : "cinema"; }
     return est.modelo;
@@ -58,7 +58,7 @@
   .dv-grupo>div{display:flex;gap:8px;flex-wrap:wrap}
   .dv-grupo button{border:0;background:var(--vidro);border-radius:22px;min-height:44px;padding:0 20px;font:inherit;font-size:16px;font-weight:550;color:var(--text);cursor:pointer;transition:box-shadow .2s,transform .2s}
   .dv-grupo button.on{background:var(--forte);color:var(--on-forte)}
-  .dv-grupo .dv-mods{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;max-width:620px}
+  .dv-grupo .dv-mods{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;max-width:520px}
   .dv-grupo .dv-mod{padding:0 0 4px;background:none;border-radius:16px;display:grid;gap:9px;justify-items:center;align-content:start;font-size:15px;line-height:1.2;color:var(--muted)}
   .dv-mod canvas{width:100%;height:auto;display:block;border-radius:14px;background:var(--vidro);transition:box-shadow .2s,transform .25s}
   .dv-mod:active canvas{transform:scale(.97)}
