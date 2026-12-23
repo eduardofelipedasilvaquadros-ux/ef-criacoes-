@@ -2,69 +2,89 @@
    Painel da barbearia · Divulgação de horários livres
    (carregar DEPOIS do painel.js; entra no menu por PainelExtra)
 
-   - Cartaz no tema da própria barbearia: cabeçalho na cor de destaque
-     (sai da marca/tema, nunca fixa), logo em cartão branco, folha
-     branca com os horários em chips, botão do WhatsApp destacado e
-     telefone formatado. Só muda o que é do dia: horários livres, data,
-     e a mensagem de "sem horário" (que mostra a próxima vaga).
+   - Cinco modelos com a logo e a cor da própria barbearia, desenhados
+     em divulgacao-artes.js. Sem horário livre, a arte avisa e mostra a
+     próxima data com vaga.
    - Os horários saem da mesma agenda do app do cliente
      (BB.horariosLivres): expediente, pausa do almoço, folgas,
      escala do barbeiro, duração do serviço e agenda já marcada.
    - Escolhe dia (hoje/amanhã), barbeiro (geral ou um) e formato.
-   - PNG gerado no navegador (SVG -> canvas), sem servidor:
+   - PNG gerado no navegador (canvas), sem servidor:
      stories 1080x1920 e feed 1080x1350. Baixar ou compartilhar.
    - Nada é gravado no banco: é só leitura da agenda.
    ========================================================= */
 (function () {
   "use strict";
-  if (!window.BB || !window.PainelExtra) return;
-  const P = window.PainelExtra, { U } = BB, esc = U.esc;
+  if (!window.BB || !window.PainelExtra || !window.DivArtes) return;
+  const P = window.PainelExtra, A = window.DivArtes, { U } = BB, esc = U.esc;
   const $ = s => document.querySelector(s);
   const W = 1080;
   const FORMATOS = {
-    stories: { w: 1080, h: 1920, rotulo: "Stories 1080×1920" },
-    feed: { w: 1080, h: 1350, rotulo: "Feed 1080×1350" }
+    stories: { w: W, h: 1920 },
+    feed: { w: W, h: 1350 }
   };
-  const TINTA = "#1f1a17", MUTED = "#6b625c", BRANCO = "#ffffff", PADRAO = "#1a1a1a";
+  const PADRAO = "#1a1a1a";
   const ICONE = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 11v2a1 1 0 0 0 1 1h2l6 4V6L6 10H4a1 1 0 0 0-1 1z"/><path d="M16 9a4 4 0 0 1 0 6M19 6a8 8 0 0 1 0 12"/></svg>`;
 
-  let est = { dia: "hoje", barb: "geral", serv: null, fmt: "stories", modelo: null };
-  // o modelo escolhido fica guardado neste aparelho, por barbearia
-  const chaveModelo = () => "ef_div_modelo_" + ((BB.loja && BB.loja.slug) || "");
+  let est = { dia: "hoje", barb: "geral", serv: null, fmt: "stories", modelo: null, foto: null };
+  // modelo e foto escolhidos ficam guardados neste aparelho, por barbearia
+  const chaveGuarda = q => `ef_div_${q}_` + ((BB.loja && BB.loja.slug) || "");
+  const guardado = q => { try { return localStorage.getItem(chaveGuarda(q)); } catch (_) { return null; } };
+  const guardar = (q, v) => { try { localStorage.setItem(chaveGuarda(q), v); } catch (_) {} };
+  const nomeModelo = k => (A.MODELOS.find(m => m[0] === k) || ["", ""])[1];
+  // quem usava um modelo antigo cai no novo mais parecido
+  const ANTIGOS = { classico: "letreiro", noite: "cinema", linha: "vitrine", linhaEscura: "placar" };
   function modeloAtual() {
-    if (!est.modelo) { let m = null; try { m = localStorage.getItem(chaveModelo()); } catch (_) {} est.modelo = MODELOS.some(x => x[0] === m) ? m : "classico"; }
+    if (!est.modelo) { let m = guardado("modelo"); m = ANTIGOS[m] || m; est.modelo = nomeModelo(m) ? m : "cinema"; }
     return est.modelo;
+  }
+  // sem escolha própria, vale a foto de abertura do app da barbearia
+  function fotoAtual() {
+    if (!est.foto) { const f = guardado("foto"); est.foto = (BB.FOTOS || []).some(x => x[0] === f) ? f : null; }
+    return est.foto || (BB.fotoDoTema ? BB.fotoDoTema(BB.loja && BB.loja.tema) : "poste");
   }
 
   const css = document.createElement("style");
   css.textContent = `
-  .dv-ctl{display:grid;gap:14px;margin-bottom:18px}
-  .dv-linha{display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap}
-  .dv-linha label{display:grid;gap:6px;font-size:13px;color:var(--muted);min-width:200px}
-  .dv-linha select{min-width:200px}
-  .dv-grupo{display:grid;gap:6px}
-  .dv-grupo>span{font-size:13px;color:var(--muted)}
-  .dv-grupo div{display:flex;gap:6px;flex-wrap:wrap}
-  .dv-grupo button{border:1px solid var(--line);background:var(--bg2);border-radius:99px;padding:8px 14px;font-size:13.5px;font-weight:600;color:var(--muted)}
-  .dv-grupo button.on{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
-  .dv-prev{display:flex;justify-content:center;background:var(--card2);border:1px solid var(--line);border-radius:14px;padding:18px}
-  .dv-prev svg{width:100%;height:auto;display:block;border-radius:6px;box-shadow:0 10px 30px rgba(0,0,0,.35)}
-  .dv-prev.stories svg{max-width:440px}
-  .dv-prev.feed svg{max-width:560px}
-  .dv-acoes{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
-  .dv-acoes .btn{flex:1;min-width:180px}
-  .dv-aviso{font-size:13px;color:var(--muted);margin-top:12px;line-height:1.5}
-  .dv-grupo .dv-mods{display:flex;flex-wrap:nowrap;gap:10px;overflow-x:auto;padding:2px 2px 8px;scrollbar-width:thin}
-  .dv-grupo .dv-mod{flex:none;width:104px;border:2px solid var(--line);background:var(--bg2);border-radius:12px;padding:6px;display:grid;gap:6px;justify-items:center;color:var(--muted);font-size:12.5px;font-weight:600;line-height:1.2;text-align:center}
-  .dv-grupo .dv-mod img{width:88px;height:156px;border-radius:6px;object-fit:cover;background:#111;display:block}
-  .dv-grupo .dv-mod.on{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
-  .dv-nota{font-size:13px;color:var(--muted);margin:-6px 0 12px}`;
+  .dv{display:grid;gap:26px}
+  .dv-esq{display:grid;gap:22px;align-content:start;min-width:0}
+  .dv-dir{min-width:0}
+  .dv-linha{display:flex;gap:16px 28px;flex-wrap:wrap}
+  .dv-linha label{display:grid;gap:8px;font-size:15px;color:var(--muted);flex:1 1 200px;min-width:0}
+  .dv-linha select{width:100%;min-width:0}
+  .dv-grupo{display:grid;gap:8px;min-width:0}
+  .dv-grupo[hidden]{display:none}
+  .dv-grupo>span{font-size:15px;color:var(--muted)}
+  .dv-grupo>div{display:flex;gap:8px;flex-wrap:wrap}
+  .dv-grupo button{border:0;background:var(--vidro);border-radius:22px;min-height:44px;padding:0 20px;font:inherit;font-size:16px;font-weight:550;color:var(--text);cursor:pointer;transition:box-shadow .2s,transform .2s}
+  .dv-grupo button.on{background:var(--forte);color:var(--on-forte)}
+  .dv-grupo .dv-mods{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px;max-width:760px}
+  .dv-grupo .dv-mod{padding:0 0 4px;background:none;border-radius:16px;display:grid;gap:9px;justify-items:center;align-content:start;font-size:15px;line-height:1.2;color:var(--muted)}
+  .dv-mod canvas{width:100%;height:auto;display:block;border-radius:14px;background:var(--vidro);transition:box-shadow .2s,transform .25s}
+  .dv-mod:active canvas{transform:scale(.97)}
+  .dv-grupo .dv-mod.on{background:none;color:var(--text)}
+  .dv-mod.on canvas{box-shadow:0 0 0 3px var(--bg),0 0 0 6px var(--accent)}
+  .dv-grupo .dv-foto{padding:0;width:60px;height:60px;border-radius:50%;overflow:hidden;background:var(--vidro)}
+  .dv-foto img{width:100%;height:100%;object-fit:cover;display:block}
+  .dv-grupo .dv-foto.on{box-shadow:0 0 0 3px var(--bg),0 0 0 6px var(--accent)}
+  .dv-grupo #dvFotos>div,#dvFotos>div{gap:16px;padding:6px}
+  .dv-grupo button:focus-visible{outline:3px solid var(--accent);outline-offset:4px}
+  .dv-prev canvas{width:100%;height:auto;display:block;border-radius:26px;background:var(--vidro);box-shadow:0 24px 60px -24px rgba(0,0,0,.6);opacity:.4;transition:opacity .3s}
+  .dv-prev.pronta canvas{opacity:1}
+  .dv-acoes{display:flex;gap:10px;margin-top:18px}
+  .dv-acoes .btn{flex:1;min-width:0}
+  .dv-aviso{font-size:15px;color:var(--muted);margin:14px 0 0;line-height:1.45}
+  .dv-prev,.dv-acoes,.dv-aviso{max-width:430px;margin-inline:auto}
+  @media(min-width:981px){.dv{grid-template-columns:minmax(0,1fr) minmax(300px,390px);gap:44px}.dv-dir{position:sticky;top:20px;align-self:start}
+    .dv-prev.stories canvas{width:auto;max-width:100%;max-height:calc(100vh - 210px);min-height:380px;margin-inline:auto}}
+  @media(max-width:700px){.dv-linha{gap:16px 14px}.dv-grupo button{padding:0 14px}.dv-grupo>div{gap:6px}.dv-grupo .dv-mods{display:flex;flex-wrap:nowrap;overflow-x:auto;gap:14px;margin-inline:-18px;padding:7px 18px 6px;scrollbar-width:none;scroll-snap-type:x proximity;scroll-padding:18px}
+    .dv-mods::-webkit-scrollbar{display:none}.dv-grupo .dv-mod{flex:none;width:124px;scroll-snap-align:start}.dv-linha label{flex-basis:140px}}
+  @media(prefers-reduced-motion:reduce){.dv *{transition:none!important}}`;
   document.head.appendChild(css);
 
   /* ---------- dados (só leitura da agenda) ---------- */
   const toMin = t => { const [h, m] = String(t || "0:0").split(":").map(Number); return h * 60 + m; };
   const hhmmDe = m => String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0");
-  const diaLabel = iso => new Date(iso + "T12:00:00").toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" });
 
   function dados() {
     const L = BB.loja;
@@ -74,47 +94,24 @@
     const serv = servs.find(s => s.id === est.serv) || servs[0] || null;
     const barbs = (L.barbeiros || []).filter(b => b.ativo !== false);
     const barb = est.barb === "geral" ? null : barbs.find(b => b.id === est.barb) || null;
-    const d = { data, rotuloDia: est.dia === "amanha" ? "amanhã" : "hoje", serv, barb, manha: [], tarde: [], pausa: "", msg: "", ultimo: "", termino: "", fechado: false, motivo: "", proximo: null };
+    const d = { data, rotuloDia: est.dia === "amanha" ? "amanhã" : "hoje", serv, barb, manha: [], tarde: [], msg: "", fechado: false, proximo: null };
     if (!serv) { d.msg = "Cadastre um serviço em Configurações para gerar a arte."; return d; }
-    const h = BB.horarioDoDia(data) || {};
-    if (!h.aberto) {
-      d.fechado = true; d.motivo = h.motivo || "";
-      d.msg = `${d.rotuloDia[0].toUpperCase() + d.rotuloDia.slice(1)} a barbearia não atende${h.motivo ? " (" + h.motivo + ")" : ""}.`;
-      return d;
-    }
-    const livres = BB.horariosLivres(data, serv.id, barb ? barb.id : "qualquer").map(x => x.hora);
-    const pI = h.pausaIni ? toMin(h.pausaIni) : null, pF = h.pausaFim ? toMin(h.pausaFim) : null;
-    const corte = pI != null ? pI : 720;
-    livres.forEach(t => { (toMin(t) < corte ? d.manha : d.tarde).push(t); });
-    if (pI != null && pF != null) d.pausa = `${hhmmDe(pI)} às ${hhmmDe(pF)}`;
-    if (livres.length) { d.ultimo = livres[livres.length - 1]; d.termino = hhmmDe(toMin(d.ultimo) + (serv.duracao || 30)); }
-    else {
-      d.msg = `Sem horários livres ${d.rotuloDia}.`;
-      // sem vaga: procura a próxima data com horário livre (até 7 dias) para o cliente ver
-      for (let k = 1; k <= 7 && !d.proximo; k++) {
-        const dt = U.addDias(data, k), hd = BB.horarioDoDia(dt) || {};
-        if (!hd.aberto) continue;
-        const hs = BB.horariosLivres(dt, serv.id, barb ? barb.id : "qualquer").map(x => x.hora);
-        if (hs.length) d.proximo = { rotulo: diaLabel(dt), horas: hs.slice(0, 8) };
-      }
+    const quem = barb ? barb.id : "qualquer", h = BB.horarioDoDia(data) || {};
+    let livres = [];
+    if (h.aberto) {
+      livres = BB.horariosLivres(data, serv.id, quem).map(x => x.hora);
+      const corte = h.pausaIni ? toMin(h.pausaIni) : 720;
+      livres.forEach(t => { (toMin(t) < corte ? d.manha : d.tarde).push(t); });
+    } else d.fechado = true;
+    // sem vaga ou fechado: procura a próxima data com horário livre (até 7 dias) para o cliente ver
+    for (let k = 1; k <= 7 && !livres.length && !d.proximo; k++) {
+      const dt = U.addDias(data, k), hd = BB.horarioDoDia(dt) || {};
+      if (!hd.aberto) continue;
+      const hs = BB.horariosLivres(dt, serv.id, quem).map(x => x.hora);
+      if (hs.length) d.proximo = { data: dt, horas: hs.slice(0, 8) };
     }
     return d;
   }
-
-  /* ---------- cores: tudo sai da cor de destaque do tema da barbearia ---------- */
-  const hexRgb = c => { const m = /^#([0-9a-f]{6})$/i.exec(c || ""); if (!m) return null; const v = parseInt(m[1], 16); return [v >> 16 & 255, v >> 8 & 255, v & 255]; };
-  const lumDe = c => { const a = hexRgb(c); return a ? (.2126 * a[0] + .7152 * a[1] + .0722 * a[2]) / 255 : 0; };
-  // mistura duas cores hex: t=0 é c, t=1 é a outra
-  const misturar = (c, outra, t) => {
-    const a = hexRgb(c), b = hexRgb(outra); if (!a || !b) return c;
-    return "#" + a.map((x, i) => Math.round(x + (b[i] - x) * t).toString(16).padStart(2, "0")).join("");
-  };
-  function corDeDestaque() {
-    const raw = (getComputedStyle(document.documentElement).getPropertyValue("--accent") || "").trim();
-    if (!hexRgb(raw)) return PADRAO;
-    return lumDe(raw) > .8 ? misturar(raw, "#000000", .35) : raw;   // cor muito clara some no branco: escurece um pouco
-  }
-  const txtSobre = cor => lumDe(cor) > .6 ? TINTA : BRANCO;
 
   /* ---------- telefone: 5542998672091 -> (42) 99867-2091 ---------- */
   function fmtTel(t) {
@@ -124,355 +121,64 @@
     if (s.length === 10) return `(${s.slice(0, 2)}) ${s.slice(2, 6)}-${s.slice(6)}`;
     return String(t || "");
   }
-
-  /* ---------- cartaz (SVG); logo: URL (tela) ou data: URL (PNG) ou null ---------- */
-  const T = (x, y, s, fs, w, fill, extra = "") =>
-    `<text x="${x}" y="${y}" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="${fs}" font-weight="${w}" fill="${fill}"${extra}>${esc(s)}</text>`;
   const cap = s => s.replace(/^./, c => c.toUpperCase());
+  const partesDia = iso => { const dt = new Date(iso + "T12:00:00"); return { sem: dt.toLocaleDateString("pt-BR", { weekday: "long" }).split("-")[0], num: dt.getDate(), mes: dt.toLocaleDateString("pt-BR", { month: "long" }), fds: dt.getDay() === 0 || dt.getDay() === 6 }; };
 
-  // conteúdo da folha branca (sem o cabeçalho e o rodapé); altura medida para encaixar
-  function conteudo(d, cols, p) {
-    const { cor, txt, chipTxt, chipBg, chipBorda, tel } = p;
-    const CW = (856 - (cols - 1) * 24) / cols;   // chip: 856 px de largura no total
-    let by = 0, out = "";
-
-    // chips centralizados; a última linha fica centralizada também
-    const chips = (lista, y0) => {
-      lista.forEach((t, i) => {
-        const l = Math.floor(i / cols), c = i % cols, n = Math.min(cols, lista.length - l * cols);
-        const x = 540 - (n * CW + (n - 1) * 24) / 2 + c * (CW + 24), y = y0 + l * 106;
-        out += `<rect x="${x}" y="${y}" width="${CW}" height="84" rx="42" fill="${chipBg}" stroke="${chipBorda}" stroke-width="2"/>` + T(x + CW / 2, y + 56, t, 38, 800, chipTxt);
-      });
-      return Math.ceil(lista.length / cols) * 106 - 22;
-    };
-    const rotulo = s => { out += T(540, by + 30, s, 26, 900, cor, ' letter-spacing="5"'); by += 56; };
-
-    if (d.manha.length || d.tarde.length) {
-      out += T(540, by + 66, `Horários livres ${d.rotuloDia}`, 66, 900, TINTA); by += 102;
-      const partes = [`Atendimento a cada ${d.serv.duracao || 30} min`];
-      if (d.barb) partes.push(`com ${d.barb.nome}`);
-      out += T(540, by + 30, partes.join(" · "), 32, 600, MUTED); by += 72;
-      if (d.manha.length) { rotulo("MANHÃ"); by += chips(d.manha, by) + 40; }
-      if (d.pausa) { out += T(540, by + 30, `Pausa para o almoço · ${d.pausa}`, 30, 600, MUTED); by += 64; }
-      if (d.tarde.length) { rotulo("TARDE"); by += chips(d.tarde, by) + 40; }
-      if (d.ultimo) { out += T(540, by + 30, `Último horário ${d.ultimo} · termina às ${d.termino}`, 30, 600, MUTED); by += 60; }
-    } else {
-      // sem horário livre: mensagem amigável + próxima vaga (se houver)
-      const titulo = !d.serv ? "Sem serviço cadastrado"
-        : d.fechado ? `${cap(d.rotuloDia)} não tem atendimento`
-        : `${cap(d.rotuloDia)} já está tudo marcado`;
-      const sub = !d.serv ? d.msg
-        : d.fechado ? (d.motivo || "Confira os próximos dias de atendimento.")
-        : "Vale chamar no WhatsApp: às vezes sobra um encaixe.";
-      const prox = d.proximo;
-      const linhasProx = prox ? Math.ceil(prox.horas.length / cols) : 0;
-      const alt = prox ? 222 + linhasProx * 106 + 20 : 180;
-      out += `<rect x="90" y="${by}" width="900" height="${alt}" rx="36" fill="${chipBg}"/>`;
-      out += T(540, by + 84, titulo, 46, 900, TINTA);
-      out += T(540, by + 134, sub, 30, 600, MUTED);
-      if (prox) {
-        out += T(540, by + 196, `Próximas vagas · ${prox.rotulo}`, 30, 800, cor);
-        chips(prox.horas, by + 222);
-      }
-      by += alt + 40;
-    }
-
-    // botão do WhatsApp e telefone
-    out += `<rect x="150" y="${by}" width="780" height="120" rx="60" fill="${cor}"/>` + T(540, by + 77, "Agende pelo WhatsApp", 44, 900, txt);
-    by += 120 + 30;
-    out += T(540, by + 28, "Chame no WhatsApp e garanta o seu horário", 30, 600, MUTED); by += 46;
-    if (tel) { out += T(540, by + 50, tel, 56, 900, TINTA); by += 74; }
-    return { out, altura: by };
-  }
-
-  function cartaz(d, fmt, logo, paraExportar) {
-    const L = BB.loja || {};
-    const nome = L.nome || "Sua barbearia", tel = fmtTel(L.whatsapp || L.telefone || "");
-    const cor = corDeDestaque();
-    const cols = fmt.h > 1500 ? 4 : 5;
-    const headerH = fmt.h > 1500 ? 420 : 320, footerH = 120;
-    const folhaTopo = headerH - 40, folhaBase = fmt.h - footerH - 40;
-    const boxW = 620, boxH = headerH - 100, boxX = (W - boxW) / 2, boxY = 50;
-
-    const p = {
-      cor, txt: txtSobre(cor), tel,
-      chipTxt: lumDe(cor) < .5 ? cor : TINTA,
-      chipBg: misturar(cor, BRANCO, .9), chipBorda: misturar(cor, BRANCO, .65)
-    };
-    const medida = conteudo(d, cols, p);
-
-    // fundo, folha, cabeçalho com a logo em cartão branco, rodapé
-    let svg = `<rect width="${fmt.w}" height="${fmt.h}" fill="${misturar(cor, BRANCO, .93)}"/>`
-      + `<rect x="50" y="${folhaTopo}" width="980" height="${folhaBase - folhaTopo}" rx="40" fill="${BRANCO}"/>`
-      + `<rect width="${fmt.w}" height="${headerH}" fill="${cor}"/>`
-      + `<rect x="${boxX}" y="${boxY}" width="${boxW}" height="${boxH}" rx="36" fill="${BRANCO}"/>`;
-    if (logo) svg += `<image href="${esc(logo)}" x="${boxX + 40}" y="${boxY + 30}" width="${boxW - 80}" height="${boxH - 60}" preserveAspectRatio="xMidYMid meet"/>`;
-    else svg += T(540, boxY + boxH / 2 + 22, nome, 60, 900, TINTA);
-    svg += `<rect y="${fmt.h - footerH}" width="${fmt.w}" height="${footerH}" fill="${cor}"/>`
-      + T(540, fmt.h - footerH / 2 + 10, "Vagas limitadas • Atendimento por ordem de agendamento", 30, 700, p.txt);
-
-    // conteúdo centralizado na folha; encolhe só se não couber
-    const topo = folhaTopo + 70, disponivel = folhaBase - 40 - topo;
-    const s = Math.min(1, disponivel / medida.altura);
-    const desloc = Math.min(140, Math.max(0, (disponivel - medida.altura * s) / 2));
-    svg += `<g transform="translate(0 ${topo + desloc}) translate(${W / 2} 0) scale(${s}) translate(${-W / 2} 0)">${medida.out}</g>`;
-
-    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${fmt.w} ${fmt.h}" width="${fmt.w}" height="${fmt.h}" font-family="Arial, Helvetica, sans-serif">`
-      + svg + `</svg>`;
-  }
-
-  /* ---------- modelos novos (aprovados em 11/12/2026): Noite, Noite neon, Linha do dia
-     e Linha do dia escura (o Relógio do dia saiu a pedido em 11/12). Desenhados em 1080×1920; no feed a arte
-     inteira encolhe para caber em 1350 de altura, com o fundo do modelo nas laterais. ---------- */
-  const MODELOS = [
-    ["classico", "Clássico", "#ffffff"],
-    ["noite", "Noite", "#0e0d0c"],
-    ["neon", "Noite neon", "#07070a"],
-    ["linha", "Linha do dia", "#ffffff"],
-    ["linhaEscura", "Linha do dia escura", "#0f0e0d"]
-  ];
-  const ESCUROS = { noite: 1, neon: 1, linhaEscura: 1 };
-  const MW = 1080, MH = 1920;
-  const F = "Arial, Helvetica, sans-serif", FB = "'Arial Black', Arial, sans-serif", FS = "Georgia, 'Times New Roman', serif";
-  const TX = (x, y, s, fs, w, fill, o = {}) => `<text x="${x}" y="${y}" text-anchor="${o.a || "middle"}" font-family="${o.f || F}" font-size="${fs}" font-weight="${w}" fill="${fill}"${o.ls ? ` letter-spacing="${o.ls}"` : ""}${o.extra || ""}>${esc(s)}</text>`;
-  const sobre = c => lumDe(c) > .6 ? TINTA : BRANCO;
-  // logo da barbearia, ou o nome escrito como marca quando não tem logo
-  function marcaM(M, x, y, w, h, escuro) {
-    const src = escuro ? M.logoEsc : M.logoClaro;
-    if (src) return `<image href="${esc(src)}" x="${x}" y="${y}" width="${w}" height="${h}" preserveAspectRatio="xMidYMid meet"/>`;
-    const tinta = escuro ? BRANCO : TINTA, cx = x + w / 2, cy = y + h / 2;
-    const [a, ...b] = M.nome.split(" ");
-    return TX(cx, cy - 18, a.toUpperCase(), Math.min(46, w / 8), 700, M.cor, { ls: 10 })
-      + TX(cx, cy + 58, b.join(" ") || a, Math.min(92, w / 5.5), 700, tinta, { f: FS });
-  }
-  // grade de horários centralizada; encolhe se passar da altura disponível
-  function gradeM(lista, cx, y0, cols, cw, ch, gap, maxH, desenha) {
-    let s = "";
-    lista.forEach((t, i) => {
-      const l = Math.floor(i / cols), c = i % cols, n = Math.min(cols, lista.length - l * cols);
-      const larg = n * cw + (n - 1) * gap, x = cx - larg / 2 + c * (cw + gap), y = y0 + l * (ch + gap);
-      s += desenha(t, x, y);
-    });
-    let h = lista.length ? Math.ceil(lista.length / cols) * (ch + gap) - gap : 0;
-    if (maxH && h > maxH) { const k = maxH / h; s = `<g transform="translate(${cx} ${y0}) scale(${k}) translate(${-cx} ${-y0})">${s}</g>`; h = maxH; }
-    return { s, h };
-  }
-  const brilho = (id, cor, f) => `<filter id="${id}" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="${f}" result="b"/><feFlood flood-color="${cor}" flood-opacity=".9"/><feComposite in2="b" operator="in" result="c"/><feMerge><feMergeNode in="c"/><feMergeNode in="SourceGraphic"/></feMerge></filter>`;
-  const rodapeWpp = (M, y, escuro) => `<rect x="130" y="${y}" width="820" height="128" rx="64" fill="${M.cor}"/>`
-    + `<g transform="translate(250 ${y + 64})"><circle r="34" fill="${sobre(M.cor)}" fill-opacity=".16"/><path d="M-14 12 l3-10 a16 16 0 1 1 7 7 z" fill="none" stroke="${sobre(M.cor)}" stroke-width="4" stroke-linejoin="round"/></g>`
-    + TX(570, y + 82, "Agende pelo WhatsApp", 48, 900, sobre(M.cor)) + (M.tel ? TX(540, y + 204, M.tel, 54, 800, escuro ? BRANCO : TINTA) : "");
-  const vagasTxt = M => M.todos.length === 1 ? "1 horário livre" : M.todos.length + " horários livres";
-
-  // dados que os modelos novos usam: dia, horários livres e a grade inteira do dia (para livre x ocupado)
-  function ctxModelo(d, cor, logoEsc, logoClaro) {
-    const L = BB.loja || {}, h = BB.horarioDoDia(d.data) || {}, dt = new Date(d.data + "T12:00:00");
+  /* ---------- o que a arte precisa saber do dia ---------- */
+  function contexto(d) {
+    const L = BB.loja || {}, h = BB.horarioDoDia(d.data) || {}, p = partesDia(d.data);
     const dur = (d.serv && d.serv.duracao) || 30, passo = Math.max(5, +(BB.C && BB.C.intervaloMin) || 30);
-    let abre = toMin(h.abre || "09:00"), fecha = toMin(h.fecha || "18:00");
-    if (d.barb) { if (d.barb.inicio) abre = Math.max(abre, toMin(d.barb.inicio)); if (d.barb.fim) fecha = Math.min(fecha, toMin(d.barb.fim)); }
-    const pI = h.pausaIni ? toMin(h.pausaIni) : null, pF = h.pausaFim ? toMin(h.pausaFim) : null;
-    const slots = [];
-    for (let t = abre; t + dur <= fecha && slots.length < 96; t += passo) { if (pI != null && pF != null && t < pF && t + dur > pI) continue; slots.push(hhmmDe(t)); }
-    const todos = d.manha.concat(d.tarde);
+    const livres = d.manha.concat(d.tarde), tem = new Set(livres), grade = new Set(livres);
+    const agora = est.dia === "hoje" ? U.agoraMin() : -1;
+    let restaHora = false;
+    if (h.aberto) {
+      let abre = toMin(h.abre || "09:00"), fecha = toMin(h.fecha || "18:00");
+      if (d.barb) { if (d.barb.inicio) abre = Math.max(abre, toMin(d.barb.inicio)); if (d.barb.fim) fecha = Math.min(fecha, toMin(d.barb.fim)); }
+      const pI = h.pausaIni ? toMin(h.pausaIni) : null, pF = h.pausaFim ? toMin(h.pausaFim) : null;
+      for (let t = abre, n = 0; t + dur <= fecha && n < 96; t += passo, n++) {
+        if (pI != null && pF != null && t < pF && t + dur > pI) continue;
+        if (t <= agora) continue;               // o que já passou não é vaga perdida: fica fora do placar
+        restaHora = true; grade.add(hhmmDe(t));
+      }
+    }
+    const vazio = !livres.length, prox = d.proximo && partesDia(d.proximo.data);
     return {
-      cor, d, nome: L.nome || "Sua barbearia", tel: fmtTel(L.whatsapp || L.telefone || ""), logoEsc, logoClaro,
-      todos, livres: new Set(todos), slots, abre, fecha, pI, pF, passo, corte: pI != null ? pI : 720,
-      amanha: est.dia === "amanha", diaSem: cap(dt.toLocaleDateString("pt-BR", { weekday: "long" })), diaNum: dt.getDate(),
-      mes: dt.toLocaleDateString("pt-BR", { month: "short" }).replace(".", "").toUpperCase(), mesLongo: dt.toLocaleDateString("pt-BR", { month: "long" })
+      nome: L.nome || "Sua barbearia", tel: fmtTel(L.whatsapp || L.telefone || ""), barb: d.barb ? d.barb.nome : "",
+      quando: d.rotuloDia, Quando: cap(d.rotuloDia), diaSem: cap(p.sem), diaNum: p.num, mes: p.mes,
+      vazio, fechado: d.fechado, fim: vazio && !d.fechado && !restaHora,
+      prox: prox ? `${prox.fds ? "no" : "na"} ${prox.sem}, ${prox.num} de ${prox.mes}` : "",
+      horas: vazio ? (d.proximo ? d.proximo.horas : []) : livres,
+      slots: [...grade].sort().map(t => ({ t, livre: tem.has(t) }))
     };
   }
 
-  /* 1. Noite: fundo escuro, brilho da cor da barbearia, horários em cápsulas */
-  function mNoite(M) {
-    const cor = M.cor, tx = misturar(cor, BRANCO, .15);
-    let s = `<defs><radialGradient id="g1" cx="50%" cy="18%" r="70%"><stop offset="0" stop-color="${cor}" stop-opacity=".45"/><stop offset="1" stop-color="${cor}" stop-opacity="0"/></radialGradient></defs>`
-      + `<rect width="${MW}" height="${MH}" fill="#0e0d0c"/><rect width="${MW}" height="${MH}" fill="url(#g1)"/>`
-      + `<rect x="40" y="40" width="${MW - 80}" height="${MH - 80}" rx="44" fill="none" stroke="${cor}" stroke-opacity=".5" stroke-width="3"/>`
-      + marcaM(M, 340, 110, 400, 360, true)
-      + TX(540, 560, M.amanha ? "AGENDA DE AMANHÃ" : "AGENDA DE HOJE", 30, 700, tx, { ls: 12 })
-      + TX(540, 660, M.diaSem + ", " + M.diaNum, 92, 700, BRANCO, { f: FS });
-    let y = 780, mio = "";
-    [["MANHÃ", M.d.manha], ["TARDE", M.d.tarde]].filter(b => b[1].length).forEach(([nome, lista]) => {
-      mio += `<line x1="140" y1="${y + 20}" x2="400" y2="${y + 20}" stroke="${cor}" stroke-opacity=".5" stroke-width="2"/><line x1="680" y1="${y + 20}" x2="940" y2="${y + 20}" stroke="${cor}" stroke-opacity=".5" stroke-width="2"/>`
-        + TX(540, y + 32, nome, 32, 700, tx, { ls: 8 });
-      y += 70;
-      const g = gradeM(lista, 540, y, 3, 250, 88, 20, 0, (t, x, yy) => `<rect x="${x}" y="${yy}" width="250" height="88" rx="44" fill="${cor}" fill-opacity=".12" stroke="${cor}" stroke-width="3"/>` + TX(x + 125, yy + 60, t, 46, 800, BRANCO));
-      mio += g.s; y += g.h + 44;
-    });
-    const altN = y - 780, kN = Math.min(1, 750 / altN);
-    s += `<g transform="translate(540 ${780 + Math.max(0, (750 - altN * kN) / 2)}) scale(${kN.toFixed(4)}) translate(-540 -780)">${mio}</g>`;
-    const by = 1560;
-    s += `<rect x="130" y="${by}" width="820" height="128" rx="64" fill="${cor}"/>` + TX(540, by + 82, "Chame no WhatsApp", 50, 900, sobre(cor))
-      + (M.tel ? TX(540, by + 200, M.tel, 54, 800, BRANCO) : "") + TX(540, by + 250, "Vagas limitadas · por ordem de chegada no WhatsApp", 26, 600, "#bdb5aa");
-    return s;
+  /* ---------- cor, fotos e logos da barbearia ---------- */
+  function corDaMarca() {
+    const cs = getComputedStyle(document.documentElement);
+    return ["--d-forte", "--accent"].map(v => cs.getPropertyValue(v).trim()).find(c => /^#[0-9a-f]{6}$/i.test(c)) || PADRAO;
   }
-
-  /* 2. Noite neon: letreiro aceso, cada horário brilhando */
-  function mNeon(M) {
-    const cor = M.cor, n = misturar(cor, BRANCO, .25);
-    const contorno = (y, txt) => TX(540, y, txt, 104, 900, "none", { f: FB, extra: ` stroke="${n}" stroke-width="4"` });
-    let s = `<defs>${brilho("nz", cor, 10)}${brilho("nz2", cor, 22)}</defs><rect width="${MW}" height="${MH}" fill="#07070a"/>`
-      + `<rect x="60" y="60" width="${MW - 120}" height="${MH - 120}" rx="60" fill="none" stroke="${cor}" stroke-width="5" filter="url(#nz)" opacity=".85"/>`
-      + marcaM(M, 390, 120, 300, 250, true)
-      + `<g filter="url(#nz2)">${contorno(520, "HORÁRIOS")}${contorno(630, M.amanha ? "LIVRES AMANHÃ" : "LIVRES HOJE")}</g>`
-      + TX(540, 700, M.diaSem + " · " + M.diaNum + " " + M.mes + " · " + vagasTxt(M), 32, 700, "#d8d2ca", { ls: 2 });
-    const g = gradeM(M.todos, 540, 0, 3, 260, 104, 30, 740, (t, x, y) => `<rect x="${x}" y="${y}" width="260" height="104" rx="22" fill="#0d0d12" stroke="${cor}" stroke-width="4" filter="url(#nz)"/>` + TX(x + 130, y + 70, t, 52, 800, BRANCO));
-    s += `<g transform="translate(0 ${790 + Math.max(0, (740 - g.h) / 2)})">${g.s}</g>` + rodapeWpp(M, 1580, true);
-    return s;
-  }
-
-  /* 3. Linha do dia: o dia desenhado numa régua, vagas acesas, e a lista grande */
-  function mLinha(M) {
-    const cor = M.cor, ink = TINTA, claro = misturar(cor, BRANCO, .88);
-    let s = `<rect width="${MW}" height="${MH}" fill="#ffffff"/><rect width="${MW}" height="16" fill="${cor}"/>`
-      + marcaM(M, 340, 70, 400, 330, false)
-      + TX(540, 500, M.amanha ? "Horários livres amanhã" : "Horários livres", 84, 800, ink) + TX(540, 570, M.diaSem + ", " + M.diaNum + " de " + M.mesLongo, 36, 600, MUTED);
-    const h0 = Math.floor(M.abre / 60) * 60, h1 = Math.max(h0 + 60, Math.ceil(M.fecha / 60) * 60);
-    const x0 = 110, x1 = 970, px = m => x0 + (m - h0) / (h1 - h0) * (x1 - x0);
-    const agora = M.d.data === U.hoje() ? U.agoraMin() : -1;
-    s += `<rect x="${x0}" y="660" width="${x1 - x0}" height="70" rx="35" fill="#efebe6"/>`;
-    M.slots.forEach(t => { const m = toMin(t), on = M.livres.has(t);
-      s += `<rect x="${(px(m) + 2).toFixed(1)}" y="666" width="${Math.max(2, px(m + M.passo) - px(m) - 4).toFixed(1)}" height="58" rx="10" fill="${on ? cor : "#d9d3cc"}"${on ? "" : ` opacity="${m <= agora ? ".3" : ".6"}"`}/>`; });
-    if (M.pI != null && M.pF != null && M.pF > M.pI) s += `<rect x="${(px(M.pI) + 2).toFixed(1)}" y="666" width="${(px(M.pF) - px(M.pI) - 4).toFixed(1)}" height="58" rx="10" fill="#ffffff" stroke="#d9d3cc" stroke-width="2"/>` + (px(M.pF) - px(M.pI) > 70 ? TX((px(M.pI) + px(M.pF)) / 2, 704, "almoço", 20, 700, "#9a9087") : "");
-    const salto = (h1 - h0) / 60 > 12 ? 3 : 2;
-    for (let h = h0 / 60; h <= h1 / 60; h += salto) s += TX(px(h * 60), 780, h + "h", 26, 700, "#9a9087");
-    s += `<rect x="${x0}" y="820" width="26" height="26" rx="6" fill="${cor}"/>` + TX(x0 + 40, 842, "livre", 26, 700, ink, { a: "start" })
-      + `<rect x="${x0 + 160}" y="820" width="26" height="26" rx="6" fill="#d9d3cc"/>` + TX(x0 + 200, 842, "ocupado", 26, 700, ink, { a: "start" });
-    let y = 920, mio = "";
-    [["MANHÃ", M.d.manha], ["TARDE", M.d.tarde]].filter(b => b[1].length).forEach(([nome, lista]) => {
-      mio += TX(x0, y, nome, 30, 800, cor, { a: "start", ls: 6 }); y += 30;
-      const g = gradeM(lista, 540, y, 4, 200, 100, 20, 0, (t, x, yy) => `<rect x="${x}" y="${yy}" width="200" height="100" rx="18" fill="${claro}"/><rect x="${x}" y="${yy}" width="10" height="100" rx="5" fill="${cor}"/>` + TX(x + 105, yy + 66, t, 44, 800, ink));
-      mio += g.s; y += g.h + 60;
-    });
-    const altL = y - 920, k = Math.min(1, 620 / altL);   // cabe entre a régua e o botão
-    s += `<g transform="translate(540 ${920 + Math.max(0, (620 - altL * k) / 2)}) scale(${k.toFixed(4)}) translate(-540 -920)">${mio}</g>`;
-    const by = 1580;
-    s += `<rect x="110" y="${by}" width="860" height="124" rx="62" fill="${cor}"/>` + TX(540, by + 80, "Agende pelo WhatsApp", 48, 800, sobre(cor))
-      + (M.tel ? TX(540, by + 200, M.tel, 52, 800, ink) : "");
-    return s;
-  }
-
-  /* 4. Linha do dia escura: cada horário do dia numa linha, livre aceso e ocupado apagado */
-  function mLinhaEscura(M) {
-    const cor = M.cor, agora = M.d.data === U.hoje() ? U.agoraMin() : -1;
-    let s = `<defs>${brilho("le", cor, 9)}<radialGradient id="lg" cx="50%" cy="0%" r="80%"><stop offset="0" stop-color="${cor}" stop-opacity=".35"/><stop offset="1" stop-color="${cor}" stop-opacity="0"/></radialGradient></defs>`
-      + `<rect width="${MW}" height="${MH}" fill="#0f0e0d"/><rect width="${MW}" height="900" fill="url(#lg)"/>`
-      + marcaM(M, 340, 80, 400, 320, true)
-      + TX(540, 500, "O seu horário está aqui", 64, 800, BRANCO)
-      + TX(540, 560, M.diaSem + ", " + M.diaNum + " · " + vagasTxt(M), 32, 600, "#bdb5aa");
-    const manha = M.slots.filter(t => toMin(t) < M.corte), tarde = M.slots.filter(t => toMin(t) >= M.corte);
-    const linhas = Math.max(manha.length, tarde.length, 1), passoY = Math.min(76, 900 / linhas), alt = passoY * .82, k = alt / 62;
-    const col = (lista, x, titulo) => {
-      if (!lista.length) return "";
-      let o = TX(x + 190, 624, titulo, 28, 800, cor, { ls: 8 });
-      lista.forEach((t, i) => {
-        const on = M.livres.has(t), pass = !on && toMin(t) <= agora, y = 650 + i * passoY;
-        o += `<rect x="${x}" y="${y.toFixed(1)}" width="380" height="${alt.toFixed(1)}" rx="${(16 * k).toFixed(1)}" fill="${on ? cor : "#1d1b19"}"${on ? ' filter="url(#le)"' : ""}/>`
-          + TX(x + 36, (y + alt * .71).toFixed(1), t, Math.round(36 * k), 800, on ? sobre(cor) : "#5c5650", { a: "start" })
-          + TX(x + 350, (y + alt * .69).toFixed(1), on ? "livre" : pass ? "passou" : "ocupado", Math.round(28 * k), 700, on ? sobre(cor) : "#5c5650", { a: "end" });
-      });
-      return o;
-    };
-    s += col(manha, 100, "MANHÃ") + col(tarde, 600, "TARDE") + rodapeWpp(M, 1600, true);
-    return s;
-  }
-
-  const DESENHOS = { noite: mNoite, neon: mNeon, linha: mLinha, linhaEscura: mLinhaEscura };
-  // arte de um modelo novo, no formato pedido (feed: encolhe e centraliza)
-  function cartazModelo(chave, d, fmt, logoEsc, logoClaro) {
-    const M = ctxModelo(d, corDeDestaque(), logoEsc, logoClaro), corpo = DESENHOS[chave](M);
-    const fundo = (MODELOS.find(m => m[0] === chave) || [])[2] || "#ffffff";
-    let svg;
-    if (fmt.h >= MH) svg = corpo;
-    else { const k = fmt.h / MH; svg = `<rect width="${fmt.w}" height="${fmt.h}" fill="${fundo}"/><g transform="translate(${((fmt.w - MW * k) / 2).toFixed(1)} 0) scale(${k.toFixed(5)})">${corpo}</g>`; }
-    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${fmt.w} ${fmt.h}" width="${fmt.w}" height="${fmt.h}" font-family="${F}">${svg}</svg>`;
-  }
-
-  /* ---------- logo sem quadrado: tira o fundo pela cor da borda ----------
-     A logo da ficha vem como imagem quadrada (fundo colorido). Aqui o fundo
-     sai: pixels da cor da borda, ligados à borda, viram transparentes; a
-     imagem é aparada. Sai data: URL (PNG), que também serve ao canvas. */
-  const cacheLogos = new Map();   // endereço -> { data, prom }
-  function carregarImg(src) {
-    return new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = src; });
-  }
-  async function limparLogo(url) {
-    if (!url) return null;
-    if (url.startsWith("data:")) return url;
-    const ja = cacheLogos.get(url);
-    if (ja) return ja.feito ? ja.data : ja.prom;
-    const prom = (async () => {
-      try {
-        const r = await fetch(url, { mode: "cors" });
-        if (!r.ok) return null;
-        const img = await carregarImg(URL.createObjectURL(await r.blob()));
-        const w = img.naturalWidth, h = img.naturalHeight;
-        const cv = document.createElement("canvas"); cv.width = w; cv.height = h;
-        const cx = cv.getContext("2d", { willReadFrequently: true });
-        cx.drawImage(img, 0, 0);
-        const im = cx.getImageData(0, 0, w, h), px = im.data;
-        // cor do fundo: a mais comum entre os pixels da borda
-        const cont = {}; let borda = 0, transp = 0;
-        const olha = (x, y) => { const i = (y * w + x) * 4; borda++; if (px[i + 3] < 10) { transp++; return; } const k = (px[i] >> 4) + "," + (px[i + 1] >> 4) + "," + (px[i + 2] >> 4); cont[k] = (cont[k] || 0) + 1; };
-        for (let x = 0; x < w; x++) { olha(x, 0); olha(x, h - 1); }
-        for (let y = 0; y < h; y++) { olha(0, y); olha(w - 1, y); }
-        // imagem já sem fundo (arte em PNG transparente): só apara, não apaga cor nenhuma
-        const jaTransp = transp > borda * .6;
-        const top = jaTransp ? [0, 0, 0] : (Object.keys(cont).sort((a, b) => cont[b] - cont[a])[0] || "0,0,0").split(",").map(v => (+v << 4) + 8);
-        const perto = jaTransp ? (i => px[i + 3] < 10) : (i => Math.hypot(px[i] - top[0], px[i + 1] - top[1], px[i + 2] - top[2]) < 70);
-        const fundo = new Uint8Array(w * h), fila = [];
-        const marca = p => { if (!fundo[p] && perto(p * 4)) { fundo[p] = 1; fila.push(p); } };
-        for (let x = 0; x < w; x++) { marca(x); marca((h - 1) * w + x); }
-        for (let y = 0; y < h; y++) { marca(y * w); marca(y * w + w - 1); }
-        while (fila.length) {
-          const p = fila.pop(), x = p % w, y = (p - x) / w;
-          if (x > 0) marca(p - 1); if (x < w - 1) marca(p + 1);
-          if (y > 0) marca(p - w); if (y < h - 1) marca(p + w);
-        }
-        let x0 = w, y0 = h, x1 = -1, y1 = -1;
-        for (let p = 0; p < w * h; p++) {
-          if (fundo[p]) { px[p * 4 + 3] = 0; continue; }
-          const x = p % w, y = (p - x) / w;
-          if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
-        }
-        if (x1 < 0) return null;
-        const m = 4, cw = x1 - x0 + 1 + m * 2, ch = y1 - y0 + 1 + m * 2;
-        cx.putImageData(im, 0, 0);
-        const out = document.createElement("canvas"); out.width = cw; out.height = ch;
-        out.getContext("2d").drawImage(cv, x0 - m, y0 - m, cw, ch, 0, 0, cw, ch);
-        URL.revokeObjectURL(img.src);
-        const data = out.toDataURL("image/png");
-        return data;
-      } catch (e) { return null; }
-    })();
-    const fim = prom.then(r => { cacheLogos.set(url, { data: r, prom: null, feito: true }); return r; });
-    cacheLogos.set(url, { data: null, prom: fim });
-    return fim;
-  }
-  // logos: a do cartaz clássico, e as artes para fundo escuro e claro dos modelos novos
+  // artes para fundo escuro e claro, se a barbearia tiver; senão a logo da ficha serve às duas
   function urlsLogo() {
     const L = BB.loja || {}, a = (L.tema && L.tema.artes) || {}, u = x => (x && BB.urlArq ? BB.urlArq(x) : x) || "";
     const base = (BB.C && BB.C.logo) || "";
-    return { classico: base, esc: u(a.escuro) || u(L.logo_arte_url) || base, claro: u(a.claro) || base };
+    return { esc: u(a.escuro) || u(L.logo_arte_url) || base, claro: u(a.claro) || base };
   }
-  const usaModeloNovo = d => modeloAtual() !== "classico" && DESENHOS[modeloAtual()] && (d.manha.length || d.tarde.length);
-  function montar(d, fmt, logos, chave) {
-    chave = chave || modeloAtual();
-    if (chave !== "classico" && DESENHOS[chave] && (d.manha.length || d.tarde.length)) return cartazModelo(chave, d, fmt, logos.esc, logos.claro);
-    return cartaz(d, fmt, logos.classico, true);
+  let kit = null;   // fontes, logos e foto já carregadas: com elas em mãos a tela desenha na hora
+  const chaveKit = () => { const u = urlsLogo(); return [u.esc, u.claro, fotoAtual()].join("|"); };
+  async function preparar() {
+    const chave = chaveKit(); if (kit && kit.chave === chave) return kit;
+    const u = urlsLogo(), f = fotoAtual();
+    const [, foto, logoEsc, logoClaro] = await Promise.all([A.carregarFontes(), A.carregarFoto(f), A.carregarLogo(u.esc), A.carregarLogo(u.claro)]);
+    const k = { chave, foto, fotoChave: f, logoEsc: logoEsc || logoClaro, logoClaro: logoClaro || logoEsc };
+    if (foto) kit = k;   // foto que falhou (sem internet) tenta de novo na próxima
+    return k;
   }
+  const desenho = (k, chave, M, fmt, larg, cv) => A.desenhar(chave, M, fmt.h, Object.assign({ pal: A.paleta(corDaMarca()) }, k), larg, cv);
+
   async function gerarPNG(fmtKey) {
-    const fmt = FORMATOS[fmtKey], d = dados(), ul = urlsLogo();
-    const [c, e, cl] = await Promise.all([limparLogo(ul.classico), limparLogo(ul.esc), limparLogo(ul.claro)]);
-    const svg = montar(d, fmt, { classico: c, esc: e || c, claro: cl || c });
-    const blobSvg = new Blob([svg], { type: "image/svg+xml;charset=utf-8" });
-    const u = URL.createObjectURL(blobSvg);
-    try {
-      const img = new Image();
-      await new Promise((res, rej) => { img.onload = res; img.onerror = () => rej(new Error("imagem")); img.src = u; });
-      const cv = document.createElement("canvas"); cv.width = fmt.w; cv.height = fmt.h;
-      const cx = cv.getContext("2d"); cx.drawImage(img, 0, 0, fmt.w, fmt.h);
-      return await new Promise((res, rej) => cv.toBlob(b => b ? res(b) : rej(new Error("png")), "image/png"));
-    } finally { URL.revokeObjectURL(u); }
+    const d = dados(); if (!d || !d.serv) throw new Error((d && d.msg) || "Sem dados para a arte.");
+    const cv = desenho(await preparar(), modeloAtual(), contexto(d), FORMATOS[fmtKey], W);
+    return new Promise((res, rej) => cv.toBlob(b => b ? res(b) : rej(new Error("png")), "image/png"));
   }
   const nomeArquivo = fmtKey => `horarios-${(BB.C && BB.C.id) || "barbearia"}-${dados().data}-${fmtKey}.png`;
 
@@ -487,7 +193,7 @@
     const blob = await gerarPNG(fmtKey);
     const file = new File([blob], nomeArquivo(fmtKey), { type: "image/png" });
     if (navigator.canShare && navigator.canShare({ files: [file] })) {
-      try { await navigator.share({ files: [file], title: "Horários livres", text: "Horários livres de hoje" }); }
+      try { await navigator.share({ files: [file], title: "Horários livres", text: `Horários livres de ${dados().rotuloDia}` }); }
       catch (e) { if (e && e.name !== "AbortError") baixar(fmtKey); }
     } else {
       P.toast("Este aparelho não compartilha imagem daqui. Baixei o arquivo para você.");
@@ -496,32 +202,24 @@
   }
 
   /* ---------- tela ---------- */
-  // logos prontas para a tela: a limpa se já existe; senão a original, e redesenha quando a limpa chegar
-  let esperando = false;
-  function logosNaTela() {
-    const u = urlsLogo(), out = {};
-    let falta = false;
-    for (const k of ["classico", "esc", "claro"]) {
-      const url = u[k]; if (!url) { out[k] = null; continue; }
-      const c = cacheLogos.get(url);
-      if (c && c.feito) out[k] = c.data || url;      // não deu para limpar: usa a original
-      else { out[k] = url; falta = true; limparLogo(url); }
-    }
-    if (falta && !esperando) {
-      esperando = true;
-      Promise.all(Object.values(u).filter(Boolean).map(x => limparLogo(x))).then(() => { esperando = false; if (P.view === "divulgacao" && !P.digitando()) desenharArte(); });
-    }
-    return out;
-  }
-  const svgImg = svg => "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+  let vez = 0;
   function desenharArte() {
-    const p = $("#dvPrev"), d = dados(); if (!p || !d) return;
-    const logos = logosNaTela(), fmt = FORMATOS[est.fmt] || FORMATOS.stories;
-    p.innerHTML = montar(d, fmt, logos);
-    const mods = $("#dvMods");
-    if (mods) mods.innerHTML = MODELOS.map(([k, nome]) => `<button class="dv-mod${modeloAtual() === k ? " on" : ""}" data-modelo="${k}" aria-pressed="${modeloAtual() === k}"><img alt="" src="${svgImg(montar(d, FORMATOS.stories, logos, k))}">${esc(nome)}</button>`).join("");
-    const nota = $("#dvNota");
-    if (nota) nota.hidden = !(modeloAtual() !== "classico" && !usaModeloNovo(d));
+    const k = kit && kit.chave === chaveKit() ? kit : null, minha = ++vez;
+    if (k) return pintar(k);
+    preparar().then(k => { if (minha === vez && P.view === "divulgacao") pintar(k); });
+  }
+  function pintar(k) {
+    const p = $("#dvPrev"), d = dados(); if (!p || !d || !d.serv) return;
+    const M = contexto(d), fmt = FORMATOS[est.fmt] || FORMATOS.stories, cv = p.querySelector("canvas");
+    desenho(k, modeloAtual(), M, fmt, W, cv);
+    cv.setAttribute("aria-label", `Arte ${nomeModelo(modeloAtual())}: ${M.horas.length ? M.horas.join(", ") : "sem horário livre"}`);
+    p.classList.add("pronta");
+    document.querySelectorAll("#dvMods [data-modelo]").forEach(b => desenho(k, b.dataset.modelo, M, fmt, 264, b.querySelector("canvas")));
+  }
+  function marcarEscolha() {
+    document.querySelectorAll("#dvMods [data-modelo]").forEach(b => { const on = b.dataset.modelo === modeloAtual(); b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); });
+    document.querySelectorAll("#dvFotos [data-foto-arte]").forEach(b => { const on = b.dataset.fotoArte === fotoAtual(); b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); });
+    const f = $("#dvFotos"); if (f) f.hidden = !A.COM_FOTO[modeloAtual()];
   }
   function render() {
     const main = $("#main"); if (!main || !BB.loja) return;
@@ -532,29 +230,40 @@
     const d = dados();
     const opcBarb = `<option value="geral"${est.barb === "geral" ? " selected" : ""}>Geral (todos os barbeiros)</option>` + barbs.map(b => `<option value="${esc(b.id)}"${est.barb === b.id ? " selected" : ""}>${esc(b.nome)}</option>`).join("");
     const opcServ = servs.map(s => `<option value="${esc(s.id)}"${est.serv === s.id ? " selected" : ""}>${esc(s.nome)} (${s.duracao || 30} min)</option>`).join("");
-    main.innerHTML = P.topo("Divulgação de horários") + `
-      <div class="dv-ctl">
-        <div class="dv-linha">
-          <div class="dv-grupo"><span>Dia</span><div>${botoes([["hoje", "Hoje"], ["amanha", "Amanhã"]], est.dia, "dia")}</div></div>
-          <label>Barbeiro<select id="dvBarb">${opcBarb}</select></label>
-          <label>Duração do intervalo (serviço)<select id="dvServ">${opcServ}</select></label>
-          <div class="dv-grupo"><span>Formato</span><div>${botoes([["stories", FORMATOS.stories.rotulo], ["feed", FORMATOS.feed.rotulo]], est.fmt, "fmt")}</div></div>
+    const mods = A.MODELOS.map(([k, n]) => `<button type="button" class="dv-mod" data-modelo="${k}"><canvas width="264" height="${Math.round(264 * fmt.h / W)}"></canvas>${esc(n)}</button>`).join("");
+    const fts = (BB.FOTOS || []).map(([k, n]) => `<button type="button" class="dv-foto" data-foto-arte="${k}" aria-label="${esc(n)}" title="${esc(n)}"><img src="../visual/mini-${k}.webp" alt=""></button>`).join("");
+    main.innerHTML = P.topo("Divulgação de horários") + (!d.serv ? `<div class="card"><p style="margin:0">${esc(d.msg)}</p></div>` : `
+      <div class="dv">
+        <div class="dv-esq">
+          <div class="dv-linha">
+            <div class="dv-grupo"><span>Dia</span><div>${botoes([["hoje", "Hoje"], ["amanha", "Amanhã"]], est.dia, "dia")}</div></div>
+            <div class="dv-grupo"><span>Formato</span><div>${botoes([["stories", "Stories"], ["feed", "Feed"]], est.fmt, "fmt")}</div></div>
+          </div>
+          <div class="dv-linha">
+            <label>Barbeiro<select id="dvBarb">${opcBarb}</select></label>
+            <label>Serviço<select id="dvServ">${opcServ}</select></label>
+          </div>
+          <div class="dv-grupo"><span>Modelo</span><div class="dv-mods ${est.fmt}" id="dvMods">${mods}</div></div>
+          <div class="dv-grupo" id="dvFotos" hidden><span>Foto</span><div>${fts}</div></div>
         </div>
-      </div>
-      <div class="dv-grupo" style="margin-bottom:14px"><span>Modelo da arte</span><div class="dv-mods" id="dvMods"></div></div>
-      <p class="dv-nota" id="dvNota" hidden>Sem horário livre neste dia: a arte sai no modelo Clássico, que mostra a próxima vaga.</p>
-      <div class="dv-prev ${est.fmt}" id="dvPrev"></div>
-      <div class="dv-acoes">
-        <button class="btn prim" id="dvBaixar">Baixar PNG ${esc(fmt.rotulo)}</button>
-        <button class="btn" id="dvCompartilhar">Compartilhar</button>
-      </div>
-      <p class="dv-aviso">A arte é montada com a agenda de agora: quando alguém marca ou cancela, ela muda na próxima vez que você abrir esta tela. Os horários já marcados não aparecem. Para o cliente, o mesmo horário também some do link de agendamento.</p>`;
+        <div class="dv-dir">
+          <div class="dv-prev ${est.fmt}" id="dvPrev"><canvas width="${fmt.w}" height="${fmt.h}" role="img" aria-label="Montando a arte"></canvas></div>
+          <div class="dv-acoes">
+            <button class="btn prim" id="dvCompartilhar">Compartilhar</button>
+            <button class="btn" id="dvBaixar">Baixar imagem</button>
+          </div>
+          <p class="dv-aviso">A arte usa a agenda de agora. Se alguém marcar ou cancelar depois, volte aqui e gere outra.</p>
+        </div>
+      </div>`);
+    if (!d.serv) { main.onclick = null; return; }
+    marcarEscolha();
 
     main.onclick = e => {
       const b = e.target.closest("button"); if (!b) return;
       if (b.dataset.dia) { est.dia = b.dataset.dia; return render(); }
       if (b.dataset.fmt) { est.fmt = b.dataset.fmt; return render(); }
-      if (b.dataset.modelo) { est.modelo = b.dataset.modelo; try { localStorage.setItem(chaveModelo(), est.modelo); } catch (_) {} return desenharArte(); }
+      if (b.dataset.modelo) { est.modelo = b.dataset.modelo; guardar("modelo", est.modelo); marcarEscolha(); return desenharArte(); }
+      if (b.dataset.fotoArte) { est.foto = b.dataset.fotoArte; guardar("foto", est.foto); marcarEscolha(); return desenharArte(); }
       if (b.id === "dvBaixar") return P.tentar(() => baixar(est.fmt));
       if (b.id === "dvCompartilhar") return P.tentar(() => compartilhar(est.fmt));
     };

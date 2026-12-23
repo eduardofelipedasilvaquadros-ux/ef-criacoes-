@@ -1,0 +1,9 @@
+Fontes (SIL Open Font License 1.1, http://scripts.sil.org/OFL):
+- league-gothic.woff2: Copyright 2020 The League Gothic Project Authors (https://github.com/theleagueof/league-gothic)
+- tilt-neon.woff2: Copyright 2019 The Tilt Project Authors (https://github.com/googlefonts/Tilt-Fonts)
+
+Fotos (Wikimedia Commons, CC0, recortadas e com cor ajustada):
+- poste.webp: Baber's pole up close (Unsplash).jpg
+- navalha.webp: Christoffer Engström 2017-01-13 (Unsplash).jpg
+- degrade.webp: Fashion stylists in Iran - Beauty Salon 11.jpg
+- caramelo.webp: Hair salon - Arlington, MA.jpg
