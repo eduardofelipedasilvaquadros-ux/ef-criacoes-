@@ -88,28 +88,33 @@ gl_FragColor=vec4(clamp(f,0.,1.),1.);}`;
 
   /* ---------- 2 · lente nas peças que flutuam ---------- */
   const chrome = /Chrome\/(\d+)/.exec(navigator.userAgent), lentes = !!chrome && +chrome[1] >= 113 && !fraco && !/iPhone|iPad/.test(navigator.userAgent);
-  let defs = null, nl = 0;
-  function lente(el, forca) {
-    if (!lentes || !el || el._lente) return; el._lente = true;
-    if (!defs) { const s = document.createElementNS("http://www.w3.org/2000/svg", "svg"); s.setAttribute("width", 0); s.setAttribute("height", 0); s.style.position = "absolute"; s.setAttribute("aria-hidden", "true"); document.body.appendChild(s); defs = s; }
-    const id = "lente" + (++nl); let tam = "";
+  let defs = null, nl = 0; const feitas = new Map();   // peças do mesmo tamanho dividem a mesma lente
+  function desenhaLente(w, h, raio, forca, fosco) {
+    const chave = [w, h, raio, forca, fosco].join("x"); if (feitas.has(chave)) return feitas.get(chave);
+    if (feitas.size > 70) feitas.forEach((v, k) => { if (!document.querySelector(`[data-lente="${v}"]`)) { const x = document.getElementById(v); if (x) x.remove(); feitas.delete(k); } });
+    if (!defs) { defs = document.createElementNS("http://www.w3.org/2000/svg", "svg"); defs.setAttribute("width", 0); defs.setAttribute("height", 0); defs.style.position = "absolute"; defs.setAttribute("aria-hidden", "true"); document.body.appendChild(defs); }
+    const id = "lente" + (++nl), e = 2, W = Math.ceil(w / e), H = Math.ceil(h / e), r = Math.min(raio, w / 2, h / 2) / e, B = Math.min(26, h / 2.4) / e;
+    const c = document.createElement("canvas"); c.width = W; c.height = H; const x = c.getContext("2d"), im = x.createImageData(W, H), p = im.data;
+    for (let j = 0, o = 0; j < H; j++) for (let i = 0; i < W; i++, o += 4) {
+      const px = i + .5 - W / 2, py = j + .5 - H / 2, qx = Math.abs(px) - W / 2 + r, qy = Math.abs(py) - H / 2 + r, mx = Math.max(qx, 0), my = Math.max(qy, 0), l = Math.hypot(mx, my);
+      const d = l + Math.min(Math.max(qx, qy), 0) - r, k = Math.min(1, Math.max(0, 1 + d / B)); let nx = 0, ny = 0;
+      if (l > 0) { nx = mx / l * Math.sign(px); ny = my / l * Math.sign(py); } else if (qx > qy) nx = Math.sign(px); else ny = Math.sign(py);
+      const f = (1 - Math.sqrt(1 - k * k)) * 127; p[o] = 128 - nx * f; p[o + 1] = 128 - ny * f; p[o + 2] = 128; p[o + 3] = 255;
+    }
+    x.putImageData(im, 0, 0);
+    defs.insertAdjacentHTML("beforeend", `<filter id="${id}" x="0" y="0" width="${w}" height="${h}" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">${fosco ? `<feGaussianBlur in="SourceGraphic" stdDeviation="${fosco}" result="b"/>` : ""}<feImage href="${c.toDataURL()}" x="0" y="0" width="${w}" height="${h}" preserveAspectRatio="none" result="m"/><feDisplacementMap in="${fosco ? "b" : "SourceGraphic"}" in2="m" scale="${forca}" xChannelSelector="R" yChannelSelector="G"/></filter>`);
+    feitas.set(chave, id); return id;
+  }
+  const veste = (el, id) => { el.dataset.lente = id; el.style.backdropFilter = `url(#${id}) saturate(1.5)`; el.classList.add("com-lente"); };
+  function lente(el, forca, fosco) {
+    if (!lentes || !el || el._lente) return; el._lente = true; let tam = "", tm = 0;
     const faz = () => {
-      if (!el.isConnected) { const v = document.getElementById(id); if (v) v.remove(); if (ro) ro.disconnect(); return; }
+      if (!el.isConnected || el._leve) { if (ro) ro.disconnect(); return; }
       const w = el.offsetWidth, h = el.offsetHeight; if (!w || !h || tam === w + "x" + h) return; tam = w + "x" + h;
-      const e = 2, W = Math.ceil(w / e), H = Math.ceil(h / e), r = Math.min(parseFloat(getComputedStyle(el).borderTopLeftRadius) || 30, w / 2, h / 2) / e, B = Math.min(26, h / 2.4) / e;
-      const c = document.createElement("canvas"); c.width = W; c.height = H; const x = c.getContext("2d"), im = x.createImageData(W, H), p = im.data;
-      for (let j = 0, o = 0; j < H; j++) for (let i = 0; i < W; i++, o += 4) {
-        const px = i + .5 - W / 2, py = j + .5 - H / 2, qx = Math.abs(px) - W / 2 + r, qy = Math.abs(py) - H / 2 + r, mx = Math.max(qx, 0), my = Math.max(qy, 0), l = Math.hypot(mx, my);
-        const d = l + Math.min(Math.max(qx, qy), 0) - r, k = Math.min(1, Math.max(0, 1 + d / B)); let nx = 0, ny = 0;
-        if (l > 0) { nx = mx / l * Math.sign(px); ny = my / l * Math.sign(py); } else if (qx > qy) nx = Math.sign(px); else ny = Math.sign(py);
-        const f = (1 - Math.sqrt(1 - k * k)) * 127; p[o] = 128 - nx * f; p[o + 1] = 128 - ny * f; p[o + 2] = 128; p[o + 3] = 255;
-      }
-      x.putImageData(im, 0, 0);
-      const velho = document.getElementById(id); if (velho) velho.remove();
-      defs.insertAdjacentHTML("beforeend", `<filter id="${id}" x="0" y="0" width="${w}" height="${h}" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB"><feGaussianBlur in="SourceGraphic" stdDeviation="3.5" result="b"/><feImage href="${c.toDataURL()}" x="0" y="0" width="${w}" height="${h}" preserveAspectRatio="none" result="m"/><feDisplacementMap in="b" in2="m" scale="${forca || 70}" xChannelSelector="R" yChannelSelector="G"/></filter>`);
-      el.style.backdropFilter = `url(#${id}) saturate(1.5)`; el.classList.add("com-lente");
+      if (w * h > 620000) { el.style.backdropFilter = ""; return; }   // cartão muito comprido: só o vidro do CSS
+      veste(el, desenhaLente(w, h, parseFloat(getComputedStyle(el).borderTopLeftRadius) || 30, forca || 70, fosco == null ? 3.5 : fosco));
     };
-    const ro = window.ResizeObserver ? new ResizeObserver(faz) : null; if (ro) ro.observe(el); faz();
+    const ro = window.ResizeObserver ? new ResizeObserver(() => { clearTimeout(tm); tm = setTimeout(faz, tam ? 90 : 0); }) : null; if (ro) ro.observe(el); else faz();
   }
 
   /* ---------- 3 · a janela cresce de onde foi tocada ---------- */
@@ -129,6 +134,30 @@ gl_FragColor=vec4(clamp(f,0.,1.),1.);}`;
     const f = n.matches(".mais-fundo") ? n.querySelector(".mais-folha") : null; if (f) lente(f, 60);
   }
 
+  /* ---------- caixas de vidro do painel e a gota que vai para a comanda ---------- */
+  const CAIXAS = ".item-b,.comanda,.card,.kpi,.pend-g,.prod-i,.gaveta";
+  // computador sem placa de vídeo boa: na primeira rolagem lenta, as caixas ficam com o vidro simples do CSS
+  let pesado = false, medido = false; try { pesado = sessionStorage.getItem("ef_vidro_leve") === "1"; } catch (e) {}
+  function mede() {
+    if (medido || pesado || !lentes || !document.querySelector("#main [data-lente]")) return; medido = true; const L = []; let a = performance.now();
+    const q = t => { L.push(t - a); a = t; if (L.length < 26) return requestAnimationFrame(q); L.sort((x, y) => x - y); if (L[18] < 24) return;
+      pesado = true; try { sessionStorage.setItem("ef_vidro_leve", "1"); } catch (e) {}
+      document.querySelectorAll("#main [data-lente]").forEach(x => { x._leve = true; x.style.backdropFilter = ""; delete x.dataset.lente; }); };
+    requestAnimationFrame(q);
+  }
+  addEventListener("scroll", mede, { passive: true });
+  const caixas = main => { if (pesado) return; let n = 0; main.querySelectorAll(CAIXAS).forEach(x => { if (n++ < 40 && !x.closest(".modal")) { if (getComputedStyle(x).position !== "fixed") lente(x, 90, 0); } }); };
+  document.addEventListener("click", e => {
+    const b = e.target.closest && e.target.closest("[data-add]"), c = b && $("#comanda"); if (!b || !c || quieto() || !b.animate) return;
+    const r = b.getBoundingClientRect(), x = e.clientX || r.left + r.width / 2, y = e.clientY || r.top + r.height / 2;
+    b.style.setProperty("--tx", x - r.left + "px"); b.style.setProperty("--ty", y - r.top + "px"); b.classList.remove("tocou"); void b.offsetWidth; b.classList.add("tocou"); setTimeout(() => b.classList.remove("tocou"), 700);
+    const t = (c.querySelector(".tt") || c).getBoundingClientRect(); if (!t.width) return;
+    const g = document.createElement("i"), dx = t.left + t.width / 2 - x, dy = t.top + t.height / 2 - y; g.className = "gota-v"; g.style.left = x + "px"; g.style.top = y + "px"; document.body.appendChild(g);
+    g.animate([{ transform: "translate(-50%,-50%) scale(.3)", opacity: 0 }, { transform: "translate(-50%,-50%) scale(1.15,.9)", opacity: 1, offset: .18 }, { transform: `translate(calc(-50% + ${dx * .55}px),calc(-50% + ${dy * .55 - 46}px)) scale(1.1,.8)`, opacity: 1, offset: .62 }, { transform: `translate(calc(-50% + ${dx}px),calc(-50% + ${dy}px)) scale(.35)`, opacity: .2 }], { duration: 560, easing: "cubic-bezier(.45,.05,.35,1)" }).onfinish = () => {
+      g.remove(); const v = c.querySelector(".tt"); if (v) v.animate([{ transform: "scale(1)" }, { transform: "scale(1.12,.94)" }, { transform: "scale(.98,1.02)" }, { transform: "none" }], { duration: 420, easing: "ease-out" });
+      c.classList.remove("recebeu"); void c.offsetWidth; c.classList.add("recebeu"); setTimeout(() => c.classList.remove("recebeu"), 800); };
+  });
+
   /* ---------- 4 · telas do painel ---------- */
   function telas() {
     const main = $("#telaApp #main") || $("#main"); if (!main) return; let atual = null, tm = 0;
@@ -138,7 +167,8 @@ gl_FragColor=vec4(clamp(f,0.,1.),1.);}`;
       main.classList.remove("chega"); void main.offsetWidth; main.classList.add("chega"); clearTimeout(tm); tm = setTimeout(() => main.classList.remove("chega"), 1700);
       raiz.style.setProperty("--feixe", (atual.length * 37 % 90 - 45) + "px");
     };
-    new MutationObserver(olha).observe(main, { childList: true }); olha();
+    let q = 0; const veja = () => { olha(); if (lentes) { cancelAnimationFrame(q); q = requestAnimationFrame(() => caixas(main)); } };
+    new MutationObserver(veja).observe(main, { childList: true }); veja();
   }
 
   /* ---------- 5 · luz do ponteiro ---------- */
