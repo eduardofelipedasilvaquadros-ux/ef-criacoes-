@@ -15,14 +15,14 @@ button{font-weight:inherit}
 /* ---------- cena de fundo (fotos) ---------- */
 .cena{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg);pointer-events:none}
 .cena i{position:absolute;inset:0 0 auto;left:50%;width:100%;max-width:720px;transform:translateX(-50%);background-size:cover;background-repeat:no-repeat;opacity:0;transition:opacity 1s ease}
-.cena .c-capa{height:min(68vh,590px);background-image:url(visual/capa.webp),url(data:image/webp;base64,UklGRtIAAABXRUJQVlA4IMYAAADwBQCdASocACMAPv1qqlArJiQitUgBYB+JQBlTH+VNA8kEfxFF178MbHZT28ZM7SWR5fabqWy2AAD+7nUNLqBmGZAgIf3TokwKBF5kxZd+VioS/nQDIDUa1ykjh6Lokppz7HBJpUW5tZFhf6crS1J/YbCh1d/GQZD+rbhBXerrhnDZmRfTbjGtGmzyD902Frjjvdc/HPt3D/JoEsNApqFQ84XsZ29oBTprVps6nghLVrRIhkRTgToLEeEgfvvRxOwod4gAAAA=);background-position:50% 0;
+.cena .c-capa{height:min(68vh,590px);background-position:50% 0;
   -webkit-mask-image:linear-gradient(#000 38%,rgba(0,0,0,.4) 66%,transparent 95%);mask-image:linear-gradient(#000 38%,rgba(0,0,0,.4) 66%,transparent 95%);transform-origin:60% 38%}
 .cena .c-fundo{height:100%;background-position:45% 0}
 .cena .c-salao{height:min(60vh,510px);background-position:36% 0;background-size:104% auto;-webkit-mask-image:linear-gradient(#000 54%,rgba(0,0,0,.42) 76%,transparent 98%);mask-image:linear-gradient(#000 54%,rgba(0,0,0,.42) 76%,transparent 98%)}
 .cena b{position:absolute;inset:0;background:var(--bg);opacity:var(--veu,0)}
 .cena[data-c="inicio"] .c-capa{opacity:1;animation:cn-respira 22s ease-in-out infinite alternate}
 .cena[data-c="inicio"]::after{content:"";position:absolute;inset:0 0 auto;height:150px;background:linear-gradient(rgba(0,0,0,.66),transparent)}
-.cena[data-c="agendar"] .c-fundo,.cena[data-c="hora"] .c-fundo{background-image:url(visual/fundo.webp);opacity:.32;transform:translateX(-50%) scale(1.06)}
+.cena[data-c="agendar"] .c-fundo,.cena[data-c="hora"] .c-fundo{opacity:.32;transform:translateX(-50%) scale(1.06)}
 .cena[data-c="hora"] .c-fundo{opacity:.22;transform:translateX(-50%) scale(1.24);transition:opacity 1s,transform 1.8s var(--mola)}
 .cena[data-c="agendar"] b,.cena[data-c="hora"] b{opacity:1;background:linear-gradient(transparent,var(--bg) 62%)}
 .cena.perto .c-salao{background-image:url(visual/salao.webp)}
@@ -70,7 +70,7 @@ h2.sec small{display:block;font-size:14.5px;font-weight:400;letter-spacing:0;col
 .topo-cine{margin:calc(-76px - env(safe-area-inset-top,0px)) -22px 0;padding:calc(76px + env(safe-area-inset-top,0px)) 22px 0}
 .faixa:not([hidden])~.app .topo-cine{margin-top:-76px;padding-top:76px}
 [data-modo="claro"] .topo-cine{position:relative;isolation:isolate;overflow:hidden;background:#0b0b0c;border-radius:0 0 36px 36px;padding-bottom:22px}
-[data-modo="claro"] .topo-cine::before{content:"";position:absolute;z-index:-1;inset:0 0 auto;height:min(66vh,560px);background:linear-gradient(rgba(0,0,0,.6),transparent 24%),url(visual/capa.webp) 50% 0/cover;-webkit-mask-image:linear-gradient(#000 50%,transparent 97%);mask-image:linear-gradient(#000 50%,transparent 97%)}
+[data-modo="claro"] .topo-cine::before{content:"";position:absolute;z-index:-1;inset:0 0 auto;height:min(66vh,560px);background:50% 0/cover;-webkit-mask-image:linear-gradient(#000 50%,transparent 97%);mask-image:linear-gradient(#000 50%,transparent 97%)}
 .vaga{padding-top:max(26vh,150px);padding-top:max(26dvh,150px)}
 .vaga p{margin:0;font-size:18px;color:var(--text);opacity:.88;text-shadow:0 1px 14px rgba(0,0,0,.5)}
 .vaga .num{font-size:clamp(100px,32vw,138px);line-height:.94;font-weight:300;letter-spacing:-.065em;margin:4px 0 8px -7px;background:radial-gradient(50% 46% at 46% 54%,var(--a34),transparent);width:max-content;max-width:100%;font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -236,7 +236,7 @@ footer{text-align:center;color:var(--muted);font-size:14px;padding:26px 0 10px}
 
 /* primeira tela: nome + WhatsApp */
 .fid-entrar{position:fixed;inset:0;z-index:60;overflow:auto;-webkit-overflow-scrolling:touch;background:var(--bg);color:var(--text)}
-.fid-entrar::before{content:"";position:fixed;inset:0 0 auto;height:min(62vh,540px);background:linear-gradient(rgba(0,0,0,.4),rgba(0,0,0,.1)),url(visual/capa.webp) 50% 0/cover;-webkit-mask-image:linear-gradient(#000 30%,transparent 92%);mask-image:linear-gradient(#000 30%,transparent 92%);animation:cn-surge 1.4s ease}
+.fid-entrar::before{content:"";position:fixed;inset:0 0 auto;height:min(62vh,540px);background:50% 0/cover;-webkit-mask-image:linear-gradient(#000 30%,transparent 92%);mask-image:linear-gradient(#000 30%,transparent 92%);animation:cn-surge 1.4s ease}
 @keyframes cn-surge{from{opacity:0}}
 .fid-entrar .in{position:relative;max-width:480px;min-height:100%;margin:0 auto;padding:calc(24px + env(safe-area-inset-top,0px)) 24px calc(24px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;justify-content:flex-end}
 .fid-entrar .in>*{animation:cn-ent .8s .15s var(--mola) backwards}
@@ -360,3 +360,22 @@ nav.tabs .foco::before{content:"";position:absolute;top:0;left:30%;right:30%;hei
 @media (max-width:350px){.serv .nome{font-size:19px}.horarios{gap:6px}.hora-b{font-size:16.5px}}
 @media (max-height:700px){.vaga,.esq .corpo{padding-top:19vh}.ok-box{padding-top:44vh}.vaga .num{font-size:clamp(92px,29vw,112px)}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-delay:0s!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+
+/* ---------- foto de abertura escolhida pela barbearia (tema.foto, em Configurações) ----------
+   html[data-foto] só existe depois que a barbearia é conhecida: ninguém vê nem baixa a foto de outra. */
+[data-foto="poste"] .cena .c-capa{background-image:url(visual/capa.webp),url(data:image/webp;base64,UklGRrYAAABXRUJQVlA4IKoAAABQBgCdASoYACMAPyV+tFGuKKUisBqqqcAkiWoAuzOYQHsZpUY3veW8wA8LGNB7+4w0R7Svm4q3LCC8AAD+Ec0aj306FpAZSqxwxsLVUkZBLF/7rSx2f8eya31q2Pvi1rnWOqzGZIofC2TEzYcBP353a2/DjxrUev2soTCOaD1BMgWlV4BFFLKCCTGCxvSmEUay1ZiBDsBjGoEUlW58CWCf2A8pCVXDqUAAAA==)}
+[data-foto="poste"] .cena[data-c="agendar"] .c-fundo,[data-foto="poste"] .cena[data-c="hora"] .c-fundo{background-image:url(visual/fundo.webp)}
+[data-foto="poste"][data-modo="claro"] .topo-cine::before{background-image:linear-gradient(rgba(0,0,0,.6),transparent 24%),url(visual/capa.webp)}
+[data-foto="poste"] .fid-entrar::before{background-image:linear-gradient(rgba(0,0,0,.4),rgba(0,0,0,.1)),url(visual/capa.webp)}
+[data-foto="navalha"] .cena .c-capa{background-image:url(visual/capa-navalha.webp),url(data:image/webp;base64,UklGRqAAAABXRUJQVlA4IJQAAAAQBwCdASoYACMAPyF6r1GtJ6QitVQMAaAkCWIAgyYC46W+LfzRn5dfC3bb104Us+d47wvQgM3LfKgqiPQAPwj2AAD+6+02ciezN14INGnBBJSGv7tR050eAxNySxlfndGUQqSuGdunwS28QtlwCGIeZivv6KPsDrmNQwL6tTWTC+Gg9u3qUswtT3lI2IoAeA5gAQAA)}
+[data-foto="navalha"] .cena[data-c="agendar"] .c-fundo,[data-foto="navalha"] .cena[data-c="hora"] .c-fundo{background-image:url(visual/fundo-navalha.webp)}
+[data-foto="navalha"][data-modo="claro"] .topo-cine::before{background-image:linear-gradient(rgba(0,0,0,.6),transparent 24%),url(visual/capa-navalha.webp)}
+[data-foto="navalha"] .fid-entrar::before{background-image:linear-gradient(rgba(0,0,0,.4),rgba(0,0,0,.1)),url(visual/capa-navalha.webp)}
+[data-foto="degrade"] .cena .c-capa{background-image:url(visual/capa-degrade.webp),url(data:image/webp;base64,UklGRoIAAABXRUJQVlA4IHYAAABwBgCdASoYACMAPyV+s1GuKCSitVQIAcAkiWMAw+gJJxKw2uRaMIWXNrBWUlhKvMLYz+Q0B2FJw/KovAAA/p6M5VyKEvbc5zvD3Q0NAeOFVD5ITXFYvV5eqqBvRXlK4dVrsQcRTOksuVJsUjRCzbgZUX4gYAAA)}
+[data-foto="degrade"] .cena[data-c="agendar"] .c-fundo,[data-foto="degrade"] .cena[data-c="hora"] .c-fundo{background-image:url(visual/fundo-degrade.webp)}
+[data-foto="degrade"][data-modo="claro"] .topo-cine::before{background-image:linear-gradient(rgba(0,0,0,.6),transparent 24%),url(visual/capa-degrade.webp)}
+[data-foto="degrade"] .fid-entrar::before{background-image:linear-gradient(rgba(0,0,0,.4),rgba(0,0,0,.1)),url(visual/capa-degrade.webp)}
+[data-foto="caramelo"] .cena .c-capa{background-image:url(visual/capa-caramelo.webp),url(data:image/webp;base64,UklGRoIAAABXRUJQVlA4IHYAAACwBACdASoYACMAPxF4qFGsKCOitVv8AYAiCUAXYALRd4q693XhBmovkE0WwmDQAMi1gAMlYDyiipledpJfGbLJvxXl42cMKbdhdLk3jbLp4pzAYsybFJm7rS29YwEX/a0WY8bUXsBsMC+2Ww19xe2nS8mAAAAA)}
+[data-foto="caramelo"] .cena[data-c="agendar"] .c-fundo,[data-foto="caramelo"] .cena[data-c="hora"] .c-fundo{background-image:url(visual/fundo-caramelo.webp)}
+[data-foto="caramelo"][data-modo="claro"] .topo-cine::before{background-image:linear-gradient(rgba(0,0,0,.6),transparent 24%),url(visual/capa-caramelo.webp)}
+[data-foto="caramelo"] .fid-entrar::before{background-image:linear-gradient(rgba(0,0,0,.4),rgba(0,0,0,.1)),url(visual/capa-caramelo.webp)}

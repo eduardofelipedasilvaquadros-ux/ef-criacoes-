@@ -864,6 +864,8 @@ function config(){
       <div><label>Fundo</label><div class="seg" style="width:100%"><button data-modo="escuro" class="${t.modo!=="claro"?"on":""}" style="flex:1">Escuro</button><button data-modo="claro" class="${t.modo==="claro"?"on":""}" style="flex:1">Claro</button></div></div>
       <div><label>Fonte dos títulos</label><select id="selFonte">${[["classica","Clássica (serifada)"],["moderna","Moderna"],["forte","Forte (condensada)"]].map(([k,v])=>`<option value="${k}" ${(t.fonte||"classica")===k?"selected":""}>${v}</option>`).join("")}</select></div>
       <div></div></div>
+    ${BB.FOTOS?`<label style="margin-top:16px">Foto de abertura do app</label>
+    <div class="fotos">${BB.FOTOS.map(([k,n])=>`<button type="button" data-foto="${k}" class="${BB.fotoDoTema(t)===k?"on":""}" aria-pressed="${BB.fotoDoTema(t)===k}"><img src="../visual/mini-${k}.webp" alt="" loading="lazy">${n}</button>`).join("")}</div>`:""}
     <label style="margin-top:14px">Cores da marca (opcional, ficam por cima do tema)</label>
     <div class="cores"><div><label>Principal</label><input type="color" id="cor1" value="${HEXok(t.cor1)?t.cor1:"#d4af5f"}"></div><div><label>Secundária</label><input type="color" id="cor2" value="${HEXok(t.cor2)?t.cor2:"#a8853c"}"></div>
       <button class="btn" id="btnCorAplicar">Usar estas cores</button><button class="btn" id="btnCorLogo">Pegar da logo</button>${HEXok(t.cor1)?`<button class="btn ghost" id="btnCorLimpar">Voltar às cores do tema</button>`:""}</div>
@@ -914,6 +916,7 @@ function config(){
   $("#btnCopiar").onclick=()=>{navigator.clipboard.writeText($("#lnkTxt").value).then(()=>toast("Link copiado."));};
   m.querySelectorAll("[data-preset]").forEach(b=>b.onclick=()=>salvar({tema:Object.assign({},t,{preset:b.dataset.preset})}).then(config));
   m.querySelectorAll("[data-modo]").forEach(b=>b.onclick=()=>salvar({tema:Object.assign({},t,{modo:b.dataset.modo})}).then(config));
+  m.querySelectorAll("[data-foto]").forEach(b=>b.onclick=()=>salvar({tema:Object.assign({},t,{foto:b.dataset.foto})},"Foto de abertura trocada.").then(config));
   $("#selFonte").onchange=e=>salvar({tema:Object.assign({},t,{fonte:e.target.value})}).then(config);
   $("#btnCorAplicar").onclick=()=>{const n=Object.assign({},t,{cor1:$("#cor1").value,cor2:$("#cor2").value});delete n.cores;salvar({tema:n},"Cores aplicadas.").then(config);};
   const bl=$("#btnCorLimpar"); if(bl)bl.onclick=()=>{const n=Object.assign({},t);delete n.cor1;delete n.cor2;delete n.cores;salvar({tema:n}).then(config);};
