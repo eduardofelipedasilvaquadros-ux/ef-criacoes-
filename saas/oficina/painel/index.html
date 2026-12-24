@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#0C0C0D">
+<meta name="theme-color" content="#000000">
 <!-- app no iPhone/Android: "Adicionar à Tela de Início" abre o painel em tela cheia, direto na tela Dar baixa -->
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -21,6 +21,9 @@
 <link rel="stylesheet" href="../../barbearia/painel/painel.css?v=20261216em">
 <link rel="stylesheet" href="oficina.css?v=20261217rel">
 <link rel="stylesheet" href="../../barbearia/anima.css?v=20261211an">
+<!-- visual Farol: por cima da base, só no painel da oficina -->
+<link rel="preload" href="farol/mona-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="farol.css?v=20261223pecas">
 <script src="../../barbearia/config.js?v=20261208k"></script>
 <script src="../../barbearia/vendor/supabase-2.119.2.js?v=20261208k"></script>
 <script src="../../barbearia/modelos.js?v=20261208k"></script>
@@ -120,6 +123,8 @@ setTimeout(window.efSplashFim,6000);})();</script>
     <button class="nav" data-v="relatorios" data-mod="relatorios"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 6-7"/></svg>Relatórios</button>
     <button class="nav" data-v="notas" data-mod="notas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 2h9l5 5v15H6z"/><path d="M14 2v6h6M9 13h8M9 17h6"/></svg>Notas fiscais</button>
     <button class="nav" data-v="config"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg>Configurações</button>
+    <button type="button" class="fa-mais" id="faMais" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M5 12h.01M12 12h.01M19 12h.01"/></svg>Mais<i class="ponto" hidden></i></button>
+    <button type="button" class="fa-nova" data-nova><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Nova OS</button>
     <div class="rodape"><span id="rodapeQuem"></span><br>Sistema Fenrir Digital</div>
   </aside>
   <main id="main"></main>
@@ -127,8 +132,8 @@ setTimeout(window.efSplashFim,6000);})();</script>
 
 <script src="../../barbearia/anima.js?v=20261211an"></script>
 <script src="importar.js?v=20261216na"></script>
-<script src="ajuda.js?v=20261216imp"></script>
-<script src="painel.js?v=20261217rel"></script>
-<script defer src="barra.js?v=20261217rev"></script>
+<script src="ajuda.js?v=20261223pecas"></script>
+<script src="painel.js?v=20261223pecas"></script>
+<script defer src="barra.js?v=20261223pecas"></script>
 </body>
 </html>
