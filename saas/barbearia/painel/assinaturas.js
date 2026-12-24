@@ -1,5 +1,5 @@
 /* =========================================================
-   Painel › Assinaturas (clube mensal) · SaaS EF Criações
+   Painel › Assinaturas (clube mensal) · SaaS Fenrir Digital
    Regras e status vêm do BANCO (sql/025_assinaturas.sql):
    esta tela só mostra e chama as funções.
    Entra no menu pelo PainelExtra (registrado em painel.js).
@@ -41,25 +41,25 @@ const ativos = () => D.lista.filter(a => a.situacao !== "cancelada");
 const css = document.createElement("style");
 css.textContent = `
 .as-tabs{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 16px}
-.as-pill{display:inline-block;font-size:12px;font-weight:700;border-radius:99px;padding:2px 9px;white-space:nowrap}
+.as-pill{display:inline-block;font-size:14.5px;font-weight:700;border-radius:99px;padding:2px 9px;white-space:nowrap}
 .as-pill.ok{background:rgba(76,195,138,.16);color:var(--ok)}.as-pill.warn{background:rgba(232,176,75,.16);color:var(--warn)}
 .as-pill.bad{background:rgba(229,103,95,.16);color:var(--bad)}.as-pill.mut{background:var(--line);color:var(--muted)}
 .as-cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px}
 .as-row{display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
-.as-row:last-child{border-bottom:0}.as-row .tx{flex:1;min-width:0}.as-row .tx small{display:block;color:var(--muted);font-size:12.5px}
+.as-row:last-child{border-bottom:0}.as-row .tx{flex:1;min-width:0}.as-row .tx small{display:block;color:var(--muted);font-size:14.5px}
 .as-row .ac{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
 .as-planos{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:14px}
 .as-plano{border:1px solid var(--line);border-radius:14px;padding:16px;background:var(--card)}
 .as-plano b.preco{display:block;font-size:24px;margin:6px 0}
 .as-plano.off{opacity:.55}
 .as-meter{height:7px;background:var(--line);border-radius:99px;overflow:hidden;margin-top:6px}.as-meter i{display:block;height:100%;background:var(--accent)}
-.as-hist td,.as-hist th{font-size:13.5px}
-.as-bars .l{display:grid;grid-template-columns:5.5em 1fr 6.5em;gap:8px;align-items:center;font-size:13.5px;margin:6px 0}
+.as-hist td,.as-hist th{font-size:14.5px}
+.as-bars .l{display:grid;grid-template-columns:5.5em 1fr 6.5em;gap:8px;align-items:center;font-size:14.5px;margin:6px 0}
 .as-bars .b{height:12px;border-radius:4px;background:var(--accent)}
 .as-bars .v{text-align:right;white-space:nowrap}
 .as-sk{height:64px;border-radius:12px;background:linear-gradient(90deg,var(--line),var(--card),var(--line));background-size:200% 100%;animation:asSk 1.2s infinite;margin-bottom:10px}
 @keyframes asSk{to{background-position:-200% 0}}@media(prefers-reduced-motion:reduce){.as-sk{animation:none}}
-.as-dias{display:flex;gap:6px;flex-wrap:wrap}.as-dias label{display:flex;gap:4px;align-items:center;font-size:13.5px;border:1px solid var(--line);border-radius:8px;padding:6px 8px}
+.as-dias{display:flex;gap:6px;flex-wrap:wrap}.as-dias label{display:flex;gap:4px;align-items:center;font-size:14.5px;border:1px solid var(--line);border-radius:8px;padding:6px 8px}
 .as-busca{max-width:320px}
 `;
 document.head.appendChild(css);
@@ -193,7 +193,7 @@ function telaHoje() {
   if (!D.planos.length) return `<div class="card"><h3>Comece pelos planos</h3><p class="muted">Crie os planos que a barbearia vende (ex.: Starter, Silver, Gold). Depois é só cadastrar os assinantes.</p>
     <button class="btn prim" data-as="sugeridos">Criar Starter, Silver e Gold para eu editar</button> <button class="btn" data-as-aba="planos">Criar do zero</button></div>`;
   const g = grupos(), c = cfg();
-  const col = (tit, dica, itens, f, vazio) => `<div class="card"><h3>${tit} <span class="tag">${itens.length}</span></h3><p class="muted" style="font-size:13px;margin:-4px 0 6px">${dica}</p>
+  const col = (tit, dica, itens, f, vazio) => `<div class="card"><h3>${tit} <span class="tag">${itens.length}</span></h3><p class="muted" style="font-size:14.5px;margin:-4px 0 6px">${dica}</p>
     ${itens.length ? itens.slice(0, 40).map(f).join("") : `<div class="livre">${vazio}</div>`}</div>`;
   return kpis() + `<div class="as-cols">` +
     col("Pix informado para confirmar", "o cliente tocou “Já paguei” no app", g.informados,
@@ -213,10 +213,10 @@ function telaAssinantes() {
   const l = D.lista.filter(a => !q || String(a.cliente).toLowerCase().includes(q) || (qd && String(a.telefone).includes(qd)) || String(a.plano).toLowerCase().includes(q))
     .sort((x, y) => (ordem[x.status] - ordem[y.status]) || x.proximo_vencimento.localeCompare(y.proximo_vencimento));
   return `<div class="barra"><input id="asBusca" class="as-busca" placeholder="Buscar por nome, celular ou plano" value="${esc(busca)}" inputmode="search"></div>
-  <div class="card scroll-x">${l.length ? `<table class="t"><thead><tr><th>Cliente</th><th>Plano</th><th>Status</th><th class="num">Cortes no ciclo</th><th>Vencimento</th><th>Último corte</th></tr></thead><tbody>
-  ${l.map(a => `<tr class="click" data-ficha="${a.id}"><td><b>${esc(a.cliente)}</b><div class="muted" style="font-size:12.5px">${esc(fmtFone(a.telefone))}</div></td><td>${esc(a.plano)}<div class="muted" style="font-size:12.5px">${U.brl(a.preco)} · ${FORMAS[a.forma] || ""}</div></td>
+  <div class="card scroll-x">${l.length ? `<table class="t tl t-ass"><thead><tr><th>Cliente</th><th>Plano</th><th>Status</th><th class="num">Cortes no ciclo</th><th>Vencimento</th><th>Último corte</th></tr></thead><tbody>
+  ${l.map(a => `<tr class="click" data-ficha="${a.id}"><td><b>${esc(a.cliente)}</b><div class="muted" style="font-size:14.5px">${esc(fmtFone(a.telefone))}</div></td><td>${esc(a.plano)}<div class="muted" style="font-size:14.5px">${U.brl(a.preco)} · ${FORMAS[a.forma] || ""}</div></td>
     <td>${pill(a.status)}${a.informado ? ` <span class="as-pill warn">Pix informado</span>` : ""}</td><td class="num">${a.usos}${a.limite ? " de " + a.limite : ""}</td>
-    <td>${dataBR(a.proximo_vencimento)}<div class="muted" style="font-size:12.5px">dia ${a.dia_vencimento}</div></td><td>${a.ultimo_corte ? dataBR(a.ultimo_corte) : "—"}</td></tr>`).join("")}</tbody></table>`
+    <td>${dataBR(a.proximo_vencimento)}<div class="muted" style="font-size:14.5px">dia ${a.dia_vencimento}</div></td><td>${a.ultimo_corte ? dataBR(a.ultimo_corte) : "—"}</td></tr>`).join("")}</tbody></table>`
     : `<div class="livre">${D.lista.length ? "Ninguém encontrado." : "Nenhum assinante ainda. Toque em “+ Nova assinatura”."}</div>`}</div>`;
 }
 const fmtFone = t => { const d = String(t || "").replace(/\D/g, ""); return d.length === 11 ? `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}` : d.length === 10 ? `(${d.slice(0, 2)}) ${d.slice(2, 6)}-${d.slice(6)}` : d; };
@@ -225,12 +225,12 @@ function telaPlanos() {
   const qtd = id => D.lista.filter(a => a.plano_id === id && a.situacao !== "cancelada").length;
   return `<div class="barra"><button class="btn prim" data-as="plano" data-id="">+ Novo plano</button>${D.planos.length ? "" : ` <button class="btn" data-as="sugeridos">Criar Starter, Silver e Gold para eu editar</button>`}</div>
   ${D.planos.length ? `<div class="as-planos">${D.planos.map(p => `<div class="as-plano ${p.ativo ? "" : "off"}"><div style="display:flex;justify-content:space-between;gap:8px"><b style="font-size:18px">${esc(p.nome)}</b>${p.ativo ? "" : `<span class="as-pill mut">Não vende mais</span>`}</div>
-    <b class="preco">${U.brl(p.preco)}<small class="muted" style="font-size:13px;font-weight:500"> /mês</small></b>
-    <div class="muted" style="font-size:13.5px">${esc(p.descricao || "")}</div>
+    <b class="preco">${U.brl(p.preco)}<small class="muted" style="font-size:14.5px;font-weight:500"> /mês</small></b>
+    <div class="muted" style="font-size:14.5px">${esc(p.descricao || "")}</div>
     <ul style="padding-left:18px;margin:10px 0;font-size:14px"><li>${p.usos_por_ciclo ? p.usos_por_ciclo + " por mês" : "À vontade (1 horário marcado por vez)"}</li>
     <li>${p.servicos.length ? p.servicos.map(nomeS).map(esc).join(", ") : "nenhum serviço marcado"}</li>
     <li>${p.dias_semana.length === 7 ? "Todos os dias" : p.dias_semana.map(d => DIAS[d]).join(", ")}</li></ul>
-    <div class="muted" style="font-size:13px">${qtd(p.id)} assinante(s)</div>
+    <div class="muted" style="font-size:14.5px">${qtd(p.id)} assinante(s)</div>
     <div style="display:flex;gap:6px;margin-top:10px"><button class="btn mini" data-as="plano" data-id="${p.id}">Editar</button></div></div>`).join("")}</div>`
     : `<div class="card"><div class="livre">Nenhum plano ainda.</div></div>`}`;
 }
@@ -253,8 +253,8 @@ function telaRelatorios() {
     <div class="kpi"><small>Cancelamentos no mês</small><b>${base ? Math.round(cancMes / base * 100) + "%" : cancMes}</b><span>${cancMes} de ${base} no início do mês</span></div>
     <div class="kpi"><small>Ticket médio</small><b>${U.brl(ativ.length ? ativ.reduce((s, a) => s + a.preco, 0) / ativ.length : 0)}</b><span>por assinante</span></div></div>
   <div class="as-cols"><div class="card"><h3>Recebido de assinaturas</h3><div class="as-bars">${rec.map(([m, v]) => `<div class="l"><span>${MES[+m.slice(5) - 1]}/${m.slice(2, 4)}</span><div><div class="b" style="width:${Math.max(v ? 2 : 0, v / max * 100)}%"></div></div><span class="v">${U.brl(v)}</span></div>`).join("")}</div>
-    <p class="muted" style="font-size:12.5px;margin-top:8px">Pagamentos confirmados no painel. Também aparecem no Caixa e no Financeiro na categoria Assinatura.</p></div>
-  <div class="card"><h3>Valor por corte no ciclo atual</h3><p class="muted" style="font-size:13px;margin:-4px 0 6px">preço do plano ÷ cortes feitos. Os primeiros da lista são os que mais usam.</p>
+    <p class="muted" style="font-size:14.5px;margin-top:8px">Pagamentos confirmados no painel. Também aparecem no Caixa e no Financeiro na categoria Assinatura.</p></div>
+  <div class="card"><h3>Valor por corte no ciclo atual</h3><p class="muted" style="font-size:14.5px;margin:-4px 0 6px">preço do plano ÷ cortes feitos. Os primeiros da lista são os que mais usam.</p>
     ${porCorte.length ? porCorte.slice(0, 12).map(([a, v]) => `<div class="as-row click" data-ficha="${a.id}"><div class="tx"><b>${esc(a.cliente)}</b><small>${esc(a.plano)} · ${a.usos} corte(s)</small></div><b style="white-space:nowrap">${U.brl(v)}</b></div>`).join("") : `<div class="livre">Ninguém usou o plano neste ciclo ainda.</div>`}</div></div>`;
 }
 function telaConfig() {
@@ -272,8 +272,8 @@ function telaConfig() {
       <label class="chk" title="Em breve"><input type="checkbox" disabled> Pix automático (em breve)</label></div>
     <div><label for="c_ml">Mensagem do lembrete</label><textarea id="c_ml" rows="3" maxlength="500">${esc(c.msg_lembrete)}</textarea></div>
     <div><label for="c_mc">Mensagem de cobrança (vencida)</label><textarea id="c_mc" rows="3" maxlength="500">${esc(c.msg_cobranca)}</textarea></div>
-    <p class="muted" style="font-size:12.5px;margin:0">Use {cliente}, {plano}, {vencimento}, {valor}, {loja} e {pix}.</p>
-    <p class="muted" style="font-size:13px;margin:0">Chave Pix: ${s.chave ? "<b>" + esc(s.chave) + "</b> (a mesma do sinal, em Configurações)" : `<span class="neg">nenhuma cadastrada</span>. Cadastre em Configurações › Pix/sinal para o cliente pagar pelo app.`}</p>
+    <p class="muted" style="font-size:14.5px;margin:0">Use {cliente}, {plano}, {vencimento}, {valor}, {loja} e {pix}.</p>
+    <p class="muted" style="font-size:14.5px;margin:0">Chave Pix: ${s.chave ? "<b>" + esc(s.chave) + "</b> (a mesma do sinal, em Configurações)" : `<span class="neg">nenhuma cadastrada</span>. Cadastre em Configurações › Pix/sinal para o cliente pagar pelo app.`}</p>
   </div><div class="fim" style="margin-top:12px"><button class="btn prim" ${dono ? "" : "disabled title='Só o dono altera'"}>Salvar</button></div></form>`;
 }
 async function salvarConfig(e) {
@@ -348,7 +348,7 @@ function modalPlano(id) {
     <label>Serviços inclusos</label><div class="campo-linha">${servs.map(s => `<label class="chk"><input type="checkbox" data-ps="${esc(s.id)}" ${p.servicos.includes(s.id) ? "checked" : ""}> ${esc(s.nome)} <span class="muted">${U.brl(s.preco)}</span></label>`).join("")}</div>
     <label>Dias da semana que valem</label><div class="as-dias">${DIAS.map((d, i) => `<label><input type="checkbox" data-pd="${i}" ${p.dias_semana.includes(i) ? "checked" : ""}> ${d}</label>`).join("")}</div>
     <label class="chk"><input type="checkbox" id="pAtivo" ${p.ativo ? "checked" : ""}> Vender este plano (desmarque para parar de oferecer; quem já assina continua)</label>
-    <p class="muted" style="font-size:12.5px;margin:0">Mudar o preço aqui vale para assinaturas novas. Quem já assina mantém o valor combinado (dá para mudar na ficha do assinante).</p>
+    <p class="muted" style="font-size:14.5px;margin:0">Mudar o preço aqui vale para assinaturas novas. Quem já assina mantém o valor combinado (dá para mudar na ficha do assinante).</p>
   </div><div class="fim">${id ? `<button class="btn bad" id="pDel" style="margin-right:auto">Excluir</button>` : ""}<button class="btn ghost" data-fechar>Cancelar</button><button class="btn prim" id="pOk">Salvar</button></div>`, () => {
     $("#pIlim").onchange = () => { $("#pUsos").disabled = $("#pIlim").checked; if (!$("#pIlim").checked && !$("#pUsos").value) $("#pUsos").value = 4; };
     $("#pOk").onclick = async () => {
@@ -406,7 +406,7 @@ async function modalNova(clienteId) {
         const l = q ? D.clientes.filter(k => k.nome.toLowerCase().includes(q) || (qd.length >= 3 && k.telefone.includes(qd))).slice(0, 6) : [];
         const novo = q && !l.length;
         res.innerHTML = l.map(k => `<div class="as-row click" data-k="${k.id}"><div class="tx"><b>${esc(k.nome)}</b><small>${esc(fmtFone(k.telefone))}${ja.has(k.id) ? " · já é assinante" : ""}</small></div></div>`).join("") +
-          (novo ? `<div class="grid2" style="margin-top:8px"><div><label for="nNome">Nome</label><input id="nNome" value="${/\d/.test(q) ? "" : esc(b.value.trim())}"></div><div><label for="nFone">Celular com DDD</label><input id="nFone" inputmode="tel" value="${qd.length >= 8 ? esc(qd) : ""}"></div></div><p class="muted" style="font-size:12.5px;margin:4px 0 0">Cliente novo: fica cadastrado com esse celular.</p>` : "");
+          (novo ? `<div class="grid2" style="margin-top:8px"><div><label for="nNome">Nome</label><input id="nNome" value="${/\d/.test(q) ? "" : esc(b.value.trim())}"></div><div><label for="nFone">Celular com DDD</label><input id="nFone" inputmode="tel" value="${qd.length >= 8 ? esc(qd) : ""}"></div></div><p class="muted" style="font-size:14.5px;margin:4px 0 0">Cliente novo: fica cadastrado com esse celular.</p>` : "");
         res.querySelectorAll("[data-k]").forEach(r => r.onclick = () => { escolhido = D.clientes.find(k => k.id === r.dataset.k); desenhar(); });
       };
       b.oninput = filtra; b.focus();
@@ -441,7 +441,7 @@ function modalPagar(a, inf) {
     ${inf ? `<p style="font-size:14px">O cliente avisou ${quandoHora(inf.em)} que pagou. Confira no app do banco antes de confirmar.</p>` : ""}
     <div class="campos"><div class="grid2"><div><label for="gVal">Valor recebido (R$)</label><input id="gVal" inputmode="decimal" value="${String((inf ? +inf.valor : a.preco).toFixed(2)).replace(".", ",")}"></div>
     <div><label for="gForma">Forma</label><select id="gForma">${formas.map(f => `<option value="${f}" ${f === (inf ? "pix" : a.forma) ? "selected" : ""}>${FORMAS[f]}</option>`).join("")}</select></div></div>
-    <p class="muted" style="font-size:13px;margin:0">Entra no caixa de hoje (categoria Assinatura) e o próximo vencimento passa para o mês seguinte.</p></div>
+    <p class="muted" style="font-size:14.5px;margin:0">Entra no caixa de hoje (categoria Assinatura) e o próximo vencimento passa para o mês seguinte.</p></div>
     <div class="fim"><button class="btn ghost" data-fechar>Cancelar</button><button class="btn prim" id="gOk">${inf ? "Confirmar recebimento" : "Registrar"}</button></div>`, () => {
     $("#gOk").onclick = async () => {
       const v = parseFloat(String($("#gVal").value).replace(/\./g, "").replace(",", "."));
@@ -502,7 +502,7 @@ async function abrirFicha(id) {
       <div><label for="fObs">Observação</label><input id="fObs" maxlength="300" value="${esc(a.obs || "")}"></div>
       <div class="fim"><button class="btn prim" id="fSalvar">Salvar alterações</button></div>
       ${a.situacao !== "cancelada" ? `<div style="border-top:1px solid var(--line);padding-top:12px;margin-top:6px"><label for="fMotivo">Cancelar assinatura</label><input id="fMotivo" maxlength="200" placeholder="Motivo (opcional)"><button class="btn bad" style="margin-top:8px" data-as="cancelar" data-id="${a.id}">Cancelar assinatura</button>
-        <p class="muted" style="font-size:12.5px;margin:6px 0 0">Ele segue em dia até ${dataBR(a.proximo_vencimento)} e depois volta a agendar como avulso.</p></div>` : ""}
+        <p class="muted" style="font-size:14.5px;margin:6px 0 0">Ele segue em dia até ${dataBR(a.proximo_vencimento)} e depois volta a agendar como avulso.</p></div>` : ""}
     </div></details>
     <div class="fim"><button class="btn ghost" data-fechar>Fechar</button></div>`, () => {
     const m = $("#modal"); if (!m) return;

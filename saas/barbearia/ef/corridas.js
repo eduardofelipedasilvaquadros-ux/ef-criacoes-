@@ -1,5 +1,5 @@
 /* =========================================================
-   Área da EF Criações: apps de corridas (TR Oliveira Corridas)
+   Área da Fenrir Digital: apps de corridas (TR Oliveira Corridas)
    O app de corridas fica em outro banco (app-corridas-teste). Esta tela
    chama a função de servidor "ef" de lá com o login da EF; a função confere
    no ef-saas se é administrador da EF antes de fazer qualquer coisa.
@@ -101,7 +101,7 @@ function telaConvite() {
     try {
       const j = await chamar("convite", { nome });
       const zap = String(ct.whatsapp || "").replace(/\D/g, "");
-      const txt = `Olá, ${nome.split(" ")[0]}! Aqui é o Eduardo, da EF Criações. A gestão da ${C.nome} está liberada para você.\n\n`
+      const txt = `Olá, ${nome.split(" ")[0]}! Aqui é o Eduardo, da Fenrir Digital. A gestão da ${C.nome} está liberada para você.\n\n`
         + `1. Abra este link e cadastre seu e-mail e uma senha (vale 7 dias):\n${j.link}\n\n2. Depois, entre sempre por aqui com esse e-mail e a senha:\n${L.gestao}\n\n`
         + `App dos motoristas: ${L.motorista}\nApp dos passageiros: ${L.cliente}`;
       m.querySelector("#crFim").innerHTML = `<label>Link do convite</label><input readonly value="${esc(j.link)}" style="width:100%">

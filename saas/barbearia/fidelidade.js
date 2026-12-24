@@ -1,5 +1,5 @@
 /* =========================================================
-   EF Criações · SaaS Barbearia · entrada do cliente + cartão fidelidade
+   Fenrir Digital · SaaS Barbearia · entrada do cliente + cartão fidelidade
    (link do cliente; carregar DEPOIS do nucleo.js)
 
    - Primeira tela do link: nome + WhatsApp. Fica guardado neste
@@ -24,7 +24,8 @@
   let carregou = false, ultimaBusca = 0, buscando = null;
 
   const lerPerfil = () => { try { return JSON.parse(localStorage.getItem(K_PERFIL) || "{}") || {}; } catch (e) { return {}; } };
-  const gravarPerfil = p => { try { localStorage.setItem(K_PERFIL, JSON.stringify(p)); } catch (e) {} };
+  const gravarPerfil = p => { try { localStorage.setItem(K_PERFIL, JSON.stringify(p)); } catch (e) {} avisarNome(); };
+  const avisarNome = () => setTimeout(() => document.dispatchEvent(new Event("ef-perfil")), 0);   // a capa chama o cliente pelo nome
   const digitos = t => String(t || "").replace(/\D/g, "");
   const perfilOk = p => p && String(p.nome || "").trim().length > 1 && digitos(p.fone).length >= 10;
   const mascara = v => { const d = digitos(v).slice(0, 11); return d.length > 6 ? `(${d.slice(0, 2)}) ${d.slice(2, 3)} ${d.slice(3, 7)}-${d.slice(7)}` : d.length > 2 ? `(${d.slice(0, 2)}) ${d.slice(2)}` : d; };
@@ -78,25 +79,25 @@
     if (cartao && cartao.assinatura && window.EFAssinCli) return `<div data-assin-host="${onde}"></div>`;
     if (cartao && cartao.assinante) {
       const a = cartao.assinatura || {};
-      return `<div class="fid-card assin"><div class="fid-top"><b>Olá, ${esc(cartao.primeiro_nome)}!</b><span class="tag">Assinante ✓</span></div>
+      return `<div class="fid-card assin"><div class="fid-top"><b>Olá, ${esc(cartao.primeiro_nome)}!</b><span class="tag">Assinante</span></div>
         <p>${a.plano ? esc(a.plano) + ". " : ""}Seus atendimentos estão no plano${a.vence_em ? " · vence " + esc(U.dataCurta(String(a.vence_em).slice(0, 10))) : ""}.</p></div>`;
     }
-    if (!ativo) return cartao && onde === "inicio" ? `<div class="fid-ola">Olá, <b>${esc(cartao.primeiro_nome)}</b> 👋 <button class="fid-link" data-fid-sair>Não é você?</button></div>` : "";
+    if (!ativo) return cartao && onde === "inicio" ? `<div class="fid-ola">Olá, <b>${esc(cartao.primeiro_nome)}</b> <button class="fid-link" data-fid-sair>Não é você?</button></div>` : "";
     const meta = regras.meta, prem = regras.premios || [];
     const so = regras.servicos && regras.servicos.length ? ` <small>(vale: ${esc(regras.servicos.join(", "))})</small>` : "";
     if (!cartao) {
-      return `<div class="fid-card convite"><div class="fid-top"><b>🎁 Cartão fidelidade</b></div>
+      return `<div class="fid-card convite"><div class="fid-top"><b>Cartão fidelidade</b></div>
         <p>A cada <b>${meta}</b> ${unid() === "atendimento" ? "atendimentos" : esc(unid()) + "s"} você ganha <b>${esc(listaPremios(prem))}</b>.${so}</p>
-        <button class="btn prim" data-fid-entrar style="width:100%;margin-top:10px">Entrar com meu WhatsApp</button></div>`;
+        <button class="btn" data-fid-entrar>Entrar com meu WhatsApp</button></div>`;
     }
     const p = Math.max(0, +cartao.pontos || 0), cheio = p >= meta, falta = Math.max(0, meta - p);
     const selos = meta <= 12
-      ? `<div class="fid-selos" style="--n:${meta <= 6 ? meta : Math.ceil(meta / 2)}">${Array.from({ length: meta }, (_, i) => `<i class="${i < p ? "on" : ""}${i === meta - 1 ? " ult" : ""}">${i < p ? "✓" : i === meta - 1 ? "🎁" : ""}</i>`).join("")}</div>`
+      ? `<div class="fid-selos" role="img" aria-label="${Math.min(p, meta)} de ${meta}">${Array.from({ length: meta }, (_, i) => `<i class="${i < p ? "on" : ""}${i === p - 1 && !cheio ? " pisca" : ""}"></i>`).join("")}</div>`
       : `<div class="fid-barra"><i style="width:${Math.min(100, p / meta * 100)}%"></i></div>`;
-    return `<div class="fid-card ${cheio ? "cheio" : ""}"><div class="fid-top"><b>${cheio ? "🎁 Prêmio liberado!" : "Cartão fidelidade"}</b><span>${Math.min(p, meta)}/${meta}</span></div>
+    return `<div class="fid-card ${cheio ? "cheio" : ""}"><div class="fid-top"><b>${cheio ? "Prêmio liberado" : falta === 1 ? "Falta 1 para o seu prêmio" : `Faltam ${falta} para o seu prêmio`}</b><span>${Math.min(p, meta)} de ${meta}</span></div>
       ${selos}
       <p>${cheio ? `Parabéns, ${esc(cartao.primeiro_nome)}! No próximo atendimento é só pedir: <b>${esc(listaPremios(prem))}</b>.`
-        : `${esc(cartao.primeiro_nome)}, faltam <b>${plural(falta, unid())}</b> para ganhar <b>${esc(listaPremios(prem))}</b>.${so}`}</p>
+        : `${esc(cartao.primeiro_nome)}, com mais <b>${plural(falta, unid())}</b> você ganha <b>${esc(listaPremios(prem))}</b>.${so}`}</p>
       ${onde === "inicio" ? `<div class="fid-rod"><span>${plural(+cartao.concluidos || 0, "atendimento")} com a gente${cartao.resgates ? " · " + plural(cartao.resgates, "prêmio") + " ganho" + (cartao.resgates > 1 ? "s" : "") : ""}</span>${PREVIA ? "" : `<button class="fid-link" data-fid-sair>Não é você?</button>`}</div>` : ""}</div>`;
   }
   function desenhar() {
@@ -114,20 +115,20 @@
     const p = lerPerfil();
     if (!forcar && (perfilOk(p) || sessionStorage.getItem(K_PULOU))) return;
     const L = BB.loja || {}, C = BB.C, r = regras && regras.ativo ? regras : null;
-    const d = document.createElement("div"); d.id = "fidEntrar"; d.className = "fid-entrar";
+    const d = document.createElement("div"); d.id = "fidEntrar"; d.className = "fid-entrar noite";
     d.innerHTML = `<form class="in" novalidate>
       ${C.logoArte ? `<img src="${esc(C.logoArte)}" alt="${esc(C.nome)}" decoding="async">` : ""}
       <h1>${esc(C.nome || "Bem-vindo")}</h1>
       <p class="muted">Entre com seu nome e WhatsApp para agendar em segundos${r ? " e acompanhar suas vantagens" : ""}.</p>
-      ${r ? `<div class="fid-vant">🎁 <span>A cada <b>${r.meta}</b> ${unid() === "atendimento" ? "atendimentos" : esc(unid()) + "s"}, você ganha <b>${esc(listaPremios(r.premios || []))}</b>.</span></div>` : ""}
+      ${r ? `<div class="fid-vant"><span>A cada <b>${r.meta}</b> ${unid() === "atendimento" ? "atendimentos" : esc(unid()) + "s"}, você ganha <b>${esc(listaPremios(r.premios || []))}</b>.</span></div>` : ""}
       <div class="campos">
         <div><label for="feNome">Seu nome</label><input id="feNome" autocomplete="name" maxlength="80" placeholder="Como podemos te chamar?" value="${esc(p.nome || "")}"></div>
         <div><label for="feFone">WhatsApp</label><input id="feFone" inputmode="tel" autocomplete="tel" placeholder="(42) 9 0000-0000" value="${esc(mascara(p.fone || ""))}"></div>
       </div>
       <p class="neg" id="feErro" hidden></p>
-      <button class="btn prim" id="feOk" style="width:100%;padding:15px;font-size:16px;border-radius:12px">Entrar</button>
-      <button type="button" class="fid-link" id="fePular" style="margin:14px auto 0;display:block">Agora não, só quero ver</button>
-      <p class="muted" style="font-size:12px;margin-top:14px">Ao entrar, você concorda que a ${esc(L.nome || "barbearia")} use seu nome e WhatsApp para confirmar seus horários. Você pode pedir para apagar seus dados a qualquer momento. <a href="../politica-de-privacidade/" target="_blank" rel="noopener">Ver política de privacidade</a>.</p>
+      <button class="btn prim cta" id="feOk">Entrar</button>
+      <button type="button" class="fid-link" id="fePular">Agora não, só quero ver</button>
+      <p class="aviso">Ao entrar, você concorda que a ${esc(L.nome || "barbearia")} use seu nome e WhatsApp para confirmar seus horários. Você pode pedir para apagar seus dados a qualquer momento. <a href="../politica-de-privacidade/" target="_blank" rel="noopener">Ver política de privacidade</a>.</p>
     </form>`;
     document.body.appendChild(d); document.body.classList.add("fid-travado");
     const nome = d.querySelector("#feNome"), fone = d.querySelector("#feFone"), ok = d.querySelector("#feOk"), err = d.querySelector("#feErro");
@@ -157,7 +158,7 @@
   function sair() {
     try { localStorage.removeItem(K_PERFIL); localStorage.removeItem("ef_cartao_" + BB.lojaDoEndereco()); sessionStorage.removeItem(K_PULOU); } catch (e) {}
     cartao = null; const n = $("#fNome"), f = $("#fFone"); if (n) n.value = ""; if (f) f.value = "";
-    desenhar(); telaEntrar(true);
+    avisarNome(); desenhar(); telaEntrar(true);
   }
   document.addEventListener("click", e => {
     if (e.target.closest("[data-fid-entrar]")) { e.preventDefault(); telaEntrar(true); }

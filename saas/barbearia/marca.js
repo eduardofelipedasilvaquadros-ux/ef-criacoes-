@@ -1,5 +1,5 @@
 /* =========================================================
-   EF Criações · Marca a partir da logo (linha de produção)
+   Fenrir Digital · Marca a partir da logo (linha de produção)
    Recebe a logo do cliente e devolve, sem ninguém mexer em cor:
    - as cores da marca (principal e secundária)
    - o tema base mais parecido e o fundo (claro ou escuro)
@@ -473,7 +473,7 @@ background:#fff;background-image:conic-gradient(#d9d9de 25%,#fff 0 50%,#d9d9de 0
       claro: { cor1: legivel(base, "claro", preset), cor2: legivel(sec, "claro", preset) }
     } : null;
     const t = { preset, modo, fonte: nicho === "oficina" ? "forte" : "classica" };
-    if (cores) { t.cores = cores; t.cor1 = cores[modo].cor1; t.cor2 = cores[modo].cor2; }
+    if (cores) { t.usar = "marca"; t.cores = cores; t.cor1 = cores[modo].cor1; t.cor2 = cores[modo].cor2; }
     return t;
   }
 

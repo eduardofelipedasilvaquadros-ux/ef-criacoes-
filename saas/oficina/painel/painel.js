@@ -1,5 +1,5 @@
 /* =========================================================
-   Painel da oficina (SaaS EF Criações)
+   Painel da oficina (SaaS Fenrir Digital)
    Mesma base da barbearia: login, tema por cliente, tempo real,
    caixa e ficha de produção. Quem decide o que pode é o BANCO (RLS).
    ========================================================= */
@@ -23,6 +23,23 @@ const dataHora=t=>{if(!t)return"";const d=new Date(t);return U.dataCurta(U.iso(d
 const placaOk=p=>/^[A-Z]{3}[0-9][A-Z0-9][0-9]{2}$/.test(p);
 const normPlaca=p=>String(p||"").toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,7);
 const saldo=o=>r2(o.total-o.pago_valor);
+/* visual Farol: placa, barra de luz por etapa e carro que acende quando fica pronto (farol.css) */
+const FA_ET=["orcamento","aguardando","aprovada","em_servico","aguardando_peca","pronto"];
+const faPlaca=(p,gr)=>p?`<span class="fa-placa${gr?" gr":""}">${esc(p)}</span>`:`<span class="fa-placa sem${gr?" gr":""}">sem placa</span>`;
+// nome curto do carro (só o modelo, quando o cadastro tem) para caber no cartão
+const faCarro=o=>{const v=o.veiculo_id&&OF.D.veiculos.find(x=>x.id===o.veiculo_id);return (v&&String(v.modelo||"").trim())||o.veiculo_desc||"Veículo";};
+function faFaro(o,muda){
+  const fim=o.status==="entregue", ruim=["recusada","cancelada"].includes(o.status), k=FA_ET.indexOf(o.status);
+  return `<span class="fa-faro${ruim?" ruim":""}${o.status.startsWith("aguardando")?" espera":""}${muda?" muda":""}" role="img" aria-label="Etapa: ${esc(OF.STATUS[o.status]||o.status)}">${FA_ET.map((e,i)=>`<i style="--k:${i}" class="${fim||i<k?"f":i===k?"a":""}"></i>`).join("")}</span>`;
+}
+const faLogo=()=>{const arte=OF.logoArte(), larga=!!(L().logo_arte_url||((L().tema||{}).artes||{}).escuro), src=arte&&larga?arte:OF.logo();
+  return `<span class="fa-logo${arte&&larga?" larga":""}">${src?`<img src="${esc(src)}" alt="${arte&&larga?esc(L().nome):""}">`:""}${arte&&larga?"":`<b>${esc(L().nome)}</b>`}</span>`;};
+const FA_MAIS='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
+// texto do botão na cor da loja: o que ler melhor entre preto e branco
+function faContraste(){const r=document.documentElement, c=getComputedStyle(r).getPropertyValue("--accent").trim();
+  if(/^#[0-9a-f]{6}$/i.test(c)&&BB.contraste)r.style.setProperty("--on-accent",BB.contraste(c,"#0C0D0F")>=BB.contraste(c,"#FFFFFF")?"#0C0D0F":"#FFFFFF");
+  // cor de marca muito escura: em cima do preto, a luz usa um tom mais claro da mesma cor
+  if(/^#[0-9a-f]{6}$/i.test(c)&&BB.contraste)r.toggleAttribute("data-marca-escura",BB.contraste(c,"#000000")<4);}
 let view="inicio", osDe="balcao", osAtual=null, osSujo=false, periodo="mes", busca="", clienteSel=null, cliPag=1, cliPP=+(localStorage.getItem("ef_cli_pp"))||100, verFechadas=false, destaque=new Set();
 let conta={lojas:[],efAdmin:false,email:""};
 
@@ -46,7 +63,7 @@ async function roteiro(sessao){
   const ativas=conta.lojas;
   if(!ativas.length){
     // o SIGNED_OUT recarrega a página: guarda o aviso para ele aparecer depois do recarregamento
-    const aviso=conta.efAdmin?"Ainda não há nenhuma oficina cadastrada. Cadastre uma na área da EF, em Cliente novo › Oficina.":"Esta conta ainda não tem oficina vinculada. Fale com a EF Criações.";
+    const aviso=conta.efAdmin?"Ainda não há nenhuma oficina cadastrada. Cadastre uma na área da EF, em Cliente novo › Oficina.":"Esta conta ainda não tem oficina vinculada. Fale com a Fenrir Digital.";
     try{sessionStorage.setItem("ef_aviso_login_oficina",aviso)}catch(e){}
     await sb.auth.signOut(); mostrar("Login"); $("#loginMsg").textContent=aviso; return; }
   const pedida=qs.get("loja")||localStorage.getItem("ef_painel_oficina");
@@ -114,7 +131,7 @@ function logoCanto(){
   $("#asideNome").textContent=L().nome;
 }
 function marca(){
-  logoCanto(); document.title=L().nome+" · Painel"; iconeApp();
+  logoCanto(); faContraste(); document.title=L().nome+" · Painel"; iconeApp();
   try{localStorage.setItem("ef_tema_oficina",JSON.stringify(L().tema||{}));}catch(e){}
   try{const lg=OF.logoArte()||OF.logo(); if(lg)localStorage.setItem("ef_splash",JSON.stringify({logo:lg,nome:L().nome||""})); else localStorage.removeItem("ef_splash");}catch(e){}
   $("#rodapeQuem").textContent=conta.email||""; $("#rodapeQuem").title=conta.email||"";
@@ -139,6 +156,7 @@ function importar(){
 if(window.EFA)EFA.observar($("#main"),()=>view==="os"?osDe:view);
 function render(){
   const v=view==="os"?osDe:view;
+  $("#telaApp").dataset.tela=v;
   document.querySelectorAll("aside .nav").forEach(b=>b.classList.toggle("on",b.dataset.v===v));
   badges();
   if(view==="os"){(VIEWS[osDe]||balcao)();editorOS();impAtualizar();return;}
@@ -152,11 +170,12 @@ function badges(){
   set("#bdgBaixa",nBaixa());
   set("#bdgRecus",recusadosPend().filter(x=>!x.o.recusados_oferecidos_em).length);
 }
-function topo(t,extra){return `<div class="topo"><h1>${t}</h1><span class="relogio">${U.dataLonga(U.hoje())} · <span id="relogio">${U.hhmm(U.agoraMin())}</span></span>${extra||""}${botaoGuia()}<div class="impt-lin">${impBotao()}</div></div>`;}
+function topo(t,extra){return `<div class="topo">${faLogo()}<button type="button" class="fa-nova" data-nova>${FA_MAIS}Nova OS</button><h1>${t}</h1><span class="relogio">${U.dataLonga(U.hoje())} · <span id="relogio">${U.hhmm(U.agoraMin())}</span></span>${extra||""}${botaoGuia()}<div class="impt-lin">${impBotao()}</div></div>`;}
 // a caixa Importante fica no canto direito, numa linha abaixo dos botões do topo
 function impLinha(){const lin=$("#main .topo>.impt-lin"),h=$("#main .topo>h1");if(!lin||!h)return;lin.classList.remove("so");if(innerWidth>760&&Math.abs(lin.offsetTop-h.offsetTop)<8)lin.classList.add("so");}
 function botaoGuia(){let v=false;try{v=!!localStorage.getItem("ef_guia_visto");}catch(e){}return `<button class="btn ghost aj-guia${v?"":" novo"}" data-guia title="Primeiros passos no sistema">Guia do sistema</button><button class="btn mini ghost aj-mini" data-ajuda title="Ajuda desta tela" aria-label="Ajuda desta tela"><b aria-hidden="true">?</b>Ajuda</button>`;}
 async function tentar(fn,ok){ try{ const r=await fn(); if(ok)toast(ok); return r; }catch(e){ console.error(e); toast(OF.erroAmigavel(e)); return null; } }
+document.addEventListener("click",e=>{if(e.target.closest("[data-nova]")&&view!=="os")abrirOS(null);});
 const ehDono=()=>conta.efAdmin||(conta.lojas.find(l=>l.id===L().id)||{}).papel==="dono";
 
 /* =========================================================
@@ -310,20 +329,36 @@ function inicio(){
   const fat=OF.D.movimentos.filter(m=>m.data===hj&&m.tipo==="entrada"&&!m.interno).reduce((s,m)=>s+m.valor,0);
   const cr=contasReceber(), rec=aReceber().reduce((s,o)=>s+saldo(o),0)+cr.reduce((s,c)=>s+c.valor,0);
   const gs=pendencias().filter(g=>g.itens.length);
-  let h=topo("Início",`<button class="btn prim" id="btnNovaOS">+ Nova OS</button>`);
-  h+=`<div class="kpis"><div class="kpi"><small>OS abertas</small><b data-conta="i-abertas" data-fmt="n" data-v="${abertas}">${abertas}</b><span>no balcão agora</span></div>
-   <div class="kpi"><small>Prontos para retirar</small><b data-conta="i-prontas" data-fmt="n" data-v="${prontas}">${prontas}</b><span>carros na oficina</span></div>
-   <div class="kpi"><small>Recebido hoje</small><b data-conta="i-hoje" data-v="${fat}">${brl(fat)}</b><span>no caixa</span></div>
-   <div class="kpi"><small>A receber</small><b data-conta="i-receber" data-v="${rec}">${brl(rec)}</b><span>${[aReceber().length+" OS com saldo",cr.length?cr.length+" conta"+(cr.length>1?"s":"")+" no Financeiro":""].filter(Boolean).join(" · ")}</span></div></div>`;
-  h+=gs.length?`<div class="pends">${gs.map(g=>`<div class="pend-g"><h3>${esc(g.tit)} <span class="n">${g.itens.length}</span><small>${esc(g.dica)}</small></h3>
-    ${g.itens.slice(0,30).map(o=>g.render?g.render(o):itemPend(g.k,o)).join("")}</div>`).join("")}</div>`
-   :`<div class="card tudo-ok"><h3>Tudo em dia</h3><p class="muted" style="margin:0">Nenhuma pendência agora. As novidades aparecem aqui sozinhas.</p></div>`;
+  // o que depende de uma decisão da oficina vira cartão grande; o resto segue em lista, logo abaixo
+  const vistos=new Set(), dec=[];
+  gs.filter(g=>FA_DEC[g.k]).forEach(g=>g.itens.forEach(o=>{if(!vistos.has(o.id)){vistos.add(o.id);dec.push([g.k,o]);}}));
+  const deck=dec.slice(0,FA_MAX), nele=new Set(deck.map(([k,o])=>k+o.id));
+  const resto=gs.map(g=>Object.assign({},g,{itens:FA_DEC[g.k]?g.itens.filter(o=>!nele.has(g.k+o.id)):g.itens})).filter(g=>g.itens.length);
+  const serv=os.filter(o=>["em_servico","aguardando_peca"].includes(o.status)).sort((a,b)=>String(a.previsao||"9").localeCompare(String(b.previsao||"9"))).slice(0,6);
+  const tit=dec.length?(dec.length===1?"1 carro depende":dec.length+" carros dependem")+" de você agora":gs.length?"Nenhum carro parado esperando você":"Tudo andando sem você";
+  let h=topo("Início")+`<h2 class="fa-tit">${tit}</h2>
+   <div class="fa-nums"><div><small>OS abertas</small><b data-conta="i-abertas" data-fmt="n" data-v="${abertas}">${abertas}</b></div>
+   <div><small>Prontos para retirar</small><b data-conta="i-prontas" data-fmt="n" data-v="${prontas}">${prontas}</b></div>
+   <div><small>Recebido hoje</small><b data-conta="i-hoje" data-v="${fat}">${brl(fat)}</b></div>
+   <div><small>A receber</small><b data-conta="i-receber" data-v="${rec}">${brl(rec)}</b><span>${[aReceber().length+" OS com saldo",cr.length?cr.length+" conta"+(cr.length>1?"s":"")+" no Financeiro":""].filter(Boolean).join(" e ")}</span></div></div>`;
+  if(deck.length)h+=`<div class="fa-deck" tabindex="0" role="group" aria-label="Carros que dependem de você">${deck.map(([k,o],i)=>faDecisao(k,o,i)).join("")}</div>`;
+  if(serv.length)h+=`<section class="fa-sec fa-serv"><h3>Na oficina agora</h3><div class="fa-vg">${serv.map(cardOS).join("")}</div></section>`;
+  if(resto.length)h+=`<section class="fa-sec"><h3>${deck.length?"Também para resolver":"Para resolver"}</h3><div class="pends">${resto.map(g=>`<div class="pend-g"><h3>${esc(g.tit)} <span class="n">${g.itens.length}</span><small>${esc(g.dica)}</small></h3>
+    ${g.itens.slice(0,30).map(o=>g.render?g.render(o):itemPend(g.k,o)).join("")}</div>`).join("")}</div></section>`;
+  if(!gs.length)h+=`<div class="tudo-ok"><h3>Tudo em dia</h3><p>Quando um cliente aprovar ou um carro ficar pronto, ele aparece aqui sozinho.</p><button type="button" class="btn prim" data-nova>+ Nova OS</button></div>`;
   $("#main").innerHTML=h;
-  $("#btnNovaOS").onclick=()=>abrirOS(null);
   ligarAcoes($("#main"));
 }
-function itemPend(k,o){
-  const b={
+const FA_MAX=8;
+const FA_DEC={aprov:"Cliente aprovou",reaprov:"Orçamento mudou, falta nova aprovação",recus:"Cliente recusou",enviar:"Orçamento pronto para enviar",cobrar:"Sem resposta há mais de 1 dia",pronto:"Carro pronto, cliente não avisado"};
+function faDecisao(k,o,i){
+  const mot=k==="recus"&&o.motivo_recusa?`<p class="mot">“${esc(o.motivo_recusa)}”</p>`:"";
+  return `<article class="fa-dec" style="--i:${i}" data-k="p-${k}-${o.id}" data-abre="${o.id}" role="button" tabindex="0" title="Abrir a OS ${o.numero}">
+    <h3>${FA_DEC[k]}</h3>${mot}<div class="q">${faPlaca(o.placa)}<div><b>${esc(faCarro(o))}</b><span>${esc(o.cliente_nome||"Cliente")}</span></div></div>
+    <div class="v"><span>OS ${o.numero}</span><b>${brl(o.total)}</b></div>${faFaro(o)}<div class="acts">${pendBotoes(k,o)}</div></article>`;
+}
+function pendBotoes(k,o){
+  return {
     reaprov:`<button class="btn mini zap" data-zap="reaprovar:${o.id}">Pedir nova aprovação</button>`,
     aprov:`<button class="btn mini ok" data-st="${o.id}:em_servico">Começar serviço</button><button class="btn mini zap" data-zap="aprovado:${o.id}">Avisar</button>`,
     recus:`<button class="btn mini" data-abre="${o.id}">Ajustar orçamento</button>`,
@@ -336,7 +371,10 @@ function itemPend(k,o){
     pesquisa:`<button class="btn mini zap" data-zap="pesquisa:${o.id}">Pedir avaliação</button>`,
     notabaixa:`<button class="btn mini zap" data-zap="notabaixa:${o.id}">Chamar no WhatsApp</button>`,
     oferta:`<button class="btn mini zap" data-zap="oferta:${o.id}">Oferecer de novo</button>`
-  }[k];
+  }[k]||"";
+}
+function itemPend(k,o){
+  const b=pendBotoes(k,o);
   const av=k==="notabaixa"&&avaliacaoDe(o.id), rc=k==="oferta"&&OF.recusadosDe(o);
   const extra=av?` · ${estrelas(av.nota)}${av.comentario?" “"+esc(av.comentario.slice(0,90))+"”":""}`:rc?` · ${esc(rc.map(i=>i.descricao).join(", ").slice(0,90))} (${brl(rc.reduce((s,i)=>s+(+i.qtd||1)*(+i.valor||0),0))})`:k==="recus"&&o.motivo_recusa?` · “${esc(o.motivo_recusa)}”`:k==="atraso"?` · previsão ${U.dataCurta(o.previsao)}`:k==="revisao"?` · entregue ${U.dataCurta(String(o.entregue_em).slice(0,10))}`:"";
   // a linha inteira abre a OS; os botões fazem só a ação deles
@@ -349,7 +387,7 @@ function itemPend(k,o){
 }
 function ligarAcoes(raiz){
   raiz.querySelectorAll("[data-abre]").forEach(b=>b.onclick=e=>{e.stopPropagation();abrirOS(b.dataset.abre);});
-  raiz.querySelectorAll(".pend-i[data-abre],.oscard[data-abre],.bal-t tr[data-abre]").forEach(b=>b.onkeydown=e=>{if((e.key==="Enter"||e.key===" ")&&e.target===b){e.preventDefault();abrirOS(b.dataset.abre);}});
+  raiz.querySelectorAll(".pend-i[data-abre],.oscard[data-abre],.fa-dec[data-abre]").forEach(b=>b.onkeydown=e=>{if((e.key==="Enter"||e.key===" ")&&e.target===b){e.preventDefault();abrirOS(b.dataset.abre);}});
   raiz.querySelectorAll("[data-st]").forEach(b=>b.onclick=async e=>{e.stopPropagation();const [id,st]=b.dataset.st.split(":");await tentar(()=>OF.salvarOS(id,{status:st}),"OS em “"+OF.STATUS[st]+"”.");render();});
   raiz.querySelectorAll("[data-zap]").forEach(b=>b.onclick=e=>{e.stopPropagation();const [tp,id]=b.dataset.zap.split(":");const o=OF.D.os.find(x=>x.id===id);if(!o)return;const j=abrirZapJanela();
     if(tp==="orcamento")enviarOrcamento(o,j); else if(tp==="pronto")avisarPronto(o,j); else if(tp==="reaprovar")pedirReaprovacao(o,j); else if(tp==="revisao")lembrarRevisao(o,j);
@@ -691,26 +729,14 @@ const COLUNAS=[["orcamento","Orçamento",["orcamento","recusada"]],["aguardando"
 const bate=o=>{if(!busca)return true;const q=busca.toLowerCase(), qp=normPlaca(busca);return (qp&&o.placa.includes(qp))||String(o.numero)===busca.trim()||(o.cliente_nome||"").toLowerCase().includes(q)||(o.veiculo_desc||"").toLowerCase().includes(q);};
 function cardOS(o){
   const ent=String(o.criado_em||"").slice(0,10), fim=["pronto","entregue","cancelada"].includes(o.status), atr=o.previsao&&o.previsao<U.hoje()&&!fim;
-  const selos=[o.garantia_de?`<span class="selo-ofi azul">Retorno de garantia</span>`:"", o.status==="recusada"?pill("recusada"):"",
-    o.reaprovar?`<span class="selo-ofi amarelo">Falta nova aprovação</span>`:(o.itens_recusados||[]).length&&o.status!=="recusada"?`<span class="chip">${o.itens_recusados.length} recusado(s)</span>`:""].filter(Boolean).join("");
-  const rodape=o.status==="pronto"&&saldo(o)>0.009?`<span class="ar">A receber ${brl(saldo(o))}</span>`:o.previsao&&!fim?`<span class="${atr?"neg":""}">${atr?"Atrasada ":"Prev. "}${U.dataCurta(o.previsao)}</span>`:`<span></span>`;
-  return `<div class="oscard st-${o.status} ${destaque.has(o.id)?"novo":""}" data-abre="${o.id}" data-k="os-${o.id}" tabindex="0" role="button" aria-label="Abrir OS ${o.numero}">
-    <div class="l1"><b class="nu">#${o.numero}</b><span class="pl">${esc(o.placa||"—")}</span>${ent?`<span class="dt" title="Entrada">${U.dataCurta(ent)}</span>`:""}</div>
-    <div class="ve">${esc(o.veiculo_desc||"Veículo")}</div>
-    ${o.cliente_nome||o.mecanico?`<div class="cl">${esc(o.cliente_nome||"")}${o.mecanico?`<span class="mec">${o.cliente_nome?" · ":""}${esc(o.mecanico)}</span>`:""}</div>`:""}
-    ${selos?`<div class="tags">${selos}</div>`:""}
-    <div class="pe">${rodape}<b class="vl">${brl(o.total)}</b></div></div>`;
-}
-function linhaOS(o){
-  const ent=String(o.criado_em||"").slice(0,10), fim=["pronto","entregue","cancelada"].includes(o.status), atr=o.previsao&&o.previsao<U.hoje()&&!fim;
   const selos=[o.garantia_de?`<span class="selo-ofi azul">Retorno de garantia</span>`:"",
     o.reaprovar?`<span class="selo-ofi amarelo">Falta nova aprovação</span>`:(o.itens_recusados||[]).length&&o.status!=="recusada"?`<span class="chip">${o.itens_recusados.length} recusado(s)</span>`:""].filter(Boolean).join("");
-  const prev=o.status==="pronto"&&saldo(o)>0.009?`<span class="ar">A receber ${brl(saldo(o))}</span>`:o.previsao&&!fim?`<span class="${atr?"neg":""}">${atr?"Atrasada ":""}${U.dataCurta(o.previsao)}</span>`:`<span class="muted">—</span>`;
-  return `<tr class="click st-${o.status} ${destaque.has(o.id)?"novo":""}" data-abre="${o.id}" data-k="os-${o.id}" tabindex="0" aria-label="Abrir OS ${o.numero}">
-    <td class="nu"><b>#${o.numero}</b></td><td class="pl"><span class="pl-chip">${esc(o.placa||"—")}</span></td>
-    <td class="ve">${esc(o.veiculo_desc||"Veículo")}${selos?`<div class="tags">${selos}</div>`:""}</td>
-    <td class="cl">${esc(o.cliente_nome||"")}${o.mecanico?`<span class="mec muted">${o.cliente_nome?" · ":""}${esc(o.mecanico)}</span>`:""}</td>
-    <td class="dt muted">${ent?U.dataCurta(ent):""}</td><td class="et">${pill(o.status)}</td><td class="pv">${prev}</td><td class="num vl"><b>${brl(o.total)}</b></td></tr>`;
+  const prev=o.status==="pronto"&&saldo(o)>0.009?`<span class="ar">A receber ${brl(saldo(o))}</span>`:o.previsao&&!fim?`<span class="${atr?"neg":""}">${atr?"Atrasada, era ":"Entrega "}${U.dataCurta(o.previsao)}</span>`:"";
+  return `<div class="oscard st-${o.status} ${destaque.has(o.id)?"novo":""}" data-abre="${o.id}" data-k="os-${o.id}" tabindex="0" role="button" aria-label="Abrir OS ${o.numero}">
+    <div class="l1">${faPlaca(o.placa)}<div class="m"><p><b title="${esc(o.veiculo_desc||"")}">${esc(faCarro(o))}</b><strong>${brl(o.total)}</strong></p>
+      <p><span>${esc(o.cliente_nome||"Cliente")}${o.mecanico?`<u>, ${esc(o.mecanico)}</u>`:""}</span><em>${esc(OF.STATUS[o.status]||o.status)}</em></p></div></div>
+    ${faFaro(o)}<div class="pe"><span>OS ${o.numero}${ent?`, entrou ${U.dataCurta(ent)}`:""}</span>${prev}</div>
+    ${selos?`<div class="tags">${selos}</div>`:""}</div>`;
 }
 function balcao(){
   const os=OF.D.os.filter(bate);
@@ -718,7 +744,7 @@ function balcao(){
   const dir=ordOS==="antigas"?1:-1;
   // ordem pela data de entrada (a data do cartão); empate pelo número da OS
   const porData=(a,b)=>dir*(String(a.criado_em||"").localeCompare(String(b.criado_em||""))||((a.numero||0)-(b.numero||0)));
-  let h=topo("Balcão de OS",`<input class="busca" id="inBusca" placeholder="Buscar placa, cliente ou nº" value="${esc(busca)}"><label class="ord-os" title="Ordem das OS pela data de entrada"><span>Ordem</span><select id="ordOS"><option value="novas"${ordOS==="novas"?" selected":""}>Mais novas primeiro</option><option value="antigas"${ordOS==="antigas"?" selected":""}>Mais antigas primeiro</option></select></label><button class="btn prim" id="btnNovaOS">+ Nova OS</button>`);
+  let h=topo("Balcão de OS",`<input class="busca" id="inBusca" placeholder="Buscar placa, cliente ou nº" value="${esc(busca)}"><label class="ord-os" title="Ordem das OS pela data de entrada"><span>Ordem</span><select id="ordOS"><option value="novas"${ordOS==="novas"?" selected":""}>Mais novas primeiro</option><option value="antigas"${ordOS==="antigas"?" selected":""}>Mais antigas primeiro</option></select></label>`);
   // lista com abas por etapa (substitui o quadro de colunas, que ficava enorme com muitas OS)
   const abertas=os.filter(o=>COLUNAS.some(c=>c[2].includes(o.status))).sort(porData);
   if(balAba!=="todas"&&!COLUNAS.some(c=>c[0]===balAba))balAba="todas";
@@ -728,15 +754,14 @@ function balcao(){
   if(![25,50,100,200].includes(balPP))balPP=25;
   const balPags=Math.max(1,Math.ceil(daAba.length/balPP)); if(balPag>balPags)balPag=balPags; if(balPag<1)balPag=1;
   const bIni=(balPag-1)*balPP;
-  h+=`<div class="card" id="listaBal" style="padding:0"><div class="scroll-x"><table class="t pilha bal-t"><thead><tr><th>OS</th><th>Placa</th><th>Veículo</th><th>Cliente</th><th>Entrada</th><th>Etapa</th><th>Previsão</th><th class="num">Total</th></tr></thead><tbody>
-    ${daAba.slice(bIni,bIni+balPP).map(linhaOS).join("")||`<tr><td colspan="8" class="muted">${busca?"Nenhuma OS com essa busca nesta etapa.":"Nenhuma OS nesta etapa."}</td></tr>`}</tbody></table></div></div>${paginacao(daAba.length,balPag,balPags,balPP,bIni,"balPP","OS")}`;
+  h+=`<div id="listaBal">${daAba.length?`<div class="fa-vg">${daAba.slice(bIni,bIni+balPP).map(cardOS).join("")}</div>`
+    :`<div class="tudo-ok"><h3>${busca?"Nenhum carro com essa busca":balAba==="todas"?"Balcão livre":"Nenhum carro nesta etapa"}</h3><p>${busca?"Confira a placa, o nome ou o número da OS.":balAba==="todas"?"Abra a primeira OS do dia pela placa.":"Os carros aparecem aqui quando a OS chega nesta etapa."}</p>${busca?"":`<button type="button" class="btn prim" data-nova>+ Nova OS</button>`}</div>`}</div>${paginacao(daAba.length,balPag,balPags,balPP,bIni,"balPP","OS")}`;
   const fech=os.filter(o=>["entregue","cancelada"].includes(o.status)).sort((a,b)=>dir*(String(a.entregue_em||a.criado_em||"").localeCompare(String(b.entregue_em||b.criado_em||""))||((a.numero||0)-(b.numero||0))));
   h+=`<div class="card" style="margin-top:16px"><div style="display:flex;align-items:center;gap:10px"><h3 style="margin:0">Entregues e canceladas</h3><button class="btn mini ghost" id="btnFech" style="margin-left:auto">${verFechadas?"Esconder":"Mostrar ("+fech.length+")"}</button></div>
     ${verFechadas?`<div class="scroll-x"><table class="t pilha" style="margin-top:10px"><thead><tr><th>OS</th><th>Placa</th><th>Veículo</th><th>Cliente</th><th>Situação</th><th>Entregue</th><th class="num">Total</th><th class="num">Saldo</th></tr></thead><tbody>
     ${fech.slice(0,200).map(o=>`<tr class="click" data-abre="${o.id}" data-k="f-${o.id}"><td>#${o.numero}</td><td>${esc(o.placa)}</td><td>${esc(o.veiculo_desc)}</td><td>${esc(o.cliente_nome)}</td><td>${pill(o.status)}</td><td>${o.entregue_em?dataHora(o.entregue_em):""}</td><td class="num">${brl(o.total)}</td><td class="num ${saldo(o)>0.009&&o.status==="entregue"?"neg":""}">${o.status==="entregue"?brl(saldo(o)):""}</td></tr>`).join("")}</tbody></table></div>`:""}</div>`;
   $("#main").innerHTML=h;
   const ib=$("#inBusca"); ib.oninput=()=>{busca=ib.value;balPag=1;const pos=ib.selectionStart;balcao();const n=$("#inBusca");n.focus();n.setSelectionRange(pos,pos);};
-  $("#btnNovaOS").onclick=()=>abrirOS(null);
   $("#ordOS").onchange=e=>{try{localStorage.setItem("ef_ord_os",e.target.value)}catch(x){}balcao();};
   $("#btnFech").onclick=()=>{verFechadas=!verFechadas;balcao();};
   $("#main").querySelectorAll("[data-bala]").forEach(b=>b.onclick=()=>{balAba=b.dataset.bala;balPag=1;try{localStorage.setItem("ef_bal_aba",balAba)}catch(e){}balcao();});
@@ -781,14 +806,39 @@ function totaisOS(o){
 }
 // rótulo único de cada item do catálogo na busca da OS (o nº no fim desempata nomes iguais)
 const rotCat=(tp,s,k)=>`${tp==="peca"?"Peça":"Serviço"}: ${s.nome}${s.codigo?" · cód. "+s.codigo:""} · ${brl(+s.preco||0)}${tp==="peca"&&s.estoque!=null?" · estoque "+String(s.estoque).replace(".",","):""} #${k+1}`;
+let faUlt={}, faCliAberto=null;
+// o próximo passo da OS, sempre à mão no rodapé. Só aperta os botões que a própria OS já tem.
+function faAcao(){
+  const b=$("#faAcao"), o=osAtual; if(!b||!o)return;
+  const pop=$("#osPop"), sd=saldo(o), P=(t,sel,cl)=>({t,sel,cl}); let l=[];
+  if(!o.id)l=[P("Criar OS","#btnSalvarOS","prim")];
+  else if(osSujo)l=[P("Salvar alterações","#btnSalvarOS","prim")];
+  else if(o.reaprovar)l=[P("Pedir nova aprovação","#btnZapReaprovar","zap")];
+  else if(o.status==="orcamento"&&o.total>0)l=[P("Enviar orçamento","#btnZapOrc","zap")];
+  else if(o.status==="aguardando")l=[P("Lembrar cliente","#btnZapOrc","zap")];
+  else if(o.status==="recusada")l=[P("Enviar de novo","#btnZapOrc","zap")];
+  else if(o.status==="aprovada")l=[P("Começar serviço",'[data-etapa="em_servico"]',"prim")];
+  else if(o.status==="em_servico")l=[P("Marcar pronto",'[data-etapa="pronto"]',"prim")];
+  else if(o.status==="aguardando_peca")l=[P("Peça chegou",'[data-etapa="em_servico"]',"prim")];
+  else if(o.status==="pronto")l=[...(o.avisado_pronto_em?[]:[P("Avisar cliente","#btnZapPronto","zap")]),...(sd>0.009?[P("Receber","#btnReceber","prim")]:[]),P("Marcar entregue",'[data-etapa="entregue"]',"prim")];
+  else if(o.status==="entregue")l=[...(sd>0.009?[P("Receber","#btnReceber","prim")]:[]),P("Pedir avaliação","#btnZapPesq","zap"),P("Emitir nota","#btnNota","prim")];
+  const a=l.find(x=>pop.querySelector(x.sel))||P("Salvar alterações","#btnSalvarOS","prim"), t=totaisOS(o).total, pago=+o.pago_valor||0;
+  b.innerHTML=`<div><small>${pago>0&&t-pago>0.009?"Falta receber":"Total"}</small><b id="faTot">${brl(pago>0&&t-pago>0.009?t-pago:t)}</b></div><button type="button" class="btn ${a.cl}">${a.t}</button>`;
+  pop.querySelectorAll(".fa-dup").forEach(x=>x.classList.remove("fa-dup"));const dup=pop.querySelector(".acoes-os "+a.sel);if(dup)dup.classList.add("fa-dup"); // o mesmo botão não aparece duas vezes
+  b.querySelector("button").onclick=()=>{const x=pop.querySelector(a.sel);x&&x.click();};
+}
 function editorOS(){
   const o=osAtual; if(!o){view=osDe;return render();}
   const t=totaisOS(o), salvo=!!o.id, nota=salvo&&OF.D.notas.filter(n=>n.os_id===o.id).sort((a,b)=>b.criado_em.localeCompare(a.criado_em))[0];
   const cat=[...L().servicos.map(s=>["servico",s]),...L().produtos.map(s=>["peca",s])];
   const etapas=["orcamento","aguardando","aprovada","em_servico","aguardando_peca","pronto","entregue"];
-  let h=topo(salvo?`OS #${o.numero}`:"Nova OS",`${salvo?pill(o.status):""}<button class="btn ghost os-x" id="btnVoltar" title="Fechar (Esc)" aria-label="Fechar a OS">✕</button>`);
-  h+=`<div class="osed"><div style="display:grid;gap:16px;min-width:0">
-  <div class="card"><h3>Cliente e veículo</h3>${avisosPlaca(o)}<div class="campo-linha">
+  // a barra de luz e a lanterna do carro animam só quando a etapa muda
+  const antes=salvo&&faUlt.id===o.id?faUlt.st:null, mudou=!!antes&&antes!==o.status, aceso=x=>["pronto","entregue"].includes(x); faUlt={id:o.id,st:o.status};
+  const nomeCarro=[o._marca,o._modelo].map(x=>String(x||"").trim()).filter(Boolean).join(" ")||o.veiculo_desc||"Veículo";
+  const capa=`<div class="fa-pal${salvo?"":" nova"}${aceso(mudou?antes:o.status)?" lig":""}" id="faPal"><i class="ft"></i><i class="ft on"></i>
+    <div class="fa-pt"><button type="button" class="fa-red" id="btnVoltar" title="Fechar (Esc)" aria-label="Fechar a OS"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></svg></button><button type="button" class="fa-red" data-ajuda title="Ajuda desta tela" aria-label="Ajuda desta tela">?</button></div>
+    <div class="fa-in">${salvo?`${faPlaca(o.placa,1)}<h1>${esc(nomeCarro)}</h1><p>OS ${o.numero}, ${esc(o.cliente_nome||"cliente sem nome")}</p>${faFaro(o,mudou)}<div class="no"><b>${esc(OF.STATUS[o.status]||o.status)}${o.status==="em_servico"&&o.mecanico?" com "+esc(o.mecanico):""}</b>${o.previsao&&!["entregue","cancelada"].includes(o.status)?`<span>entrega ${U.dataCurta(o.previsao)}</span>`:""}</div>`:`<h1>Nova OS</h1><p>Comece pela placa. Se o carro já veio, os dados entram sozinhos.</p>`}</div></div>`;
+  const cCli=`<details class="card fa-det" id="faCli"${!salvo||faCliAberto===o.id||!o.placa||!o.cliente_nome?" open":""}><summary><h3>Cliente e veículo</h3>${salvo?`<span>${esc([o.cliente_telefone,o._ano,o._cor,o.km!=null?(+o.km).toLocaleString("pt-BR")+" km":""].filter(Boolean).join(", "))}</span>`:""}</summary><div class="campo-linha">
     <div class="sug"><label>Placa</label><div class="placa-busca"><input id="fPlaca" value="${esc(o.placa)}" maxlength="8" placeholder="ABC1D23" style="text-transform:uppercase;font-family:ui-monospace,monospace;font-weight:700;letter-spacing:1px">${M().busca_placa?`<button type="button" class="btn prim" id="btnBuscaPlaca" title="Preenche marca, modelo, ano, cor e combustível">🔍 Buscar</button>`:""}</div>${o._daPlaca?`<div class="placa-ok">✓ Preenchido pela placa. Corrija à mão se precisar.</div>`:""}<div class="lista" id="sugPlaca" hidden></div></div>
     <div><label>Marca</label><input data-f="_marca" value="${esc(o._marca)}" maxlength="40" placeholder="VW"></div>
     <div><label>Modelo</label><input data-f="_modelo" value="${esc(o._modelo)}" maxlength="60" placeholder="Gol 1.6"></div>
@@ -799,14 +849,12 @@ function editorOS(){
     <div class="sug"><label>Nome do cliente</label><input id="fCli" data-f="cliente_nome" value="${esc(o.cliente_nome)}" maxlength="100" autocomplete="off"><div class="lista" id="sugCli" hidden></div></div>
     <div><label>WhatsApp</label><input data-f="cliente_telefone" value="${esc(o.cliente_telefone)}" inputmode="tel" maxlength="25" placeholder="(42) 99999-9999"></div>
     <div><label>CPF/CNPJ (para a nota)</label><input data-f="_doc" value="${esc(o._doc||"")}" inputmode="numeric" maxlength="18"></div>
-    <div><label>E-mail (opcional)</label><input data-f="_email" value="${esc(o._email||"")}" type="email" maxlength="120"></div></div></div>
-
-  <div class="card"><h3>Problema e diagnóstico</h3><div style="display:grid;gap:12px">
+    <div><label>E-mail (opcional)</label><input data-f="_email" value="${esc(o._email||"")}" type="email" maxlength="120"></div></div></details>`;
+  const cProb=`<div class="card"><h3>Problema e diagnóstico</h3><div style="display:grid;gap:12px">
     <div><label>O que o cliente relatou</label><textarea data-f="defeito" rows="2" maxlength="1000">${esc(o.defeito)}</textarea></div>
     <div><label>Diagnóstico (aparece para o cliente no link)</label><textarea data-f="diagnostico" rows="3" maxlength="2000">${esc(o.diagnostico)}</textarea></div>
-    <div><label>Observação interna (só a oficina vê)</label><textarea data-f="obs_interna" rows="2" maxlength="1000">${esc(o.obs_interna)}</textarea></div></div></div>
-
-  <div class="card scroll-x"><h3>Orçamento: serviços e peças</h3>
+    <div><label>Observação interna (só a oficina vê)</label><textarea data-f="obs_interna" rows="2" maxlength="1000">${esc(o.obs_interna)}</textarea></div></div></div>`;
+  const cOrc=`<div class="card scroll-x"><h3>Serviços e peças</h3>
     <table class="t itens"><thead><tr><th>Tipo</th><th>Descrição</th><th>Qtd</th><th>Valor un.</th><th class="num">Total</th><th></th></tr></thead><tbody>
     ${o.itens.map((i,k)=>`<tr class="${recusado(o,i,k)?"it-recusado":""}"><td style="width:110px"><select data-it="${k}:tipo"><option value="servico" ${i.tipo!=="peca"?"selected":""}>Serviço</option><option value="peca" ${i.tipo==="peca"?"selected":""}>Peça</option></select></td>
       <td><input data-it="${k}:descricao" placeholder="Descrição" value="${esc(i.descricao)}" maxlength="160"></td><td class="n"><input data-it="${k}:qtd" placeholder="Qtd" title="Quantidade" value="${String(i.qtd).replace(".",",")}" inputmode="decimal"></td>
@@ -815,18 +863,15 @@ function editorOS(){
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;align-items:center"><button class="btn mini" data-addit="servico">+ Serviço</button><button class="btn mini" data-addit="peca">+ Peça</button>
       ${L().kits.length?`<select id="selKit" style="max-width:240px"><option value="">Adicionar kit…</option>${L().kits.map((k,i)=>`<option value="${i}">${esc(k.nome)} · ${brl((k.itens||[]).reduce((s,x)=>s+(+x.qtd||1)*(+x.valor||0),0))}</option>`).join("")}</select>`:""}
       ${cat.length?`<input id="inCat" list="dlCat" placeholder="Buscar no catálogo (nome ou código)…" style="max-width:340px" autocomplete="off"><datalist id="dlCat">${cat.map(([tp,s],k)=>`<option value="${esc(rotCat(tp,s,k))}"></option>`).join("")}</datalist>`:""}
-      <label style="margin:0 0 0 auto;display:flex;align-items:center;gap:8px;white-space:nowrap">Desconto (R$) <input data-f="desconto" value="${(+o.desconto||0).toFixed(2).replace(".",",")}" inputmode="decimal" style="width:110px"></label></div></div>
-
-  <div class="card"><h3>Execução</h3><div class="campo-linha">
+      <label style="margin:0 0 0 auto;display:flex;align-items:center;gap:8px;white-space:nowrap">Desconto (R$) <input data-f="desconto" value="${(+o.desconto||0).toFixed(2).replace(".",",")}" inputmode="decimal" style="width:110px"></label></div></div>`;
+  const cExec=`<div class="card"><h3>Execução</h3><div class="campo-linha">
     <div><label>Mecânico responsável</label><input data-f="mecanico" value="${esc(o.mecanico)}" maxlength="60"></div>
     <div><label>Previsão de entrega</label><input data-f="previsao" type="date" value="${o.previsao||""}"></div>
-    <div><label>Garantia (dias)</label><input data-f="garantia_dias" value="${o.garantia_dias}" inputmode="numeric"></div></div>
-    ${salvo?trilhaOS(o):""}
-    ${salvo?`<label style="margin-top:14px">Etapa (o cliente vê no link na hora)</label><div class="etapas">${etapas.map(s=>`<button data-etapa="${s}" class="${o.status===s?"on":""}">${OF.STATUS[s]}</button>`).join("")}<button data-etapa="cancelada" class="${o.status==="cancelada"?"on":""}">Cancelada</button></div>`:""}
+    <div><label>Garantia (dias)</label><input data-f="garantia_dias" value="${o.garantia_dias}" inputmode="numeric"></div></div></div>`;
+  const cEtapa=salvo?`<div class="card fa-etapa"><h3>Etapa <small>o cliente vê no link na hora</small></h3><div class="etapas">${etapas.map(x=>`<button data-etapa="${x}" class="${o.status===x?"on":""}">${OF.STATUS[x]}</button>`).join("")}<button data-etapa="cancelada" class="${o.status==="cancelada"?"on":""}">Cancelada</button></div>
     ${seloAprovacao(o)}
-    ${o.respondido_em&&!(o.aprovacoes||[]).length?`<p class="muted" style="margin:10px 0 0;font-size:13px">${o.status==="recusada"?"Recusado":"Respondido"} pelo cliente (${esc(o.respondido_por)}) em ${dataHora(o.respondido_em)}${o.motivo_recusa?": “"+esc(o.motivo_recusa)+"”":""}.</p>`:""}</div>
-  </div>
-
+    ${o.respondido_em&&!(o.aprovacoes||[]).length?`<p class="muted" style="margin:10px 0 0;font-size:13px">${o.status==="recusada"?"Recusado":"Respondido"} pelo cliente (${esc(o.respondido_por)}) em ${dataHora(o.respondido_em)}${o.motivo_recusa?": “"+esc(o.motivo_recusa)+"”":""}.</p>`:""}</div>`:"";
+  let h=`${capa}<div class="fa-cr"><div class="osed"><div class="fa-col">${avisosPlaca(o)}${(salvo?[cEtapa,cOrc,cProb,cExec,cCli]:[cCli,cProb,cOrc,cExec]).join("")}</div>
   <div class="lado"><div class="card"><div class="resumo"><div><span>Serviços</span><b id="rServ">${brl(t.serv)}</b></div><div><span>Peças</span><b id="rPec">${brl(t.pecas)}</b></div>
     <div><span>Desconto</span><b id="rDesc">${t.desc?"− "+brl(t.desc):"—"}</b></div><div class="tot"><span>Total</span><span id="rTot">${brl(t.total)}</span></div>
     ${salvo?`<div><span>Recebido</span><b class="pos">${brl(o.pago_valor)}</b></div><div><span>Saldo</span><b class="${saldo(o)>0.009?"neg":""}">${brl(Math.max(0,saldo(o)))}</b></div>`:""}</div></div>
@@ -843,9 +888,12 @@ function editorOS(){
     ${salvo&&ehDono()?`<button class="btn bad" id="btnApagarOS">Apagar OS</button>`:""}</div>
   ${salvo&&avaliacaoDe(o.id)?(a=>`<div class="card aval"><small class="muted">Nota do cliente</small><div class="estr ${a.nota<=3?"neg":"pos"}">${estrelas(a.nota)}</div>${a.comentario?`<p>“${esc(a.comentario)}”</p>`:""}<small class="muted">${dataHora(a.atualizado_em||a.criado_em)}</small></div>`)(avaliacaoDe(o.id)):""}
   ${salvo&&OF.garantiaAte(o)?`<p class="muted" style="font-size:12.5px;margin:0">🛡 Garantia até ${dataBR(OF.garantiaAte(o))}${OF.garantiaAte(o)<new Date()?" (vencida)":""}.</p>`:""}
-  ${salvo?`<p class="muted" style="font-size:12px;margin:0">Criada em ${dataHora(o.criado_em)}${o.enviado_em?" · orçamento enviado "+dataHora(o.enviado_em):""}${o.pronto_em?" · pronta "+dataHora(o.pronto_em):""}${o.entregue_em?" · entregue "+dataHora(o.entregue_em):""}</p>`:""}</div></div>`;
+  ${salvo?`<p class="muted" style="font-size:12px;margin:0">Criada em ${dataHora(o.criado_em)}${o.enviado_em?" · orçamento enviado "+dataHora(o.enviado_em):""}${o.pronto_em?" · pronta "+dataHora(o.pronto_em):""}${o.entregue_em?" · entregue "+dataHora(o.entregue_em):""}</p>`:""}</div></div></div><div class="fa-acao" id="faAcao"></div>`;
   popOS().innerHTML=h+impressaoOS(o,t);
-  ligarEditor();
+  const dt=$("#faCli"); if(dt)dt.ontoggle=()=>{faCliAberto=dt.open?o.id:null;};
+  if(mudou){const p=$("#faPal");void p.offsetWidth;requestAnimationFrame(()=>p.classList.toggle("lig",aceso(o.status)));}
+  const et=$("#osPop .etapas .on"); if(et&&et.parentNode.scrollWidth>et.parentNode.clientWidth)et.parentNode.scrollLeft=et.offsetLeft-et.parentNode.offsetLeft-18;
+  ligarEditor(); faAcao();
 }
 // garantia (item 7) e serviços que ficaram para depois (item 1) para esta placa
 const dataBR=d=>d?U.pad(d.getDate())+"/"+U.pad(d.getMonth()+1)+"/"+d.getFullYear():"";
@@ -860,15 +908,6 @@ function avisosPlaca(o){
     rs.slice(0,2).forEach(x=>{h+=`<div class="aviso-g rec"><b>Da última vez ficou para depois (OS #${x.o.numero})</b><span>${esc(x.itens.map(i=>i.descricao).join(", ").slice(0,140))} · ${brl(x.valor)}</span><button type="button" class="btn mini" data-addrec="${x.o.id}">Adicionar ao orçamento</button></div>`;});}
   return h;
 }
-// barra que avança de orçamento até entregue (anima.js anima a mudança)
-function trilhaOS(o){
-  const NV={orcamento:0,aguardando:0,recusada:0,aprovada:1,em_servico:2,aguardando_peca:2,pronto:3,entregue:4,cancelada:4};
-  const ROT=["Orçamento","Aprovada","Em serviço","Pronto","Entregue"], nv=NV[o.status]??0;
-  const p=o.status==="cancelada"?1:o.status==="aguardando"?.2:o.status==="aguardando_peca"?.62:(nv+.5)/5+(nv===4?.1:0);
-  const cor=["cancelada","recusada"].includes(o.status)?"bad":["pronto","entregue"].includes(o.status)?"ok":"";
-  return `<div style="margin-top:14px"><label>Andamento</label><div class="efa-trilha ${cor}" data-prog="os-${o.id}" data-p="${Math.min(1,p)}"><i style="width:${Math.min(1,p)*100}%"></i></div>
-    <div class="efa-trilha-rot">${ROT.map((r,i)=>`<span class="${o.status!=="cancelada"&&i<=nv?"on":""}">${r}</span>`).join("")}</div></div>`;
-}
 // selo da última resposta do cliente (verde) ou aviso de que a oficina mudou depois do sim (amarelo)
 function seloAprovacao(o){
   const ap=(o.aprovacoes||[])[ (o.aprovacoes||[]).length-1 ]; if(!ap)return "";
@@ -879,12 +918,12 @@ function seloAprovacao(o){
 }
 function atualizaTotais(){
   const t=totaisOS(osAtual);
-  $("#rServ").textContent=brl(t.serv);$("#rPec").textContent=brl(t.pecas);$("#rDesc").textContent=t.desc?"− "+brl(t.desc):"—";$("#rTot").textContent=brl(t.total);
+  $("#rServ").textContent=brl(t.serv);$("#rPec").textContent=brl(t.pecas);$("#rDesc").textContent=t.desc?"− "+brl(t.desc):"—";$("#rTot").textContent=brl(t.total);faAcao();
   osAtual.itens.forEach((i,k)=>{const c=$("#itT"+k);if(c)c.textContent=brl((+i.qtd||0)*(+i.valor||0));});
 }
 function ligarEditor(){
   const o=osAtual, m=$("#osPop");
-  const sujo=()=>{osSujo=true;};
+  const sujo=()=>{if(!osSujo){osSujo=true;faAcao();}};
   $("#btnVoltar").onclick=()=>fecharOS();
   m.querySelectorAll("[data-f]").forEach(i=>i.oninput=()=>{const k=i.dataset.f;let v=i.value;
     if(k==="km")v=v.replace(/\D/g,"")===""?null:Math.min(3000000,+v.replace(/\D/g,""));
@@ -1260,10 +1299,8 @@ function caixa(){
   const din=mv.filter(m=>m.forma==="dinheiro").reduce((s,m)=>s+(m.tipo==="entrada"?m.valor:-m.valor),0);
   const rec=aReceber();
   let h=topo("Caixa de hoje",`<button class="btn" data-mov="entrada">+ Entrada</button><button class="btn" data-mov="saida">+ Saída</button>`);
-  h+=`<div class="kpis"><div class="kpi"><small>Entradas</small><b class="pos" data-conta="c-ent" data-v="${ent}">${brl(ent)}</b><span>${mv.filter(m=>m.tipo==="entrada").length} lançamentos</span></div>
-    <div class="kpi"><small>Saídas</small><b class="neg" data-conta="c-sai" data-v="${sai}">${brl(sai)}</b><span>despesas e sangrias</span></div>
-    <div class="kpi"><small>Saldo do dia</small><b data-conta="c-saldo" data-v="${ent-sai}">${brl(ent-sai)}</b><span>entradas − saídas</span></div>
-    <div class="kpi"><small>Dinheiro na gaveta</small><b data-conta="c-din" data-v="${din}">${brl(din)}</b><span>só espécie, de hoje</span></div></div>
+  h+=`<div class="fa-cx"><div class="fa-saldo"><small>Saldo de hoje</small><b data-conta="c-saldo" data-v="${ent-sai}">${brl(ent-sai)}</b>
+    <dl><div><dt>Entrou</dt><dd data-conta="c-ent" data-v="${ent}">${brl(ent)}</dd></div><div><dt>Saiu</dt><dd data-conta="c-sai" data-v="${sai}">${brl(sai)}</dd></div><div><dt>Dinheiro na gaveta</dt><dd data-conta="c-din" data-v="${din}">${brl(din)}</dd></div></dl></div>${faDias()}</div>
   <div class="cards" style="grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);align-items:start">
   <div class="card scroll-x"><h3>Lançamentos de hoje</h3><table class="t pilha"><thead><tr><th>Hora</th><th>Descrição</th><th>Forma</th><th class="num">Valor</th><th></th></tr></thead><tbody>
     ${mv.map(m=>`<tr data-k="m-${m.id}"><td>${m.hora}</td><td><b>${esc(m.categoria)}</b><div class="muted" style="font-size:12.5px">${esc(m.descricao)}${m.cliente?" · "+esc(m.cliente):""}</div></td><td>${FORMAS[m.forma]||esc(m.forma)}</td>
@@ -1275,6 +1312,14 @@ function caixa(){
   $("#main").querySelectorAll("[data-mov]").forEach(b=>b.onclick=()=>modalMov(b.dataset.mov));
   const vf=$("#btnVerContasRec"); if(vf)vf.onclick=()=>{fAba="receber";contFiltro="aberto";view="financeiro";render();window.scrollTo(0,0);};
   $("#main").querySelectorAll("[data-delmv]").forEach(b=>b.onclick=async()=>{if(!confirm("Apagar este lançamento?"))return;if(window.EFA)await EFA.sair(b.closest("tr"));await tentar(()=>OF.delMovimento(b.dataset.delmv),"Lançamento apagado.");render();});
+}
+// entradas e saídas dos últimos 14 dias (só o que já está carregado do caixa)
+function faDias(){
+  const hj=U.hoje(), ds=Array.from({length:14},(_,i)=>U.addDias(hj,i-13)), s=ds.map(()=>[0,0]), ix=new Map(ds.map((d,i)=>[d,i]));
+  OF.D.movimentos.forEach(m=>{const i=ix.get(m.data);if(i==null)return;if(m.tipo==="saida")s[i][1]+=m.valor;else if(!m.interno)s[i][0]+=m.valor;});
+  const mx=Math.max(...s.flat()); if(!(mx>0))return "";
+  return `<figure class="fa-dias"><div class="g">${ds.map((d,i)=>`<div class="${i===13?"hj":""}" title="${U.dataCurta(d)}: entrou ${brl(s[i][0])}, saiu ${brl(s[i][1])}"><span><i style="height:${s[i][0]/mx*100}%"></i><i style="height:${s[i][1]/mx*100}%"></i></span><small>${d.slice(8)}</small></div>`).join("")}</div>
+    <figcaption><span><i></i>Entrou</span><span><i></i>Saiu</span><small>últimos 14 dias</small></figcaption></figure>`;
 }
 // a receber separado por vencimento: vencidas, hoje, próximos 7 dias, depois, sem data
 function aReceberAgrupado(rec){
@@ -1713,7 +1758,7 @@ function notas(){
   h+=`<div class="cards" style="grid-template-columns:repeat(auto-fill,minmax(300px,1fr))"><div class="card"><h3>Uso deste mês</h3><b style="font-size:26px">${u.usadas}</b> <span class="muted">de ${u.incluidas} incluídas no plano</span>
     <div class="uso ${u.excedente?"passou":""}"><i style="width:${pct}%"></i></div>
     <p class="muted" style="margin:0;font-size:13px">${u.excedente?`${u.excedente} nota(s) além do plano: ${brl(u.valor_excedente)} na próxima mensalidade (${brl(u.preco_extra)} cada).`:`Depois de ${u.incluidas}, cada nota custa ${brl(u.preco_extra)}.`}</p>
-    ${u.configurada?"":`<div class="alerta" style="margin-top:10px">A emissão ainda não foi ligada para esta oficina. A EF Criações faz isso junto com o certificado digital.</div>`}</div>
+    ${u.configurada?"":`<div class="alerta" style="margin-top:10px">A emissão ainda não foi ligada para esta oficina. A Fenrir Digital faz isso junto com o certificado digital.</div>`}</div>
     <div class="card"><h3>Como emitir</h3><p class="muted" style="margin:0;font-size:13.5px">Abra a OS e toque em <b>Emitir nota de serviço</b>. A nota sai com o valor da mão de obra (serviços) e o CPF/CNPJ do cliente, e aparece aqui quando a prefeitura autorizar.
       Peças vendidas pedem NF-e (nota de produto), que depende do regime da oficina: combine com o contador.</p></div></div>
   <div class="card scroll-x" style="margin-top:16px"><table class="t pilha"><thead><tr><th>Data</th><th>OS</th><th>Cliente</th><th>Situação</th><th>Número</th><th class="num">Valor</th><th></th></tr></thead><tbody>
@@ -1740,7 +1785,8 @@ window.addEventListener("message",e=>{ if(e.origin===location.origin&&e.data&&e.
    peças: barbearias.produtos (o mesmo catálogo da OS), com código, custo, estoque e fornecedor
    fornecedores: tabela ofi_fornecedores (sql/015)
    ========================================================= */
-let pAba="pecas", pBusca="", pFiltro="todas", pPag=1, pPP=+(localStorage.getItem("ef_peca_pp"))||100, fBusca="", forn=null;
+const PECAS_PAG=12; // 12 fecha linhas inteiras com 2, 3 ou 4 cartões por linha
+let pAba="pecas", pBusca="", pFiltro="todas", pPag=1, fBusca="", forn=null;
 async function carregarForn(){
   const {data,error}=await sb.from("ofi_fornecedores").select("*").eq("barbearia_id",L().id).order("nome").limit(2000);
   forn=error?{erro:true}:(data||[]);
@@ -1750,6 +1796,25 @@ OF.on("recarregou",()=>{if(view==="pecas"&&Array.isArray(forn))carregarForn();el
 const fornLista=()=>Array.isArray(forn)?forn:[];
 const fmtNum=v=>(+v||0).toLocaleString("pt-BR",{maximumFractionDigits:3});
 const sit=p=>({neg:p.estoque!=null&&+p.estoque<0,zero:!(+p.preco>0),abaixo:+p.custo>0&&+p.preco>0&&+p.preco<+p.custo,rep:!!p.revisar});
+function cardPeca(p,i,fn){
+  const s=sit(p), e=p.estoque!=null?+p.estoque:null, f=fn.get(p.fornecedor_id);
+  return `<button type="button" class="fa-pc" data-peca="${i}">${p.foto?`<img src="${esc(p.foto)}" alt="" loading="lazy">`:""}<b title="${esc(p.nome)}">${esc(p.nome)}</b>
+    <small class="fa-cod">${esc([p.codigo?"Cód. "+p.codigo:"",f||""].filter(Boolean).join(", "))}</small>
+    ${e!=null?`<span class="fa-esto${e<=0?" zero":e<3?" pouco":""}" aria-hidden="true">${[0,1,2,3,4,5].map(n=>`<i class="${n<e?"f":""}"></i>`).join("")}</span>`:""}
+    <span class="vl"><strong class="${s.zero||s.abaixo?"neg":""}">${+p.preco>0?brl(+p.preco):"Sem preço"}</strong>${p.custo!=null?`<small>custo ${brl(+p.custo)}</small>`:""}</span>
+    <small class="${e!=null&&e<=0?"neg":""}">${e==null?"estoque não informado":e<0?"estoque negativo ("+fmtNum(e)+")":e===0?"sem estoque":fmtNum(e)+" em estoque"}</small>${s.abaixo?`<small class="neg">venda abaixo do custo</small>`:""}${s.rep?`<span class="chip" title="${esc(p.revisar)}">pode ser repetida</span>`:""}</button>`;
+}
+// números das páginas embaixo dos cartões e uma lista para pular direto para qualquer uma
+function pagPecas(total,pag,paginas,ini){
+  if(!total)return "";
+  const cont=`<span class="muted pag-cont">${ini+1} a ${Math.min(ini+PECAS_PAG,total)} de ${total.toLocaleString("pt-BR")} ${total===1?"peça":"peças"}</span>`;
+  if(paginas===1)return `<div class="pag fa-pag">${cont}</div>`;
+  let a=Math.max(1,pag-1), b=Math.min(paginas,pag+1); if(pag<=3){a=1;b=Math.min(paginas,5);} if(pag>=paginas-2){a=Math.max(1,paginas-4);b=paginas;}
+  const ns=[]; if(a>1)ns.push(1); if(a===3)ns.push(2); else if(a>3)ns.push(0); for(let n=a;n<=b;n++)ns.push(n); if(b===paginas-2)ns.push(paginas-1); else if(b<paginas-2)ns.push(0); if(b<paginas)ns.push(paginas);
+  const st=(n,rot,ic)=>`<button type="button" class="btn mini ghost ${n<pag?"ant":"prox"}" data-pag="${n}" ${n<1||n>paginas?"disabled":""} aria-label="${rot}">${ic}</button>`;
+  return `<nav class="pag fa-pag" aria-label="Páginas de peças">${st(pag-1,"Página anterior","‹")}<div class="pag-nums">${ns.map(n=>n?`<button type="button" class="btn mini ${n===pag?"prim":"ghost"}" data-pag="${n}" ${n===pag?'aria-current="page"':""}>${n}</button>`:`<span class="muted pag-gap">…</span>`).join("")}</div>${st(pag+1,"Próxima página","›")}
+    <label class="pular">Página <select id="pecaPag" aria-label="Ir para a página">${Array.from({length:paginas},(_,k)=>`<option ${k+1===pag?"selected":""}>${k+1}</option>`).join("")}</select> de ${paginas}</label>${cont}</nav>`;
+}
 function pecas(){
   if(forn===null){forn="carregando";carregarForn();}
   const abas=`<div class="seg"><button data-paba="pecas" class="${pAba==="pecas"?"on":""}">Peças</button><button data-paba="fornecedores" class="${pAba==="fornecedores"?"on":""}">Fornecedores</button></div>`;
@@ -1764,25 +1829,21 @@ function pecas(){
   let h=topo("Peças e fornecedores",`${abas}<input class="busca" id="inPBusca" placeholder="Buscar nome ou código" value="${esc(pBusca)}">${ehDono()?`<button class="btn ghost" id="btnPImp">Importar planilha</button>`:""}<button class="btn" id="btnNovaPeca">+ Peça</button>`);
   // os quadros abrem a lista já filtrada
   const kq=(k,t,b,sub,cl)=>`<button type="button" class="kpi kpi-click ${pFiltro===k?"on":""}" data-pfil="${k}" title="Ver na lista"><small>${t}</small><b class="${cl||""}">${b}</b><span>${sub}</span></button>`;
-  h+=`<div class="kpis">${kq("todas","Peças cadastradas",todas.length.toLocaleString("pt-BR"),"no catálogo da OS")}${kq("negativo","Estoque negativo",nNeg,"saiu mais do que entrou",nNeg?"neg":"")}${kq("sem_preco","Sem preço de venda",nZero,nAb+" vendidas abaixo do custo")}${kq("estoque","Estoque a custo",brl(valor),"só o que tem saldo positivo ("+nEst+")")}</div>`;
+  const resumo=`<div class="kpis fa-resumo">${kq("todas","Peças cadastradas",todas.length.toLocaleString("pt-BR"),"no catálogo da OS")}${kq("negativo","Estoque negativo",nNeg,"saiu mais do que entrou",nNeg?"neg":"")}${kq("sem_preco","Sem preço de venda",nZero,nAb+" vendidas abaixo do custo")}${kq("estoque","Estoque a custo",brl(valor),"só o que tem saldo positivo ("+nEst+")")}</div>`;
   const chip=(k,t,n)=>`<button class="chip ${pFiltro===k?"on":""}" data-pfil="${k}">${t}${n!=null?` <span class="n">${n}</span>`:""}</button>`;
   h+=`<div class="pfiltros">${chip("todas","Todas",todas.length)}${chip("estoque","Em estoque",nEst)}${chip("negativo","Estoque negativo",nNeg)}${chip("sem_preco","Sem preço",nZero)}${chip("abaixo","Venda abaixo do custo",nAb)}${nRep||pFiltro==="repetidas"?chip("repetidas","Podem ser repetidas",nRep):""}</div>`;
-  if(![25,50,100,200].includes(pPP))pPP=100;
-  const pPags=Math.max(1,Math.ceil(fil.length/pPP)); if(pPag>pPags)pPag=pPags; if(pPag<1)pPag=1;
-  const pIni=(pPag-1)*pPP;
-  h+=`<div class="card scroll-x" id="listaPecas"><table class="t pilha tpecas"><thead><tr><th>Código</th><th>Peça</th><th class="num">Custo</th><th class="num">Venda</th><th class="num">Estoque</th><th>NCM</th><th>Fornecedor</th></tr></thead><tbody>
-    ${fil.slice(pIni,pIni+pPP).map(([p,i])=>{const s=sit(p);return `<tr class="click" data-peca="${i}"><td class="muted cd">${p.codigo?`<span class="rot">Cód. </span>`+esc(p.codigo):""}</td><td class="nm">${p.foto?`<img class="p-mini" src="${esc(p.foto)}" alt="" loading="lazy">`:""}<b>${esc(p.nome)}</b>${s.rep?` <span class="chip" title="${esc(p.revisar)}">revisar</span>`:""}</td>
-      <td class="num cu"><span class="rot">Custo </span>${p.custo!=null?brl(+p.custo):'<span class="muted">—</span>'}</td><td class="num vd ${s.zero||s.abaixo?"neg":""}" ${s.abaixo?'title="Venda menor que o custo"':""}><span class="rot">Venda </span>${brl(+p.preco||0)}</td>
-      <td class="num es ${s.neg?"neg":""}"><span class="rot">Estoque </span>${p.estoque!=null?fmtNum(p.estoque):'<span class="muted">—</span>'}</td><td class="muted ncm">${esc(p.ncm||"")}</td><td class="muted fo">${esc(fn.get(p.fornecedor_id)||"")}</td></tr>`;}).join("")
-      ||`<tr><td colspan="7" class="muted">${todas.length?"Nenhuma peça com essa busca.":"Nenhuma peça ainda. Cadastre uma ou importe a planilha do sistema antigo."}</td></tr>`}</tbody></table>
-    </div>${paginacao(fil.length,pPag,pPags,pPP,pIni,"pecaPP","Peças")}`;
+  const pPags=Math.max(1,Math.ceil(fil.length/PECAS_PAG)); if(pPag>pPags)pPag=pPags; if(pPag<1)pPag=1;
+  const pIni=(pPag-1)*PECAS_PAG;
+  h+=`<div class="fa-pcs" id="listaPecas">${fil.slice(pIni,pIni+PECAS_PAG).map(([p,i])=>cardPeca(p,i,fn)).join("")
+      ||`<p class="muted">${todas.length?"Nenhuma peça com essa busca.":"Nenhuma peça ainda. Cadastre uma ou importe a planilha do sistema antigo."}</p>`}</div>${pagPecas(fil.length,pPag,pPags,pIni)}${resumo}`;
   $("#main").innerHTML=h; ligarAbas();
   const ib=$("#inPBusca"); ib.oninput=()=>{pBusca=ib.value;pPag=1;const pos=ib.selectionStart;pecas();const n=$("#inPBusca");n.focus();n.setSelectionRange(pos,pos);};
-  $("#main").querySelectorAll("[data-pfil]").forEach(b=>b.onclick=()=>{pFiltro=b.dataset.pfil;pPag=1;pecas();});
+  $("#main").querySelectorAll("[data-pfil]").forEach(b=>b.onclick=()=>{pFiltro=b.dataset.pfil;pPag=1;pecas();if(b.classList.contains("kpi"))window.scrollTo(0,0);});
   $("#main").querySelectorAll("[data-peca]").forEach(tr=>tr.onclick=()=>modalPeca(+tr.dataset.peca));
   $("#btnNovaPeca").onclick=()=>modalPeca(null);
-  $("#main").querySelectorAll("[data-pag]").forEach(b=>b.onclick=()=>{pPag=+b.dataset.pag;pecas();const l=$("#listaPecas");l&&l.scrollIntoView({block:"start"});});
-  const spp=$("#pecaPP"); if(spp)spp.onchange=()=>{pPP=+spp.value;pPag=1;try{localStorage.setItem("ef_peca_pp",pPP)}catch(e){}pecas();};
+  const irPag=n=>{pPag=n;pecas();const l=$("#listaPecas");l&&l.scrollIntoView({block:"start"});};
+  $("#main").querySelectorAll("[data-pag]").forEach(b=>b.onclick=()=>irPag(+b.dataset.pag));
+  const sp=$("#pecaPag"); if(sp)sp.onchange=()=>irPag(+sp.value);
   const bi=$("#btnPImp"); if(bi)bi.onclick=()=>{view="importar";render();window.scrollTo(0,0);};
 }
 function ligarAbas(){$("#main").querySelectorAll("[data-paba]").forEach(b=>b.onclick=()=>{pAba=b.dataset.paba;pecas();});}
@@ -1946,7 +2007,7 @@ function config(){
   ${window.EFEntrarRosto?EFEntrarRosto.cartao():""}
   <div class="card"><h3>Sua conta</h3><p class="muted" style="font-size:13.5px;margin:0 0 12px">Entrou como ${esc(conta.email)}.</p>
    <button class="btn" id="btnTrocaSenha">Trocar senha</button> ${conta.lojas.length>1?`<button class="btn" id="btnOutraLoja">Trocar de oficina</button>`:""} <button class="btn ghost" id="btnSair">Sair</button></div>
-  ${conta.efAdmin?`<div class="ef-sep"><span>Controle da EF Criações</span><small>Só aparece para a conta da EF. A oficina não vê esta parte.</small></div>`+fichaEF(l):""}
+  ${conta.efAdmin?`<div class="ef-sep"><span>Controle da Fenrir Digital</span><small>Só aparece para a conta da EF. A oficina não vê esta parte.</small></div>`+fichaEF(l):""}
   </div>
   <div class="previa"><div class="muted" style="font-size:12.5px;margin:0 0 8px;text-align:center">Prévia do link que o cliente recebe (muda na hora)</div><div class="tel"><iframe id="ifPrevia" title="Prévia" src="../os/?previa=1"></iframe></div></div></div>`;
   previaPronta=false;
@@ -2015,7 +2076,7 @@ const KITS_EXEMPLO=[
   {nome:"Troca de óleo completa",itens:[{tipo:"servico",descricao:"Troca de óleo",qtd:1,valor:40},{tipo:"peca",descricao:"Óleo do motor (litro)",qtd:4,valor:38},{tipo:"peca",descricao:"Filtro de óleo",qtd:1,valor:35}]},
   {nome:"Freio dianteiro",itens:[{tipo:"servico",descricao:"Troca de pastilhas e revisão do freio",qtd:1,valor:110},{tipo:"peca",descricao:"Jogo de pastilhas dianteiras",qtd:1,valor:160},{tipo:"peca",descricao:"Fluido de freio",qtd:1,valor:35}]}];
 function fichaEF(l){
-  return `<div class="card ef-card"><h3>Somente EF Criações</h3><div class="campo-linha">
+  return `<div class="card ef-card"><h3>Somente Fenrir Digital</h3><div class="campo-linha">
     <div><label>Endereço curto (slug)</label><input id="efSlug" value="${esc(l.slug)}" pattern="[a-z0-9-]+" maxlength="40"></div>
     <div><label>Situação</label><select id="efAtivo"><option value="1" ${l.ativo?"selected":""}>Ativa</option><option value="0" ${l.ativo?"":"selected"}>Desativada (painel e links param)</option></select></div>
     <div><label>Notas incluídas por mês</label><input id="efNotas" value="${+l.modulos.notas_incluidas||100}" inputmode="numeric"></div>
@@ -2133,7 +2194,7 @@ OF.on("nota",ev=>{ if(ev.item&&ev.antes&&ev.antes.status!==ev.item.status){ toas
 ["cliente","veiculo","movimento","parcela","recarregou"].forEach(e=>OF.on(e,pedirRender));
 // nota nova do cliente chega na hora (pesquisa de satisfação)
 OF.on("avaliacao",ev=>{ if(ev.tipo==="novo"&&ev.item){const o=OF.D.os.find(x=>x.id===ev.item.os_id);toast(`${o?(o.cliente_nome||"Cliente"):"Cliente"} deu ${ev.item.nota} estrela${ev.item.nota>1?"s":""}${o?" para a OS #"+o.numero:""}.`);if(ev.item.nota<=3)bip();} pedirRender(); });
-OF.on("loja",()=>{ if(!$("#telaApp").hidden)logoCanto(); });
+OF.on("loja",()=>{ if(!$("#telaApp").hidden){logoCanto();faContraste();} });
 OF.on("aovivo",v=>{const el=$("#asideVivo");el.classList.toggle("on",v);el.querySelector("span").textContent=v?"ao vivo":"reconectando…";});
 setInterval(()=>{const r=$("#relogio");if(r)r.textContent=U.hhmm(U.agoraMin());},15000);
 window.addEventListener("beforeunload",e=>{if(view==="os"&&osSujo){e.preventDefault();e.returnValue="";}});

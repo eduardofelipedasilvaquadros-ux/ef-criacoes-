@@ -1,4 +1,4 @@
-# SaaS Barbearia · EF Criações
+# SaaS Barbearia · Fenrir Digital
 
 Base única para todas as barbearias clientes da EF. Um código, um banco (Supabase), e cada
 barbearia é só uma **ficha** com logo, cores, textos, serviços, equipe e horários.
@@ -8,7 +8,7 @@ Nasceu do demo `demos/staizak-barber`, agora multi-cliente e em tempo real.
 |---|---|---|
 | `saas/barbearia/?b=SLUG` | cliente final | link de agendamento (navegador, sem baixar nada; pode adicionar à tela inicial) |
 | `saas/barbearia/painel/` | dono da barbearia | Início com pendências, agenda, caixa, financeiro, vendas, equipe, horários, configurações |
-| `saas/barbearia/ef/` | EF Criações | lista de clientes (barbearias e oficinas), uso de cada um, "Nova barbearia" e "Nova oficina" |
+| `saas/barbearia/ef/` | Fenrir Digital | lista de clientes (barbearias e oficinas), uso de cada um, "Nova barbearia" e "Nova oficina" |
 
 O módulo de oficina (`saas/oficina`) usa este mesmo banco e este mesmo núcleo: veja `saas/oficina/README.md`. Passo a passo para pôr tudo no ar: `saas/COLOCAR-NO-AR.md`.
 

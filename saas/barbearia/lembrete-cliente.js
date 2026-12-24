@@ -124,7 +124,7 @@
     if (d.length !== 8) return "";
     const t = m => d + "T" + hhmm(m).replace(":", "") + "00";
     const lim = x => String(x || "").replace(/[\;,]/g, m => "\\" + m).replace(/\r?\n/g, " ");
-    const ics = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//EF Criacoes//Agendamento//PT", "BEGIN:VEVENT",
+    const ics = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Fenrir Digital//Agendamento//PT", "BEGIN:VEVENT",
       "UID:" + (a.id || Date.now()) + "@efcriacoes", "DTSTAMP:" + new Date().toISOString().replace(/[-:]/g, "").slice(0, 15) + "Z",
       "DTSTART:" + t(ini), "DTEND:" + t(fim), "SUMMARY:" + lim((a.servico_nome || "Horário") + " · " + nomeLoja()),
       C().endereco ? "LOCATION:" + lim(C().endereco) : "", "BEGIN:VALARM", "ACTION:DISPLAY", "DESCRIPTION:" + lim("Seu horário na " + nomeLoja()),
@@ -172,7 +172,7 @@
     } else if (estado === "iphone") {
       box.innerHTML = `<div class="sino">${SINO}</div><h3>Quer um aviso antes do horário?</h3><p>Vai chegar assim no seu iPhone:</p>${notif(a)}${vant()}
         <button class="btn prim pulsa" data-lemb="guia">Quero o aviso (3 toques)</button>
-        ${agenda ? `<a class="btn" data-lemb-agenda href="${agenda}" download="horario.ics">📅 Prefiro salvar na agenda</a>` : ""}
+        ${agenda ? `<a class="btn" data-lemb-agenda href="${agenda}" download="horario.ics">Prefiro salvar na agenda</a>` : ""}
         <button class="btn ghost" data-lemb="nao">Agora não</button>`;
     } else if (estado === "guia") {
       box.innerHTML = `<h3>No iPhone são 3 toques</h3><p>A Apple só deixa o site avisar depois que ele vira um ícone na tela. Leva 10 segundos e não ocupa espaço.</p>
@@ -181,10 +181,10 @@
           <div class="passo at"><div class="n">2</div><div class="ic" style="color:inherit">${MAIS}</div><div><b>“Adicionar à Tela de Início”</b><span>Role a lista um pouco se não aparecer</span></div></div>
           <div class="passo at"><div class="n">3</div><div class="ic" style="${logo() ? `background:#000 url('${esc(logo())}') center/78% no-repeat` : ""}"></div><div><b>Abra pelo ícone novo</b><span>E toque em “Ativar aviso”. Pronto!</span></div></div>
         </div>
-        ${agenda ? `<a class="btn ghost" data-lemb-agenda href="${agenda}" download="horario.ics">📅 Prefiro salvar na agenda</a>` : ""}`;
+        ${agenda ? `<a class="btn ghost" data-lemb-agenda href="${agenda}" download="horario.ics">Prefiro salvar na agenda</a>` : ""}`;
     } else if (estado === "negado") {
       box.innerHTML = `<div class="sino">${SINO}</div><h3>Notificações bloqueadas</h3><p>Libere as notificações deste site nos ajustes do celular para receber o lembrete.</p>
-        ${agenda ? `<a class="btn" data-lemb-agenda href="${agenda}" download="horario.ics">📅 Salvar na agenda</a>` : ""}<button class="btn ghost" data-lemb="fechar">Ok</button>`;
+        ${agenda ? `<a class="btn" data-lemb-agenda href="${agenda}" download="horario.ics">Salvar na agenda</a>` : ""}<button class="btn ghost" data-lemb="fechar">Ok</button>`;
     } else {
       const icone = estado === "icone";
       box.innerHTML = `<div class="sino">${SINO}</div><h3>${icone ? "Último passo: ativar o aviso" : "Quer um aviso antes do horário?"}</h3>
@@ -256,14 +256,14 @@
     raiz.querySelectorAll(".meu[data-id]").forEach(el => {
       if (el.querySelector(".lemb-l") || !el.querySelector("[data-remarcar]")) return;
       const id = el.dataset.id, l = document.createElement("div"); l.className = "lemb-l"; l.style.cssText = "margin-top:8px;font-size:13.5px";
-      if (ligados().includes(id)) l.innerHTML = `<span style="color:var(--ok)">🔔 Lembrete ligado: aviso ${horasTxt(c.horas)} antes</span>`;
-      else if (pode && suportado() && VAPID && Notification.permission !== "denied") l.innerHTML = `<button class="btn ghost" data-lemb-meu="${esc(id)}" style="width:100%">🔔 Me avise ${horasTxt(c.horas)} antes</button>`;
+      if (ligados().includes(id)) l.innerHTML = `<span style="color:var(--ok)">Lembrete ligado: aviso ${horasTxt(c.horas)} antes</span>`;
+      else if (pode && suportado() && VAPID && Notification.permission !== "denied") l.innerHTML = `<button class="btn ghost" data-lemb-meu="${esc(id)}" style="width:100%">Me avise ${horasTxt(c.horas)} antes</button>`;
       else return;
       el.appendChild(l);
       const b = l.querySelector("[data-lemb-meu]");
       if (b) b.onclick = async () => {
         b.disabled = true; b.textContent = "Ativando…";
-        try { await inscrever({ id }); l.innerHTML = `<span style="color:var(--ok)">🔔 Lembrete ligado: aviso ${horasTxt(c.horas)} antes</span>`; }
+        try { await inscrever({ id }); l.innerHTML = `<span style="color:var(--ok)">Lembrete ligado: aviso ${horasTxt(c.horas)} antes</span>`; }
         catch (e) { console.error(e); b.disabled = false; b.textContent = Notification.permission === "denied" ? "Notificações bloqueadas neste celular" : "Não deu. Tocar de novo"; }
       };
     });

@@ -1,5 +1,5 @@
 /* =========================================================
-   EF Criações · Animações dos apps (window.EFA)
+   Fenrir Digital · Animações dos apps (window.EFA)
    Sem biblioteca: só CSS e a Web Animations API do navegador.
    Quem ligou "reduzir movimento" vê tudo no lugar, sem movimento.
 

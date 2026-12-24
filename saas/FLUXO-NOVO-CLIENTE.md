@@ -66,5 +66,5 @@ Link só do celular do cliente (o barbeiro vê o app de agendamento como o clien
 - Já dá para pôr nome, preço e foto ali mesmo. Depois, o dono cuida de tudo no painel, tela **Produtos**: adicionar, trocar foto/preço/descrição, marcar **Esgotado** ou **Só no caixa** (bebidas), remover. Muda no app na hora.
 - Carrinho: o cliente adiciona produtos e agenda o horário; o total (serviço + produtos) aparece antes de confirmar. O banco confere o preço de cada produto pela ficha.
 - No painel, o agendamento mostra "Separar: 2x Pomada…" e o **Cobrar** já leva serviço + produtos para a comanda.
-- Para ligar num cliente que já existe: Ficha › Somente EF Criações › Módulos › "Vende produtos", ou o botão na tela Produtos.
+- Para ligar num cliente que já existe: Ficha › Somente Fenrir Digital › Módulos › "Vende produtos", ou o botão na tela Produtos.
 - Precisa do SQL `barbearia/sql/022_produtos_app.sql` rodado uma vez no Supabase.

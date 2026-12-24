@@ -1,6 +1,6 @@
-# EF Criações
+# Fenrir Digital
 
-Site da EF Criações, criação de sites e apps em Ponta Grossa - PR.
+Site da Fenrir Digital, criação de sites e apps em Ponta Grossa - PR.
 
 No ar em https://eduardofelipedasilvaquadros-ux.github.io/ef-criacoes-/
 

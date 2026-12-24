@@ -1,5 +1,5 @@
 /* =========================================================
-   EF Criações · SaaS Barbearia · núcleo compartilhado
+   Fenrir Digital · SaaS Barbearia · núcleo compartilhado
    (link do cliente, painel da loja e ficha da EF)
 
    - Dados no Supabase, um banco para todas as barbearias.
@@ -38,7 +38,7 @@
     botao_agendar: "Agendar horário",
     titulo_servicos: "Serviços",
     titulo_equipe: "Nossa equipe",
-    rodape: "Sistema desenvolvido por EF Criações",
+    rodape: "Sistema desenvolvido por Fenrir Digital",
     aviso_topo: "",
     msg_confirmacao: "Olá, {cliente}! Aqui é da {loja}. Seu horário está confirmado: {servico} com {barbeiro}, {data} às {hora}. Qualquer coisa é só chamar aqui.",
     msg_lembrete: "Olá, {cliente}! Passando para lembrar do seu horário amanhã, {data} às {hora}, na {loja}: {servico} com {barbeiro}.\nConfirme sua presença (ou remarque) por aqui: {link}",
@@ -142,18 +142,58 @@
   function lum(h) { const c = rgb(h).map(v => { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }); return .2126 * c[0] + .7152 * c[1] + .0722 * c[2]; }
   function contraste(a, b) { const x = lum(a), y = lum(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); }
   function misturar(h, alvo, t) { const a = rgb(h), b = rgb(alvo); return "#" + a.map((v, i) => pad(Math.round(v + (b[i] - v) * t).toString(16))).join(""); }
+  // fotos de abertura do app do cliente (tema.foto); sem escolha, vale a primeira
+  const FOTOS = [["poste", "Poste clássico"], ["navalha", "Navalha na barba"], ["degrade", "Degradê"], ["caramelo", "Couro caramelo"]];
+  const fotoDoTema = t => FOTOS.some(f => f[0] === (t && t.foto)) ? t.foto : "poste";
+  // tema.usar: "marca" = cores da logo por cima do tema (padrão de quem tem cores salvas); "tema" = o tema puro, sem apagar as cores salvas
+  const usaMarca = t => !!t && t.usar !== "tema" && (HEX.test(t.cor1 || "") || !!(t.cores && t.cores.escuro && HEX.test(t.cores.escuro.cor1 || "")));
+  const corDoModo = (t, m) => { const c = t.cores && t.cores[m]; return c && HEX.test(c.cor1 || "") ? c.cor1 : t.cor1; };
+  function hsl(h) {
+    const [r, g, b] = rgb(h).map(v => v / 255), mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, d = mx - mn;
+    if (!d) return [0, 0, l];
+    const H = mx === r ? ((g - b) / d + 6) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+    return [H * 60, d / (1 - Math.abs(2 * l - 1)), l];
+  }
+  function deHsl(H, S, l) {
+    const a = S * Math.min(l, 1 - l), f = n => { const k = (n + H / 30) % 12; return Math.round(255 * (l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)))); };
+    return "#" + [0, 8, 4].map(n => pad(f(n).toString(16))).join("");
+  }
+  function ateLer(c, fundo, alvo, meta) { for (let i = 0; i < 30 && contraste(c, fundo) < meta; i++) c = misturar(c, alvo, .07); return c; }
+  // clareia sem lavar a cor (sobe a luz no próprio tom, com um pouco mais de saturação)
+  function acender(c, fundo, meta) {
+    let [H, S, l] = hsl(c); if (S > .1) S = Math.max(S, .62);
+    for (let i = 0; i < 40 && contraste(c, fundo) < meta && l < .9; i++) c = deHsl(H, S, l += .02);
+    return c;
+  }
+  // as cores da logo geram a paleta inteira (mesmos nomes dos sete temas em luz.css): fundo, cartões, menu e botões
+  function tonsDaMarca(t) {
+    const n = corDoModo(t, "escuro"), d = corDoModo(t, "claro") || n; if (!HEX.test(n || "")) return null;
+    const [H, S0] = hsl(n), S = S0 > .1 ? Math.min(Math.max(S0, .5), .8) : S0, x = (k, l) => deHsl(H, S * k, l), on = c => contraste(c, "#FFFFFF") >= 4.5 ? "#FFFFFF" : "#120C08";
+    const v = { "n-bg": x(.7, .085), "n-bg2": x(.7, .115), "n-card": x(.62, .16), "n-card2": x(.58, .21), "n-line": x(.5, .32), "n-text": x(.5, .97), "n-muted": x(.4, .75),
+      "d-bg": x(.75, .915), "d-card": x(.6, .985), "d-card2": x(.6, .85), "d-line": x(.5, .77), "d-text": x(.6, .09), "d-muted": x(.3, .34), lat1: x(.8, .27), lat2: x(.8, .13) };
+    v["n-accent"] = acender(n, v["n-card"], 5.5); v["n-accent2"] = misturar(v["n-accent"], "#000000", .3);
+    v["d-accent"] = ateLer(d, v["d-bg"], "#000000", 4.8); v["d-accent2"] = misturar(v["d-accent"], "#000000", .25);
+    v.lat1 = ateLer(ateLer(v.lat1, v["n-muted"], "#000000", 4.8), v["n-accent"], "#000000", 4.6);
+    v["n-forte"] = v["n-accent"]; v["n-on"] = on(v["n-forte"]); v["d-forte"] = ateLer(d, v["d-card"], "#000000", 2); v["d-on"] = on(v["d-forte"]);
+    return v;
+  }
+  const TONS = ["bg", "bg2", "card", "card2", "line", "text", "muted", "accent", "accent2", "forte", "on"].flatMap(k => ["--n-" + k, "--d-" + k]).concat("--lat1", "--lat2");
   function aplicarTema(t) {
     t = t || (L && L.tema) || {};
     const r = document.documentElement;
     r.setAttribute("data-tema", t.preset || "preto-prata");
     r.setAttribute("data-modo", t.modo === "claro" ? "claro" : "escuro");
     r.setAttribute("data-fonte", t.fonte || "classica");
-    ["--accent", "--accent2", "--on-accent", "--accent-soft"].forEach(v => r.style.removeProperty(v));
-    // cores da marca: a versão do modo (claro/escuro) se existir; senão a única, clareada/escurecida até ler bem no fundo
-    const doModo = t.cores && t.cores[t.modo === "claro" ? "claro" : "escuro"];
-    let c1 = doModo && HEX.test(doModo.cor1 || "") ? doModo.cor1 : t.cor1;
-    let c2x = doModo && HEX.test(doModo.cor2 || "") ? doModo.cor2 : t.cor2;
+    r.setAttribute("data-foto", fotoDoTema(t));
+    ["--accent", "--accent2", "--on-accent", "--accent-soft"].concat(TONS).forEach(v => r.style.removeProperty(v));
+    const tons = usaMarca(t) && getComputedStyle(r).getPropertyValue("--n-bg").trim() ? tonsDaMarca(t) : null;   // só onde o luz.css está carregado (barbearia)
+    if (tons) for (const k in tons) r.style.setProperty("--" + k, tons[k]);
+    // guarda para a primeira pintura da próxima visita (index.html)
+    if (L && L.slug && t === L.tema) try { tons ? localStorage.setItem("ef_tons_" + L.slug, JSON.stringify(tons)) : localStorage.removeItem("ef_tons_" + L.slug); } catch (e) {}
+    // oficina: cores da marca só no destaque. Vale a versão do modo se existir; senão a única, clareada/escurecida até ler bem no fundo
+    let c1 = tons || !usaMarca(t) ? "" : corDoModo(t, t.modo === "claro" ? "claro" : "escuro");
     if (HEX.test(c1 || "")) {
+      const doModo = t.cores && t.cores[t.modo === "claro" ? "claro" : "escuro"], c2x = doModo && HEX.test(doModo.cor2 || "") ? doModo.cor2 : t.cor2;
       const fundo = getComputedStyle(r).getPropertyValue("--bg").trim(), alvo = t.modo === "claro" ? "#000000" : "#FFFFFF";
       if (HEX.test(fundo)) for (let i = 0; i < 20 && contraste(c1, fundo) < 3; i++) c1 = misturar(c1, alvo, .08);
       const c2 = HEX.test(c2x || "") ? c2x : misturar(c1, "#000000", .25);
@@ -652,7 +692,7 @@
   window.BB = {
     sb, configErro, C, cfg, U, D, PRESETS, demo: window.EF_DEMO || null, arteDoModo, TEXTOS_PADRAO, MODULOS_PADRAO, AVISOS_PADRAO,
     get loja() { return L; }, get aoVivo() { return aoVivo; }, get minhaReserva() { return minhaReserva; }, get ocupacoesProntas() { return ocupacoesProntas || modo !== "cliente"; },
-    on, setLoja, aplicarTema, coresDaImagem, contraste, urlArq, erroAmigavel, lojaDoEndereco,
+    on, setLoja, aplicarTema, usaMarca, tonsDaMarca, FOTOS, fotoDoTema, coresDaImagem, contraste, urlArq, erroAmigavel, lojaDoEndereco,
     servico, barbeiro, horarioDoDia, barbeiroTrabalha, horariosLivres, fazServico, precoServico, faixaPreco, sinalVencido,
     agendamentos: () => D.agendamentos, movimentos: () => D.movimentos,
     // cliente

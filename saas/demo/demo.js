@@ -1,5 +1,5 @@
 /* =========================================================
-   EF Criações · Modo demonstração (para vender)
+   Fenrir Digital · Modo demonstração (para vender)
    Ligado só quando o endereço tem ?demo=...  Sem isso, não faz nada.
 
    Troca o Supabase por um banco de mentira no navegador, já com
@@ -105,7 +105,7 @@
     }
     if (!supabaseReal || !REAL.SUPABASE_URL || !REAL.SUPABASE_CHAVE_PUBLICA) throw new Error("DEMO_SEM_BANCO");
     const c = clienteReal();
-    // aparelho da EF (marcado ao entrar em EF Clientes): a demo não conta visita nem avisa (SQL 043)
+    // aparelho da EF (marcado ao entrar em Fenrir Clientes): a demo não conta visita nem avisa (SQL 043)
     let { data, error } = await c.rpc("demo_publica", souEF ? { p_slug: chave, p_sou_ef: true } : { p_slug: chave });
     if (error && souEF) ({ data, error } = await c.rpc("demo_publica", { p_slug: chave }));   // banco ainda sem o 043
     if (error || !data) throw new Error("DEMO_NAO_ENCONTRADA");
@@ -758,12 +758,14 @@
       const aprov = p_aprovar ? (Array.isArray(p_itens) ? chaves.filter(k => p_itens.includes(k)) : chaves) : [];
       if (p_aprovar && !aprov.length) throw erro("NADA_APROVADO");
       const por = String(p_nome).trim().slice(0, 100), em = agora();
+      // total só do que foi aprovado, já certo no registro que vai para o painel
+      let soma = 0; o.itens.forEach((i, k) => { if (aprov.includes(chaveIt(i, k))) soma += (+i.qtd || 0) * (+i.valor || 0); });
+      const totAprov = r2(soma - Math.min(+o.desconto || 0, soma));
       modoCliente = true;
       try {
         atualizar("ofi_os", o, { itens_recusados: p_aprovar ? chaves.filter(k => !aprov.includes(k)) : [], status: nova ? o.status : p_aprovar ? "aprovada" : "recusada",
           reaprovar: false, reaprovar_desde: null, respondido_em: em, respondido_por: por, motivo_recusa: p_aprovar ? "" : String(p_motivo || "").slice(0, 500),
-          aprovacoes: (o.aprovacoes || []).concat([registroAprov(Object.assign({}, o, { total: 0 }), p_aprovar, por, em, nova, aprov)]) });
-        o.aprovacoes[o.aprovacoes.length - 1].total = p_aprovar ? o.total : 0;
+          aprovacoes: (o.aprovacoes || []).concat([registroAprov(Object.assign({}, o, { total: totAprov }), p_aprovar, por, em, nova, aprov)]) });
       } finally { modoCliente = false; }
       if (p_aprovar) marco("aprovou");
       return osPublica(o);

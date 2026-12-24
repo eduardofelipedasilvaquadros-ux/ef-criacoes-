@@ -1,4 +1,4 @@
-# SaaS Oficina · EF Criações
+# SaaS Oficina · Fenrir Digital
 
 Módulo de oficina mecânica da **mesma plataforma** da barbearia (`saas/barbearia`):
 um banco Supabase, um login, uma área da EF. Cada cliente da EF é uma linha na tabela
@@ -9,7 +9,7 @@ Logo, cores, textos e catálogo de cada oficina ficam na ficha, sem mexer em có
 |---|---|---|
 | `saas/oficina/painel/` | dono e equipe da oficina | Início com pendências, balcão de OS, clientes e veículos, caixa, financeiro, notas fiscais, configurações |
 | `saas/oficina/os/?t=TOKEN` | cliente final | link da OS que chega no WhatsApp: vê o orçamento, aprova ou recusa, acompanha o status |
-| `saas/barbearia/ef/` | EF Criações | lista de TODOS os clientes (barbearias e oficinas), "Nova oficina", uso e notas do mês |
+| `saas/barbearia/ef/` | Fenrir Digital | lista de TODOS os clientes (barbearias e oficinas), "Nova oficina", uso e notas do mês |
 
 ## Fluxo da OS
 
@@ -62,7 +62,7 @@ Pré-requisito: o passo a passo de `saas/barbearia/README.md` (projeto Supabase,
 1. `saas/barbearia/ef/` › **Nova oficina**: nome, endereço curto, WhatsApp. Já vem com catálogo base e tema grafite/laranja.
 2. Abre a ficha (painel › Configurações) com prévia ao vivo do link da OS: logo, **Pegar da logo**, cores, dados da oficina,
    dados fiscais (CNPJ, código do serviço 140101, alíquota do ISS), textos e catálogo.
-3. Convide o dono no Supabase e vincule o e-mail em **Somente EF Criações**. Ali também: módulos, notas incluídas,
+3. Convide o dono no Supabase e vincule o e-mail em **Somente Fenrir Digital**. Ali também: módulos, notas incluídas,
    preço da nota extra e a **chave da API de notas** (só grava).
 
 ## Trazer dados do sistema antigo (importar planilha)

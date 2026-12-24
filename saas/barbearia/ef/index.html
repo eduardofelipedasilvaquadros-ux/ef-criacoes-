@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex">
-<title>EF Criações · Clientes do SaaS</title>
+<title>Fenrir Digital · Clientes do SaaS</title>
 <link rel="icon" href="icones/ef-192.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@600;700;800&family=Oswald:wght@500;600;700&display=swap">
 <link rel="stylesheet" href="../tema.css?v=20261208k">
@@ -15,12 +15,12 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="EF Clientes">
+<meta name="apple-mobile-web-app-title" content="Fenrir Clientes">
 <meta name="theme-color" content="#0B0A08">
 <script src="../config.js?v=20261208k"></script>
 <script src="../vendor/supabase-2.119.2.js?v=20261208k"></script>
 <script src="../modelos.js?v=20261208k"></script>
-<script src="../../demo/demo.js?v=20261216imp"></script>
+<script src="../../demo/demo.js?v=20261224ap"></script>
 <script src="../nucleo.js?v=20261213rosto"></script>
 <script src="../marca.js?v=20261211vel"></script>
 <script src="../entrar-rosto.js?v=20261213pedido"></script>
@@ -29,7 +29,7 @@
 <body>
 <div class="carregando" id="telaCarregando">Carregando…</div>
 <div class="login" id="telaLogin" hidden><div class="box">
-  <h1>EF Criações</h1><p class="muted" id="loginMsg" style="font-size:14px">Gestão dos clientes do SaaS (barbearias, oficinas e corridas). Entre com a conta de administrador da EF.</p>
+  <h1>Fenrir Digital</h1><p class="muted" id="loginMsg" style="font-size:14px">Gestão dos clientes do SaaS (barbearias, oficinas e corridas). Entre com a conta de administrador da Fenrir.</p>
   <form id="formLogin"><div><label>E-mail</label><input id="lEmail" type="email" required autocomplete="username"></div>
   <div><label>Senha</label><input id="lSenha" type="password" required autocomplete="current-password"></div>
   <button class="btn prim" style="padding:13px">Entrar</button><p class="neg" id="loginErro" hidden style="font-size:13.5px;margin:0"></p>
@@ -45,7 +45,7 @@
 
 <main id="telaApp" hidden>
   <div class="topo"><h1>Clientes</h1><span class="aovivo" id="vivo"><i></i><span>conectando…</span></span><span class="relogio" id="quem"></span>
-    <button class="btn prim" id="btnNovo">+ Cliente novo</button><button class="btn" id="btnDemo">+ Demo para prospect</button><button class="btn ghost" id="btnAjustes">Ajustes</button><button class="btn ghost" id="btnSair">Sair</button></div>
+    <button class="btn prim" id="btnNovo">+ Cliente novo</button><button class="btn" id="btnDemo">+ Demo para prospect</button><a class="btn ghost" href="mapa/">Mapa da Empresa</a><button class="btn ghost" id="btnAjustes">Ajustes</button><button class="btn ghost" id="btnSair">Sair</button></div>
   <div class="card instalar" id="instalar" hidden><b>Use como app no iPhone</b><span>No Safari, toque em <b>Compartilhar</b> <span aria-hidden="true">⬆︎</span> e depois em <b>Adicionar à Tela de Início</b>. Abre direto, sem barra do navegador.</span><button class="btn mini ghost" id="instalarFechar">Agora não</button></div>
   <div class="ef-hoje" id="kpis"></div>
   <h2 class="ef-tit">Faça agora <span class="n" id="nPend"></span></h2>

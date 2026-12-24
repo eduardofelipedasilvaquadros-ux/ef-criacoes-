@@ -1,5 +1,5 @@
 /* =========================================================
-   Área da EF Criações: gestão dos clientes do SaaS
+   Área da Fenrir Digital: gestão dos clientes do SaaS
    - funil (lead > demo > teste > pagante, suspenso/cancelado)
    - vencimento, mensalidade, uso e último acesso de cada cliente
    - "O que precisa de você": cobranças, testes acabando, demos abertas...
@@ -38,6 +38,40 @@ async function carregar() {
     if (o.valores) o.mensalidade = totalMes(o.valores); return o; });
   await carregarPagamentos();
   await carregarWpp();
+  await carregarMapa();
+}
+
+/* ---------------- Mapa da Empresa (SQL 045): resumo dentro desta tela ---------------- */
+// caixa da própria EF (mapa_caixa) é separado da "Receita mensal" dos clientes do SaaS: não soma nem duplica
+let mapa = null;
+async function carregarMapa() {
+  try {
+    const [cx, ld, ap] = await Promise.all([
+      sb.from("mapa_caixa").select("tipo,data,centavos,situacao"),
+      sb.from("mapa_leads").select("etapa"),
+      sb.from("mapa_aprovacoes").select("status"),
+    ]);
+    if (cx.error || ld.error || ap.error) { mapa = null; return; }
+    const m = hoje().slice(0, 7);
+    const doMes = cx.data.filter(l => String(l.data).slice(0, 7) === m && l.situacao !== "cancelada");
+    const soma = f => doMes.filter(f).reduce((s, l) => s + (+l.centavos || 0), 0) / 100;
+    const etapas = {};
+    ld.data.forEach(l => { etapas[l.etapa || "novo"] = (etapas[l.etapa || "novo"] || 0) + 1; });
+    mapa = {
+      recebido: soma(l => l.tipo === "entrada" && l.situacao !== "prevista"),
+      previsto: soma(l => l.tipo === "entrada" && l.situacao === "prevista"),
+      leads: ld.data.length, etapas,
+      pendentes: ap.data.filter(a => a.status === "pendente").length,
+    };
+  } catch (_) { mapa = null; }
+}
+function mapaCard() {
+  if (!mapa) return "";
+  const top = Object.entries(mapa.etapas).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k, n]) => `${esc(k)} ${n}`).join(" · ");
+  return `<div class="card ef-rec mapa-resumo"><small>Mapa da Empresa (caixa e vendas da EF)</small>
+    <div class="leg"><span>Recebido no mês: <em>${brl(mapa.recebido)}</em></span><span>Previsto: <em>${brl(mapa.previsto)}</em></span></div>
+    <div class="leg"><span>${mapa.leads} leads${top ? " · " + top : ""}</span><span class="${mapa.pendentes ? "neg" : ""}">${mapa.pendentes} para aprovar</span></div>
+    <div class="leg"><a class="btn mini" href="mapa/">Abrir Mapa da Empresa</a></div></div>`;
 }
 // plano da barbearia (SQL 044): básico R$ 69,00 ou com WhatsApp automático R$ 109,90. Sem o SQL ainda: nada muda na tela
 const PLANOS = { basico: { nome: "Básico", valor: 69 }, whatsapp: { nome: "Com WhatsApp", valor: 109.9 } };
@@ -174,12 +208,12 @@ function preencher(t, c, extra) {
   return String(t).replace(/\{(\w+)\}/g, (m, k) => v[k] != null ? v[k] : m);
 }
 const MSG = {
-  cobrar: "Olá, {dono}! Aqui é o Eduardo, da EF Criações. A mensalidade do sistema da {loja} ({valor}) venceu em {vencimento}. Consegue acertar hoje? Se já pagou, me manda o comprovante que eu dou baixa. Obrigado!",
-  teste_fim: "Olá, {dono}! Aqui é o Eduardo, da EF Criações. Seu teste grátis do sistema da {loja} vai até {vencimento}. Tá gostando? Para continuar é só {valor} por mês, sem fidelidade. Posso deixar ativo?",
+  cobrar: "Olá, {dono}! Aqui é o Eduardo, da Fenrir Digital. A mensalidade do sistema da {loja} ({valor}) venceu em {vencimento}. Consegue acertar hoje? Se já pagou, me manda o comprovante que eu dou baixa. Obrigado!",
+  teste_fim: "Olá, {dono}! Aqui é o Eduardo, da Fenrir Digital. Seu teste grátis do sistema da {loja} vai até {vencimento}. Tá gostando? Para continuar é só {valor} por mês, sem fidelidade. Posso deixar ativo?",
   demo_aberta: "Olá, {dono}! Vi que você abriu a demonstração da {loja}. O que achou? Quer que eu deixe o seu pronto para usar? São 30 dias grátis, sem cartão.",
   demo_lembrar: "Olá, {dono}! Conseguiu ver a demonstração do sistema com a marca da {loja}? Segue o link de novo: {link_demo}",
-  parado: "Olá, {dono}! Aqui é o Eduardo, da EF Criações. Vi que o sistema da {loja} ainda está paradinho. Quer que eu te ajude a começar? Em 10 minutos por chamada eu te mostro tudo.",
-  geral: "Olá, {dono}! Aqui é o Eduardo, da EF Criações. "
+  parado: "Olá, {dono}! Aqui é o Eduardo, da Fenrir Digital. Vi que o sistema da {loja} ainda está paradinho. Quer que eu te ajude a começar? Em 10 minutos por chamada eu te mostro tudo.",
+  geral: "Olá, {dono}! Aqui é o Eduardo, da Fenrir Digital. "
 };
 // mensagens prontas editáveis (Ajustes › Mensagens prontas): o texto editado fica salvo neste aparelho
 const MSG_NOMES = { cobrar: "Cobrança", teste_fim: "Fim do teste", demo_aberta: "Demo aberta", demo_lembrar: "Lembrar a demo", parado: "Cliente parado", geral: "Conversa geral" };
@@ -216,6 +250,7 @@ function kpis() {
     ${exced ? `<div class="leg"><span>+ ${brl(exced * .25)} de notas extras neste mês</span></div>` : ""}
     ${pagamentos ? (() => { const m = hoje().slice(0, 7), doMes = pagamentos.filter(p => String(p.pago_em).slice(0, 7) === m), soma = doMes.reduce((t, p) => t + (+p.valor || 0), 0);
       return `<div class="leg rec-mes"><span>Recebido em ${MESES[+m.slice(5, 7) - 1]}: <em>${brl(soma)}</em>${doMes.length ? " · " + doMes.length + " pagamento" + (doMes.length > 1 ? "s" : "") : ""}</span></div>`; })() : ""}</div>
+  ${mapaCard()}
   <div class="funil">${["lead", "demo", "teste", "pagante"].map(k => `<button data-funil="${k}" class="${filtroSit === k ? "on" : ""} ${k === "pagante" ? "ok" : ""}" title="Mostrar só ${SIT[k]}"><b>${cont(k)}</b><small>${k === "teste" ? "Teste" : SIT[k]}</small></button>`).join("")}</div>`;
 }
 // funil: um toque filtra a lista (outro toque no mesmo volta para Todos)
@@ -524,7 +559,7 @@ const PushEF = (() => {
   async function situacao() {
     if (!VAPID) return { nivel: "desligado", msg: "Falta a chave do aviso (config.js)." };
     if (!suportado()) return { nivel: "nao", msg: "Este aparelho ou navegador não aceita aviso no celular." };
-    if (iphone && !instalado()) return { nivel: "instalar", msg: "No iPhone: adicione o EF Clientes à Tela de Início (Compartilhar › Adicionar à Tela de Início), abra por esse ícone e volte aqui." };
+    if (iphone && !instalado()) return { nivel: "instalar", msg: "No iPhone: adicione o Fenrir Clientes à Tela de Início (Compartilhar › Adicionar à Tela de Início), abra por esse ícone e volte aqui." };
     if (Notification.permission === "denied") return { nivel: "negado", msg: "Notificações bloqueadas neste aparelho. Libere nos ajustes do aparelho e tente de novo." };
     const reg = await navigator.serviceWorker.getRegistration("./"), sub = reg && (await reg.pushManager.getSubscription());
     if (!sub) return { nivel: "inativo", msg: "Receba um aviso quando um prospect mexer na demonstração." };
@@ -546,7 +581,7 @@ const PushEF = (() => {
       ${s.nivel === "ativo" ? `<div class="av-lista">${AVISOS.map(([k, t, sub]) => `<label class="avc"><input type="checkbox" data-av="${k}"${av[k] === false ? "" : " checked"}><span><b>${t}</b>${sub ? `<small>${sub}</small>` : ""}</span></label>`).join("")}</div>` : ""}
       <div class="bts">${s.nivel === "inativo" ? `<button class="btn prim" id="avAtivar">Ativar neste aparelho</button>` : ""}
         ${s.nivel === "ativo" ? `<button class="btn ghost" id="avTestar">Testar aviso</button><button class="btn ghost" id="avDesligar">Desligar neste aparelho</button>` : ""}</div>
-      <p class="muted" style="font-size:12.5px">Ative em cada aparelho que deve avisar. As demos que você abre num aparelho com o EF Clientes não avisam nem contam visita.</p>`;
+      <p class="muted" style="font-size:12.5px">Ative em cada aparelho que deve avisar. As demos que você abre num aparelho com o Fenrir Clientes não avisam nem contam visita.</p>`;
     const q = x => el.querySelector(x);
     if (q("#avAtivar")) q("#avAtivar").onclick = async e => { e.target.disabled = true; try { await ativar(); toast("Aviso ativado neste aparelho."); } catch (er) { console.error(er); toast(er.message || "Não deu para ativar o aviso."); } desenhar(el); };
     if (q("#avDesligar")) q("#avDesligar").onclick = async e => { e.target.disabled = true; try { await sb.from("ef_push_inscricoes").delete().eq("endpoint", s.sub.endpoint); await s.sub.unsubscribe(); toast("Aviso desligado neste aparelho."); } catch (er) { console.error(er); toast("Não deu para desligar agora."); } desenhar(el); };

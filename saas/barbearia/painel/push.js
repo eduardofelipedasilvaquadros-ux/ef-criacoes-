@@ -1,5 +1,5 @@
 /* =========================================================
-   EF Criações · painel da barbearia: aviso no celular (Web Push)
+   Fenrir Digital · painel da barbearia: aviso no celular (Web Push)
    Cartão "Aviso no celular" em Configurações. O dono toca em
    "Ativar" neste aparelho; a inscrição vai para push_inscricoes.
    No iPhone só funciona com o painel instalado na Tela de Início.
@@ -26,7 +26,7 @@
 
   // diz em que pé está o aviso neste aparelho
   async function situacao() {
-    if (!VAPID) return { nivel: "desligado", msg: "Ainda não foi ligado pela EF Criações. Quando for, este cartão ativa sozinho." };
+    if (!VAPID) return { nivel: "desligado", msg: "Ainda não foi ligado pela Fenrir Digital. Quando for, este cartão ativa sozinho." };
     if (!suportado()) return { nivel: "nao", msg: "Este aparelho ou navegador não aceita aviso no celular." };
     if (iphone && !instalado()) return { nivel: "instalar", msg: "No iPhone: abra o painel no Safari, toque em Compartilhar › Adicionar à Tela de Início, depois abra o painel por esse ícone e volte aqui." };
     if (Notification.permission === "denied") return { nivel: "negado", msg: "Notificações bloqueadas neste aparelho. Libere nos ajustes do aparelho (Notificações) e tente de novo." };

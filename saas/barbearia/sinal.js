@@ -119,7 +119,7 @@
     return `<div class="pix-box" data-pix="${esc(s.id)}">
       <div class="val"><span class="muted">Sinal por Pix</span><b>${U.brl(s.valor)}</b></div>
       ${avisado ? `<div class="estado"><b>Pagamento informado</b>Aguardando a barbearia conferir o Pix. Você recebe a confirmação aqui${C.whatsapp ? " e pelo WhatsApp" : ""}.</div>`
-        : `<div class="tempo"><span>⏳ Pague em até <b data-tempo="${esc(s.expira_em)}">${Math.floor(rest / 60)}:${U.pad(rest % 60)}</b> para garantir o horário</span></div>`}
+        : `<div class="tempo"><span>Pague em até <b data-tempo="${esc(s.expira_em)}">${Math.floor(rest / 60)}:${U.pad(rest % 60)}</b> para garantir o horário</span></div>`}
       ${cfg ? `<button class="btn ${avisado ? "" : "prim"}" data-copiar>Copiar código Pix (copia e cola)</button>
         <div class="cod" data-cod style="margin-top:10px">${esc(cod)}</div>
         ${avisado ? "" : `<div class="qr" data-qr><div class="sk"></div></div><div class="muted" style="text-align:center;font-size:12.5px;margin-top:-6px">ou leia o QR Code com o app do banco em outro celular</div>`}
@@ -213,7 +213,7 @@
   }
   function okConfirmado() {
     const t = $("#okTit"), p = $("#okTxt");
-    if (t && !$("#v-ok").hidden) { t.textContent = "Horário confirmado!"; if (p) p.textContent = "Sinal recebido. Se precisar, cancele em “Meus horários”."; }
+    if (t && !$("#v-ok").hidden) { t.textContent = "Horário confirmado!"; document.body.classList.remove("sinal-on"); const cn = $("#cena"); if (cn) cn.dataset.c = "ok"; const cx = $("#v-ok .ok-box"); if (cx) cx.classList.add("noite"); if (p) p.textContent = "Sinal recebido. Se precisar, cancele em “Meus horários”."; }
   }
 
   /* ---------- depois de confirmar: mostra o Pix no lugar do "pronto" ---------- */

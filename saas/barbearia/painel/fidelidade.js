@@ -18,7 +18,7 @@
   const DEMO = !!BB.demo;
   const SUGESTOES = ["Corte grátis", "Barba grátis", "Sobrancelha grátis", "Cerveja", "Refrigerante", "Produto da loja", "50% no próximo corte"];
 
-  let lista = [], carregado = false, lojaId = null, canal = null, busca = "", filtro = "todos";
+  let lista = [], carregado = false, lojaId = null, canal = null, busca = "", filtro = "todos", quantos = 20;
 
   const css = document.createElement("style");
   css.textContent = `
@@ -83,7 +83,7 @@
         if (i >= 0) lista[i] = novo; else lista.unshift(novo);
         const r = regras();
         if (r.ativo && antes && antes.fid_pontos < r.meta && novo.fid_pontos >= r.meta)
-          P.toast(`🎁 ${novo.nome || foneBonito(novo.telefone)} completou o cartão fidelidade (${r.meta}). Resgate em Clientes.`);
+          P.toast(`${novo.nome || foneBonito(novo.telefone)} completou o cartão fidelidade (${r.meta}). Resgate em Clientes.`);
         atualizarBadge();
         if (P.view === "clientes" && !$("#modal") && !P.digitando()) render();
       }).subscribe();
@@ -112,19 +112,25 @@
     if (filtro === "fieis") l = l.filter(c => c.concluidos >= 5);
     l.sort((a, b) => (b.ultimo_em || "").localeCompare(a.ultimo_em || "") || b.concluidos - a.concluidos);
 
-    let html = P.topo("Clientes");
+    let html = P.topo("Clientes", `<button class="btn" id="fidIr">Cartão fidelidade</button>`);
     html += `<div class="kpis">
       <div class="kpi"><small>Clientes cadastrados</small><b>${lista.length}</b><span>${lista.filter(c => (c.criado_em || "").slice(0, 7) === mes).length} novos este mês</span></div>
       <div class="kpi"><small>Voltaram (2+ atendimentos)</small><b>${lista.length ? Math.round(voltaram / lista.length * 100) : 0}%</b><span>${voltaram} clientes</span></div>
       <div class="kpi"><small>Prêmio para entregar</small><b>${prontos().length}</b><span>${r.ativo ? "cartão de " + r.meta : "fidelidade desligada"}</span></div>
       <div class="kpi"><small>Sumidos (35+ dias)</small><b>${lista.filter(sumidos).length}</b><span>chame no WhatsApp</span></div></div>`;
 
+    // lista
+    html += `<div class="barra"><input id="fidBusca" placeholder="Buscar por nome ou WhatsApp" value="${esc(busca)}" style="max-width:300px">
+      <div class="seg">${[["todos", "Todos"], ["premio", "Com prêmio"], ["fieis", "Fiéis (5+)"], ["sumidos", "Sumidos"]].map(([k, v]) => `<button data-ffil="${k}" class="${filtro === k ? "on" : ""}">${v}</button>`).join("")}</div></div>`;
+    html += `<div class="card" style="padding:0">${l.length ? l.slice(0, quantos).map(c => linha(c, r)).join("") :
+      `<div class="muted" style="padding:22px;text-align:center;font-size:14.5px">${lista.length ? "Nenhum cliente nesse filtro." : "Os clientes aparecem aqui sozinhos quando agendam pelo link ou no balcão com WhatsApp."}</div>`}</div>
+      ${l.length > quantos ? `<button class="btn" id="fidMais" style="width:100%;margin-top:12px">Mostrar mais (${l.length - quantos})</button>` : ""}`;
     // configuração
     const servs = cfg.servicos();
-    html += `<div class="card" style="margin-bottom:16px"><h3>Cartão fidelidade ${r.ativo ? `<span class="fid-tag">ligado</span>` : ""}</h3><div class="fid-cfg">
-      <p class="muted" style="margin:0;font-size:13.5px">Para quem não é assinante. O cliente vê o cartão no link de agendamento e o ponto soma sozinho quando você toca em <b>Concluir</b> na agenda.</p>
+    html += `<div class="card" id="fidCfg" style="margin-top:28px"><h3>Cartão fidelidade ${r.ativo ? `<span class="fid-tag">ligado</span>` : ""}</h3><div class="fid-cfg">
+      <p class="muted" style="margin:0;font-size:14.5px">Para quem não é assinante. O cliente vê o cartão no link de agendamento e o ponto soma sozinho quando você toca em <b>Concluir</b> na agenda.</p>
       <div class="fid-lin"><label class="chk"><input type="checkbox" id="fidAtivo" ${r.ativo ? "checked" : ""}> Ligar cartão fidelidade</label>
-        <span class="fid-lin" style="gap:8px"><span class="muted" style="font-size:14px">A cada</span><input type="number" id="fidMeta" min="2" max="50" value="${r.meta}" inputmode="numeric"><span class="muted" style="font-size:14px">atendimentos, ganha um prêmio.</span></span></div>
+        <span class="fid-lin" style="gap:8px"><span class="muted" style="font-size:14.5px">A cada</span><input type="number" id="fidMeta" min="2" max="50" value="${r.meta}" inputmode="numeric"><span class="muted" style="font-size:14.5px">atendimentos, ganha um prêmio.</span></span></div>
       <div><label>Prêmios que você oferece (o cliente escolhe um na hora de resgatar)</label>
         <div class="fid-prem" id="fidPrem">${uniq(SUGESTOES.concat(r.premios)).map(p => `<button type="button" data-prem="${esc(p)}" class="${r.premios.includes(p) ? "on" : ""}">${r.premios.includes(p) ? "✓ " : "+ "}${esc(p)}${SUGESTOES.includes(p) ? "" : `<span class="x" data-rmprem="${esc(p)}" title="Remover">✕</span>`}</button>`).join("")}</div>
         <div class="fid-lin" style="margin-top:8px"><input id="fidNovoPrem" maxlength="40" placeholder="Outro prêmio (ex.: Pomada, Hidratação)" style="max-width:320px"><button class="btn mini" id="fidAddPrem" type="button">Adicionar</button></div></div>
@@ -132,12 +138,6 @@
         <div class="fid-lin">${servs.map(s => `<label class="chk"><input type="checkbox" data-fserv="${esc(s.id)}" ${r.servicos.includes(s.id) ? "checked" : ""}> ${esc(s.nome)}</label>`).join("")}</div></div>
     </div></div>`;
 
-    // lista
-    html += `<div class="barra"><input id="fidBusca" placeholder="Buscar por nome ou WhatsApp" value="${esc(busca)}" style="max-width:300px">
-      <div class="seg">${[["todos", "Todos"], ["premio", "Com prêmio"], ["fieis", "Fiéis (5+)"], ["sumidos", "Sumidos"]].map(([k, v]) => `<button data-ffil="${k}" class="${filtro === k ? "on" : ""}">${v}</button>`).join("")}</div></div>`;
-    html += `<div class="card" style="padding:0">${l.length ? l.slice(0, 300).map(c => linha(c, r)).join("") :
-      `<div class="muted" style="padding:22px;text-align:center;font-size:14px">${lista.length ? "Nenhum cliente nesse filtro." : "Os clientes aparecem aqui sozinhos quando agendam pelo link ou no balcão com WhatsApp."}</div>`}</div>
-      ${l.length > 300 ? `<p class="muted" style="font-size:12.5px">Mostrando 300 de ${l.length}. Use a busca.</p>` : ""}`;
     $("#main").innerHTML = html;
     ligar(r);
     atualizarBadge();
@@ -146,7 +146,7 @@
   function linha(c, r) {
     const cheio = r.ativo && c.fid_pontos >= r.meta, nome = c.nome || "Sem nome";
     return `<div class="fid-cli ${cheio ? "cheio" : ""}"><div class="av">${esc(nome.trim().charAt(0).toUpperCase() || "?")}</div>
-      <div class="txt"><b>${esc(nome)}</b>${cheio ? `<span class="fid-tag">🎁 prêmio liberado</span>` : ""}<div>${esc(foneBonito(c.telefone))} · ${c.concluidos} atendimento${c.concluidos === 1 ? "" : "s"}${c.ultimo_em ? " · último " + U.dataCurta(c.ultimo_em) : ""}${c.fid_resgates ? " · " + c.fid_resgates + " prêmio(s)" : ""}</div></div>
+      <div class="txt"><b>${esc(nome)}</b>${cheio ? `<span class="fid-tag">prêmio liberado</span>` : ""}<div>${esc(foneBonito(c.telefone))} · ${c.concluidos} atendimento${c.concluidos === 1 ? "" : "s"}${c.ultimo_em ? " · último " + U.dataCurta(c.ultimo_em) : ""}${c.fid_resgates ? " · " + c.fid_resgates + " prêmio(s)" : ""}</div></div>
       ${r.ativo ? `<div class="prog"><small><span>Cartão</span><b>${Math.min(c.fid_pontos, r.meta)}/${r.meta}</b></small><div class="barra-p"><i style="width:${Math.min(100, c.fid_pontos / r.meta * 100)}%"></i></div></div>` : ""}
       <div class="acts">${cheio ? `<button class="btn mini prim" data-fres="${c.id}">Entregar prêmio</button>` : ""}${window.EFAssin ? `<button class="btn mini" data-fassin="${c.id}">Assinatura</button>` : ""}<button class="btn mini" data-fhist="${c.id}">Histórico</button><a class="btn mini zap" target="_blank" rel="noopener" href="${esc(zap(c, r))}">WhatsApp</a></div></div>`;
   }
@@ -154,13 +154,15 @@
   function zap(c, r) {
     const n = String(c.nome || "").split(" ")[0] || "tudo bem", premios = r.premios.join(", ");
     let t;
-    if (r.ativo && c.fid_pontos >= r.meta) t = `Olá, ${n}! Você completou o cartão fidelidade da ${C.nome} 🎁 No próximo horário é só escolher: ${premios}. Agende por aqui: ${linkCliente()}`;
+    if (r.ativo && c.fid_pontos >= r.meta) t = `Olá, ${n}! Você completou o cartão fidelidade da ${C.nome} No próximo horário é só escolher: ${premios}. Agende por aqui: ${linkCliente()}`;
     else if (c.ultimo_em && c.ultimo_em < U.addDias(U.hoje(), -35)) t = `Olá, ${n}! Faz tempo que você não passa na ${C.nome}. Bora deixar o visual em dia? Agende por aqui: ${linkCliente()}`;
     else if (r.ativo) t = `Olá, ${n}! Seu cartão fidelidade na ${C.nome} está em ${c.fid_pontos} de ${r.meta}. Faltam ${Math.max(0, r.meta - c.fid_pontos)} para ganhar ${premios}. Agende: ${linkCliente()}`;
     else t = `Olá, ${n}! Aqui é da ${C.nome}. Agende seu horário por aqui: ${linkCliente()}`;
     return BB.linkZap(c.telefone, t);
   }
   function ligar(r) {
+    const mais = $("#fidMais"); if (mais) mais.onclick = () => { quantos += 60; const y = scrollY; render(); window.scrollTo(0, y); };
+    const ir = $("#fidIr"); if (ir) ir.onclick = () => $("#fidCfg").scrollIntoView({ behavior: "smooth", block: "start" });
     const m = $("#main");
     $("#fidAtivo").onchange = e => salvarRegras(Object.assign({}, r, { ativo: e.target.checked }), e.target.checked ? "Cartão fidelidade ligado: já aparece no link do cliente." : "Cartão fidelidade desligado.").then(render);
     $("#fidMeta").onchange = e => { const v = Math.max(2, Math.min(50, parseInt(e.target.value, 10) || 10)); salvarRegras(Object.assign({}, r, { meta: v })).then(render); };
@@ -188,9 +190,9 @@
   function trocar(novo) { const i = lista.findIndex(c => c.id === novo.id); if (i >= 0) lista[i] = Object.assign({}, lista[i], novo); }
   function resgatar(c) {
     if (!c) return; const r = regras();
-    P.modal(`<h2>Entregar prêmio</h2><p class="muted" style="font-size:14px;margin:0 0 12px">${esc(c.nome || "Cliente")} completou ${r.meta} atendimentos. O que ele levou?</p>
+    P.modal(`<h2>Entregar prêmio</h2><p class="muted" style="font-size:14.5px;margin:0 0 12px">${esc(c.nome || "Cliente")} completou ${r.meta} atendimentos. O que ele levou?</p>
       <div class="campos">${r.premios.map((p, i) => `<label class="chk"><input type="radio" name="fidP" value="${esc(p)}" ${i ? "" : "checked"}> ${esc(p)}</label>`).join("")}</div>
-      <p class="muted" style="font-size:12.5px;margin:12px 0 0">O cartão volta para ${Math.max(0, c.fid_pontos - r.meta)}/${r.meta} e o resgate fica no histórico.</p>
+      <p class="muted" style="font-size:14.5px;margin:12px 0 0">O cartão volta para ${Math.max(0, c.fid_pontos - r.meta)}/${r.meta} e o resgate fica no histórico.</p>
       <div class="fim"><button class="btn ghost" data-fechar>Cancelar</button><button class="btn prim" id="fidResOk">Confirmar entrega</button></div>`, () => {
       $("#fidResOk").onclick = async () => {
         const premio = (document.querySelector('input[name="fidP"]:checked') || {}).value || "";
@@ -205,7 +207,7 @@
   }
   async function historico(c) {
     if (!c) return; const r = regras();
-    P.modal(`<h2>${esc(c.nome || "Cliente")}</h2><p class="muted" style="font-size:13.5px;margin:-6px 0 12px">${esc(foneBonito(c.telefone))} · cliente desde ${U.dataCurta(String(c.criado_em).slice(0, 10))}/${String(c.criado_em).slice(2, 4)}</p>
+    P.modal(`<h2>${esc(c.nome || "Cliente")}</h2><p class="muted" style="font-size:14.5px;margin:-6px 0 12px">${esc(foneBonito(c.telefone))} · cliente desde ${U.dataCurta(String(c.criado_em).slice(0, 10))}/${String(c.criado_em).slice(2, 4)}</p>
       <div class="campos"><div class="grid2"><div><label>Nome</label><input id="fhNome" maxlength="80" value="${esc(c.nome || "")}"></div>
         ${r.ativo ? `<div><label>Pontos no cartão (ajuste, ex.: cartão de papel)</label><input id="fhPts" type="number" min="0" max="500" value="${c.fid_pontos}"></div>` : ""}</div>
         <div><label>Observação (só a equipe vê)</label><input id="fhObs" maxlength="300" value="${esc(c.obs || "")}" placeholder="Ex.: prefere máquina 2 nas laterais"></div>
@@ -236,7 +238,7 @@
   const NOME_ST = { agendado: "Agendado", chegou: "Chegou", atendendo: "Em atendimento", concluido: "Concluído", falta: "Faltou", cancelado: "Cancelado", aguardando_sinal: "Aguardando sinal" };
   function desenharHist(ags, evs) {
     const itens = ags.map(a => ({ k: a.data + String(a.hora).slice(0, 5), html: `<div><span>${U.dataCurta(a.data)} ${String(a.hora).slice(0, 5)} · ${esc(a.servico_nome)}</span><b>${NOME_ST[a.status] || esc(a.status)}${a.fid_contou ? " · +1 ✓" : ""}</b></div>` }))
-      .concat(evs.map(e => ({ k: String(e.criado_em).slice(0, 16).replace("T", ""), html: `<div><span>${U.dataCurta(String(e.criado_em).slice(0, 10))} · ${e.tipo === "resgate" ? "🎁 Prêmio: " + esc(e.premio) : "Ajuste de pontos"}</span><b>${e.pontos_antes} → ${e.pontos_depois}</b></div>` })))
+      .concat(evs.map(e => ({ k: String(e.criado_em).slice(0, 16).replace("T", ""), html: `<div><span>${U.dataCurta(String(e.criado_em).slice(0, 10))} · ${e.tipo === "resgate" ? "Prêmio: " + esc(e.premio) : "Ajuste de pontos"}</span><b>${e.pontos_antes} → ${e.pontos_depois}</b></div>` })))
       .sort((a, b) => b.k.localeCompare(a.k));
     return itens.length ? itens.map(i => i.html).join("") : `<div><span>Nenhum atendimento ainda.</span></div>`;
   }
