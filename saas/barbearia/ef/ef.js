@@ -263,7 +263,7 @@ function pendencias() {
   const fichaBt = c => btn("ghost", "Abrir", `data-ficha="${c.id}"`);
   const hj = hoje(), contatoRecente = c => c.ultimo_contato && Date.now() - Date.parse(c.ultimo_contato) < 2 * 864e5;
   // ordem: dinheiro e urgência (quem deve > quem abriu a demo > teste acabando > acesso > demo parada > cliente parado)
-  const add = (rank, peso, cls, c, motivo, det, acts) => P.push({ id: c.id, rank, peso, html: `<div class="pc ${cls}"><img class="logo-mini" src="${esc(BB.urlArq(c.logo_url) || "../exemplo/favicon.png")}" alt="">
+  const add = (rank, peso, cls, c, motivo, det, acts) => P.push({ id: c.id, rank, peso, html: `<div class="pc ${cls}"><img class="logo-mini" src="${esc(BB.urlArq(c.logo_url) || BB.urlArq(c.logo_arte_url) || "icones/ef-192.png")}" alt="">
     <div class="pc-txt"><div class="q">${motivo}</div><h3>${esc(c.nome)}</h3><p>${det}</p></div><div class="bts">${acts}</div></div>` });
   clientes.filter(c => c.situacao === "pagante" && c.vencimento && c.vencimento < hj).forEach(c => { const d = -diasAte(c.vencimento);
     add(0, -(+c.mensalidade || 1) * d, "bad", c, `<b>Pagamento vencido</b> há ${d} dia${d > 1 ? "s" : ""}`, `${brl(c.mensalidade)} · venceu ${U.dataCurta(c.vencimento)}${contatoRecente(c) ? " · cobrado " + quando(c.ultimo_contato) : ""}`,
@@ -333,7 +333,7 @@ function lista() {
   const l = clientes.filter(c => (filtroSit === "todos" ? c.situacao !== "cancelado" : c.situacao === filtroSit) && (filtroNicho === "todos" || (c.nicho || "barbearia") === filtroNicho) && achou(c))
     .sort((a, b) => ORDENS[ordem](a, b) || String(a.nome).localeCompare(String(b.nome), "pt-BR"));
   const usoTx = c => ["lead", "demo"].includes(c.situacao) ? (c.demo_visitas ? c.demo_visitas + " visita(s) na demo" + (marcoDe(c, "quero") ? " · quer" : marcoDe(c, "agendou") || marcoDe(c, "aprovou") ? " · testou" : "") : "—") : bolinha(c) + uso(c) + (ofi(c) ? " OS" : " agend.");
-  $("#lista").innerHTML = l.map(c => `<tr><td><img class="logo-mini" src="${esc(BB.urlArq(c.logo_url) || "../exemplo/favicon.png")}" alt=""></td>
+  $("#lista").innerHTML = l.map(c => `<tr><td><img class="logo-mini" src="${esc(BB.urlArq(c.logo_url) || BB.urlArq(c.logo_arte_url) || "icones/ef-192.png")}" alt=""></td>
     <td><button class="nome-bt" data-ficha="${c.id}"><b>${esc(c.nome)}</b></button><div class="muted" style="font-size:12px">${ofi(c) ? "Oficina" : "Barbearia"}${c.cidade ? " · " + esc(c.cidade) : ""}${(c.contato || {}).responsavel ? " · " + esc(c.contato.responsavel) : ""}</div></td>
     <td><span class="sit ${c.situacao}">${SIT[c.situacao] || c.situacao}</span></td><td>${venc(c)}</td>
     <td class="num"><a class="val-link" href="${esc(linkValores(c))}" title="Valores e cobrança">${c.mensalidade ? brl(c.mensalidade) : "—"}</a></td>
@@ -343,7 +343,7 @@ function lista() {
       <button class="btn mini" data-ficha="${c.id}">Abrir</button></div></td></tr>`).join("")
     || `<tr><td colspan="8" class="livre">Nenhum cliente aqui. Toque em “+ Cliente novo” ou “+ Demo para prospect”.</td></tr>`;
   // no celular: cartões no lugar da tabela (o cartão todo abre a ficha)
-  $("#cartoes").innerHTML = l.map(c => `<div class="cc"><div class="cc-top" data-ficha="${c.id}" role="button" tabindex="0"><img class="logo-mini" src="${esc(BB.urlArq(c.logo_url) || "../exemplo/favicon.png")}" alt="">
+  $("#cartoes").innerHTML = l.map(c => `<div class="cc"><div class="cc-top" data-ficha="${c.id}" role="button" tabindex="0"><img class="logo-mini" src="${esc(BB.urlArq(c.logo_url) || BB.urlArq(c.logo_arte_url) || "icones/ef-192.png")}" alt="">
       <div class="cc-nome"><b>${esc(c.nome)}</b><small>${ofi(c) ? "Oficina" : "Barbearia"}${c.cidade ? " · " + esc(c.cidade) : ""}</small></div><span class="sit ${c.situacao}">${SIT[c.situacao] || c.situacao}</span></div>
     <div class="cc-info"><span>Vence ${venc(c)}</span><span><a class="val-link" href="${esc(linkValores(c))}">${c.mensalidade ? brl(c.mensalidade) : "—"}/mês</a></span>
       <span>${["lead", "demo"].includes(c.situacao) ? (c.demo_visto_em ? "abriu a demo " + quando(c.demo_visto_em) : "demo não aberta") : bolinha(c) + uso(c) + (ofi(c) ? " OS" : " agend.") + " em 30 dias"}</span></div>
@@ -469,7 +469,7 @@ function pintarFicha() {
       <p class="muted">${c.demo_visto_em ? (c.demo_visitas || 1) + " visita" + ((c.demo_visitas || 1) > 1 ? "s" : "") + " no link da demo" + (marcosTxt(c, true) ? " · " + marcosTxt(c, true) : "") + "." : "Mande a demo com a marca dele."}</p>
       <div class="bts"><button class="btn prim" data-acao="virar_teste" data-dias="30" data-id="${c.id}">Fechou: teste grátis</button>
         <a class="btn zap" target="_blank" rel="noopener" data-contato="${c.id}" href="${esc(zapHref(c, preencher(msg(c.demo_visto_em ? "demo_aberta" : "demo_lembrar"), c)))}">${c.demo_visto_em ? "Chamar agora" : "Lembrar"}</a></div></div>` : "";
-  el.innerHTML = `<div class="pega"></div><div class="fl-top"><img class="logo-mini" src="${esc(BB.urlArq(c.logo_url) || "../exemplo/favicon.png")}" alt="">
+  el.innerHTML = `<div class="pega"></div><div class="fl-top"><img class="logo-mini" src="${esc(BB.urlArq(c.logo_url) || BB.urlArq(c.logo_arte_url) || "icones/ef-192.png")}" alt="">
     <div><h2>${esc(c.nome)}</h2><small>${ofi(c) ? "Oficina" : "Barbearia"}${c.cidade ? " · " + esc(c.cidade) : ""}${(c.contato || {}).responsavel ? " · " + esc(c.contato.responsavel) : ""}</small>
       <div class="fl-sit"><span class="sit ${c.situacao}">${SIT[c.situacao] || c.situacao}</span>${sd ? `<small>${bolinha(c)}${SAUDE[sd]}</small>` : ""}</div></div>
     <button class="btn ghost fl-x" data-fechar aria-label="Fechar">✕</button></div>
