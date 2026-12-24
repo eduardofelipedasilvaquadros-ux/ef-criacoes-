@@ -1,0 +1,200 @@
+/* =========================================================
+   FAROL · link da OS que o cliente abre pelo WhatsApp
+   Mesmo visual do painel (../painel/farol.css): foto de verdade, preto e
+   luz. A placa do cliente fica no carro, a barra inclinada acende por
+   etapa e as lanternas acendem quando o carro fica pronto.
+   Entra por cima de tema.css e anima.css. A cor da loja vem de --accent.
+   ========================================================= */
+@font-face{font-family:"Mona Sans";src:url(../painel/farol/mona-sans.woff2) format("woff2");font-weight:200 900;font-stretch:75% 125%;font-display:swap}
+@font-face{font-family:"Placa";src:url(../painel/farol/barlow-condensed-700.woff2) format("woff2");font-weight:700;font-display:swap}
+:root{--font-display:"Mona Sans","Segoe UI",system-ui,sans-serif!important;--font-body:"Mona Sans","Segoe UI",system-ui,sans-serif!important;
+  --m:20px;--luz:color-mix(in oklab,var(--accent) 80%,#fff);--cla:color-mix(in oklab,var(--accent) 92%,#fff);
+  --sup:linear-gradient(180deg,#191C20,#111316);--brilho:inset 0 1px 0 rgba(255,255,255,.09);--ap:rgba(255,255,255,.14);--campo:#1A1D21}
+:root:not([data-modo="claro"]){--bg:#000000;--bg2:#0D0F11;--card:#14171A;--card2:#22262B;--line:rgba(255,255,255,.12);--text:#F6F7F8;--muted:#A4ABB3;--ok:#3CCB87;--warn:#FFC24B;--bad:#FF8073}
+[data-modo="claro"]{--sup:#fff;--brilho:0 1px 2px rgba(20,24,30,.08);--ap:rgba(20,24,30,.13);--campo:#fff;--luz:var(--accent);--cla:var(--accent)}
+[data-marca-escura]:not([data-modo="claro"]),[data-marca-escura] .pal{--luz:color-mix(in oklab,var(--accent) 38%,#fff);--cla:color-mix(in oklab,var(--accent) 62%,#fff)}
+html{-webkit-text-size-adjust:100%}
+body{min-height:100vh;min-height:100svh;font-size:16px;line-height:1.45;letter-spacing:-.005em}
+:focus-visible:not(input,textarea){outline:2px solid var(--luz);outline-offset:3px}
+
+/* ---------- a cena: o carro, a placa do cliente e a etapa ---------- */
+.pal{position:relative;overflow:hidden;background:#000;color:#fff;display:flex;flex-direction:column;justify-content:flex-end;padding:71vw var(--m) 4px}
+/* o quadro tem a proporção da foto, para a placa cair sempre no lugar dela */
+.cena{position:absolute;left:0;top:-15vw;width:100%;aspect-ratio:730/837}
+.cena .ft{position:absolute;inset:0;background:url(../painel/farol/capa-apagada.jpg) 50%/100% 100%}
+.cena .ft.on{background-image:none;opacity:0;transition:opacity 1.2s .35s cubic-bezier(.3,.6,.2,1)}
+.pal.pode-ligar .ft.on{background-image:url(../painel/farol/capa.jpg)}
+.pal.lig .ft.on{opacity:1}
+.pal.ja .ft.on{transition:none}
+.pal::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.62) 0,rgba(0,0,0,.08) 25vw,transparent 52vw,rgba(0,0,0,.3) 68vw,rgba(0,0,0,.84) 80vw,#000 99vw)}
+[data-modo="claro"] .pal{border-radius:0 0 26px 26px;padding-bottom:24px}
+.placa{position:absolute;left:42.35%;top:65.05%;width:17.4%;container-type:inline-size}
+.placa b{display:grid;place-items:center;aspect-ratio:3.02;padding-top:6.4cqw;background:#fff;color:#101214;border-radius:4.4cqw;box-shadow:inset 0 0 0 1.3cqw #101214;font:700 24cqw/1 "Placa","Arial Narrow",sans-serif;letter-spacing:.035em;position:relative;overflow:hidden}
+.placa b::before{content:"";position:absolute;inset:0 0 auto;height:22%;background:#1747A6}
+.loja{position:absolute;z-index:2;left:var(--m);right:var(--m);top:calc(18px + env(safe-area-inset-top));display:flex;align-items:center;gap:12px}
+.loja img{width:46px;height:46px;border-radius:13px;object-fit:cover;flex:none}
+.loja b{display:block;font-size:17px;font-weight:600;letter-spacing:-.015em;line-height:1.2}
+.loja small{display:block;font-size:14px;color:#D5D9DE}
+.loja.com-arte img{width:auto;height:auto;max-width:min(200px,60vw);max-height:56px;border-radius:0;object-fit:contain;filter:drop-shadow(0 2px 8px rgba(0,0,0,.6))}
+.dados{position:relative;z-index:2}
+.dados h1{font-size:31px;font-weight:600;font-stretch:118%;line-height:1.06;letter-spacing:-.035em;margin:0;text-wrap:balance}
+.dados .sub{margin:9px 0 0;color:#C9CED4;font-size:16px;overflow-wrap:anywhere}
+.dados .sub b{color:#fff;font-weight:600}
+.dados .prev{margin:4px 0 0;color:#C9CED4;font-size:16px}
+.pal.ruim h1{color:#FF9A8F}
+
+/* ---------- barra de luz ---------- */
+.faro{display:flex;gap:6px;height:13px;padding:0 4px;margin-top:22px}
+.faro i{flex:1;position:relative;transform:skewX(-24deg);border-radius:2px;background:rgba(255,255,255,.2)}
+.faro i::after{content:"";position:absolute;inset:0;border-radius:2px;background:linear-gradient(180deg,#fff -40%,var(--luz) 45%,var(--cla));opacity:0;transform:scaleX(.2);transform-origin:left}
+.faro .f::after{opacity:.6;transform:none}
+.faro .a::after{opacity:1;transform:none;box-shadow:0 0 16px 0 color-mix(in srgb,var(--cla) 75%,transparent)}
+.faro.espera .a::after{animation:pisca-luz 2.6s ease-in-out infinite}
+.faro.muda .f::after,.faro.muda .a::after{animation:acende .5s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--k)*110ms + 150ms)}
+.faro.ruim i{background:color-mix(in srgb,#FF8073 42%,transparent)}
+@keyframes pisca-luz{50%{opacity:.35}}
+@keyframes acende{0%{opacity:0;transform:scaleX(.1)}60%{opacity:1;transform:none}}
+.etapas{display:flex;gap:6px;margin-top:9px;font-size:12.5px;color:#A9B0B8;letter-spacing:-.01em}
+.etapas span{flex:1;text-align:center;white-space:nowrap}
+.etapas .a{color:#fff;font-weight:600}
+.vivo{display:flex;justify-content:center;align-items:center;gap:8px;font-size:14px;color:var(--muted);margin-top:6px}
+.vivo i{width:7px;height:7px;border-radius:50%;background:#3CCB87;animation:pisca-luz 2.4s ease-in-out infinite}
+
+/* ---------- cartões ---------- */
+.corpo{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;padding:20px var(--m) calc(36px + env(safe-area-inset-bottom));max-width:680px;margin:0 auto}
+.tem-barra .corpo{padding-bottom:calc(120px + env(safe-area-inset-bottom))}
+.card{background:var(--sup);box-shadow:var(--brilho);border-radius:22px;padding:20px}
+.card h2{font-size:21px;font-weight:600;font-stretch:108%;letter-spacing:-.02em;margin:0;line-height:1.2}
+.card p{margin:0}
+.dica{font-size:15px;color:var(--muted);margin:6px 0 0!important}
+.muted{color:var(--muted)}
+.st-bad{color:var(--bad)}
+.rel h2{font-size:15px;font-weight:500;font-stretch:100%;color:var(--muted);letter-spacing:0}
+.rel p{font-size:17px;margin-top:3px;white-space:pre-line;overflow-wrap:anywhere}
+.rel p+h2{margin-top:16px}
+
+/* ---------- serviços e peças ---------- */
+.orc{padding-bottom:22px}
+.grupo{font-size:15px;font-weight:500;color:var(--muted);margin:20px 0 2px;letter-spacing:0}
+.itens{list-style:none;margin:0;padding:0}
+.itens li+li{border-top:1px solid var(--line)}
+.it{display:flex;align-items:center;gap:14px;margin:0;padding:13px 0;min-height:60px;font-size:16.5px;color:var(--text)}
+label.it{cursor:pointer;-webkit-tap-highlight-color:transparent}
+.it .d{flex:1;min-width:0;line-height:1.3;overflow-wrap:anywhere}
+.it .desc{font-weight:600;letter-spacing:-.01em;text-decoration:line-through transparent;transition:text-decoration-color .2s,color .2s}
+.it .q{display:block;font-size:15px;color:var(--muted);margin-top:1px}
+.it .v{text-align:right;white-space:nowrap;font-weight:600;letter-spacing:-.02em;transition:color .2s}
+.it.fora .desc,.it.fora .v{color:var(--muted);font-weight:500;text-decoration:line-through currentColor}
+.sw{position:relative;flex:none;width:52px;height:31px}
+.sw input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.sw i{position:absolute;inset:0;pointer-events:none;border-radius:99px;background:var(--ap);transition:background .22s,box-shadow .22s}
+.sw i::after{content:"";position:absolute;top:3px;left:3px;width:25px;height:25px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.35);transition:transform .22s cubic-bezier(.2,.8,.2,1)}
+.sw input:checked+i{background:var(--cla);box-shadow:0 0 16px -3px var(--cla)}
+.sw input:checked+i::after{transform:translateX(21px)}
+.sw input:focus-visible+i{outline:2px solid var(--luz);outline-offset:3px}
+.tag{display:inline-block;font-size:13.5px;font-weight:600;border-radius:8px;padding:2px 9px;margin:2px 0 2px 2px;letter-spacing:0;text-decoration:none;white-space:nowrap}
+.tag.novo{background:color-mix(in srgb,var(--cla) 20%,transparent);color:var(--luz)}
+.tag.mudou{background:color-mix(in srgb,var(--warn) 18%,transparent);color:var(--warn)}
+.tag.nao{background:color-mix(in srgb,var(--bad) 16%,transparent);color:var(--bad)}
+.tag.saiu{background:var(--card2);color:var(--muted)}
+.tag.gar-t{margin:14px 0 0;background:rgba(134,183,255,.2);color:#A9CBFF}
+s.velho{display:block;color:var(--muted);font-weight:400;font-size:15px}
+.tot{display:flex;justify-content:space-between;align-items:baseline;gap:14px;font-size:16px;color:var(--muted);border-top:1px solid var(--line);padding-top:16px;margin-top:4px}
+.tot+.tot{border:0;padding-top:0;margin-top:8px}
+.tot.big{color:var(--text)}
+.tot.big span:first-child{font-size:17px;font-weight:600}
+.tot.big span:last-child{font-size:34px;font-weight:600;font-stretch:112%;letter-spacing:-.045em;line-height:1.1;white-space:nowrap}
+.gar{display:flex;gap:13px;align-items:center;margin-top:18px;padding:14px 16px;border-radius:16px;background:color-mix(in srgb,var(--ok) 12%,transparent);font-size:15px;line-height:1.35}
+.gar svg{flex:none;width:28px;height:28px;color:var(--ok)}
+.gar b{font-size:16px;font-weight:600}
+
+/* ---------- resposta ---------- */
+.selo,.mudanca{border-radius:22px;padding:20px;display:grid;gap:3px;font-size:15.5px}
+.selo{background:color-mix(in srgb,var(--ok) 13%,var(--card))}
+.selo .cab{display:flex;align-items:center;gap:11px;font-size:19px;font-weight:600;letter-spacing:-.02em}
+.selo .cab svg{width:28px;height:28px;color:var(--ok);flex:none}
+.selo .val,.mudanca .val{font-size:30px;font-weight:600;font-stretch:112%;letter-spacing:-.04em;margin-top:8px;line-height:1.15}
+.mudanca{background:color-mix(in srgb,var(--warn) 14%,var(--card));gap:6px}
+.mudanca>b{font-size:19px;font-weight:600;letter-spacing:-.02em;line-height:1.25}
+.mudanca .val{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}.mudanca s.velho{font-size:18px;letter-spacing:-.02em}
+.acoes{display:grid;gap:14px;scroll-margin-top:20px}
+label.lb{font-size:16px;font-weight:600;color:var(--text);margin-bottom:9px}
+input:not([type=checkbox]),textarea{display:block;background:color-mix(in srgb,var(--campo) 60%,var(--card2));border:0;box-shadow:inset 0 0 0 1.5px var(--line);border-radius:15px;min-height:56px;padding:13px 16px;font-size:17px;transition:box-shadow .2s}
+input:not([type=checkbox]):focus,textarea:focus{box-shadow:inset 0 0 0 2px var(--cla)}
+::placeholder{color:var(--muted);opacity:1}
+textarea{line-height:1.5;min-height:96px;resize:vertical}
+.btn{min-height:58px;border:0;border-radius:17px;padding:12px 20px;font-size:17px;font-weight:600;letter-spacing:-.01em;line-height:1.2;text-align:center;background:var(--card2);transition:filter .2s,transform .2s}
+.btn:active{transform:scale(.98)}
+.btn.prim{background:var(--accent);color:var(--on-accent);box-shadow:0 10px 34px -12px var(--accent)}
+.btn.prim:disabled{box-shadow:none}
+.btn.ghost{background:transparent;box-shadow:inset 0 0 0 1.5px var(--line)}
+.btn.zap{background:#25C866;color:#04170B}
+.btn.bad{color:var(--bad);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--bad) 45%,transparent)}
+.btn.larga{width:100%}
+[data-modo="claro"] .btn:not(.prim,.zap,.ghost,.bad){background:#E9E9E6}
+.pronto-c h2{margin-bottom:6px}
+.pronto-c .btn{margin-top:16px}
+.rodape{text-align:center;color:var(--muted);font-size:14px}
+
+/* total sempre à vista enquanto o cliente escolhe os itens */
+.barra{position:fixed;z-index:20;left:0;right:0;bottom:0;display:flex;align-items:center;gap:16px;padding:34px var(--m) calc(16px + env(safe-area-inset-bottom));background:linear-gradient(180deg,transparent,var(--bg) 36%);transition:transform .3s cubic-bezier(.2,.8,.2,1),visibility .3s}
+.barra.some{transform:translateY(100%);visibility:hidden}
+.barra>div{flex:none}
+.barra small{display:block;color:var(--muted);font-size:14.5px;line-height:1.2}
+.barra b{font-size:24px;font-weight:600;font-stretch:110%;letter-spacing:-.04em;white-space:nowrap}
+.barra .btn{flex:1;min-width:0}
+
+/* ---------- avaliação ---------- */
+.aval{text-align:center}.aval label.lb{text-align:left}
+.nota{display:flex;gap:2px;justify-content:center;margin:12px 0 2px}
+.nota button{display:grid;place-items:center;width:54px;height:54px;padding:0;background:none;border:0;border-radius:14px;color:var(--ap);transition:transform .12s,color .15s}
+.nota svg,.estr svg{width:40px;height:40px;display:block}
+.nota button.on,.estr .on{color:#FFC24B}
+.nota button:active{transform:scale(.9)}
+.estr{display:flex;justify-content:center;gap:4px;margin:12px 0 8px;color:var(--ap)}.estr svg{width:28px;height:28px}
+.rot{min-height:24px;font-size:16px;font-weight:600;margin-bottom:12px!important}
+.aval .btn{margin-top:14px}
+
+/* ---------- perguntas ---------- */
+dialog.perg{width:min(440px,calc(100vw - 28px));max-width:none;border:0;border-radius:26px;padding:24px;margin:auto auto calc(14px + env(safe-area-inset-bottom));background:#1A1D21;color:var(--text);box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 30px 80px rgba(0,0,0,.7)}
+[data-modo="claro"] dialog.perg{background:#fff}
+dialog.perg[open]{animation:sobe-perg .32s cubic-bezier(.2,.8,.2,1)}
+dialog.perg::backdrop{background:rgba(0,0,0,.66)}
+@keyframes sobe-perg{from{opacity:0;transform:translateY(26px)}}
+.perg h2{font-size:23px;font-weight:600;font-stretch:108%;letter-spacing:-.025em;line-height:1.15;margin:0 0 8px}
+.perg p{margin:0 0 18px;color:var(--muted);font-size:16px}
+.perg textarea{margin-bottom:16px}
+.perg .bts{display:grid;gap:10px}
+
+/* ---------- aprovado ---------- */
+.efa-aprovado{background:color-mix(in srgb,var(--bg) 94%,transparent)}
+.efa-aprovado .txt b{font-size:32px;font-weight:600;font-stretch:116%;letter-spacing:-.035em;line-height:1.08}
+.efa-aprovado .txt span{font-size:17px;margin-top:10px}
+
+.centro{min-height:100svh;display:grid;place-items:center;align-content:center;text-align:center;padding:24px}
+.centro h2{font-size:27px;font-weight:600;font-stretch:112%;letter-spacing:-.03em;margin:0 0 8px}
+.centro p{margin:0;font-size:17px;max-width:22em}
+.sk{background:linear-gradient(90deg,var(--card) 25%,var(--card2) 37%,var(--card) 63%);background-size:400% 100%;border-radius:22px}
+
+@media(max-width:350px){.etapas{font-size:11px;gap:3px}.dados h1{font-size:28px}.barra b{font-size:20px}}
+/* tablet em pé: o carro não toma a tela toda */
+@media(min-width:600px) and (max-width:899px){
+  .pal{padding:400px max(var(--m),calc((100% - 640px)/2)) 6px}
+  .cena{left:50%;top:-84px;width:560px;transform:translateX(-50%);-webkit-mask:linear-gradient(90deg,transparent,#000 14%,#000 86%,transparent);mask:linear-gradient(90deg,transparent,#000 14%,#000 86%,transparent)}
+  .pal::after{background:linear-gradient(180deg,rgba(0,0,0,.6) 0,transparent 140px,transparent 300px,rgba(0,0,0,.84) 450px,#000 555px)}
+  .loja,.barra{left:max(var(--m),calc((100% - 640px)/2));right:max(var(--m),calc((100% - 640px)/2))}.barra{padding-inline:0}
+}
+/* computador: o carro fica parado à esquerda, o orçamento corre à direita */
+@media(min-width:900px){
+  :root{--m:40px}
+  .os{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);align-items:start}
+  .pal,[data-modo="claro"] .pal{position:sticky;top:0;height:100vh;min-height:560px;padding-top:0;padding-bottom:40px;border-radius:0}
+  .cena{left:50%;top:min(0px,calc(100vh - 345px - .72*max(45.9vw,78vh)));width:max(100%,calc(78vh*730/837));transform:translateX(-50%)}
+  .pal::after{background:linear-gradient(180deg,rgba(0,0,0,.55) 0,transparent 24%,transparent calc(100% - 440px),rgba(0,0,0,.84) calc(100% - 250px),#000 calc(100% - 130px))}
+  .dados h1{font-size:46px}.dados .sub,.dados .prev{font-size:18px}
+  .loja{top:32px}.loja img{width:54px;height:54px}.etapas{font-size:14.5px}
+  .corpo{width:100%;max-width:760px;padding-top:40px;gap:16px}.card,.selo,.mudanca{padding:26px}
+  .barra{left:40%;right:0;max-width:760px;margin:0 auto}
+  dialog.perg{margin:auto}
+}
+@media(prefers-reduced-motion:reduce){.faro i::after,.vivo i,dialog.perg[open]{animation:none!important}.cena .ft.on,.sw i,.sw i::after,.barra{transition:none!important}}

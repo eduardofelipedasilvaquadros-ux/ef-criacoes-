@@ -143,3 +143,26 @@ main.chega .cad .lq u{animation:vd-enche 1.5s calc(var(--k,0)*45ms + .2s) var(--
 @keyframes vd-enche{from{height:0}}
 @media(prefers-reduced-motion:reduce){.cad .lq svg{animation:none!important}#telaApp::before{transition:none}}
 @media print{#telaApp::before{display:none}}
+
+/* resumo do dia: no cartão da cadeira única, ou em um cartão da loja */
+.cads[data-n="1"]{container-type:inline-size}
+.cads[data-n="1"] .cad.larga{display:grid;grid-template-columns:minmax(166px,.6fr) minmax(0,1fr);gap:26px;align-items:stretch}
+.cad-ab{display:flex;flex-direction:column;align-items:flex-start;text-align:left;border:0;background:none;color:inherit;font:inherit;padding:0;min-width:0;cursor:pointer}.cad-ab>span{display:block;max-width:100%}
+.rd{--cn:color-mix(in srgb,var(--text) 8%,transparent);display:grid;gap:16px;min-width:0;align-content:space-between}.rd p{margin:0}
+.rd-n{display:flex;align-items:center;gap:12px}.rd-n>b{font-size:60px;font-weight:300;letter-spacing:-.05em;line-height:.9;font-variant-numeric:tabular-nums}.rd-n>span{font-size:18px;font-weight:600;line-height:1.25}.rd-n small{display:block;font-size:15px;font-weight:450;color:var(--muted)}
+.rd-l{display:grid;gap:8px}.rd-l>div{display:grid;grid-template-columns:minmax(0,1fr);align-items:center;gap:14px}.rd-l>div>span{font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rg{position:relative;height:34px;border-radius:12px;background:var(--cn);box-shadow:inset 0 1px 3px color-mix(in srgb,var(--text) 14%,transparent)}
+.rg i{position:absolute;top:5px;bottom:5px;border-radius:5px;background-clip:content-box;padding:0 1px;overflow:hidden}.rg i::before{content:"";display:block;height:100%;border-radius:5px;background:var(--forte)}
+.rg .ft::before{opacity:.36}.rg .at::before{background:var(--luz);box-shadow:0 0 14px var(--a55)}.rg .ps{top:0;bottom:0;border-radius:0}.rg .ps::before{border-radius:0;background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--text) 20%,transparent) 0 1.5px,transparent 1.5px 7px)}
+.rg b{position:absolute;top:-5px;bottom:-5px;width:3px;margin-left:-1.5px;border-radius:2px;background:var(--text);box-shadow:0 0 0 2px color-mix(in srgb,var(--card) 80%,transparent)}.rg.fg{opacity:.4}
+.rd-h>div{position:relative;height:17px;font-size:13.5px;color:var(--muted)}.rd-h>div span{position:absolute;transform:translateX(-50%)}.rd-h>div span:first-child{transform:none}.rd-h>div span:last-child{transform:translateX(-100%)}
+.rd-v p{display:flex;justify-content:space-between;align-items:center;min-height:32px;margin-bottom:4px}.rd-v p b{font-size:16px;font-weight:600}.rd-v p button{border:0;background:none;font:inherit;font-size:15px;font-weight:550;color:var(--preco,var(--accent));min-height:44px;margin:-8px -8px -8px 0;padding:0 8px;cursor:pointer;text-decoration:underline;text-decoration-color:var(--a55);text-underline-offset:4px}
+.rd-v>div{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.rd-v>div button{min-height:44px;border:0;border-radius:15px;padding:0;font:inherit;font-size:16.5px;font-weight:550;font-variant-numeric:tabular-nums;color:var(--text);cursor:pointer;background:color-mix(in srgb,var(--card) 64%,transparent);box-shadow:inset 0 0 0 1px var(--fio),inset 0 -8px 16px -10px var(--a34);transition:background .3s,transform .4s var(--mola2)}
+.rd-v>div button:is(:hover,:focus-visible){background:var(--a34)}.rd-v>div button:active{transform:scale(.95)}.rd-v>div button small{display:block;font-size:13px;font-weight:450;color:var(--muted);margin-top:1px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 4px}.rd.card .rd-v>div button{min-height:54px}
+.rd-v .ma.ma{font-size:15px;font-weight:500}
+.cad.on .rd :is(small,.rd-h div,p button){color:var(--text)}
+.rd.card{margin-top:26px;padding:22px 24px;grid-template-columns:auto minmax(0,1fr) minmax(280px,.62fr);gap:36px;align-items:center;align-content:center}
+.rd.card .rd-n{display:block}.rd.card .rd-n>b{display:block;font-size:76px;margin:0 0 10px -3px}.rd.card .rd-n small{max-width:150px;margin-top:2px}.rd.card .rd-l>div{grid-template-columns:76px minmax(0,1fr)}.rd.card .rg{height:28px}
+@container(max-width:500px){.cads[data-n="1"] .cad.larga{grid-template-columns:minmax(0,1fr);gap:20px;padding:20px 18px}.larga .cad-ab{min-height:166px}.larga .rd{padding-top:18px;border-top:1px solid var(--fio)}}
+@media(max-width:980px){.rd.card{grid-template-columns:minmax(0,1fr);gap:20px;padding:20px 18px}.rd.card .rd-n{display:flex}.rd.card .rd-n>b{font-size:60px;margin:0}.rd.card .rd-n small{max-width:none}}
