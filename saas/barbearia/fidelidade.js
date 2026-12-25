@@ -16,6 +16,8 @@
   const { U } = BB, esc = U.esc;
   const $ = s => document.querySelector(s);
   const PREVIA = new URLSearchParams(location.search).has("previa");
+  // link do lembrete (?c=CÓDIGO): o cliente veio confirmar presença, então a tela "Entrar" não abre sozinha por cima
+  const VEIO_DO_LEMBRETE = /^[0-9a-f]{20}$/i.test(new URLSearchParams(location.search).get("c") || "");
   const DEMO = !!BB.demo;
   const K_PERFIL = "ef_cli_perfil", K_PULOU = "ef_cli_pulou";
 
@@ -113,7 +115,7 @@
   function telaEntrar(forcar) {
     if (PREVIA || $("#fidEntrar")) return;
     const p = lerPerfil();
-    if (!forcar && (perfilOk(p) || sessionStorage.getItem(K_PULOU))) return;
+    if (!forcar && (VEIO_DO_LEMBRETE || perfilOk(p) || sessionStorage.getItem(K_PULOU))) return;
     const L = BB.loja || {}, C = BB.C, r = regras && regras.ativo ? regras : null;
     const d = document.createElement("div"); d.id = "fidEntrar"; d.className = "fid-entrar noite";
     d.innerHTML = `<form class="in" novalidate>
