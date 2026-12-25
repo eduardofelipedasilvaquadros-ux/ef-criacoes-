@@ -454,6 +454,18 @@
       return t;
     } catch (e) { return (window.__tk = window.__tk || uid() + uid() + uid() + uid()); }
   }
+  // Medição (sql/048): registra a abertura sem travar nada se falhar.
+  function medirUmaVez(tipo, slug, quando) {
+    try {
+      if (!slug) return;
+      const d = new Date(), dia = quando === "dia" ? d.toISOString().slice(0, 10) : "";
+      const chave = "ef_med_" + tipo + "_" + slug + (dia ? "_" + dia : "");
+      const guardado = quando === "dia" ? localStorage : sessionStorage;
+      if (guardado.getItem(chave)) return;
+      guardado.setItem(chave, "1");
+      Promise.resolve(sb.rpc("medir_abertura", { p_loja: slug, p_tipo: tipo })).catch(() => {});
+    } catch (e) {}
+  }
   async function iniciarCliente() {
     modo = "cliente";
     if (configErro) throw new Error(configErro);
@@ -464,6 +476,7 @@
     if (adiantada) adiantada.catch(() => {});
     const { data, error } = await sb.rpc("barbearia_publica", { p_loja: slug });
     if (error) throw error;
+    medirUmaVez("abriu_link", slug);   // etapa 5: uma vez por aba (sem dado pessoal)
     if (!data) {
       try { localStorage.removeItem("ef_loja_cache_" + slug); } catch (e) {}
       // ainda é demonstração (lead/demo/teste sem link ativo): manda para a página da demo em vez de "não encontrada"
@@ -604,6 +617,7 @@
     if (!error && !data) throw new Error("LOJA_NAO_ENCONTRADA");
     if (error) throw error;
     setLoja(data);
+    medirUmaVez("abriu_painel", data.slug, "dia");   // etapa 5: uma vez por dia neste aparelho
     await carregarPainelDados();
     D._carregadoUmaVez = true;
     ligarTempoReal();
