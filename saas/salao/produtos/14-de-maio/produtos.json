@@ -1,0 +1,66 @@
+[
+ {
+  "id": "m-balm",
+  "nome": "Balm",
+  "preco": 65,
+  "desc": "Balm Viking para a barba.",
+  "foto": "produtos/14-de-maio/balm.jpg",
+  "situacao": ""
+ },
+ {
+  "id": "m-pomada-po",
+  "nome": "Pomada em pó",
+  "preco": 65,
+  "desc": "Pomada em pó Power Wax.",
+  "foto": "produtos/14-de-maio/pomada-po.jpg",
+  "situacao": ""
+ },
+ {
+  "id": "m-pomada-semi-brilho",
+  "nome": "Pomada semi brilho",
+  "preco": 55,
+  "desc": "Pomada modeladora semi brilho Viking.",
+  "foto": "produtos/14-de-maio/pomada-semi-brilho.jpg",
+  "situacao": ""
+ },
+ {
+  "id": "m-pomada-caramelo",
+  "nome": "Pomada caramelo",
+  "preco": 55,
+  "desc": "The Classic Pomade Premium, caramelo.",
+  "foto": "produtos/14-de-maio/pomada-caramelo.jpg",
+  "situacao": ""
+ },
+ {
+  "id": "m-pomada-efeito-teia",
+  "nome": "Pomada efeito teia",
+  "preco": 55,
+  "desc": "Pomada modeladora efeito teia, linha The Classic Pomade.",
+  "foto": "produtos/14-de-maio/pomada-efeito-teia.jpg",
+  "situacao": ""
+ },
+ {
+  "id": "m-pomada-super-matte",
+  "nome": "Pomada super matte",
+  "preco": 55,
+  "desc": "Linha The Classic Pomade, acabamento super matte.",
+  "foto": "produtos/14-de-maio/pomada-super-matte.jpg",
+  "situacao": ""
+ },
+ {
+  "id": "m-oleo-barba",
+  "nome": "Óleo para barba",
+  "preco": 60,
+  "desc": "Viking Oil para a barba.",
+  "foto": "produtos/14-de-maio/oleo-barba.jpg",
+  "situacao": ""
+ },
+ {
+  "id": "m-shampoo",
+  "nome": "Shampoo crescimento e fortalecimento",
+  "preco": 65,
+  "desc": "Shampoo Viking crescimento e fortalecimento.",
+  "foto": "produtos/14-de-maio/shampoo.jpg",
+  "situacao": ""
+ }
+]
