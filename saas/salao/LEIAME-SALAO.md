@@ -9,5 +9,9 @@ Ainda NÃO feito neste branch:
 - ficha da cliente com alergias e histórico de química;
 - escolha visual (três modelos rosé, bordô e rosa) ainda não aplicada.
 
-Regras: sem fotos antes e depois por enquanto. Preço mínimo R$ 79 por mês.
+Decisões do Eduardo (25/12):
+- Sinal por Pix é opcional: a dona liga ou desliga.
+- Galeria pública de trabalhos prontos: entra no app, mas só com autorização da cliente confirmada pela dona antes de aparecer.
+- Antes e depois: fora por enquanto.
+- Preço mínimo R$ 79 por mês.
 Não aplicar SQL no banco de produção nem publicar sem o ok do Eduardo.
