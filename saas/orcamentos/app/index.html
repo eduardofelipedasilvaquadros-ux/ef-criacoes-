@@ -3,80 +3,280 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Orçamentos (prévia de telas)</title>
+<title>Orçamentos de serviços</title>
 <style>
   :root{--bg:#080808;--panel:#121212;--line:#262626;--gold:#C9A227;--gold2:#E2C46E;--text:#F4F1EA;--muted:#9a9489;--wa:#25D366}
-  body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 system-ui,sans-serif;padding:16px}
-  h1{font-size:20px;color:var(--gold2)} h2{font-size:17px;color:var(--gold2)}
-  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;margin:10px 0}
-  input,select,textarea{width:100%;box-sizing:border-box;background:#0d0d0d;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:9px;margin:4px 0 10px}
-  button{background:var(--gold);color:#111;border:0;border-radius:10px;padding:11px 14px;font-weight:600;width:100%;margin-top:6px}
-  button.ghost{background:transparent;color:var(--gold2);border:1px solid var(--gold)}
-  a.wa{display:block;text-align:center;background:var(--wa);color:#042;border-radius:10px;padding:11px;text-decoration:none;font-weight:600;margin-top:8px}
-  .row{display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid var(--line);padding:8px 0}
-  .muted{color:var(--muted);font-size:13px} .msg{color:var(--gold2);min-height:20px}
-  nav button{width:auto;display:inline-block;margin:0 4px 8px 0;padding:8px 10px}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font:16px/1.45 system-ui,-apple-system,sans-serif;padding:14px 14px 90px;max-width:480px;margin:0 auto}
+  h1{font-size:21px;color:var(--gold2);margin:6px 0 10px} h2{font-size:16px;color:var(--gold2);margin:14px 0 6px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;margin:10px 0}
+  label{display:block;font-size:13px;color:var(--muted);margin-top:8px}
+  input,select{width:100%;background:#0c0c0c;color:var(--text);border:1px solid var(--line);border-radius:9px;padding:10px;margin-top:4px;font:inherit}
+  button,.btn{display:block;width:100%;background:var(--gold);color:#111;border:0;border-radius:11px;padding:12px;font-weight:600;font-size:15px;font-family:inherit;text-align:center;text-decoration:none;margin-top:10px;cursor:pointer}
+  button.ghost,.btn.ghost{background:transparent;color:var(--gold2);border:1px solid var(--gold)}
+  .btn.wa{background:var(--wa);color:#03230f}
+  .row{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid var(--line)}
+  .row:last-child{border-bottom:0}
+  .muted{color:var(--muted);font-size:13px} .total{font-size:18px;color:var(--gold2);font-weight:700}
+  .pill{font-size:11px;border:1px solid var(--gold);color:var(--gold2);border-radius:99px;padding:2px 9px;white-space:nowrap}
+  .pill.ok{background:var(--gold);color:#111}
+  .tabs{position:fixed;left:0;right:0;bottom:0;background:#0c0c0c;border-top:1px solid var(--line);display:flex;justify-content:space-around;padding:8px 0 18px}
+  .tabs a{color:var(--muted);text-decoration:none;font-size:12px;text-align:center;flex:1} .tabs a.on{color:var(--gold2)}
+  .aviso{background:#141208;border-left:3px solid var(--gold);padding:9px 12px;border-radius:8px;font-size:13px;margin:10px 0}
+  .itens input{margin:0}
+  .linha{display:grid;grid-template-columns:1fr 60px 90px 30px;gap:6px;align-items:center;margin-top:6px}
+  .linha button{margin:0;padding:8px;width:auto;background:transparent;color:var(--muted);border:1px solid var(--line)}
 </style>
 </head>
 <body>
-<h1>Orçamentos</h1>
-<nav>
-  <button class="ghost" data-tela="cadastro">Cadastro</button>
-  <button class="ghost" data-tela="novo">Novo orçamento</button>
-  <button class="ghost" data-tela="lista">Lista</button>
+<main id="app"></main>
+<nav class="tabs" id="tabs">
+  <a href="#/" data-r="lista">Orçamentos</a>
+  <a href="#/novo" data-r="novo">Novo</a>
+  <a href="#/conta" data-r="conta">Minha conta</a>
 </nav>
-<div class="msg" id="msg"></div>
-<main id="tela"></main>
 <script src="config.js"></script>
 <script>
-// Prévia de telas. Liga no banco só depois de config.js com a URL e a chave pública.
-// Sem ligação, mostra dados de exemplo e nada é salvo.
-const cfg = window.ORC_CONFIG || null;
-const $ = (s) => document.querySelector(s);
-const msg = (t) => { $('#msg').textContent = t || ''; };
-const brl = (n) => 'R$ ' + Number(n || 0).toFixed(2).replace('.', ',');
-const exemplo = { prestador: { nome: 'Prestador Exemplo', telefone: '42999990000', areas: ['eletrica'] },
-  clientes: [{ id: 'c1', nome: 'Cliente Exemplo' }],
-  orcamentos: [{ titulo: 'Pontos da sala', cliente: 'Cliente Exemplo', status: 'enviado', total: 580, versao: 1 }] };
+/* ---------- Camada de dados ----------
+   Hoje: guarda no próprio navegador (localStorage), só para a prévia.
+   Depois: troca por chamadas ao Supabase, com as mesmas regras do sql/001_orcamentos.sql. */
+const KEY = 'orc-previa-v1';
+const ATIVO = !!(window.ORC_CONFIG); // quando houver config, o banco entra (ainda não ligado)
 
-const telas = {
-  cadastro() {
-    return `<div class="card"><h2>Seus dados</h2>
-      <label>Nome<input id="pn" value="${exemplo.prestador.nome}"></label>
-      <label>Telefone (WhatsApp)<input id="pt" value="${exemplo.prestador.telefone}"></label>
-      <h2>Áreas que você atende</h2>
-      <label><input type="checkbox" value="eletrica" checked> Elétrica</label><br>
-      <label><input type="checkbox" value="pintura"> Pintura</label><br>
-      <label><input type="checkbox" value="encanamento"> Encanamento</label><br>
-      <label><input type="checkbox" value="obra"> Obra e reforma</label>
-      <button id="salvar-prest">Salvar</button></div>`;
-  },
-  novo() {
-    return `<div class="card"><h2>Novo orçamento</h2>
-      <label>Cliente<select>${exemplo.clientes.map(c => `<option>${c.nome}</option>`).join('')}</select></label>
-      <label>Área<select><option>Elétrica</option><option>Pintura</option><option>Encanamento</option><option>Obra e reforma</option></select></label>
-      <label>Título<input value="Pontos da sala"></label>
-      <div class="row"><span>Ponto de tomada (8 × R$ 50,00)</span><span>R$ 400,00</span></div>
-      <div class="row"><span>Cabo 2,5 mm (2 × R$ 90,00)</span><span>R$ 180,00</span></div>
-      <div class="row"><strong>Total</strong><strong>${brl(580)}</strong></div>
-      <button id="enviar">Enviar ao cliente</button>
-      <button class="ghost" id="copiar">Copiar link do cliente</button>
-      <a class="wa" href="#" id="wa">Mandar pelo WhatsApp</a></div>`;
-  },
-  lista() {
-    return `<div class="card"><h2>Seus orçamentos</h2>
-      ${exemplo.orcamentos.map(o => `<div class="row"><div><strong>${o.titulo}</strong><div class="muted">${o.cliente} · versão ${o.versao}</div></div>
-      <div>${brl(o.total)}<div class="muted">${o.status === 'aprovado' ? 'aprovado' : o.status === 'pediu_mudanca' ? 'pediu mudança' : 'aguardando'}</div></div></div>`).join('')}</div>`;
-  },
-};
-
-function mostrar(nome) {
-  $('#tela').innerHTML = telas[nome]();
-  msg(cfg ? '' : 'Prévia: dados de exemplo, nada é salvo.');
-  document.querySelectorAll('nav button').forEach(b => b.style.opacity = b.dataset.tela === nome ? 1 : .6);
+function carregar() {
+  try { return JSON.parse(localStorage.getItem(KEY)) || semente(); } catch (e) { return semente(); }
 }
-document.querySelectorAll('nav button').forEach(b => b.addEventListener('click', () => mostrar(b.dataset.tela)));
-mostrar('lista');
+function gravar(db) { try { localStorage.setItem(KEY, JSON.stringify(db)); } catch (e) {} }
+function semente() {
+  return {
+    prestador: { id: 'p1', nome: 'Prestador Exemplo', telefone: '42999990000', areas: ['eletrica'] },
+    clientes: [{ id: 'c1', nome: 'Cliente Exemplo', telefone: '42999991111', endereco: 'Rua Exemplo, 100' }],
+    orcamentos: [{
+      id: 'o1', clienteId: 'c1', area: 'eletrica', titulo: 'Pontos da sala', versao: 1, status: 'enviado',
+      desconto: 0, token: 'tok-exemplo-1', validoAte: '2027-01-10',
+      itens: [
+        { descricao: 'Ponto de tomada', tipo: 'mao_de_obra', qtd: 8, valor: 50 },
+        { descricao: 'Cabo 2,5 mm (rolo)', tipo: 'material', qtd: 2, valor: 90 },
+      ], aprovacoes: [] }],
+  };
+}
+let db = carregar();
+gravar(db);
+
+/* ---------- Regras (iguais às do banco) ---------- */
+const r2 = (n) => Math.round(n * 100) / 100;
+function totalOrc(o) {
+  const bruto = (o.itens || []).reduce((s, i) => s + r2((+i.qtd || 0) * (+i.valor || 0)), 0);
+  return Math.max(r2(bruto - (+o.desconto || 0)), 0);
+}
+// Mudou depois do envio: nova versão, volta para "enviado". A aprovação antiga deixa de valer.
+function marcarMudanca(o) {
+  if (['enviado', 'aprovado', 'pediu_mudanca'].includes(o.status)) { o.versao += 1; o.status = 'enviado'; }
+}
+function responder(token, acao, versao, total, obs) {
+  const o = db.orcamentos.find(x => x.token === token);
+  if (!o) throw new Error('Orçamento não encontrado.');
+  if (['aprovado', 'recusado'].includes(o.status)) throw new Error('Este orçamento já foi respondido.');
+  if (o.versao !== versao) throw new Error('O orçamento mudou. Atualize a página para ver a versão atual.');
+  if (totalOrc(o) !== total) throw new Error('O valor mudou. Atualize a página para ver a versão atual.');
+  o.aprovacoes.push({ versao, total, acao, obs: obs || '', em: new Date().toISOString() });
+  o.status = acao === 'aprovou' ? 'aprovado' : acao === 'pediu_mudanca' ? 'pediu_mudanca' : 'recusado';
+  gravar(db);
+}
+const brl = (n) => 'R$ ' + Number(n || 0).toFixed(2).replace('.', ',');
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const nomeArea = { eletrica: 'Elétrica', pintura: 'Pintura', encanamento: 'Encanamento', obra: 'Obra e reforma' };
+const rotuloStatus = { rascunho: 'rascunho', enviado: 'aguardando', aprovado: 'aprovado', pediu_mudanca: 'pediu mudança', recusado: 'recusado' };
+const linkCliente = (o) => location.href.split('#')[0] + '#/c/' + o.token;
+const zap = (fone, texto) => { const d = String(fone || '').replace(/\D/g, ''); return 'https://wa.me/' + (d.startsWith('55') ? d : '55' + d) + '?text=' + encodeURIComponent(texto); };
+
+/* ---------- Telas ---------- */
+const app = document.getElementById('app');
+const aviso = (t) => `<div class="aviso">${esc(t)}</div>`;
+
+function telaLista() {
+  const linhas = db.orcamentos.map(o => {
+    const cli = db.clientes.find(c => c.id === o.clienteId);
+    const cls = o.status === 'aprovado' ? 'pill ok' : 'pill';
+    return `<a href="#/o/${o.id}" style="text-decoration:none;color:inherit"><div class="row"><div><strong>${esc(o.titulo)}</strong>
+      <div class="muted">${esc(cli ? cli.nome : '')} · ${nomeArea[o.area]} · versão ${o.versao}</div></div>
+      <div style="text-align:right"><div>${brl(totalOrc(o))}</div><span class="${cls}">${rotuloStatus[o.status]}</span></div></div></a>`;
+  }).join('');
+  return `<h1>Seus orçamentos</h1>${aviso('Prévia com dados de exemplo. Tudo fica salvo só neste aparelho.')}
+    <div class="card">${linhas || '<div class="muted">Nenhum orçamento ainda.</div>'}</div>
+    <button class="ghost" onclick="location.hash='#/novo'">+ Novo orçamento</button>`;
+}
+
+function telaCadastro() {
+  const p = db.prestador;
+  const areas = Object.entries(nomeArea).map(([k, v]) =>
+    `<label style="display:flex;gap:8px;align-items:center;color:var(--text)"><input type="checkbox" data-area="${k}" ${p.areas.includes(k) ? 'checked' : ''} style="width:auto"> ${v}</label>`).join('');
+  return `<h1>Minha conta</h1>
+    <div class="card"><label>Seu nome<input id="pn" value="${esc(p.nome)}"></label>
+    <label>Telefone (WhatsApp)<input id="pt" value="${esc(p.telefone)}"></label>
+    <h2>Áreas que você atende</h2>${areas}
+    <button id="salvarPrest">Salvar</button></div>`;
+}
+
+function telaNovo(o) {
+  const edita = !!o;
+  const v = o || { titulo: '', clienteId: db.clientes[0] && db.clientes[0].id, area: 'eletrica', itens: [{ descricao: '', tipo: 'material', qtd: 1, valor: 0 }], desconto: 0 };
+  const opc = db.clientes.map(c => `<option value="${c.id}" ${c.id === v.clienteId ? 'selected' : ''}>${esc(c.nome)}</option>`).join('');
+  const ar = Object.entries(nomeArea).filter(([k]) => db.prestador.areas.includes(k) || k === v.area)
+    .map(([k, n]) => `<option value="${k}" ${k === v.area ? 'selected' : ''}>${n}</option>`).join('');
+  const itens = v.itens.map((i, n) => `<div class="linha">
+      <input data-k="descricao" data-n="${n}" value="${esc(i.descricao)}" placeholder="Serviço ou material">
+      <input data-k="qtd" data-n="${n}" type="number" min="0" value="${i.qtd}">
+      <input data-k="valor" data-n="${n}" type="number" min="0" step="0.01" value="${i.valor}">
+      <button data-del="${n}">×</button></div>`).join('');
+  return `<h1>${edita ? 'Editar orçamento' : 'Novo orçamento'}</h1>
+    <div class="card">
+    <label>Cliente<select id="cli">${opc}</select></label>
+    <label>Área<select id="area">${ar}</select></label>
+    <label>Título<input id="tit" value="${esc(v.titulo)}" placeholder="Ex.: Pontos da sala"></label>
+    <h2>Itens (quantidade, valor unitário)</h2>
+    <div class="muted" style="display:grid;grid-template-columns:1fr 60px 90px 30px;gap:6px"><span>Descrição</span><span>Qtd</span><span>Valor</span><span></span></div>
+    <div class="itens">${itens}</div>
+    <button class="ghost" id="addItem">+ Adicionar item</button>
+    <label>Desconto (R$)<input id="desc" type="number" min="0" step="0.01" value="${v.desconto || 0}"></label>
+    <div class="row" style="margin-top:12px"><strong>Total</strong><span class="total" id="tot">${brl(totalOrc(v))}</span></div>
+    </div>
+    <button id="salvarOrc">${edita ? 'Salvar alterações' : 'Salvar rascunho'}</button>
+    ${edita ? '<button id="enviarOrc">Enviar ao cliente</button>' : ''}`;
+}
+
+function telaOrcamento(o) {
+  const cli = db.clientes.find(c => c.id === o.clienteId) || { nome: '', telefone: '' };
+  const link = linkCliente(o);
+  const hist = o.aprovacoes.length ? o.aprovacoes.map(a => `<div class="muted">v${a.versao}: ${a.acao === 'aprovou' ? 'aprovado' : a.acao === 'pediu_mudanca' ? 'pediu mudança' : 'recusado'} ${a.obs ? '— ' + esc(a.obs) : ''}</div>`).join('') : '<div class="muted">Ainda sem resposta.</div>';
+  return `<h1>${esc(o.titulo)}</h1>
+    <div class="card"><div class="muted">${esc(cli.nome)} · ${nomeArea[o.area]} · versão ${o.versao}</div>
+    <div class="row"><span>Total</span><span class="total">${brl(totalOrc(o))}</span></div>
+    <div style="margin-top:8px"><span class="pill ${o.status === 'aprovado' ? 'ok' : ''}">${rotuloStatus[o.status]}</span></div></div>
+    <div class="card"><h2 style="margin-top:0">Resposta do cliente</h2>${hist}</div>
+    <a class="btn wa" href="${zap(cli.telefone, 'Olá, aqui está o orçamento: ' + link)}" target="_blank" rel="noopener">Mandar pelo WhatsApp</a>
+    <button class="ghost" onclick="location.hash='#/editar/${o.id}'">Editar</button>
+    <div class="muted" style="margin-top:10px;word-break:break-all">Link do cliente: ${esc(link)}</div>`;
+}
+
+function telaCliente(o) {
+  const cli = db.clientes.find(c => c.id === o.clienteId) || { nome: '' };
+  const total = totalOrc(o);
+  const travado = ['aprovado', 'recusado'].includes(o.status);
+  const linhas = o.itens.map(i => `<div class="row"><span>${esc(i.descricao)}<div class="muted">${i.qtd} × ${brl(i.valor)}</div></span><span>${brl((+i.qtd) * (+i.valor))}</span></div>`).join('');
+  const topo = o.status === 'aprovado'
+    ? aviso('Obrigado. O orçamento foi aprovado e o prestador já foi avisado.')
+    : o.status === 'pediu_mudanca' ? aviso('Seu pedido de mudança foi enviado. O prestador vai ajustar e mandar de novo.')
+    : o.status === 'recusado' ? aviso('Você recusou este orçamento.') : '';
+  return `<h1>Orçamento para ${esc(cli.nome)}</h1><div class="muted">${esc(o.titulo)} · ${nomeArea[o.area]} · versão ${o.versao}</div>
+    ${topo}
+    <div class="card">${linhas}
+      <div class="row"><strong>Total</strong><span class="total">${brl(total)}</span></div></div>
+    ${travado ? '' : `
+    <button id="aprovar">Aprovar orçamento</button>
+    <label>Quer mudar algo? Escreva aqui<textarea id="obs" rows="3" style="width:100%;background:#0c0c0c;color:var(--text);border:1px solid var(--line);border-radius:9px;padding:10px"></textarea></label>
+    <button class="ghost" id="pedir">Pedir mudança</button>`}`;
+}
+
+/* ---------- Roteador ---------- */
+function rota() {
+  const h = location.hash || '#/';
+  document.querySelectorAll('#tabs a').forEach(a => a.classList.remove('on'));
+  let html = '';
+  let m;
+  if ((m = h.match(/^#\/c\/(.+)$/))) {
+    const o = db.orcamentos.find(x => x.token === decodeURIComponent(m[1]));
+    document.getElementById('tabs').style.display = 'none';
+    app.innerHTML = o ? telaCliente(o) : aviso('Este link não existe ou foi trocado.');
+    ligarCliente(o);
+    return;
+  }
+  document.getElementById('tabs').style.display = '';
+  if ((m = h.match(/^#\/o\/(.+)$/))) { const o = db.orcamentos.find(x => x.id === m[1]); html = o ? telaOrcamento(o) : telaLista(); document.querySelector('[data-r="lista"]').classList.add('on'); }
+  else if ((m = h.match(/^#\/editar\/(.+)$/))) { const o = db.orcamentos.find(x => x.id === m[1]); html = telaNovo(o); document.querySelector('[data-r="novo"]').classList.add('on'); }
+  else if (h === '#/novo') { html = telaNovo(null); document.querySelector('[data-r="novo"]').classList.add('on'); }
+  else if (h === '#/conta') { html = telaCadastro(); document.querySelector('[data-r="conta"]').classList.add('on'); }
+  else { html = telaLista(); document.querySelector('[data-r="lista"]').classList.add('on'); }
+  app.innerHTML = html;
+  ligar(h);
+}
+
+/* ---------- Eventos ---------- */
+function lerItens() {
+  const itens = [];
+  document.querySelectorAll('.linha').forEach((linha, n) => {
+    itens[n] = { descricao: linha.querySelector('[data-k="descricao"]').value, qtd: linha.querySelector('[data-k="qtd"]').value, valor: linha.querySelector('[data-k="valor"]').value, tipo: 'material' };
+  });
+  return itens;
+}
+function ligar(h) {
+  const salvar = (enviar) => {
+    const m = h.match(/^#\/editar\/(.+)$/);
+    const o = m ? db.orcamentos.find(x => x.id === m[1]) : null;
+    const dados = { titulo: document.getElementById('tit').value.trim(), clienteId: document.getElementById('cli').value,
+      area: document.getElementById('area').value, desconto: +document.getElementById('desc').value || 0, itens: lerItens() };
+    if (!dados.titulo) { alert('Dê um título ao orçamento.'); return; }
+    if (o) {
+      const mudou = JSON.stringify([o.titulo, o.clienteId, o.area, o.desconto, o.itens]) !== JSON.stringify([dados.titulo, dados.clienteId, dados.area, dados.desconto, dados.itens]);
+      Object.assign(o, dados); if (mudou) marcarMudanca(o);
+      if (enviar) { o.status = 'enviado'; }
+      gravar(db); location.hash = '#/o/' + o.id; return;
+    }
+    const novo = { id: 'o' + Date.now(), ...dados, versao: 1, status: enviar ? 'enviado' : 'rascunho', token: 'tok-' + Math.random().toString(36).slice(2, 10), validoAte: '', aprovacoes: [] };
+    db.orcamentos.push(novo); gravar(db); location.hash = '#/o/' + novo.id;
+  };
+  const salvarBtn = document.getElementById('salvarOrc');
+  if (salvarBtn) salvarBtn.onclick = () => salvar(false);
+  const envBtn = document.getElementById('enviarOrc');
+  if (envBtn) envBtn.onclick = () => salvar(true);
+  const add = document.getElementById('addItem');
+  if (add) add.onclick = () => { const it = lerItens(); it.push({ descricao: '', qtd: 1, valor: 0, tipo: 'material' }); rerender(it); };
+  document.querySelectorAll('[data-del]').forEach(b => b.onclick = () => { const it = lerItens(); it.splice(+b.dataset.del, 1); rerender(it); });
+  const desc = document.getElementById('desc');
+  if (desc) desc.oninput = () => atualizarTotal();
+  document.querySelectorAll('.linha input').forEach(i => i.oninput = () => atualizarTotal());
+  const salvarPrest = document.getElementById('salvarPrest');
+  if (salvarPrest) salvarPrest.onclick = () => {
+    db.prestador.nome = document.getElementById('pn').value.trim();
+    db.prestador.telefone = document.getElementById('pt').value.trim();
+    db.prestador.areas = [...document.querySelectorAll('[data-area]')].filter(c => c.checked).map(c => c.dataset.area);
+    gravar(db); alert('Dados salvos.');
+  };
+}
+// Redesenha o formulário guardando o que foi digitado (rascunho, sem salvar no banco).
+function rerender(itens) {
+  const h = location.hash;
+  const m = h.match(/^#\/editar\/(.+)$/);
+  const base = m ? db.orcamentos.find(x => x.id === m[1]) : null;
+  const tmp = { ...(base || {}), titulo: document.getElementById('tit').value, clienteId: document.getElementById('cli').value,
+    area: document.getElementById('area').value, desconto: +document.getElementById('desc').value || 0, itens };
+  app.innerHTML = telaNovo(base ? tmp : tmp);
+  ligar(h.startsWith('#/editar') ? h : '#/novo');
+  // Mantém o rascunho quando o formulário é novo
+  atualizarTotal();
+}
+function atualizarTotal() {
+  const itens = lerItens();
+  const desc = +document.getElementById('desc').value || 0;
+  const bruto = itens.reduce((s, i) => s + r2((+i.qtd || 0) * (+i.valor || 0)), 0);
+  const t = document.getElementById('tot'); if (t) t.textContent = brl(Math.max(r2(bruto - desc), 0));
+}
+function ligarCliente(o) {
+  if (!o) return;
+  const ok = (acao) => {
+    const total = totalOrc(o);
+    const obs = (document.getElementById('obs') || {}).value || '';
+    try {
+      responder(o.token, acao, o.versao, total, obs);
+      app.innerHTML = telaCliente(o); ligarCliente(o);
+    } catch (e) { alert(e.message); app.innerHTML = telaCliente(o); ligarCliente(o); }
+  };
+  const a = document.getElementById('aprovar'); if (a) a.onclick = () => ok('aprovou');
+  const p = document.getElementById('pedir'); if (p) p.onclick = () => ok('pediu_mudanca');
+}
+
+window.addEventListener('hashchange', () => { db = carregar(); rota(); });
+rota();
 </script>
 </body>
 </html>
