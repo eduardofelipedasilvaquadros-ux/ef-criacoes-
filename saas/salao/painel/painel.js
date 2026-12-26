@@ -894,10 +894,18 @@ document.addEventListener("click",async e=>{
 });
 // miniatura do painel nas cores do tema (menu, fundo, cartão e botão)
 const miniTema=(k,estilo)=>`<span class="mt" ${k?`data-tema="${k}"`:""} style="${estilo||""}" aria-hidden="true"><i></i><b></b><u></u><s></s></span>`;
+// Pausa livre por serviço: trechos = [{min: antes}, {pausa}, {min: depois}] (sql/053). Sem pausa, o serviço não tem trechos.
+const trechoDe=s=>{const t=Array.isArray(s.trechos)?s.trechos:[];const p=t.find(x=>x.pausa>0);return {antes:((t.find(x=>x.min>0))||{}).min||0,pausa:p?p.pausa:0};};
+function setTrecho(s,antes,pausa,guardar){
+  if(!pausa&&!guardar){ delete s.trechos; return; }
+  antes=Math.max(1,Math.round(antes)||1); pausa=Math.max(1,Math.round(pausa));
+  const dur=Math.max(Math.round(s.duracao)||0, antes+pausa+1), depois=dur-antes-pausa;
+  s.duracao=dur; s.trechos=[{min:antes},{pausa:pausa},{min:depois}];
+}
 function config(){
   const L=BB.loja, t=L.tema, T=L.textos;
-  const tabela=(tipo,l)=>`<table class="t tl t-${tipo}"><thead><tr><th>Nome</th>${tipo==="servicos"?"<th>Min</th>":""}<th>Preço (R$)</th>${tipo==="servicos"?"<th>Descrição</th>":""}<th></th></tr></thead><tbody>
-    ${l.map((s,i)=>`<tr><td><input value="${esc(s.nome)}" data-ed="${tipo}:${i}:nome" maxlength="50"></td>${tipo==="servicos"?`<td><input value="${s.duracao}" inputmode="numeric" data-ed="${tipo}:${i}:duracao" style="max-width:70px"></td>`:""}
+  const tabela=(tipo,l)=>`<table class="t tl t-${tipo}"><thead><tr><th>Nome</th>${tipo==="servicos"?"<th>Min</th><th title=\"Minutos de trabalho antes da pausa\">Antes da pausa</th><th title=\"Pausa livre: a profissional fica livre\">Pausa livre</th>":""}<th>Preço (R$)</th>${tipo==="servicos"?"<th>Descrição</th>":""}<th></th></tr></thead><tbody>
+    ${l.map((s,i)=>`<tr><td><input value="${esc(s.nome)}" data-ed="${tipo}:${i}:nome" maxlength="50"></td>${tipo==="servicos"?`<td><input value="${s.duracao}" inputmode="numeric" data-ed="${tipo}:${i}:duracao" style="max-width:70px"></td><td><input value="${trechoDe(s).antes||""}" inputmode="numeric" data-ed="${tipo}:${i}:antes" style="max-width:70px" placeholder="sem"></td><td><input value="${trechoDe(s).pausa||""}" inputmode="numeric" data-ed="${tipo}:${i}:pausa" style="max-width:70px" placeholder="0"></td>`:""}
     <td><input value="${s.preco}" inputmode="decimal" data-ed="${tipo}:${i}:preco" style="max-width:100px"></td>${tipo==="servicos"?`<td><input value="${esc(s.desc||"")}" data-ed="${tipo}:${i}:desc" maxlength="120"></td>`:""}<td class="num"><button class="btn mini ghost" data-rm="${tipo}:${i}">Remover</button></td></tr>`).join("")}</tbody></table>
     <button class="btn mini" data-novo="${tipo}" style="margin-top:10px">+ Adicionar</button>`;
   const campo=(k,rot,ph,max)=>`<div><label>${rot}</label><input data-loja="${k}" value="${esc(L[k]||"")}" placeholder="${esc(ph||"")}" maxlength="${max||120}"></div>`;
@@ -1002,8 +1010,12 @@ function config(){
   m.querySelectorAll("[data-texto]").forEach(i=>i.onchange=()=>{const n=Object.assign({},BB.loja.textos);n[i.dataset.texto]=i.value;
     const so={};Object.keys(n).forEach(k=>{if(n[k]!==BB.TEXTOS_PADRAO[k])so[k]=n[k];});salvar({textos:so},"Salvo.");});
   m.querySelectorAll("[data-ed]").forEach(i=>i.onchange=()=>{const [tp,k,c]=i.dataset.ed.split(":");const l=clone(BB.loja[tp]);
+    if(tp==="servicos"&&(c==="antes"||c==="pausa")){const sv=l[+k],cur=trechoDe(sv),v=Math.max(0,Math.round(parseFloat(i.value.replace(",","."))||0));
+      if(c==="antes") setTrecho(sv,v,cur.pausa,true); else setTrecho(sv,cur.antes||Math.round(sv.duracao/2),v,false);
+      salvar({servicos:l},"Salvo.").then(config); return;}
     l[+k][c]=(c==="nome"||c==="desc")?i.value.trim():Math.max(0,parseFloat(i.value.replace(",","."))||0);
     if(c==="duracao")l[+k][c]=Math.max(5,Math.min(600,Math.round(l[+k][c])));
+    if(tp==="servicos"&&c==="duracao"&&trechoDe(l[+k]).pausa){const cur=trechoDe(l[+k]);setTrecho(l[+k],cur.antes,cur.pausa);}
     salvar({[tp]:l},"Salvo.");});
   m.querySelectorAll("[data-rm]").forEach(b=>b.onclick=()=>{const [tp,k]=b.dataset.rm.split(":");const l=clone(BB.loja[tp]);if(tp==="servicos"&&l.length<2)return;l.splice(+k,1);salvar({[tp]:l}).then(config);});
   m.querySelectorAll("[data-novo]").forEach(b=>b.onclick=()=>{const tp=b.dataset.novo;const l=clone(BB.loja[tp]);l.push(tp==="servicos"?{id:"s"+U.uid(),nome:"Novo serviço",duracao:30,preco:0,desc:""}:{id:"p"+U.uid(),nome:"Novo produto",preco:0});salvar({[tp]:l}).then(config);});

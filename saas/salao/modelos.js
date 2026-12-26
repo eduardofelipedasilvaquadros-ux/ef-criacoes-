@@ -12,22 +12,23 @@ window.EF_MODELOS = {
   },
   barbearia: {
     servicos: [
-      { id: "corte", nome: "Corte", duracao: 30, preco: 35, desc: "Tesoura e/ou máquina, finalização.", comprimentos: [{ id: "curto", nome: "Curto", preco: 35 }, { id: "medio", nome: "Médio", preco: 50 }, { id: "longo", nome: "Longo", preco: 65 }] },
-      { id: "barba", nome: "Barba", duracao: 30, preco: 30, desc: "Toalha quente e navalha." },
-      { id: "corte-barba", nome: "Corte + Barba", duracao: 60, preco: 60, desc: "O combo completo." },
-      { id: "degrade", nome: "Degradê", duracao: 40, preco: 40, desc: "Navalhado, acabamento na régua." },
-      { id: "sobrancelha", nome: "Sobrancelha", duracao: 10, preco: 15, desc: "" }
+      { id: "corte", nome: "Corte feminino", duracao: 60, preco: 90, desc: "Lavagem, corte e finalização.", comprimentos: [{ id: "curto", nome: "Curto", preco: 90 }, { id: "medio", nome: "Médio", preco: 110 }, { id: "longo", nome: "Longo", preco: 130 }] },
+      { id: "escova", nome: "Escova", duracao: 40, preco: 60, desc: "Escova modeladora com finalização." },
+      { id: "coloracao", nome: "Coloração", duracao: 120, preco: 180, desc: "Cor com produto de linha e pausa de aplicação." },
+      { id: "mechas", nome: "Mechas", duracao: 150, preco: 260, desc: "Mechas com descoloração em etapas." },
+      { id: "hidratacao", nome: "Hidratação", duracao: 45, preco: 75, desc: "Máscara nutritiva e finalização." },
+      { id: "manicure", nome: "Manicure", duracao: 40, preco: 45, desc: "Cutilagem e esmaltação." }
     ],
     // situacao: "" = à venda no app e no caixa · "esgotado" · "caixa" = só no caixa (bebidas)
     produtos: [
-      { id: "pomada", nome: "Pomada modeladora", preco: 35, desc: "Fixação média, efeito seco.", foto: "", situacao: "" },
-      { id: "oleo-barba", nome: "Óleo para barba", preco: 30, desc: "Hidrata e deixa a barba macia.", foto: "", situacao: "" },
-      { id: "balm", nome: "Balm pós-barba", preco: 32, desc: "Acalma a pele depois da navalha.", foto: "", situacao: "" },
-      { id: "shampoo", nome: "Shampoo para barba", preco: 28, desc: "Limpeza suave, uso diário.", foto: "", situacao: "" },
+      { id: "mascara", nome: "Máscara reparadora", preco: 85, desc: "Nutrição para cabelos com química.", foto: "", situacao: "" },
+      { id: "oleo", nome: "Óleo capilar", preco: 58, desc: "Brilho e maciez sem pesar.", foto: "", situacao: "" },
+      { id: "leave-in", nome: "Leave-in", preco: 49, desc: "Desembaraça e protege do calor.", foto: "", situacao: "" },
+      { id: "shampoo", nome: "Shampoo sem sulfato", preco: 42, desc: "Limpeza suave para uso diário.", foto: "", situacao: "" },
       { id: "refri", nome: "Refrigerante lata", preco: 6, desc: "", foto: "", situacao: "caixa" },
       { id: "cerveja", nome: "Cerveja long neck", preco: 10, desc: "", foto: "", situacao: "caixa" }
     ],
-    barbeiros: [{ id: "b1", nome: "Barbeiro 1", especialidade: "", dias: [2, 3, 4, 5, 6], inicio: "", fim: "", comissao: 50 }],
+    barbeiros: [{ id: "b1", nome: "Profissional 1", especialidade: "", dias: [2, 3, 4, 5, 6], inicio: "", fim: "", comissao: 50 }],
     expediente: [
       { dia: 0, aberto: false, abre: "09:00", fecha: "12:00", pausaIni: "", pausaFim: "" },
       { dia: 1, aberto: false, abre: "09:00", fecha: "19:00", pausaIni: "", pausaFim: "" },
@@ -83,11 +84,11 @@ window.EF_MODELOS = {
     oficina: "Olá, {dono}! Olha como o seu cliente recebe e aprova o orçamento da {loja} pelo celular (pode testar, os dados são de exemplo):\n\n{link_app}"
   },
   demo: {
-    barbearia: "Olá, {dono}! Aqui é o Eduardo, da Fenrir Digital. Montei uma demonstração do sistema com a marca da {loja} para você ver como fica:\n\n{link_demo}\n\n" +
+    barbearia: "Olá, {dono}! Aqui é o Eduardo, da Fenrir Digital. Montei uma demonstração do sistema com a marca do {loja} para você ver como fica:\n\n{link_demo}\n\n" +
       "Só a tela que o seu cliente vê no celular: {link_app}\n\n" +
       "Dá para testar o agendamento pelo celular como se fosse seu cliente e ver chegando na hora no painel. Os dados são de exemplo. " +
       "São 30 dias grátis, sem cartão e sem fidelidade, e eu deixo tudo configurado para você.",
-    oficina: "Olá, {dono}! Aqui é o Eduardo, da Fenrir Digital. Montei uma demonstração do sistema com a marca da {loja} para você ver como fica:\n\n{link_demo}\n\n" +
+    oficina: "Olá, {dono}! Aqui é o Eduardo, da Fenrir Digital. Montei uma demonstração do sistema com a marca do {loja} para você ver como fica:\n\n{link_demo}\n\n" +
       "Só a tela que o seu cliente vê no celular: {link_app}\n\n" +
       "Dá para abrir uma OS, mandar o orçamento e aprovar pelo celular como se fosse seu cliente. Os dados são de exemplo. " +
       "São 30 dias grátis, sem cartão e sem fidelidade, e eu deixo tudo configurado para você."

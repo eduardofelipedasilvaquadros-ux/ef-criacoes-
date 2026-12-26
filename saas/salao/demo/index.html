@@ -92,7 +92,7 @@ D.pronto.then(async()=>{
   $("#abreCel").onclick=()=>abrirCel(true); $("#fechaCel").onclick=()=>abrirCel(false);
   BB.setLoja(l);
   document.title="Demonstração · "+l.nome;
-  if(BB.C.logo)$("#logo").src=BB.C.logo; else $("#logo").hidden=true; $("#nome").textContent=l.nome; $("#sub").textContent=(ofi?"Sistema para oficina":"Sistema para barbearia")+" · Fenrir Digital";
+  if(BB.C.logo)$("#logo").src=BB.C.logo; else $("#logo").hidden=true; $("#nome").textContent=l.nome; $("#sub").textContent=(ofi?"Sistema para oficina":"Sistema para salão")+" · Fenrir Digital";
   let cel;
   if(ofi){
     const {data}=await supabase.createClient().from("ofi_os").select("*").eq("barbearia_id",l.id).eq("status","aguardando").order("numero");
@@ -104,7 +104,7 @@ D.pronto.then(async()=>{
     $("#mCelT").textContent="O que seu cliente recebe"; $("#mCelD").textContent="O link do orçamento para aprovar pelo celular."; $("#mCel").textContent="Abrir o orçamento";
   }else{
     cel=D.marcarUrl(new URL("../?b="+encodeURIComponent(l.slug),location.href).href);
-    $("#tCel").textContent="Celular do seu cliente"; $("#dCel").textContent="O link de agendamento da sua barbearia: na bio do Instagram e no WhatsApp. Não precisa baixar nada.";
+    $("#tCel").textContent="Celular do seu cliente"; $("#dCel").textContent="O link de agendamento da seu salão: na bio do Instagram e no WhatsApp. Não precisa baixar nada.";
     $("#tPai").textContent="Seu painel"; $("#dPai").textContent="Agenda, caixa, financeiro, vendas e equipe.";
     $("#passos").innerHTML="<span>1. Agende um horário no celular</span><span>2. Veja chegar no painel na hora</span><span>3. Confirme no WhatsApp com 1 toque</span>";
     $("#mCelT").textContent="O que seu cliente vê"; $("#mCelD").textContent="O link para agendar o horário pelo celular."; $("#mCel").textContent="Abrir o link de agendamento";

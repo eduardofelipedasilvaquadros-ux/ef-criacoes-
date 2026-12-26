@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" role="img" aria-label="Logo de exemplo do salão">
+  <rect width="240" height="240" rx="48" fill="#2a1520"/>
+  <circle cx="120" cy="104" r="58" fill="none" stroke="#e8b4b8" stroke-width="5"/>
+  <path d="M120 66 C 100 92, 100 118, 120 142 C 140 118, 140 92, 120 66 Z" fill="#e8b4b8"/>
+  <text x="120" y="200" text-anchor="middle" font-family="Georgia, serif" font-size="22" fill="#f4e3e5" letter-spacing="3">AURORA HAIR</text>
+</svg>

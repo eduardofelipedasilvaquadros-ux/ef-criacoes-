@@ -78,7 +78,7 @@
       modulos: Object.assign({}, MODULOS_DEMO),
       // sinal por Pix e cartão fidelidade vêm ligados na demo (com chave e prêmios fictícios)
       sinal: Object.assign({ ativo: true, chave_tipo: "telefone", chave: "42999990000", titular: "Demonstracao", cidade: "Ponta Grossa", modo: "fixo", valor: 10, prazo_min: 15, prazo_aviso_min: 120 }, (x && x.sinal) || {}, { ativo: true }),
-      fidelidade: Object.assign({ meta: 10, premios: ["Corte grátis", "Barba grátis", "Cerveja"], servicos: [] }, (x && x.fidelidade) || {}, { ativo: true })
+      fidelidade: Object.assign({ meta: 10, premios: ["Escova grátis", "Hidratação grátis", "Manicure grátis"], servicos: [] }, (x && x.fidelidade) || {}, { ativo: true })
     });
   }
   // cliente do banco real: só para abrir a demo e marcar o que o prospect fez nela
@@ -98,7 +98,7 @@
       const b = await decodificar(hashD);
       const nicho = b.h === "oficina" ? "oficina" : "barbearia";
       return lojaBase(nicho, { slug: (b.s || "demo").slice(0, 40), nome: b.n || "Sua empresa", whatsapp: "", cidade: b.c || "",
-        logo_url: b.l || "", logo_arte_url: b.a || b.l || "", tema: Object.assign({}, (MOD[nicho] || {}).tema, b.t || {}),
+        logo_url: b.l || "../visual/logo-exemplo.svg", logo_arte_url: b.a || b.l || "../visual/logo-exemplo.svg", tema: Object.assign({}, (MOD[nicho] || {}).tema, b.t || {}),
         // "Vende produtos" marcado no cadastro: liga o botão Produtos (p = [nome, preço, descrição] sem foto, para o link ficar curto)
         modulos: b.v ? { vende_produtos: true } : {},
         produtos: Array.isArray(b.p) && b.p.length ? b.p.map((x, i) => ({ id: "p" + i, nome: String(x[0] || ""), preco: +x[1] || 0, desc: String(x[2] || ""), foto: "", situacao: x[3] || "" })) : cp((MOD[nicho] || {}).produtos || []) });
@@ -117,17 +117,14 @@
   }
 
   /* ---------- dados de exemplo ---------- */
-  const NOMES = ["Carlos Souza", "João Pedro", "Marcos Lima", "Rafael Alves", "Bruno Costa", "Diego Martins", "Felipe Rocha", "Gustavo Ribeiro", "André Gomes",
-    "Lucas Ferreira", "Mateus Oliveira", "Thiago Barbosa", "Vinícius Cardoso", "Henrique Dias", "Leonardo Teixeira", "Eduardo Pereira", "Rodrigo Mendes",
-    "Paulo Henrique", "Caio Moreira", "Igor Santos", "Daniel Araújo", "Fábio Nunes", "Renato Castro", "Samuel Pinto", "Otávio Freitas", "Murilo Campos",
-    "Juliana Prado", "Patrícia Melo", "Fernanda Lopes", "Marcelo Viana"];
+  const NOMES = ["Mariana Souza", "Larissa Prado", "Patrícia Alves", "Beatriz Lima", "Camila Reis", "Fernanda Melo", "Juliana Henrique", "Amanda Costa", "Letícia Gomes", "Carla Ribeiro", "Renata Castro", "Tatiana Nunes", "Bruna Martins", "Gabriela Pinto", "Aline Freitas", "Vanessa Campos", "Priscila Rocha", "Daniela Araújo", "Simone Moreira", "Juliana Santos", "Paula Fernandes", "Carolina Dias", "Luana Barros", "Michele Teixeira"];
   const foneFake = r => "(42) 90000-" + String(1000 + Math.floor(r() * 8999));
   const pick = (r, l) => l[Math.floor(r() * l.length)];
   const FORMAS = ["pix", "pix", "pix", "debito", "credito", "dinheiro"];
 
   function semearBarbearia(T, l, r) {
-    if (!l.barbeiros.length || l.barbeiros.every(b => /^Barbeiro \d/.test(b.nome))) {
-      l.barbeiros = [["b1", "Lucas", "Degradê e navalhado"], ["b2", "Rafael", "Barba e visagismo"], ["b3", "Thiago", "Corte social"]]
+    if (!l.barbeiros.length || l.barbeiros.every(b => /^Profissional \d/.test(b.nome))) {
+      l.barbeiros = [["b1", "Ana Clara", "Cortes e escova"], ["b2", "Bia Ramos", "Coloração e mechas"], ["b3", "Júlia Menezes", "Tratamentos e manicure"]]
         .map(([id, nome, especialidade], i) => ({ id, nome, especialidade, dias: i === 2 ? [3, 4, 5, 6] : [2, 3, 4, 5, 6], inicio: "", fim: "", comissao: 50 }));
     }
     const servs = l.servicos.filter(s => s.ativo !== false), pesos = servs.map((s, i) => i === 0 ? 5 : i === 2 ? 3 : 2);
@@ -293,7 +290,7 @@
     const T = vazio(), hj = hoje();
     const ex = [
       ["barbearia", "Barbearia Navalha de Ouro", "navalha-de-ouro", "pagante", 18, 49.9, { preset: "preto-dourado", modo: "escuro", fonte: "classica" }, 240],
-      ["barbearia", "Studio Corte Fino", "corte-fino", "teste", 3, 49.9, { preset: "azul-marinho", modo: "escuro", fonte: "moderna" }, 300],
+      ["barbearia", "Studio Bella Forma", "bella-forma", "teste", 3, 49.9, { preset: "azul-marinho", modo: "escuro", fonte: "moderna" }, 300],
       ["oficina", "Auto Center Rota 376", "rota-376", "pagante", -2, 79.9, { preset: "grafite-laranja", modo: "escuro", fonte: "forte" }, 200],
       ["barbearia", "Barbearia do Zé", "barbearia-do-ze", "demo", null, 49.9, { preset: "vermelho-carbono", modo: "escuro", fonte: "forte" }, 0],
       ["oficina", "Mecânica Boa Viagem", "boa-viagem", "lead", null, 79.9, { preset: "azul-marinho", modo: "claro", fonte: "forte" }, 0]
@@ -322,7 +319,7 @@
       T.barbearias.forEach(b => {
         b.modulos = Object.assign({}, MODULOS_DEMO, b.modulos || {}, MODULOS_DEMO);
         b.sinal = Object.assign({ chave_tipo: "telefone", chave: "42999990000", titular: "Demonstracao", cidade: "Ponta Grossa", modo: "fixo", valor: 10, prazo_min: 15, prazo_aviso_min: 120 }, b.sinal || {}, { ativo: true });
-        b.fidelidade = Object.assign({ meta: 10, premios: ["Corte grátis", "Barba grátis", "Cerveja"], servicos: [] }, b.fidelidade || {}, { ativo: true });
+        b.fidelidade = Object.assign({ meta: 10, premios: ["Escova grátis", "Hidratação grátis", "Manicure grátis"], servicos: [] }, b.fidelidade || {}, { ativo: true });
       });
       T.barbearias.filter(b => b.nicho !== "oficina" && !b._assinSemeado && (b.ativo || !ehEF)).forEach(b => { try { semearAssinaturas(T, b, rnd(b.slug)); } catch (e) { console.warn(e); } });
       // a EF mudou a ficha (produtos, logo, "Vende produtos")? a demo guardada no aparelho pega o que é novo
@@ -611,7 +608,7 @@
     const planos = [["Starter", "2 cortes por mês", 69.9, 2, ["corte"]], ["Silver", "4 cortes por mês", 109.9, 4, ["corte"]], ["Gold", "Corte e barba à vontade", 159.9, null, ["corte", "barba"]]]
       .map(([nome, descricao, preco, usos, so], i) => ({ id: uuid(), barbearia_id: l.id, nome, descricao, preco, servicos: ids(so), usos_por_ciclo: usos, dias_semana: [0, 1, 2, 3, 4, 5, 6], ativo: true, ordem: i, criado_em: agora() }));
     T0.planos.push(...planos);
-    const hj = hoje(), gente = [["Rafael Souza", 1, 12], ["Lucas Prado", 2, -1], ["Diego Alves", 1, 1], ["Mateus Lima", 0, 2], ["Bruno Reis", 1, -6], ["Caio Melo", 0, -2], ["Pedro Henrique", 2, 20], ["Vitor Santos", 1, 8], ["Gabriel Nunes", 0, 25], ["Henrique Dias", 2, 15]];
+    const hj = hoje(), gente = [["Mariana Souza", 1, 12], ["Larissa Prado", 2, -1], ["Patrícia Alves", 1, 1], ["Beatriz Lima", 0, 2], ["Camila Reis", 1, -6], ["Fernanda Melo", 0, -2], ["Juliana Henrique", 2, 20], ["Vitor Santos", 1, 8], ["Gabriel Nunes", 0, 25], ["Henrique Dias", 2, 15]];
     gente.forEach(([nome, pi, venc], i) => {
       const p = planos[pi], f = "4299" + String(1000000 + Math.floor(r() * 8999999)).slice(0, 7);
       let c = T0.clientes.find(k => k.barbearia_id === l.id && k.nome === nome);
