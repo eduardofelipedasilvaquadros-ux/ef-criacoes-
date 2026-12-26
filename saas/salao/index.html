@@ -114,6 +114,7 @@ if(t&&/^https:\/\//.test(t.logo_url||"")){var l=document.createElement("link");l
       <div class="volta-l"><button data-ir="inicio" aria-label="Voltar para o início"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><span>Passo 1 de 2</span></div>
       <div class="etapa-tit">O que vai ser hoje?</div>
       <div class="lz"><span class="foco" id="focoServ"></span><div class="lista-serv" id="escServico"></div></div>
+      <div class="comps" id="escComp" hidden></div>
       <div id="blocoEscBarb">
         <h2 class="sec" style="margin-top:30px">Com quem</h2>
         <div class="equipe" id="escBarbeiro"></div>
@@ -194,7 +195,7 @@ const $=s=>document.querySelector(s);
 const esc=U.esc;
 const vit=()=>cfg.vitrine?cfg.vitrine():[];   // nucleo.js antigo em cache: sem produtos, sem erro
 const PREVIA=new URLSearchParams(location.search).has("previa");   // usada pela Ficha do cliente (EF)
-let esc_serv=null, esc_barb="qualquer", esc_dia=null, esc_hora=null, remarcando=null, meusCache=[], timerSegura=null, enviando=false;
+let esc_serv=null, esc_comp=null, esc_barb="qualquer", esc_dia=null, esc_hora=null, remarcando=null, meusCache=[], timerSegura=null, enviando=false;
 const COD=(new URLSearchParams(location.search).get("c")||"").toLowerCase().replace(/[^0-9a-f]/g,"").slice(0,20);
 let linkAg=null, remarcandoCod=null;
 const ini=n=>(n||"?").trim().charAt(0).toUpperCase();
@@ -323,7 +324,8 @@ const precoTxt=v=>cfg.modulos().precos_no_app?U.brl(v):"";
 const precoServTxt=(s,barbId)=>{ if(!cfg.modulos().precos_no_app)return "";
   if(barbId&&barbId!=="qualquer"&&BB.fazServico(BB.barbeiro(barbId),s.id))return U.brl(BB.precoServico(s,barbId));
   const [a,z]=BB.faixaPreco(s); return a===z?U.brl(a):U.brl(a)+" a "+U.brl(z).replace(/^R\$\s*/,""); };
-const precoEsc=()=>{const s=BB.servico(esc_serv);return s?BB.precoServico(s,esc_barb&&esc_barb!=="qualquer"?esc_barb:null):0;};
+const compPreco=(s,id)=>{const c=(s.comprimentos||[]).find(x=>x.id===id);return c?Number(c.preco):0;};
+const precoEsc=()=>{const s=BB.servico(esc_serv);if(s&&esc_comp&&Array.isArray(s.comprimentos)&&s.comprimentos.length)return compPreco(s,esc_comp);return s?BB.precoServico(s,esc_barb&&esc_barb!=="qualquer"?esc_barb:null):0;};
 const avatar=b=>b.foto?`<img src="${esc(BB.urlArq(b.foto))}" alt="">`:esc(ini(b.nome));
 function inicio(){
   marca(); status(); horas();
@@ -423,7 +425,10 @@ function render1(){
   const eb=pintar($("#escBarbeiro"),[{id:"qualquer",nome:"Qualquer um",especialidade:"O primeiro livre"}].concat(fazem).map(b=>
     `<button class="barb" data-b="${esc(b.id)}"><div class="av">${b.id==="qualquer"?ICO_GENTE:avatar(b)}</div><b>${esc(b.nome)}</b><small>${esc(b.especialidade||"")}</small>${b.id!=="qualquer"&&esc_serv&&cfg.modulos().precos_no_app?`<small class="pr-b">${U.brl(BB.precoServico(esc_serv,b.id))}</small>`:""}</button>`).join(""));
   marcarSel(eb,".barb",x=>x.dataset.b===esc_barb);
-  $("#btnEtapa2").disabled=!esc_serv;
+  const sc=BB.servico(esc_serv), comps=sc&&Array.isArray(sc.comprimentos)?sc.comprimentos:[];
+  const ec=$("#escComp"); ec.hidden=!comps.length;
+  if(comps.length) ec.innerHTML='<div class="rot-c">Comprimento do cabelo</div>'+comps.map(c=>`<button class="chip-c${c.id===esc_comp?" sel":""}" data-c="${esc(c.id)}" type="button">${esc(c.nome)} · ${U.brl(Number(c.preco))}</button>`).join("");
+  $("#btnEtapa2").disabled=!esc_serv||(comps.length>0&&!comps.some(c=>c.id===esc_comp));
   extras();
 }
 const ICO_GENTE='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="8.5" r="3.2"/><path d="M3 19c.6-3.200 2.900-4.700 6-4.700s5.400 1.500 6 4.700M15.500 5.700a3.200 3.200 0 0 1 0 5.700M17.500 14.800c2 .6 3.200 2 3.500 4.200"/></svg>';
@@ -436,7 +441,8 @@ function resumoDados(abrir){
 }
 $("#listaServicos").onclick=e=>{const b=e.target.closest("[data-ini-s]");if(!b)return;esc_serv=b.dataset.iniS;ir("agendar");};
 $("#listaEquipe").onclick=e=>{const b=e.target.closest("[data-ini-b]");if(!b)return;esc_barb=b.dataset.iniB;ir("agendar");};
-$("#escServico").onclick=e=>{const b=e.target.closest("[data-s]");if(!b)return;esc_serv=b.dataset.s;render1();};
+$("#escServico").onclick=e=>{const b=e.target.closest("[data-s]");if(!b)return;if(b.dataset.s!==esc_serv)esc_comp=null;esc_serv=b.dataset.s;render1();};
+$("#escComp").onclick=e=>{const b=e.target.closest("[data-c]");if(!b)return;esc_comp=b.dataset.c;render1();};
 $("#escBarbeiro").onclick=e=>{const b=e.target.closest("[data-b]");if(!b)return;esc_barb=b.dataset.b;render1();};
 $("#btnEtapa2").onclick=()=>{esc_hora=null;etapa(2);};
 $("#btnVoltar").onclick=()=>etapa(1);
@@ -445,7 +451,8 @@ $("#btnVoltar").onclick=()=>etapa(1);
 function render2(){
   const s=BB.servico(esc_serv), b=BB.barbeiro(esc_barb);
   if(!s){etapa(1);return;}
-  const pr=precoServTxt(s,esc_barb);
+  if(Array.isArray(s.comprimentos)&&s.comprimentos.length&&!s.comprimentos.some(c=>c.id===esc_comp)){etapa(1);return;}   // escolha o comprimento antes do horário
+  const pr=Array.isArray(s.comprimentos)&&s.comprimentos.length?U.brl(compPreco(s,esc_comp)):precoServTxt(s,esc_barb);
   $("#resumoEsc").textContent=s.nome+", "+s.duracao+" min"+(pr?", "+pr:"");
   const dias=[]; for(let i=0;i<C.diasAgenda;i++){const d=U.addDias(U.hoje(),i);dias.push({d,n:BB.horariosLivres(d,esc_serv,esc_barb).length});}
   if(!esc_dia||!dias.find(x=>x.d===esc_dia&&x.n)){const p=dias.find(x=>x.n);if(!esc_hora)esc_dia=p?p.d:null;}
@@ -498,7 +505,7 @@ async function segurar(h){
   mostrarHora($("#horaGrande"),h);
   try{
     pararSegura();
-    await BB.reservar(esc_serv,esc_barb,esc_dia,h);
+    await BB.reservar(esc_serv,esc_barb,esc_dia,h,esc_comp);
     if(viewAtual!=="agendar"){BB.liberarReserva();return;}   // saiu da tela antes da resposta
     esc_hora=h; iniciarSegura();
     if(!$("#dadosCampos").hidden&&window.innerWidth<700)setTimeout(()=>$("#fNome").scrollIntoView({behavior:"smooth",block:"center"}),350);
@@ -541,11 +548,11 @@ $("#btnConfirmar").onclick=async()=>{
   enviando=true; valida(); $("#btnConfirmar").textContent="Confirmando…";
   let a=null;
   try{
-    if(!BB.minhaReserva)await BB.reservar(esc_serv,esc_barb,esc_dia,esc_hora);       // tempo acabou: tenta segurar de novo
+    if(!BB.minhaReserva)await BB.reservar(esc_serv,esc_barb,esc_dia,esc_hora,esc_comp);       // tempo acabou: tenta segurar de novo
     const it=itensCarrinho();
     try{a=await BB.confirmar(nome,fone,it);}
     catch(err){ if(!String(err.message).includes("RESERVA_EXPIRADA"))throw err;
-      await BB.reservar(esc_serv,esc_barb,esc_dia,esc_hora); a=await BB.confirmar(nome,fone,it); }
+      await BB.reservar(esc_serv,esc_barb,esc_dia,esc_hora,esc_comp); a=await BB.confirmar(nome,fone,it); }
   }catch(err){
     toast(BB.erroAmigavel(err)); pararSegura(); esc_hora=null; renderHoras();
   }

@@ -396,3 +396,10 @@ nav.tabs button.on svg{color:var(--luz)}
 .vaga p{text-shadow:0 0 3px rgba(0,0,0,.45),0 1px 14px rgba(0,0,0,.75)}
 /* PC: o poste fica ao lado do horário, não atrás dele */
 @media (min-width:900px){[data-foto="poste"] .cena .c-capa{left:62%;max-width:620px;background-position:50% 8%}}
+
+/* 050 · escolha do comprimento do cabelo */
+.comps{padding:4px 22px 16px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.comps[hidden]{display:none}
+.rot-c{width:100%;font-size:13px;color:var(--muted);margin-bottom:2px}
+.chip-c{border:1px solid var(--fio);background:none;color:var(--text);border-radius:999px;padding:9px 14px;font-size:14px}
+.chip-c.sel{border-color:var(--text);background:var(--text);color:var(--bg,#000)}

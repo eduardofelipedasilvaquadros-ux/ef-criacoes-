@@ -510,8 +510,12 @@
     const { data } = await sb.rpc("barbearia_publica", { p_loja: L.slug });
     if (data) setLoja(data);
   }
-  async function reservar(servicoId, barbeiroId, data, hora) {
-    const { data: r, error } = await sb.rpc("reservar_horario", { p_barbearia: L.id, p_servico: servicoId, p_barbeiro: barbeiroId || "qualquer", p_data: data, p_hora: hora, p_token: token() });
+  async function reservar(servicoId, barbeiroId, data, hora, comprimento) {
+    const args = { p_barbearia: L.id, p_servico: servicoId, p_barbeiro: barbeiroId || "qualquer", p_data: data, p_hora: hora, p_token: token() };
+    // 050: serviço com comprimentos reserva com o comprimento escolhido
+    const { data: r, error } = comprimento
+      ? await sb.rpc("reservar_com_comprimento", { ...args, p_comprimento: comprimento })
+      : await sb.rpc("reservar_horario", args);
     if (error) throw error;
     minhaReserva = r; return r;
   }
