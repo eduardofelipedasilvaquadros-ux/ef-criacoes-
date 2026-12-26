@@ -417,7 +417,7 @@ function etapa(n,direto){
 }
 function render1(){
   const el=pintar($("#escServico"),cfg.servicos().map(s=>`<button class="serv" data-s="${esc(s.id)}">
-    <div><div class="nome">${esc(s.nome)}</div><div class="desc">${s.duracao} min${s.desc?", "+esc(s.desc.charAt(0).toLowerCase()+s.desc.slice(1).replace(/\.$/,"")):""}</div></div><div class="preco"><b>${precoServTxt(s,esc_barb)}</b></div></button>`).join(""));
+    <div><div class="nome">${esc(s.nome)}</div><div class="desc">${s.duracao} min${s.desc?", "+esc(s.desc.charAt(0).toLowerCase()+s.desc.slice(1).replace(/\.$/,"")):""}</div></div><div class="preco"><b>${s.id===esc_serv&&esc_comp&&Array.isArray(s.comprimentos)&&s.comprimentos.some(c=>c.id===esc_comp)?U.brl(compPreco(s,esc_comp)):precoServTxt(s,esc_barb)}</b></div></button>`).join(""));
   marcarSel(el,".serv",x=>x.dataset.s===esc_serv); el.classList.toggle("tem-sel",!!esc_serv);
   const on=el.querySelector(".sel"), f=$("#focoServ"); f.style.opacity=on?1:0; if(on){f.style.transform=`translateY(${on.offsetTop}px)`;f.style.height=on.offsetHeight*1.5+"px";}
   const fazem=cfg.barbeiros().filter(b=>!esc_serv||BB.fazServico(b,esc_serv));
