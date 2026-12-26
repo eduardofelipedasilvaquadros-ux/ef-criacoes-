@@ -285,6 +285,27 @@
   function semear(T, l) {
     const r = rnd(l.slug + hoje());
     if (l.nicho === "oficina") semearOficina(T, l, r); else semearBarbearia(T, l, r);
+    if (l.nicho !== "oficina") semearPausa(T, l);
+  }
+  // exemplo fixo da pausa livre (salão): amanhã, Ana faz coloração às 14h (aplicação, pausa, finalização)
+  // e uma escova às 15h dentro da pausa; depois de amanhã, só a coloração (a pausa das 15h fica livre para a cliente)
+  function semearPausa(T, l) {
+    const serv = id => l.servicos.find(s => s.id === id);
+    const colo = serv("coloracao"), esc = serv("escova"), ana = l.barbeiros[0];
+    if (!colo || !esc || !ana) return;
+    // os dois primeiros dias abertos da Ana a partir de amanhã (o salão fecha em alguns dias)
+    const abertos = [];
+    for (let k = 1; k < 15 && abertos.length < 2; k++) {
+      const data = addDias(hoje(), k), dow = new Date(data + "T12:00:00").getDay(), ex = l.expediente[dow];
+      if (ex && ex.aberto && (ana.dias || []).includes(dow)) abertos.push(data);
+    }
+    if (abertos.length < 2) return;
+    const amanha = abertos[0], depois = abertos[1];
+    const mk = (data, hora, s, extra) => Object.assign({ id: uuid(), barbearia_id: l.id, cliente: extra, telefone: "", servico_id: s.id, servico_nome: s.nome, duracao: s.duracao, preco: s.preco,
+      barbeiro_id: ana.id, data, hora: hora + ":00", status: "agendado", origem: "app", pago: false, forma: null, token_hash: null, cancelado_pelo_cliente: false, criado_em: agora() });
+    // limpa o que o acaso pôs na agenda da Ana nesses dois dias, para o exemplo ficar exato
+    T.agendamentos = T.agendamentos.filter(a => !((a.data === amanha || a.data === depois) && a.barbeiro_id === ana.id && a.barbearia_id === l.id));
+    T.agendamentos.push(mk(amanha, "14:00", colo, "Patrícia Alves"), mk(amanha, "15:00", esc, "Beatriz Lima"), mk(depois, "14:00", colo, "Mariana Souza"));
   }
   function exemplosEF() {
     const T = vazio(), hj = hoje();

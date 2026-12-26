@@ -205,7 +205,7 @@ function inicio(){
   const grupos=listaPendencias().filter(x=>x.itens.length);
   const previsto=doDia.filter(a=>a.status!=="falta").reduce((s,a)=>s+totalAg(a),0), total=Math.max(previsto,fat), marcados=doDia.filter(a=>a.status!=="falta").length, pelo=doDia.filter(a=>a.status!=="falta"&&a.origem==="app").length;
   let html=`<div class="topo inicio-t"><h1>${U.dataLonga(hj)}<small>${esc(C.nome)}</small></h1><button class="btn prim" id="btnNovoAt" aria-label="Atendimento sem agendamento">${I.mais}<span>Atendimento sem agendamento</span></button></div>`;
-  if(!BB.loja.whatsapp)html+=`<div class="alerta">Falta o WhatsApp da barbearia: sem ele, os botões de WhatsApp somem no app do cliente. Preencha em Configurações › WhatsApp.</div>`;
+  if(!BB.loja.whatsapp)html+=`<div class="alerta">Falta o WhatsApp do salão: sem ele, os botões de WhatsApp somem no app do cliente. Preencha em Configurações › WhatsApp.</div>`;
   html+=`<div class="abre"><div class="dinh"><span class="muted">Recebido hoje</span><div class="num" data-conta="i-fat" data-v="${fat}">${U.brl(fat)}</div>
     <div class="tubo"><i style="width:${total?Math.min(100,fat/total*100):0}%"></i></div><p class="muted">${previsto>fat?`A agenda de hoje fecha em ${semCent(previsto)}. `:""}${marcados?`${pelo} de ${marcados} ${marcados===1?"veio":"vieram"} pelo link.`:"Nenhum atendimento marcado ainda."}</p></div>
     ${htmlCadeiras(doDia)}</div>${cfg.barbeiros().length>1?resumoDia(doDia,cfg.barbeiros()):""}`;
