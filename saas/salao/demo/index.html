@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="pt-BR" data-tema="preto-dourado" data-modo="escuro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Demonstração</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@600;700;800&family=Oswald:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="../tema.css?v=20261208k">
+<script src="../config.js?v=20261208k"></script>
+<script src="../vendor/supabase-2.119.2.js?v=20261208k"></script>
+<script src="../modelos.js?v=20261208k"></script>
+<script src="demo.js?v=20261224ap"></script>
+<script src="../nucleo.js?v=20261213rosto"></script>
+<style>
+body{min-height:100vh}
+.topo{display:flex;align-items:center;gap:14px;padding:14px 22px;border-bottom:1px solid var(--line);background:var(--bg2);flex-wrap:wrap}
+.topo img{width:44px;height:44px;border-radius:50%;object-fit:cover;border:1px solid var(--line)}
+.topo h1{font-family:var(--font-display);font-size:21px;margin:0}
+.topo small{display:block;color:var(--muted);font-size:12.5px}
+.topo .dir{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+.faixa{background:#111827;color:#fff;font-size:12.5px;text-align:center;padding:7px 10px}
+.palco{display:grid;grid-template-columns:400px minmax(0,1fr);gap:26px;padding:22px;max-width:1500px;margin:0 auto;align-items:start}
+.col h2{font-size:15px;margin:0 0 4px}.col p{color:var(--muted);font-size:13px;margin:0 0 12px}
+.tel{width:380px;height:760px;border:10px solid #111;border-radius:40px;overflow:hidden;background:#000;box-shadow:0 20px 60px rgba(0,0,0,.45);margin:0 auto}
+.tel iframe,.mon iframe{width:100%;height:100%;border:0;display:block;background:var(--bg)}
+.mon{height:760px;border:1px solid var(--line);border-radius:14px;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+.passos{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 14px}
+.passos span{background:var(--accent-soft);color:var(--accent);border-radius:99px;padding:5px 12px;font-size:12.5px;font-weight:600}
+.celular{display:none;padding:22px;max-width:520px;margin:0 auto;gap:14px}
+.celular .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;display:grid;gap:10px}
+.celular .card h2{margin:0;font-size:17px}.celular .card p{margin:0;color:var(--muted);font-size:14px;line-height:1.45}
+@media(max-width:1000px){.palco{display:none}.celular{display:grid}}
+.erro{padding:60px 20px;text-align:center;color:var(--muted)}
+/* ===== Novo visual (dez/2026): tela do cliente recolhida num cartão ===== */
+.palco{transition:grid-template-columns .3s ease}
+body:not(.cel-aberto) .palco{grid-template-columns:230px minmax(0,1fr)}
+body:not(.cel-aberto) .area-cel{display:none}
+body.cel-aberto .abre-cel{display:none}
+.abre-cel{position:sticky;top:16px;width:100%;display:grid;gap:10px;text-align:left;background:linear-gradient(160deg,var(--accent-soft),var(--card) 60%);border:1.5px dashed var(--accent);border-radius:20px;padding:20px 18px;color:var(--text);cursor:pointer;transition:transform .15s,box-shadow .15s}
+.abre-cel:hover{transform:translateY(-2px);box-shadow:0 14px 34px rgba(0,0,0,.35)}
+.abre-cel .ic{width:54px;height:54px;border-radius:16px;display:grid;place-items:center;background:var(--accent);color:var(--on-accent);animation:ef-chama 2.4s ease-in-out infinite}
+.abre-cel .ic svg{width:28px;height:28px}
+.abre-cel b{font-family:var(--font-display);font-size:19px;line-height:1.2}
+.abre-cel small{color:var(--muted);font-size:13px;line-height:1.45}
+.abre-cel .ir{color:var(--accent);font-weight:700;font-size:14px}
+.cel-topo{display:flex;align-items:flex-start;gap:10px}.cel-topo>div{flex:1}
+.fecha-cel{padding:6px 12px;font-size:13px}
+.area-cel{animation:ef-abre .3s ease}
+.tel{border-radius:44px}.mon{border-radius:20px}
+.passos span{padding:6px 14px}
+@keyframes ef-chama{50%{box-shadow:0 0 0 8px var(--accent-soft)}}
+@keyframes ef-abre{from{opacity:0;transform:translateX(-10px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.abre-cel .ic,.area-cel{animation:none}.palco{transition:none}}
+</style>
+</head>
+<body>
+<div class="carregando" id="carregando">Montando a demonstração…</div>
+<div id="app" hidden>
+  <div class="faixa">DEMONSTRAÇÃO · nada é salvo de verdade · fica só neste aparelho · <a href="#" id="recomecar" style="color:#fff">recomeçar</a></div>
+  <div class="topo"><img id="logo" alt=""><div><h1 id="nome"></h1><small id="sub"></small></div>
+    <div class="dir"><a class="btn zap" id="cta" data-zap-ef target="_blank" rel="noopener" hidden>Quero no meu negócio</a></div></div>
+  <div class="palco">
+    <div class="col col-cel">
+      <button type="button" class="abre-cel" id="abreCel" aria-expanded="false" aria-controls="areaCel">
+        <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M10.5 18.5h3"/></svg></span>
+        <b>Clique para ver a tela do cliente</b>
+        <small>Abre o celular do cliente ao lado do painel. O que ele fizer lá aparece aqui na hora.</small>
+        <span class="ir">Ver tela do cliente ›</span>
+      </button>
+      <div class="area-cel" id="areaCel"><div class="cel-topo"><div><h2 id="tCel"></h2><p id="dCel"></p></div><button type="button" class="btn ghost fecha-cel" id="fechaCel">Recolher</button></div><div class="tel"><iframe id="fCel" title="Celular do cliente"></iframe></div></div>
+    </div>
+    <div class="col"><h2 id="tPai"></h2><p id="dPai"></p><div class="passos" id="passos"></div><div class="mon"><iframe id="fPai" title="Painel"></iframe></div></div>
+  </div>
+  <div class="celular">
+    <div class="card"><h2 id="mCelT"></h2><p id="mCelD"></p><a class="btn prim" id="mCel" target="_blank">Abrir</a></div>
+    <div class="card"><h2 id="mPaiT"></h2><p id="mPaiD"></p><a class="btn" id="mPai" target="_blank">Abrir o painel</a></div>
+    <p class="muted" style="font-size:13px;text-align:center">Dica: abra os dois em abas e veja o que você faz em um aparecer no outro na hora.</p>
+  </div>
+</div>
+<div class="erro" id="erro" hidden></div>
+<script>
+(function(){
+"use strict";
+const $=s=>document.querySelector(s), D=window.EF_DEMO;
+if(!D){ $("#carregando").hidden=true; $("#erro").hidden=false; $("#erro").textContent="Link de demonstração incompleto."; return; }
+D.pronto.then(async()=>{
+  const l=D.loja(), ofi=l.nicho==="oficina";
+
+  // tela do cliente recolhida num cartão; o celular continua carregado por trás
+  const abrirCel=on=>{document.body.classList.toggle("cel-aberto",on);$("#abreCel").setAttribute("aria-expanded",on?"true":"false");};
+  $("#abreCel").onclick=()=>abrirCel(true); $("#fechaCel").onclick=()=>abrirCel(false);
+  BB.setLoja(l);
+  document.title="Demonstração · "+l.nome;
+  if(BB.C.logo)$("#logo").src=BB.C.logo; else $("#logo").hidden=true; $("#nome").textContent=l.nome; $("#sub").textContent=(ofi?"Sistema para oficina":"Sistema para barbearia")+" · Fenrir Digital";
+  let cel;
+  if(ofi){
+    const {data}=await supabase.createClient().from("ofi_os").select("*").eq("barbearia_id",l.id).eq("status","aguardando").order("numero");
+    const os=(data||[])[0]||{};
+    cel=D.marcarUrl(new URL("../oficina/os/?t="+os.link_token,location.href).href);
+    $("#tCel").textContent="Celular do seu cliente"; $("#dCel").textContent="O orçamento chega pelo WhatsApp com este link. Ele aprova ou recusa aqui, com o nome.";
+    $("#tPai").textContent="Seu painel"; $("#dPai").textContent="Balcão de OS, caixa, financeiro e notas fiscais.";
+    $("#passos").innerHTML="<span>1. Aprove o orçamento no celular</span><span>2. Veja a OS mudar no painel na hora</span><span>3. Receba e emita a nota</span>";
+    $("#mCelT").textContent="O que seu cliente recebe"; $("#mCelD").textContent="O link do orçamento para aprovar pelo celular."; $("#mCel").textContent="Abrir o orçamento";
+  }else{
+    cel=D.marcarUrl(new URL("../?b="+encodeURIComponent(l.slug),location.href).href);
+    $("#tCel").textContent="Celular do seu cliente"; $("#dCel").textContent="O link de agendamento da sua barbearia: na bio do Instagram e no WhatsApp. Não precisa baixar nada.";
+    $("#tPai").textContent="Seu painel"; $("#dPai").textContent="Agenda, caixa, financeiro, vendas e equipe.";
+    $("#passos").innerHTML="<span>1. Agende um horário no celular</span><span>2. Veja chegar no painel na hora</span><span>3. Confirme no WhatsApp com 1 toque</span>";
+    $("#mCelT").textContent="O que seu cliente vê"; $("#mCelD").textContent="O link para agendar o horário pelo celular."; $("#mCel").textContent="Abrir o link de agendamento";
+  }
+  const pai=D.marcarUrl(new URL((ofi?"../oficina/painel/":"../painel/"),location.href).href);
+  // ?tela=cliente / ?tela=painel: uma tela só, em tela cheia (celular). Abre num quadro desta página,
+  // porque o modo demo só liga dentro da página da demo (aberto sozinho, o painel pede login)
+  const tela=new URLSearchParams(location.search).get("tela");
+  if(tela==="cliente"||tela==="painel"){
+    document.body.innerHTML=`<iframe title="${tela==="cliente"?"Tela do cliente":"Painel"}" style="position:fixed;inset:0;width:100%;height:100%;border:0;display:block;background:#0b0c0e"></iframe>`;
+    document.body.querySelector("iframe").src=tela==="cliente"?cel:pai; return;
+  }
+  const soTela=t=>{const u=new URL(location.href);u.searchParams.set("tela",t);return u.href;};
+  $("#fCel").src=cel; $("#fPai").src=pai; $("#mCel").href=soTela("cliente"); $("#mPai").href=soTela("painel");
+  $("#mPaiT").textContent="O seu painel"; $("#mPaiD").textContent=ofi?"Ordens de serviço, caixa, financeiro e notas.":"Agenda, caixa, financeiro e equipe.";
+  const ef=String((window.EF_SAAS||{}).EF_WHATSAPP||"").replace(/\D/g,"");
+  if(ef){ $("#cta").hidden=false; $("#cta").href="https://wa.me/"+BB.foneZap(ef)+"?text="+encodeURIComponent("Olá! Vi a demonstração da "+l.nome+" e quero usar o sistema.");
+    $("#cta").addEventListener("click",()=>{ if(D.marco) D.marco("quero"); }); }   // a EF recebe aviso no celular (SQL 043)
+  $("#recomecar").onclick=e=>{e.preventDefault();D.recomecar();};
+  $("#carregando").hidden=true; $("#app").hidden=false;
+}).catch(()=>{ $("#carregando").hidden=true; $("#erro").hidden=false; $("#erro").textContent="Não deu para abrir esta demonstração. Peça um link novo."; });
+})();
+</script>
+</body>
+</html>

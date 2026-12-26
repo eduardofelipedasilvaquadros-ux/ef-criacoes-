@@ -12,7 +12,7 @@ window.EF_MODELOS = {
   },
   barbearia: {
     servicos: [
-      { id: "corte", nome: "Corte", duracao: 30, preco: 35, desc: "Tesoura e/ou máquina, finalização." },
+      { id: "corte", nome: "Corte", duracao: 30, preco: 35, desc: "Tesoura e/ou máquina, finalização.", comprimentos: [{ id: "curto", nome: "Curto", preco: 35 }, { id: "medio", nome: "Médio", preco: 50 }, { id: "longo", nome: "Longo", preco: 65 }] },
       { id: "barba", nome: "Barba", duracao: 30, preco: 30, desc: "Toalha quente e navalha." },
       { id: "corte-barba", nome: "Corte + Barba", duracao: 60, preco: 60, desc: "O combo completo." },
       { id: "degrade", nome: "Degradê", duracao: 40, preco: 40, desc: "Navalhado, acabamento na régua." },
