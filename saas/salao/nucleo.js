@@ -34,7 +34,7 @@
 
   /* ---------- textos e módulos padrão (a ficha do cliente sobrescreve) ---------- */
   const TEXTOS_PADRAO = {
-    hero_titulo: "Seu horário em menos de 1 minuto",
+    hero_titulo: "Seu horário em menos de um minuto",
     botao_agendar: "Agendar horário",
     titulo_servicos: "Serviços",
     titulo_equipe: "Nossa equipe",
@@ -62,14 +62,15 @@
     lembrete_horas: 2        // quantas horas antes do horário o lembrete automático chega
   };
   const PRESETS = [
-    ["preto-prata", "Preto e prata", "#D4D7DE", "#0C0C0D"],
-    ["preto-dourado", "Preto e dourado", "#D4AF5F", "#0B0A08"],
-    ["bordo-cobre", "Bordô e cobre", "#D08A5C", "#26131A"],
-    ["azul-marinho", "Azul-marinho", "#5B9CF5", "#0D1420"],
-    ["verde-musgo", "Verde-musgo", "#8DBF6A", "#101510"],
-    ["grafite-laranja", "Grafite e laranja", "#F28C28", "#0E0F11"],
-    ["vermelho-carbono", "Vermelho carbono", "#E5484D", "#0D0D0E"]
+    ["rose", "Rosé", "#C07480", "#FFFFFF"],
+    ["vinho", "Vinho", "#7A1832", "#FFFFFF"],
+    ["lilas", "Lilás", "#5A4FC0", "#FFFFFF"],
+    ["terracota", "Terracota", "#9C4522", "#FFFFFF"],
+    ["salvia", "Sálvia", "#3F6340", "#FFFFFF"],
+    ["azul", "Azul", "#1F5A86", "#FFFFFF"],
+    ["champanhe", "Champanhe", "#C2A26B", "#FFFFFF"]
   ];
+  const presetDe = t => PRESETS.some(p => p[0] === (t && t.preset)) ? t.preset : "rose";   // tema antigo (da barbearia) cai no rosé
 
   /* ---------- Supabase ---------- */
   function chavePublica(k) {
@@ -104,7 +105,7 @@
 
   function normLoja(r) {
     const l = Object.assign({}, r);
-    l.tema = Object.assign({ preset: "preto-prata", modo: "escuro" }, r.tema || {});
+    l.tema = Object.assign({ modo: "claro" }, r.tema || {}); l.tema.preset = presetDe(l.tema);
     l.textos = Object.assign({}, TEXTOS_PADRAO, r.textos || {});
     l.modulos = Object.assign({}, MODULOS_PADRAO, r.modulos || {});
     l.avisos = Object.assign({}, AVISOS_PADRAO, r.avisos && typeof r.avisos === "object" ? r.avisos : {});
@@ -142,9 +143,10 @@
   function lum(h) { const c = rgb(h).map(v => { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }); return .2126 * c[0] + .7152 * c[1] + .0722 * c[2]; }
   function contraste(a, b) { const x = lum(a), y = lum(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); }
   function misturar(h, alvo, t) { const a = rgb(h), b = rgb(alvo); return "#" + a.map((v, i) => pad(Math.round(v + (b[i] - v) * t).toString(16))).join(""); }
-  // fotos de abertura do app do cliente (tema.foto); sem escolha, vale a primeira
-  const FOTOS = [["poste", "Poste clássico"], ["navalha", "Navalha na barba"], ["degrade", "Degradê"], ["caramelo", "Couro caramelo"]];
-  const fotoDoTema = t => FOTOS.some(f => f[0] === (t && t.foto)) ? t.foto : "poste";
+  // foto da casa (tema.foto): abre o app enquanto o salão não publica os próprios trabalhos
+  const FOTOS = [["cobre", "Cobre"], ["tranca", "Trança"], ["ondas", "Ondas"], ["liso", "Liso"], ["cachos", "Cachos"], ["escuro", "Castanho"]];
+  const fotoDoTema = t => FOTOS.some(f => f[0] === (t && t.foto)) ? t.foto : FOTOS[0][0];
+  const fotoCasa = k => RAIZ + "visual/capa-" + (k || fotoDoTema(L && L.tema)) + ".webp";
   // tema.usar: "marca" = cores da logo por cima do tema (padrão de quem tem cores salvas); "tema" = o tema puro, sem apagar as cores salvas
   const usaMarca = t => !!t && t.usar !== "tema" && (HEX.test(t.cor1 || "") || !!(t.cores && t.cores.escuro && HEX.test(t.cores.escuro.cor1 || "")));
   const corDoModo = (t, m) => { const c = t.cores && t.cores[m]; return c && HEX.test(c.cor1 || "") ? c.cor1 : t.cor1; };
@@ -165,24 +167,25 @@
     for (let i = 0; i < 40 && contraste(c, fundo) < meta && l < .9; i++) c = deHsl(H, S, l += .02);
     return c;
   }
-  // as cores da logo geram a paleta inteira (mesmos nomes dos sete temas em luz.css): fundo, cartões, menu e botões
+  // as cores da logo geram a paleta inteira (mesmos nomes dos sete temas em luz.css): fundo, blocos e botões
   function tonsDaMarca(t) {
     const n = corDoModo(t, "escuro"), d = corDoModo(t, "claro") || n; if (!HEX.test(n || "")) return null;
     const [H, S0] = hsl(n), S = S0 > .1 ? Math.min(Math.max(S0, .5), .8) : S0, x = (k, l) => deHsl(H, S * k, l), on = c => contraste(c, "#FFFFFF") >= 4.5 ? "#FFFFFF" : "#120C08";
-    const v = { "n-bg": x(.7, .085), "n-bg2": x(.7, .115), "n-card": x(.62, .16), "n-card2": x(.58, .21), "n-line": x(.5, .32), "n-text": x(.5, .97), "n-muted": x(.4, .75),
-      "d-bg": x(.75, .915), "d-card": x(.6, .985), "d-card2": x(.6, .85), "d-line": x(.5, .77), "d-text": x(.6, .09), "d-muted": x(.3, .34), lat1: x(.8, .27), lat2: x(.8, .13) };
-    v["n-accent"] = acender(n, v["n-card"], 5.5); v["n-accent2"] = misturar(v["n-accent"], "#000000", .3);
-    v["d-accent"] = ateLer(d, v["d-bg"], "#000000", 4.8); v["d-accent2"] = misturar(v["d-accent"], "#000000", .25);
-    v.lat1 = ateLer(ateLer(v.lat1, v["n-muted"], "#000000", 4.8), v["n-accent"], "#000000", 4.6);
-    v["n-forte"] = v["n-accent"]; v["n-on"] = on(v["n-forte"]); v["d-forte"] = ateLer(d, v["d-card"], "#000000", 2); v["d-on"] = on(v["d-forte"]);
+    const v = { "n-bg": x(.42, .065), "n-bg2": x(.42, .095), "n-card": x(.4, .13), "n-card2": x(.4, .19), "n-line": x(.34, .27), "n-text": x(.5, .965), "n-muted": x(.3, .76),
+      "d-bg": "#FFFFFF", "d-card": "#FFFFFF", "d-card2": x(.9, .925), "d-line": x(.6, .87), "d-text": x(.6, .085), "d-muted": x(.24, .37) };
+    v["n-accent"] = v["n-forte"] = acender(n, v["n-card2"], 5); v["n-on"] = on(v["n-forte"]);
+    v["d-accent"] = v["d-forte"] = ateLer(d, v["d-card2"], "#000000", 4.8); v["d-on"] = on(v["d-forte"]);
+    // o brilho dos botões leva letra escura: a cor da marca clareia (ou escurece) até ficar no meio da escala
+    let m = d; for (let i = 0; i < 40 && lum(m) < .24; i++) m = misturar(m, "#FFFFFF", .04); for (let i = 0; i < 40 && lum(m) > .42; i++) m = misturar(m, "#000000", .04);
+    v.metal = m;
     return v;
   }
-  const TONS = ["bg", "bg2", "card", "card2", "line", "text", "muted", "accent", "accent2", "forte", "on"].flatMap(k => ["--n-" + k, "--d-" + k]).concat("--lat1", "--lat2");
+  const TONS = ["bg", "bg2", "card", "card2", "line", "text", "muted", "accent", "forte", "on"].flatMap(k => ["--n-" + k, "--d-" + k]).concat("--metal");
   function aplicarTema(t) {
     t = t || (L && L.tema) || {};
     const r = document.documentElement;
-    r.setAttribute("data-tema", t.preset || "preto-prata");
-    r.setAttribute("data-modo", t.modo === "claro" ? "claro" : "escuro");
+    r.setAttribute("data-tema", presetDe(t));
+    r.setAttribute("data-modo", t.modo === "escuro" ? "escuro" : "claro");
     r.setAttribute("data-fonte", t.fonte || "classica");
     r.setAttribute("data-foto", fotoDoTema(t));
     ["--accent", "--accent2", "--on-accent", "--accent-soft"].concat(TONS).forEach(v => r.style.removeProperty(v));
@@ -295,14 +298,14 @@
     return D.agendamentos.filter(a => a.barbeiroId === barbeiroId && a.data === data && ATIVOS.includes(a.status) && !sinalVencido(a))
       .flatMap(a => trechosDe(servico(a.servicoId), min(a.hora), a.duracao || 30));
   }
-  function livresDoBarbeiro(b, data, s) {
+  function livresDoBarbeiro(b, data, s, todos) {
     const dur = s.duracao;
     const h = horarioDoDia(data);
     if (!h.aberto || !barbeiroTrabalha(b, data)) return [];
     const ini = Math.max(min(h.abre), min(b.inicio) || 0);
     const fim = Math.min(min(h.fecha), min(b.fim) || 24 * 60);
     const pI = min(h.pausaIni), pF = min(h.pausaFim);
-    const occ = ocupados(b.id, data);
+    const occ = todos ? [] : ocupados(b.id, data);
     const limite = data === hoje() ? agoraMin() + C.antecedencia : -1;
     const out = [];
     for (let t = ini; t + dur <= fim; t += C.intervaloMin) {
@@ -335,6 +338,13 @@
     const mapa = {};
     lista.forEach(b => livresDoBarbeiro(b, data, s).forEach(t => { (mapa[t] = mapa[t] || []).push(b.id); }));
     return Object.keys(mapa).map(Number).sort((a, b) => a - b).map(t => ({ hora: hhmm(t), barbeiros: mapa[t] }));
+  }
+
+  // todas as horas em que o serviço caberia no dia, ocupadas ou não (a tela risca as ocupadas)
+  function horariosDoDia(data, servicoId, barbeiroId) {
+    const s = servico(servicoId); if (!s) return [];
+    const l = (barbeiroId && barbeiroId !== "qualquer" ? cfg.barbeiros().filter(b => b.id === barbeiroId) : cfg.barbeiros()).filter(b => fazServico(b, s.id));
+    return [...new Set(l.flatMap(b => livresDoBarbeiro(b, data, s, true)))].sort((a, b) => a - b).map(hhmm);
   }
 
   /* ---------- conversão banco <-> telas ---------- */
@@ -374,7 +384,7 @@
       CANCELE_ANTES: "Esse cliente está ativo: cancele antes de excluir.",
       LOJA_INDISPONIVEL: "Agenda indisponível no momento.", MUITAS_RESERVAS: "Muita gente agendando agora. Tente em 1 minuto.",
       SERVICO_INVALIDO: "Esse serviço não está mais disponível.", SEM_PERMISSAO: "Sua conta não tem permissão para isso.",
-      ASSINATURA_VENCIDA: "Sua assinatura venceu. Pague o Pix da assinatura para voltar a agendar, ou fale com a barbearia.",
+      ASSINATURA_VENCIDA: "Sua assinatura venceu. Pague o Pix da assinatura para voltar a agendar, ou fale com o salão.",
       LIMITE_SINAIS: "Esse WhatsApp já tem horários esperando o sinal. Pague ou cancele um deles antes.",
       SINAL_EXPIRADO: "O prazo do sinal acabou e o horário foi liberado. Se já pagou, mande o comprovante para o salão.",
       SINAL_JA_CONFIRMADO: "Esse sinal já foi confirmado.", SEM_SINAL: "Esse agendamento não tem sinal.",
@@ -382,7 +392,7 @@
       LINK_INVALIDO: "Esse link não vale mais. Fale com o salão.", NAO_DA_MAIS: "Esse horário já passou ou já foi cancelado."
     };
     for (const k in T) if (m.includes(k)) return T[k];
-    if (c === "23P01" || m.includes("sem_horario_duplo")) return "Esse barbeiro já tem atendimento nesse horário.";
+    if (c === "23P01" || m.includes("sem_horario_duplo")) return "Essa profissional já tem atendimento nesse horário.";
     if (c === "42501" || m.includes("permission")) return "Sem permissão. Entre de novo no painel.";
     if (c === "23514" || c === "22P02") return "Algum campo está fora do formato. Confira e tente de novo.";
     if (c === "23505") return "Já existe um cadastro com esse endereço (slug ou domínio).";
@@ -522,7 +532,7 @@
   async function carregarOcupacoes() { D.ocupacoes = await buscarOcupacoes(L.id); }
   // Galeria pública: só fotos publicadas e com autorização confirmada (a RLS do banco também filtra).
   async function galeria() {
-    if (window.EF_DEMO) return (window.EF_GAL_DEMO || []).filter(g => g.publicada && g.autorizacao_confirmada).slice(0, 12);
+    if (window.EF_DEMO) return (window.EF_GAL_DEMO || []).filter(g => g.publicada && g.autorizacao_confirmada).slice(0, 12).map(g => Object.assign({}, g, { foto_url: urlArq(g.foto_url) }));
     if (!sb || !L || !L.id) return [];
     const { data, error } = await sb.from("galeria_trabalhos").select("id,foto_url,legenda,servico_nome")
       .eq("barbearia_id", L.id).eq("publicada", true).eq("autorizacao_confirmada", true).order("ordem").limit(12);
@@ -732,8 +742,8 @@
   window.BB = {
     sb, configErro, C, cfg, U, D, PRESETS, demo: window.EF_DEMO || null, arteDoModo, TEXTOS_PADRAO, MODULOS_PADRAO, AVISOS_PADRAO,
     get loja() { return L; }, get aoVivo() { return aoVivo; }, get minhaReserva() { return minhaReserva; }, get ocupacoesProntas() { return ocupacoesProntas || modo !== "cliente"; },
-    on, setLoja, aplicarTema, usaMarca, tonsDaMarca, FOTOS, fotoDoTema, coresDaImagem, contraste, urlArq, erroAmigavel, lojaDoEndereco,
-    servico, barbeiro, horarioDoDia, barbeiroTrabalha, horariosLivres, trechosDe, fazServico, precoServico, faixaPreco, sinalVencido,
+    on, setLoja, aplicarTema, usaMarca, tonsDaMarca, FOTOS, fotoDoTema, fotoCasa, coresDaImagem, contraste, urlArq, erroAmigavel, lojaDoEndereco,
+    servico, barbeiro, horarioDoDia, barbeiroTrabalha, horariosLivres, horariosDoDia, trechosDe, fazServico, precoServico, faixaPreco, sinalVencido,
     agendamentos: () => D.agendamentos, movimentos: () => D.movimentos,
     // cliente
     iniciarCliente, lojaEmCache, recarregarLojaPublica, galeria, reservar, liberarReserva, confirmar, meus, cancelarMeu, pelLink, responderLink, manifestoDinamico, token, lembreteConfig, lembreteAtivar,

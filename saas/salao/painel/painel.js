@@ -1,5 +1,5 @@
 /* =========================================================
-   Painel da barbearia (SaaS Fenrir Digital)
+   Painel do salão (SaaS Fenrir Digital)
    Segurança: quem decide o que pode é o BANCO (regras RLS).
    Esta tela só facilita.
    ========================================================= */
@@ -125,7 +125,7 @@ function marca(){
   $("#lnkCliente").href="../?b="+encodeURIComponent(C.id); $("#rodapeQuem").textContent=conta.email||"";
   document.querySelectorAll("aside [data-mod]").forEach(b=>b.hidden=!M()[b.dataset.mod]);
   if(document.querySelector(`aside [data-v="${view}"]`).hidden)view="inicio";
-  // quem tem mais de uma barbearia (a EF, por exemplo) troca sem ir até Configurações
+  // quem tem mais de um salão (a EF, por exemplo) troca sem ir até Configurações
   const tl=$("#btnTrocarLoja"); if(tl){ tl.hidden=conta.lojas.length<2; tl.onclick=()=>{try{localStorage.removeItem("ef_painel_loja")}catch(e){} location.replace(location.pathname);}; }
 }
 document.querySelectorAll("aside .nav").forEach(b=>b.onclick=()=>{view=b.dataset.v;render();window.scrollTo(0,0);});
@@ -692,13 +692,13 @@ function equipe(){
     <label>Dias de trabalho (escala)</label><div class="chips" style="margin-bottom:12px">${[1,2,3,4,5,6,0].map(d=>`<button class="chip ${b.dias.includes(d)?"on":""}" data-dia="${esc(b.id)}:${d}">${U.DIAS_C[d]}</button>`).join("")}</div>
     <div class="grid3 g-hor"><div><label>Entra</label><input type="time" value="${esc(b.inicio||"")}" data-campo="${esc(b.id)}:inicio"></div><div><label>Sai</label><input type="time" value="${esc(b.fim||"")}" data-campo="${esc(b.id)}:fim"></div>
     ${M().comissao?`<div><label>Comissão %</label><input inputmode="numeric" value="${b.comissao||0}" data-campo="${esc(b.id)}:comissao"></div>`:""}</div>
-    <p class="muted" style="font-size:14.5px;margin:8px 0 12px">Entrada e saída em branco seguem o horário da barbearia.</p>
+    <p class="muted" style="font-size:14.5px;margin:8px 0 12px">Entrada e saída em branco seguem o horário do salão.</p>
     ${ss.length>1?`<label>Serviços que faz</label><div class="chips" style="margin-bottom:6px">${ss.map(s=>`<button class="chip ${BB.fazServico(b,s.id)?"on":""}" data-sv="${esc(b.id)}:${esc(s.id)}">${esc(s.nome)}</button>`).join("")}</div>
     <p class="muted" style="font-size:14.5px;margin:0 0 12px">${Array.isArray(b.servicos)&&b.servicos.length?"No link do cliente, "+esc(b.nome.split(" ")[0])+" só aparece para esses serviços.":"Faz todos os serviços, inclusive os que você cadastrar depois."}</p>`:""}
     ${(()=>{const fz=ss.filter(s=>BB.fazServico(b,s.id)),n=fz.filter(s=>b.precos&&+b.precos[s.id]>0).length;
       return `<details class="precos-b" data-det="${esc(b.id)}" ${precosAbertos.has(b.id)?"open":""}><summary>Preços de ${esc(b.nome.split(" ")[0])}${n?` · ${n} diferente${n>1?"s":""}`:""}</summary>
       <div class="pl-b">${fz.map(s=>`<span>${esc(s.nome)}</span><label class="pin-b ${b.precos&&+b.precos[s.id]>0?"dif":""}">R$<input inputmode="decimal" data-pr="${esc(b.id)}:${esc(s.id)}" placeholder="${String(s.preco).replace(".",",")}" value="${b.precos&&+b.precos[s.id]>0?String(b.precos[s.id]).replace(".",","):""}" aria-label="Preço de ${esc(s.nome)} com ${esc(b.nome)}"></label>`).join("")}</div>
-      <p class="muted" style="font-size:14.5px;margin:6px 0 0">Em branco, ${esc(b.nome.split(" ")[0])} cobra o preço normal da barbearia.</p></details>`;})()}
+      <p class="muted" style="font-size:14.5px;margin:6px 0 0">Em branco, ${esc(b.nome.split(" ")[0])} cobra o preço normal do salão.</p></details>`;})()}
     <div class="acesso-b" data-acesso="${esc(b.id)}"><span class="muted">Acesso ao app: verificando…</span></div>
     <button class="btn mini bad" data-rem="${esc(b.id)}">Tirar da equipe</button></div>`).join("")}</div>
   <div class="card" style="margin-top:16px"><h3>Folgas e exceções por data</h3>
@@ -765,7 +765,7 @@ function modalAcesso(b,bs){
       $("#acOk").disabled=true; erro.hidden=true;
       let r; try{ r=await BB.darAcessoBarbeiro(b.id,email,painel); }
       catch(e){ $("#acOk").disabled=false;
-        const M2={EMAIL_DO_DONO:"Esse é o seu e-mail. Use o e-mail do barbeiro.",JA_E_DA_LOJA:"Esse e-mail já é de quem cuida do painel da loja.",BARBEIRO_NAO_ENCONTRADO:"Esse barbeiro não está mais na equipe.",SEM_PERMISSAO:"Só o dono da barbearia pode dar acesso."};
+        const M2={EMAIL_DO_DONO:"Esse é o seu e-mail. Use o e-mail do barbeiro.",JA_E_DA_LOJA:"Esse e-mail já é de quem cuida do painel da loja.",BARBEIRO_NAO_ENCONTRADO:"Esse barbeiro não está mais na equipe.",SEM_PERMISSAO:"Só o dono do salão pode dar acesso."};
         erro.textContent=M2[e.message]||"Não deu para criar o acesso agora. Tente de novo em instantes."; erro.hidden=false; return; }
       let link=r.link||"";
       try{ if(link){const u=new URL(link),th=u.searchParams.get("token"),tp=u.searchParams.get("type"); if(th)link=painel+"?convite="+encodeURIComponent(th)+"&tipo="+encodeURIComponent(tp||"invite");} }catch(e){}
@@ -806,7 +806,7 @@ function horarios(){
 }
 
 /* =========================================================
-   PRODUTOS: o que a barbearia vende (aparece no caixa e, com
+   PRODUTOS: o que o salão vende (aparece no caixa e, com
    "Vende produtos" ligado, no botão Produtos do app do cliente).
    Feito para o celular: lista grande, toque para editar.
    ========================================================= */
@@ -951,7 +951,7 @@ function config(){
   <div class="card"><h3>Textos do link e mensagens do WhatsApp</h3><div class="campo-linha">
     ${texto("hero_titulo","Título da capa")}${texto("botao_agendar","Texto do botão")}${texto("aviso_topo","Faixa de aviso no topo (vazio = sem faixa)")}
     ${texto("titulo_servicos","Título da lista de serviços")}${texto("titulo_equipe","Título da equipe")}${texto("rodape","Rodapé")}</div>
-    <div style="display:grid;gap:12px;margin-top:12px">${texto("msg_confirmacao","Mensagem de confirmação",1)}${texto("msg_lembrete","Mensagem de lembrete (dia anterior)",1)}${texto("msg_cancelamento","Mensagem de cancelamento (quando a barbearia cancela)",1)}${texto("msg_cliente_avisa","Mensagem que o cliente manda para a barbearia",1)}</div>
+    <div style="display:grid;gap:12px;margin-top:12px">${texto("msg_confirmacao","Mensagem de confirmação",1)}${texto("msg_lembrete","Mensagem de lembrete (dia anterior)",1)}${texto("msg_cancelamento","Mensagem de cancelamento (quando o salão cancela)",1)}${texto("msg_cliente_avisa","Mensagem que o cliente manda para o salão",1)}</div>
     <p class="muted" style="font-size:14.5px;margin:8px 0 0">Use {cliente}, {servico}, {barbeiro}, {data}, {hora}, {valor} e {loja}: o sistema troca pelos dados de cada agendamento. No lembrete, {link} vira o link para o cliente confirmar. No cancelamento, {link} vira o link para escolher outro horário.</p></div>
 
   ${M().lembretes?`<div class="card"><h3>Lembrete do dia anterior</h3>

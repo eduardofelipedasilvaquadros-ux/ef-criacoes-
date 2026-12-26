@@ -1,6 +1,6 @@
 /* =========================================================
    App do cliente · Lembrete automático no celular (sql/040)
-   Só aparece quando a barbearia ligou "Lembretes automáticos" no painel.
+   Só aparece quando o salão ligou "Lembretes automáticos" no painel.
    Depois de agendar: "Quer um lembrete antes do horário?" [Sim, me avise].
    O Sim pede a permissão de notificação, inscreve ESTE celular só para
    ESTE horário e pronto: o aviso chega X horas antes, sozinho.
@@ -166,7 +166,7 @@
     } else if (estado === "pronto") {
       box.innerHTML = feito("Tudo pronto", "O aviso está ligado e o ícone já está na sua tela inicial.");
     } else if (estado === "agenda") {
-      box.innerHTML = feito("Salvo na agenda?", `Se o celular perguntou, toque em Adicionar. O alarme toca ${h} antes. Se a barbearia remarcar, a agenda não muda sozinha.`);
+      box.innerHTML = feito("Salvo na agenda?", `Se o celular perguntou, toque em Adicionar. O alarme toca ${h} antes. Se o salão remarcar, a agenda não muda sozinha.`);
     } else if (estado === "nao") {
       box.innerHTML = `<p style="text-align:center">Tudo bem. Se mudar de ideia, o sino fica em <b style="color:var(--text)">Meus horários</b>.</p>`;
     } else if (estado === "iphone") {

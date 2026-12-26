@@ -1,6 +1,6 @@
 /* =========================================================
    App do cliente · Confirmação e lembrete no WhatsApp (sql/044)
-   Só aparece quando a barbearia está no plano com WhatsApp.
+   Só aparece quando o salão está no plano com WhatsApp.
    Na tela "Seus dados" aparece a caixinha (desmarcada):
      [ ] Quero receber a confirmação e o lembrete no WhatsApp
    Marcou e confirmou o horário: grava o aceite (wpp_aceitar) e o
@@ -39,7 +39,7 @@
     let marcado = false; try { marcado = localStorage.getItem(GUARDA) === "1"; } catch (_) {}
     const o = cfg.confirmacao && cfg.lembrete ? "a confirmação e o lembrete" : cfg.confirmacao ? "a confirmação" : "o lembrete";
     box.innerHTML = `<label class="wpp-aceite"><input type="checkbox" id="wppQuero" ${marcado ? "checked" : ""}>
-      <span><b>Quero receber ${o} no WhatsApp</b><small>Mensagem automática da ${esc(BB.C.nome || "barbearia")}, só sobre este horário, no número acima.</small></span></label>`;
+      <span><b>Quero receber ${o} no WhatsApp</b><small>Mensagem automática da ${esc(BB.C.nome || "o salão")}, só sobre este horário, no número acima.</small></span></label>`;
     $("#wppQuero").onchange = e => { try { localStorage.setItem(GUARDA, e.target.checked ? "1" : "0"); } catch (_) {} };
   }
 

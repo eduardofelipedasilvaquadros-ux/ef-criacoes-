@@ -1,8 +1,8 @@
 /* =========================================================
-   Painel da barbearia · Divulgação de horários livres
+   Painel do salão · Divulgação de horários livres
    (carregar DEPOIS do painel.js; entra no menu por PainelExtra)
 
-   - Três modelos com a logo e a cor da própria barbearia, desenhados
+   - Três modelos com a logo e a cor do próprio salão, desenhados
      em divulgacao-artes.js. Sem horário livre, a arte avisa e mostra a
      próxima data com vaga.
    - Os horários saem da mesma agenda do app do cliente
@@ -38,7 +38,7 @@
     if (!est.modelo) { let m = guardado("modelo"); m = ANTIGOS[m] || m; est.modelo = nomeModelo(m) ? m : "cinema"; }
     return est.modelo;
   }
-  // sem escolha própria, vale a foto de abertura do app da barbearia
+  // sem escolha própria, vale a foto de abertura do app do salão
   function fotoAtual() {
     if (!est.foto) { const f = guardado("foto"); est.foto = (BB.FOTOS || []).some(x => x[0] === f) ? f : null; }
     return est.foto || (BB.fotoDoTema ? BB.fotoDoTema(BB.loja && BB.loja.tema) : "poste");
@@ -149,12 +149,12 @@
     };
   }
 
-  /* ---------- cor, fotos e logos da barbearia ---------- */
+  /* ---------- cor, fotos e logos do salão ---------- */
   function corDaMarca() {
     const cs = getComputedStyle(document.documentElement);
     return ["--d-forte", "--accent"].map(v => cs.getPropertyValue(v).trim()).find(c => /^#[0-9a-f]{6}$/i.test(c)) || PADRAO;
   }
-  // artes para fundo escuro e claro, se a barbearia tiver; senão a logo da ficha serve às duas
+  // artes para fundo escuro e claro, se o salão tiver; senão a logo da ficha serve às duas
   function urlsLogo() {
     const L = BB.loja || {}, a = (L.tema && L.tema.artes) || {}, u = x => (x && BB.urlArq ? BB.urlArq(x) : x) || "";
     const base = (BB.C && BB.C.logo) || "";

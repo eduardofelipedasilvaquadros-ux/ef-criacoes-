@@ -1,5 +1,5 @@
 /* =========================================================
-   Fenrir Digital · painel da barbearia: aviso no celular (Web Push)
+   Fenrir Digital · painel do salão: aviso no celular (Web Push)
    Cartão "Aviso no celular" em Configurações. O dono toca em
    "Ativar" neste aparelho; a inscrição vai para push_inscricoes.
    No iPhone só funciona com o painel instalado na Tela de Início.

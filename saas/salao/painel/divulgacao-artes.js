@@ -1,5 +1,5 @@
 /* =========================================================
-   Painel da barbearia · artes da Divulgação (carregar ANTES do divulgacao.js)
+   Painel do salão · artes da Divulgação (carregar ANTES do divulgacao.js)
 
    Três modelos desenhados em <canvas>, a 1080 px de largura, nos dois
    formatos (Stories 1080x1920 e feed 1080x1350; cada formato tem o seu
@@ -38,7 +38,7 @@ window.DivArtes = (function () {
     const de = () => { const C = (1 - Math.abs(2 * l - 1)) * s, x = C * (1 - Math.abs(h % 2 - 1)), m = l - C / 2, t = [[C, x, 0], [x, C, 0], [0, C, x], [0, x, C], [x, 0, C], [C, 0, x]][Math.floor(h) % 6]; return hex(t.map(v => (v + m) * 255)); };
     l = Math.max(l, .5); let o = de(); while (contr(rgb(o), rgb(fundo)) < min && l < .96) { l += .02; o = de(); } return o;
   }
-  // as cores de cada barbearia: a pura, a que acende no escuro e a que se lê no claro
+  // as cores de cada salão: a pura, a que acende no escuro e a que se lê no claro
   function paleta(cor) {
     const tinta = contr(rgb(cor), [255, 255, 255]) >= 3.4 ? "#ffffff" : "#14100d";
     return { cor, tinta, viva: acende(cor, "#0c0c0e", 6.4), funda: ler(cor, "#f4f2ef", "#000000", 5) };
@@ -229,7 +229,7 @@ window.DivArtes = (function () {
       const y = st ? fy : fy - 40, base = y + fh; g.drawImage(A.foto, st ? fx : Math.max(W - fw, fx + W * (1 - q)*.5 > 0 ? 0 : fx + W * (1 - q) * .5), y, fw, fh);
       if (base < H) { const f = fh * .34; enche(g, grad(g, 0, base - f, 0, base, [[0, "rgba(11,10,10,0)"], [.6, "rgba(11,10,10,.72)"], [1, "#0b0a0a"]]), 0, base - f, W, f + 2); }   // a foto apaga embaixo
     }
-    // a luz da cena: cai de cima, a cor da barbearia entra por baixo
+    // a luz da cena: cai de cima, a cor do salão entra por baixo
     enche(g, grad(g, 0, 0, 0, st ? 560 : 330, [[0, "rgba(8,7,7,.78)"], [.55, "rgba(8,7,7,.34)"], [1, "rgba(8,7,7,0)"]]), 0, 0, W, H);
     const [tit, apoio] = chamada(M), n = M.horas.length, resto = M.horas.slice(1);
     const hGr = resto.length ? (st ? [0, 104, 104, 104, 104, 190, 190, 190, 190][resto.length] || 330 : [0, 88, 88, 88, 88][resto.length] || (resto.length < 11 ? 160 : 230)) : 0;
@@ -270,7 +270,7 @@ window.DivArtes = (function () {
     const pw = LA && LA.cheia ? lh * 1.18 : Math.max(lw, LA && !LA.mono ? lh : 0);
     g.save(); g.shadowColor = "rgba(0,0,0,.35)"; g.shadowBlur = 40; g.shadowOffsetY = 12; rr(g, X, T, pw + 56, lh + 48, 40); g.fillStyle = papel; g.fill(); g.restore();
     logo(g, LA, M, X + 28, T + 24, pw, lh, papel, "m", ink);
-    // título: a última palavra na cor da barbearia
+    // título: a última palavra na cor do salão
     const o = { t: tT, p: 680, e: -.055 }, i = tit.lastIndexOf(" ") + 1, a = tit.slice(0, i), y = yP + (st ? 44 : 26) + tT * .86;
     const la = tx(g, a, X - tT * .04, y, Object.assign({ c: ink }, o)); tx(g, tit.slice(i), X - tT * .04 + la + o.e * tT, y, Object.assign({ c: P.funda }, o));
     tx(g, apoio, X, y + (st ? 70 : 58), cabe(g, apoio, { t: st ? 46 : 40, p: 540, c: mist(ink, papel, .22), e: -.015 }, L));

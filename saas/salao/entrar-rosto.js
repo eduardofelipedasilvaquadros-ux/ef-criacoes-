@@ -1,5 +1,5 @@
 /* =========================================================
-   Fenrir Digital · Entrar com o rosto (painel da barbearia, da oficina,
+   Fenrir Digital · Entrar com o rosto (painel do salão, da oficina,
    tela do barbeiro e app da EF)
 
    Usa a "chave de acesso" (passkey) do próprio celular: o rosto é lido

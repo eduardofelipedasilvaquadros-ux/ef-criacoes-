@@ -3,7 +3,7 @@
    Monta no navegador, sem API paga, o mesmo código que o app do
    banco gera em "Receber > QR Code": chave, valor, nome, cidade e
    um identificador (txid). Padrão EMV do Banco Central (Manual do
-   BR Code). O dinheiro cai direto na conta da barbearia.
+   BR Code). O dinheiro cai direto na conta do salão.
    Usado pelo app do cliente (sinal) e pelo painel (teste da chave).
    ========================================================= */
 (function () {

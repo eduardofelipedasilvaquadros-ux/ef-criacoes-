@@ -2,7 +2,7 @@
    App do cliente · Sinal por Pix para agendar
    Só faz algo quando o barbeiro ligou "Pedir sinal" no painel.
    Fluxo: escolhe horário -> confirma -> paga o Pix (QR ou copia e
-   cola) -> toca "Já paguei" -> a barbearia confere e confirma.
+   cola) -> toca "Já paguei" -> o salão confere e confirma.
    O horário fica segurado até o prazo; sem pagamento, volta para a
    agenda. Tudo aqui é módulo à parte: o index.html só chama
    EFSinal.etapa2 / aposConfirmar / decorarMeus / inicio.
@@ -97,7 +97,7 @@
     const v = serv ? valorPara(serv.preco) : 0;
     if (!cfg || !v) { el.innerHTML = ""; if (btn && !btn.disabled && /sinal/i.test(btn.textContent)) btn.textContent = "Confirmar agendamento"; return; }
     el.innerHTML = `<div class="sinal-av"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h4"/></svg>
-      <div><b>Sinal de ${U.brl(v)} por Pix</b><br>Para garantir o horário, a barbearia pede um sinal. Você paga na próxima tela e tem ${cfg.prazo_min} minutos.
+      <div><b>Sinal de ${U.brl(v)} por Pix</b><br>Para garantir o horário, o salão pede um sinal. Você paga na próxima tela e tem ${cfg.prazo_min} minutos.
       ${cfg.regra ? esc(cfg.regra) : "Ele é descontado do valor no dia."}</div></div>`;
     if (btn && /^Confirmar agendamento$/.test(btn.textContent)) btn.textContent = "Confirmar e pagar o sinal";
   }
@@ -106,11 +106,11 @@
   function htmlPagar(s) {
     const exp = Date.parse(s.expira_em), rest = Math.max(0, Math.round((exp - Date.now()) / 1000));
     if (s.situacao === "pago" || s.status === "agendado" && s.pago_em) {
-      return `<div class="pix-box"><div class="estado"><b class="pix-ok">✓ Sinal recebido</b>A barbearia confirmou o Pix de ${U.brl(s.valor)}. Seu horário está garantido: ${esc(s.servico_nome)}, ${quando(s)}.</div></div>`;
+      return `<div class="pix-box"><div class="estado"><b class="pix-ok">✓ Sinal recebido</b>O salão confirmou o Pix de ${U.brl(s.valor)}. Seu horário está garantido: ${esc(s.servico_nome)}, ${quando(s)}.</div></div>`;
     }
     if (s.status === "cancelado" || (s.situacao === "aguardando" && rest <= 0)) {
       return `<div class="pix-box"><div class="estado"><b class="pix-bad">Tempo esgotado</b>O sinal não foi pago a tempo e o horário voltou para a agenda.
-        ${C.whatsapp ? "Se você já pagou, mande o comprovante para a barbearia." : ""}</div>
+        ${C.whatsapp ? "Se você já pagou, mande o comprovante para o salão." : ""}</div>
         ${C.whatsapp ? `<a class="btn zap" target="_blank" rel="noopener" href="${esc(linkComprovante(s))}">Mandar comprovante no WhatsApp</a>` : ""}
         <button class="btn prim" data-ir="agendar" data-fechar-sinal>Escolher outro horário</button></div>`;
     }
@@ -118,7 +118,7 @@
     const cod = cfg ? codigo(s) : "";
     return `<div class="pix-box" data-pix="${esc(s.id)}">
       <div class="val"><span class="muted">Sinal por Pix</span><b>${U.brl(s.valor)}</b></div>
-      ${avisado ? `<div class="estado"><b>Pagamento informado</b>Aguardando a barbearia conferir o Pix. Você recebe a confirmação aqui${C.whatsapp ? " e pelo WhatsApp" : ""}.</div>`
+      ${avisado ? `<div class="estado"><b>Pagamento informado</b>Aguardando o salão conferir o Pix. Você recebe a confirmação aqui${C.whatsapp ? " e pelo WhatsApp" : ""}.</div>`
         : `<div class="tempo"><span>Pague em até <b data-tempo="${esc(s.expira_em)}">${Math.floor(rest / 60)}:${U.pad(rest % 60)}</b> para garantir o horário</span></div>`}
       ${cfg ? `<button class="btn ${avisado ? "" : "prim"}" data-copiar>Copiar código Pix (copia e cola)</button>
         <div class="cod" data-cod style="margin-top:10px">${esc(cod)}</div>
@@ -157,7 +157,7 @@
         const { error } = await BB.sb.rpc("avisar_sinal_pago", { p_id: s.id, p_token: BB.token() });
         if (error) throw error;
         s.situacao = "avisado"; s.avisado_em = new Date().toISOString();
-        desenharPagar(raiz, s); toast("Pronto! A barbearia vai conferir o Pix.");
+        desenharPagar(raiz, s); toast("Pronto! O salão vai conferir o Pix.");
       } catch (e) { toast(BB.erroAmigavel(e)); await atualizar(); }
     };
     ligarTempo();
@@ -185,7 +185,7 @@
     vigiar();
   }
 
-  // a barbearia confirmou? confere de tempos em tempos enquanto a tela de pagamento está aberta
+  // o salão confirmou? confere de tempos em tempos enquanto a tela de pagamento está aberta
   function vigiar() {
     if (poll) return;
     poll = setInterval(async () => {
@@ -213,7 +213,7 @@
   }
   function okConfirmado() {
     const t = $("#okTit"), p = $("#okTxt");
-    if (t && !$("#v-ok").hidden) { t.textContent = "Horário confirmado!"; document.body.classList.remove("sinal-on"); const cn = $("#cena"); if (cn) cn.dataset.c = "ok"; const cx = $("#v-ok .ok-box"); if (cx) cx.classList.add("noite"); if (p) p.textContent = "Sinal recebido. Se precisar, cancele em “Meus horários”."; }
+    if (t && !$("#v-ok").hidden) { t.textContent = "Horário confirmado!"; document.body.classList.remove("sinal-on"); if (p) p.textContent = "Sinal recebido. Se precisar, cancele em “Meus horários”."; }
   }
 
   /* ---------- depois de confirmar: mostra o Pix no lugar do "pronto" ---------- */
@@ -224,7 +224,7 @@
     if (!a || a.status !== "aguardando_sinal") {
       box.hidden = true; box.innerHTML = ""; aberto = null;
       if (t) t.textContent = "Horário reservado!";
-      if (p) p.textContent = "A barbearia já recebeu na agenda. Se precisar, cancele em “Meus horários”.";
+      if (p) p.textContent = "O salão já recebeu na agenda. Se precisar, cancele em “Meus horários”.";
       return false;
     }
     if (t) t.textContent = "Falta só o sinal";
@@ -259,18 +259,18 @@
       const s = doId(el.dataset.id); if (!s || el.querySelector(".sinal-l")) return;
       const linha = document.createElement("div"); linha.className = "sinal-l";
       if (s.status === "aguardando_sinal") {
-        linha.innerHTML = `<span class="muted">${s.situacao === "avisado" ? "Pagamento do sinal informado: a barbearia está conferindo." : "Sinal de " + U.brl(s.valor) + " por Pix ainda não pago."}</span>
+        linha.innerHTML = `<span class="muted">${s.situacao === "avisado" ? "Pagamento do sinal informado: o salão está conferindo." : "Sinal de " + U.brl(s.valor) + " por Pix ainda não pago."}</span>
           <div class="acoes"><button class="btn bad" data-cancel="${esc(s.id)}">Cancelar</button><button class="btn prim" data-pagar-sinal="${esc(s.id)}">${s.situacao === "avisado" ? "Ver pagamento" : "Pagar sinal"}</button></div>`;
       } else if (s.situacao === "pago") {
         linha.innerHTML = `<span class="pix-ok">✓ Sinal de ${U.brl(s.valor)} pago</span> <span class="muted">· descontado no dia</span>`;
         const rem = el.querySelector("[data-remarcar]");
-        if (rem && C.whatsapp) {     // remarcar com sinal pago é combinado com a barbearia (o sinal vai junto)
+        if (rem && C.whatsapp) {     // remarcar com sinal pago é combinado com o salão (o sinal vai junto)
           const a = document.createElement("a"); a.className = rem.className; a.style.cssText = "justify-content:center;text-align:center"; a.target = "_blank"; a.rel = "noopener"; a.textContent = "Remarcar no WhatsApp";
           a.href = BB.linkZap(C.whatsapp, `Olá! Preciso remarcar meu horário de ${s.servico_nome}, ${quando(s).toLowerCase()}. Já paguei o sinal de ${U.brl(s.valor)}.`);
           rem.replaceWith(a);
         }
       } else if (s.situacao === "expirado") linha.innerHTML = `<span class="muted">Cancelado: o sinal não foi pago a tempo.</span>`;
-      else if (s.situacao === "recusado") linha.innerHTML = `<span class="muted">Cancelado: a barbearia não encontrou o Pix.${C.whatsapp ? ` <a target="_blank" rel="noopener" href="${esc(linkComprovante(s))}">Mandar comprovante</a>` : ""}</span>`;
+      else if (s.situacao === "recusado") linha.innerHTML = `<span class="muted">Cancelado: o salão não encontrou o Pix.${C.whatsapp ? ` <a target="_blank" rel="noopener" href="${esc(linkComprovante(s))}">Mandar comprovante</a>` : ""}</span>`;
       else return;
       const ac = el.querySelector(":scope > .acoes");
       if (ac) el.insertBefore(linha, ac); else el.appendChild(linha);

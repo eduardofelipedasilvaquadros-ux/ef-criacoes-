@@ -40,7 +40,7 @@
       <div id="snCampos" ${c.ativo ? "" : 'style="opacity:.55"'}>
         <div class="campo-linha">
           <div><label>Tipo da chave Pix</label><select id="snTipo"><option value="">Escolha…</option>${Object.entries(EFPix.TIPOS).map(([k, v]) => `<option value="${k}" ${c.chave_tipo === k ? "selected" : ""}>${v}</option>`).join("")}</select></div>
-          <div><label>Chave Pix da barbearia</label><input id="snChave" value="${esc(c.chave)}" maxlength="77" placeholder="CPF, CNPJ, celular, e-mail ou aleatória" autocomplete="off"></div>
+          <div><label>Chave Pix do salão</label><input id="snChave" value="${esc(c.chave)}" maxlength="77" placeholder="CPF, CNPJ, celular, e-mail ou aleatória" autocomplete="off"></div>
           <div><label>Nome do titular (como aparece no banco)</label><input id="snTitular" value="${esc(c.titular || L.nome)}" maxlength="60"></div>
           <div><label>Cidade da conta</label><input id="snCidade" value="${esc(c.cidade || (L.cidade || "").split("-")[0])}" maxlength="40"></div>
         </div>

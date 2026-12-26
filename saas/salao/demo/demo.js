@@ -753,7 +753,7 @@
         return pr && q ? { id: pr.id, nome: pr.nome, preco: +pr.preco || 0, qtd: q } : null; }).filter(Boolean) : [];
       // sinal por Pix ligado (igual ao gatilho do SQL 023): nasce esperando o sinal
       // preço do barbeiro que ficou com o horário, ou o da barbearia (igual ao SQL 042)
-      const bq = (l.barbeiros || []).find(b => b.id === r.barbeiro_id), pb = bq && bq.precos ? +bq.precos[s.id] : 0, preco = pb > 0 ? pb : s.preco;
+      const bq = (l.barbeiros || []).find(b => b.id === r.barbeiro_id), pb = bq && bq.precos ? +bq.precos[s.id] : 0; let preco = pb > 0 ? pb : s.preco;
       const cc = r.comprimento && Array.isArray(s.comprimentos) ? s.comprimentos.find(c => c.id === r.comprimento) : null; if (cc) preco = +cc.preco;   // 050
       const vs = valorSinal(l.sinal, preco), extra = {};
       if (vs) {
@@ -1099,6 +1099,10 @@
   function recomecar() { try { LS && LS.removeItem(K); } catch (e) {} location.reload(); }
   faixa();
 
+  // trabalhos de exemplo: a frente do app do salão; os dois últimos esperam a dona publicar
+  if (!ehEF) window.EF_GAL_DEMO = window.EF_GAL_DEMO || [["cobre", "Cobre acetinado", "Coloração", 1, 1], ["liso", "Liso que cai reto", "Corte feminino", 1, 1], ["ondas", "Ondas soltas", "Escova", 1, 1],
+    ["cachos", "Cachos no lugar", "Hidratação", 1, 1], ["escuro", "Castanho com luz", "Mechas", 1, 1], ["tranca", "Trança cheia", "", 1, 1], ["ondas", "Camila", "Escova", 1, 0], ["tranca", "Renata", "", 0, 0]]
+    .map(([f, legenda, servico_nome, aut, pub], i) => ({ id: "g" + (i + 1), foto_url: "visual/capa-" + f + ".webp", legenda, servico_nome, autorizacao_confirmada: !!aut, publicada: !!pub }));
   window.EF_DEMO = { chave, ehEF, espaco: ESPACO, pronto: PRONTO, recomecar, marcarUrl, marcarTexto, marco, loja: () => T && lojaPrincipal(), dados: () => T, sufixo,
     // a página da demo (demo/index.html) pode pôr painel e celular lado a lado
     quadroPermitido: () => { try { return window.top.location.origin === location.origin; } catch (e) { return false; } } };

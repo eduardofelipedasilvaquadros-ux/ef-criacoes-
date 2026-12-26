@@ -1,9 +1,9 @@
 <!doctype html>
-<html data-fundo="ceu" lang="pt-BR" data-tema="preto-prata">
+<html lang="pt-BR" data-tema="rose" data-modo="claro">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0C0C0D">
+<meta name="theme-color" content="#FFFFFF">
 <title>Agendamento</title>
 <meta name="description" content="Agende seu horário no salão em poucos toques.">
 <link rel="icon" href="exemplo/favicon.png">
@@ -14,17 +14,16 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <!-- letra do app: arquivo próprio (visual/). As do Google são só para o nome do salão e não seguram a primeira pintura -->
-<link rel="preload" as="font" type="font/woff2" href="visual/hanken.woff2" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600&family=Oswald:wght@600&display=swap" media="print" onload="this.onload=null;this.media='all'">
+<link rel="preload" as="font" type="font/woff2" href="visual/bodoni.woff2" crossorigin>
+<link rel="preload" as="font" type="font/woff2" href="visual/instrument.woff2" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@600&display=swap" media="print" onload="this.onload=null;this.media='all'">
 <link rel="stylesheet" href="tema.css?v=20261208k">
-<link rel="stylesheet" href="luz.css?v=20261223t">
-<link rel="stylesheet" href="cinema.css?v=20261223u">
-<link rel="stylesheet" href="vidro.css?v=20261223zb">
-<link rel="stylesheet" href="ceu.css?v=20261223z">
+<link rel="stylesheet" href="luz.css?v=20261226v">
+<link rel="stylesheet" href="vitrine.css?v=20261226v">
 <script>
 // tema da última visita já na primeira pintura (o esqueleto sai com as cores do salão)
 try{var q=new URLSearchParams(location.search).get("b")||localStorage.getItem("ef_loja"),t=q&&JSON.parse(localStorage.getItem("ef_loja_cache_"+q.toLowerCase())||"null");
-if(t&&t.tema){document.documentElement.setAttribute("data-tema",t.tema.preset||"preto-prata");document.documentElement.setAttribute("data-modo",t.tema.modo==="claro"?"claro":"escuro");document.documentElement.setAttribute("data-fonte",t.tema.fonte||"classica");document.documentElement.setAttribute("data-foto",/^(navalha|degrade|caramelo)$/.test(t.tema.foto)?t.tema.foto:"poste");var v=JSON.parse(localStorage.getItem("ef_tons_"+q.toLowerCase())||"null");for(var k in v||{})document.documentElement.style.setProperty("--"+k,v[k]);}
+if(t&&t.tema){document.documentElement.setAttribute("data-tema",/^(rose|vinho|lilas|terracota|salvia|azul|champanhe)$/.test(t.tema.preset)?t.tema.preset:"rose");document.documentElement.setAttribute("data-modo",t.tema.modo==="escuro"?"escuro":"claro");document.documentElement.setAttribute("data-fonte",t.tema.fonte||"classica");var v=JSON.parse(localStorage.getItem("ef_tons_"+q.toLowerCase())||"null");for(var k in v||{})document.documentElement.style.setProperty("--"+k,v[k]);}
 // já começa a baixar o ícone do salão antes dos scripts
 if(t&&/^https:\/\//.test(t.logo_url||"")){var l=document.createElement("link");l.rel="preload";l.as="image";l.href=t.logo_url;document.head.appendChild(l);}
 }catch(e){}
@@ -32,25 +31,19 @@ if(t&&/^https:\/\//.test(t.logo_url||"")){var l=document.createElement("link");l
 <!-- scripts com defer: baixam junto com a página e não seguram a primeira pintura -->
 <script defer src="config.js?v=20261208k"></script>
 <script defer src="vendor/supabase-2.119.2.js?v=20261208k"></script>
-<script defer src="modelos.js?v=20261208k"></script>
+<script defer src="modelos.js?v=20261226v"></script>
 <!-- modo demonstração: o demo.js só baixa quando o endereço tem ?demo= (cliente de verdade não paga esse peso) -->
-<script>if(/[?&]demo=/.test(location.search))document.write('<script defer src="demo/demo.js?v=20261225sl"><\/script>')</script>
-<script defer src="nucleo.js?v=20261223t"></script>
-<script defer src="vidro.js?v=20261223y"></script>
-<script defer src="ceu.js?v=20261223z"></script>
+<script>if(/[?&]demo=/.test(location.search))document.write('<script defer src="demo/demo.js?v=20261226v"><\/script>')</script>
+<script defer src="nucleo.js?v=20261226v"></script>
 <script defer src="pix.js?v=20261208k"></script>
-<script defer src="sinal.js?v=20261223c"></script>
-<script defer src="lembrete-cliente.js?v=20261223c"></script>
-<script defer src="whatsapp-cliente.js?v=20261211wpp"></script>
-<script defer src="fidelidade.js?v=20261223c"></script>
-<script defer src="assinatura-cliente.js?v=20261211vel"></script>
+<script defer src="sinal.js?v=20261226v"></script>
+<script defer src="lembrete-cliente.js?v=20261226v"></script>
+<script defer src="whatsapp-cliente.js?v=20261226v"></script>
+<script defer src="fidelidade.js?v=20261226v"></script>
+<script defer src="assinatura-cliente.js?v=20261226v"></script>
 </head>
 <body class="em-inicio">
-<div class="cena" id="cena" data-c="inicio" aria-hidden="true"><i class="c-capa"></i><i class="c-fundo"></i><i class="c-salao"></i><b></b></div>
-<div id="telaCarregando" class="esq" aria-busy="true" aria-label="Carregando a agenda">
-  <div class="topo-e"><div class="sk" style="width:46px;height:46px;border-radius:50%"></div><div style="flex:1"><div class="sk" style="height:16px;width:56%"></div><div class="sk" style="height:11px;width:34%;margin-top:8px"></div></div></div>
-  <div class="corpo"><div class="sk" style="height:18px;width:52%"></div><div class="sk" style="height:104px;width:80%;margin:14px 0;border-radius:26px"></div><div class="sk" style="height:18px;width:64%;margin-bottom:26px"></div><div class="sk" style="height:60px;border-radius:30px"></div></div>
-</div>
+<div id="telaCarregando" class="esq" aria-busy="true" aria-label="Carregando a agenda"><div class="sk esq-f"></div><div class="esq-t"><div class="sk" style="height:52px;width:74%"></div><div class="sk" style="height:18px;width:88%;margin:18px 0 22px"></div><div class="sk" style="height:62px;border-radius:0 22px 0 22px"></div></div></div>
 <div id="telaErro" class="carregando" hidden><div><h2 class="serif" style="margin:0 0 8px">Agenda não encontrada</h2><p id="erroTxt" class="muted" style="max-width:340px"></p></div></div>
 
 <div id="telaApp" hidden>
@@ -62,19 +55,17 @@ if(t&&/^https:\/\//.test(t.logo_url||"")){var l=document.createElement("link");l
     <span class="status-aberto" id="statusAberto"><i></i><span></span></span>
   </header>
 
-  <!-- INÍCIO -->
+  <!-- INÍCIO: a revista do salão. Cada foto publicada é uma página, e dali já se agenda -->
   <section id="v-inicio">
-    <div class="topo-cine noite">
-      <div class="lamina">
-      <div class="vaga" id="vaga" aria-live="polite"></div>
-      <button class="btn prim cta" id="heroBotao"></button>
-      <button class="btn ghost" id="btnOutros"></button>
-      </div>
+    <div class="feed" id="feed">
+      <div class="mast"><b id="mastNome"></b><button class="mast-s status-aberto" id="mastStatus"><i></i><span></span></button><button class="mast-p" id="mastProx" hidden></button><div class="tracos" id="tracos" aria-hidden="true"></div></div>
+      <div id="slides"></div>
     </div>
+    <div class="miolo">
     <div id="proximoBox"></div>
     <div id="instalarBox"></div>
     <div id="cartaoInicio"></div>
-    <div class="mote"><h1 id="heroTitulo"></h1><p id="slogan"></p></div>
+    <div class="mote" id="mote"><h1 id="heroTitulo"></h1><p id="slogan"></p></div>
 
     <h2 class="sec"><span id="titServicos"></span></h2>
     <div class="lista-serv" id="listaServicos"></div>
@@ -84,9 +75,9 @@ if(t&&/^https:\/\//.test(t.logo_url||"")){var l=document.createElement("link");l
       <div class="equipe" id="listaEquipe"></div>
     </div>
 
-    <button class="btn" data-ir="produtos" id="heroProdutos" style="width:100%;min-height:54px;margin-top:34px" hidden>Ver os produtos da casa</button>
+    <button class="btn" data-ir="produtos" id="heroProdutos" hidden>Ver os produtos da casa</button>
 
-    <h2 class="sec">Onde estamos</h2>
+    <h2 class="sec" id="onde">Onde estamos</h2>
     <div class="info">
       <a class="linha" id="lnkMapa" target="_blank" rel="noopener">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/></svg>
@@ -106,17 +97,28 @@ if(t&&/^https:\/\//.test(t.logo_url||"")){var l=document.createElement("link");l
       </div>
     </div>
     <div class="assinatura" id="blocoArte"><img id="logoArte" alt="" loading="lazy" decoding="async"></div>
+    </div>
+  </section>
+
+  <!-- TRABALHOS -->
+  <section id="v-trabalhos" hidden>
+    <div class="etapa-tit enorme">Trabalhos</div>
+    <div class="galeria" id="listaGaleria"></div>
   </section>
 
   <!-- AGENDAR -->
   <section id="v-agendar" hidden>
     <div id="etapa1">
-      <div class="volta-l"><button data-ir="inicio" aria-label="Voltar para o início"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><span>Passo 1 de 2</span></div>
-      <div class="etapa-tit">O que vai ser hoje?</div>
-      <div class="lz"><span class="foco" id="focoServ"></span><div class="lista-serv" id="escServico"></div></div>
-      <div class="comps" id="escComp" hidden></div>
+      <div class="foto-g" id="fotoEsc"><button class="volta" data-ir="inicio" aria-label="Voltar para o início"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button></div>
+      <div class="papel">
+      <div class="etapa-tit" id="titEsc"></div>
+      <p class="sub" id="subEsc"></p>
+      <div class="comps" id="escComp" role="group" aria-label="Comprimento do cabelo" hidden></div>
+      <div id="sinalEsc"></div>
+      <h2 class="sec" id="titLista">Ou escolha pelo serviço</h2>
+      <div class="lista-serv" id="escServico"></div>
       <div id="blocoEscBarb">
-        <h2 class="sec" style="margin-top:30px">Com quem</h2>
+        <h2 class="sec">Com quem</h2>
         <div class="equipe" id="escBarbeiro"></div>
       </div>
       <div id="blocoExtras" hidden>
@@ -124,14 +126,19 @@ if(t&&/^https:\/\//.test(t.logo_url||"")){var l=document.createElement("link");l
         <div class="extra-l" id="escExtras"></div>
       </div>
       <div id="cartaoAgendar"></div>
-      <div class="barra-acao"><button class="btn prim cta" id="btnEtapa2" disabled>Ver horários</button></div>
+      <div class="barra-acao"><button class="btn prim cta" id="btnEtapa2" disabled></button></div>
+      </div>
     </div>
     <div id="etapa2" hidden>
+      <div class="dia-g">
       <div class="volta-l"><button id="btnVoltar" aria-label="Voltar para os serviços"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><span id="resumoEsc"></span></div>
-      <div class="grande"><div class="num" id="horaGrande"></div><p id="horaLeg"></p></div>
+      <div class="data"><b class="num" id="diaNum"></b><div><h2 id="diaNome"></h2><p id="diaMes"></p><p class="cq" id="horaLeg" aria-live="polite"></p></div></div>
       <div class="dias" id="escDia"></div>
+      </div>
+      <div class="hora-g">
+      <div class="quem" id="escProf" hidden></div>
       <div id="escHora"></div>
-      <h2 class="sec" style="margin-top:34px">Seus dados</h2>
+      <h2 class="sec">Seus dados</h2>
       <div class="dados-r" id="dadosResumo" hidden></div>
       <div class="campos" id="dadosCampos">
         <div><label for="fNome">Seu nome</label><input id="fNome" autocomplete="name" maxlength="80" placeholder="Como podemos te chamar?"></div>
@@ -141,25 +148,29 @@ if(t&&/^https:\/\//.test(t.logo_url||"")){var l=document.createElement("link");l
       <div id="totalBox"></div>
       <div id="sinalAviso"></div>
       <div class="barra-acao"><div id="seguraBox"></div><button class="btn prim cta" id="btnConfirmar" disabled>Confirmar agendamento</button></div>
+      </div>
     </div>
   </section>
 
   <!-- SUCESSO -->
   <section id="v-ok" hidden>
-    <div class="ok-box noite">
-      <h1 id="okTit">Horário reservado!</h1>
+    <div class="ok-box">
+      <div class="capa-r" id="capaOk"></div>
+      <div class="ok-t">
+      <h1 id="okTit">Horário reservado</h1>
       <p class="muted" id="okTxt">O salão já recebeu na agenda. Se precisar, cancele em “Meus horários”.</p>
       <div id="sinalPagar" hidden></div>
       <div class="ticket" id="ticket"></div>
       <div id="lembreteBox" hidden></div>
-      <a class="btn zap" id="btnZapOk" target="_blank" rel="noopener" style="min-height:60px;border-radius:30px;font-size:17px">Avisar o salão no WhatsApp</a>
+      <a class="btn zap cta" id="btnZapOk" target="_blank" rel="noopener">Avisar o salão no WhatsApp</a>
       <button class="btn ghost" data-ir="meus">Ver meus horários</button>
+      </div>
     </div>
   </section>
 
   <!-- PRODUTOS (catálogo; o pedido vai para o WhatsApp do salão) -->
   <section id="v-produtos" hidden>
-    <div class="etapa-tit">Para levar para casa</div>
+    <div class="etapa-tit enorme">Produtos</div>
     <p class="muted" style="margin:0 0 24px" id="prodSub">Adicione ao carrinho e retire no salão no seu horário.</p>
     <div class="vitrine" id="listaProdutos"></div>
     <div id="soProdutos" style="margin-top:16px"></div>
@@ -170,14 +181,9 @@ if(t&&/^https:\/\//.test(t.logo_url||"")){var l=document.createElement("link");l
 
   <!-- MEUS -->
   <section id="v-meus" hidden>
-    <div class="etapa-tit">Seus horários</div>
+    <div class="etapa-tit enorme">Seus horários</div>
     <div id="listaMeus"></div>
     <div id="quemSou"></div>
-  </section>
-
-  <section id="blocoGaleria" class="bloco-gal" hidden>
-    <h2 class="sec">Trabalhos feitos aqui</h2>
-    <div class="galeria" id="listaGaleria"></div>
   </section>
 
   <footer id="rodape"></footer>
@@ -186,10 +192,11 @@ if(t&&/^https:\/\//.test(t.logo_url||"")){var l=document.createElement("link");l
 <div class="carrinho" id="carrinhoBar" hidden><div class="in"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 8h14l-1.2 12.1a1 1 0 0 1-1 .9H7.2a1 1 0 0 1-1-.9z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg>
   <div><b id="carTxt"></b><small id="carSub"></small></div><button id="carAgendar">Agendar</button></div></div>
 <nav class="tabs" aria-label="Menu"><div class="in"><span class="foco" id="focoTab"></span>
-  <button data-ir="inicio" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>Início</button>
-  <button data-ir="agendar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M12 13v5M9.5 15.5h5"/></svg>Agendar</button>
-  <button data-ir="produtos" id="tabProdutos" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 8h14l-1.2 12.1a1 1 0 0 1-1 .9H7.2a1 1 0 0 1-1-.9z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg>Produtos</button>
-  <button data-ir="meus"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>Horários</button>
+  <button data-ir="inicio" class="on">Início</button>
+  <button data-ir="trabalhos" id="tabTrabalhos" hidden>Trabalhos</button>
+  <button data-ir="agendar">Agendar</button>
+  <button data-ir="produtos" id="tabProdutos" hidden>Produtos</button>
+  <button data-ir="meus">Horários</button>
 </div></nav>
 </div>
 
@@ -198,24 +205,18 @@ document.addEventListener("DOMContentLoaded",function(){
 const {C,cfg,util:U}=BB;
 const $=s=>document.querySelector(s);
 const esc=U.esc;
+const reais=v=>U.brl(v).replace(/,00$/,"");   // preço cheio sem centavos
+const MES=["janeiro","fevereiro","março","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"];
 const vit=()=>cfg.vitrine?cfg.vitrine():[];   // nucleo.js antigo em cache: sem produtos, sem erro
 const PREVIA=new URLSearchParams(location.search).has("previa");   // usada pela Ficha do cliente (EF)
-let ECOMP=null, esc_serv=null, esc_comp=null, esc_barb="qualquer", esc_dia=null, esc_hora=null, remarcando=null, meusCache=[], timerSegura=null, enviando=false;
+let esc_serv=null, esc_comp=null, esc_barb="qualquer", esc_dia=null, esc_hora=null, remarcando=null, meusCache=[], timerSegura=null, enviando=false;
 const COD=(new URLSearchParams(location.search).get("c")||"").toLowerCase().replace(/[^0-9a-f]/g,"").slice(0,20);
 let linkAg=null, remarcandoCod=null;
 const ini=n=>(n||"?").trim().charAt(0).toUpperCase();
-let viewAtual="inicio", okSemLuz=false;   // okSemLuz: falta o sinal, então o salão ainda não acende
+let viewAtual="inicio";
 // só redesenha quando o conteúdo mudou: assim a luz desliza de um item para o outro em vez de piscar
 function pintar(el,html){ if(el._h!==html){el._h=html;el.innerHTML=html;} return el; }
 const marcarSel=(el,sel,teste)=>{ el.querySelectorAll(sel).forEach(x=>x.classList.toggle("sel",!!teste(x))); };
-const cena=c=>{$("#cena").dataset.c=c; if(c==="ok"||c==="simples")$("#v-ok .ok-box").classList.toggle("noite",c==="ok");};   // sem o salão aceso (falta o sinal), a tela segue o modo claro da marca
-// números que giram até a hora certa
-const rolo=h=>`<span class="sr" aria-label="${esc(h)}">`+[...h].map(c=>c===":"?`<span class="dp">:</span>`:`<span class="rol" aria-hidden="true"><span data-n="${c}" style="transform:translateY(${-c*.94}em)">${"0123456789".split("").map(n=>`<span>${n}</span>`).join("")}</span></span>`).join("")+"</span>";
-function mostrarHora(el,h){
-  const d=el.querySelectorAll(".rol>span");
-  if(d.length===4){ h.replace(":","").split("").forEach((c,i)=>{d[i].style.transform=`translateY(${-c*.94}em)`;}); el.firstChild.setAttribute("aria-label",h); }
-  else el.innerHTML=rolo(h);
-}
 const primeiroNome=()=>{ let p={}; try{p=JSON.parse(localStorage.getItem("ef_cli_perfil")||"{}")||{}}catch(e){} return String(p.nome||"").trim().split(/\s+/)[0]; };
 const diaTxt=d=>d===U.hoje()?"hoje":d===U.addDias(U.hoje(),1)?"amanhã":U.DIAS[U.parse(d).getDay()].toLowerCase()+", "+U.parse(d).getDate();
 const maiusc=t=>t.charAt(0).toUpperCase()+t.slice(1);
@@ -231,7 +232,7 @@ function marca(){
   $("#logoTop").src=C.logo; $("#logoTop").hidden=!C.logo; $("#logoArte").src=C.logoArte; $("#logoArte").alt=C.nome;
   $("#blocoArte").hidden=!C.logoArte; $("#logoArte").onerror=()=>{$("#blocoArte").hidden=true;};
   $("#nomeTop").textContent=C.nome; $("#cidadeTop").textContent=C.cidade; $("#slogan").textContent=C.slogan;
-  $("#heroTitulo").textContent=T.hero_titulo; 
+  $("#heroTitulo").textContent=T.hero_titulo; $("#mastNome").textContent=C.nome; ajustarNome($("#mastNome"));
   $("#titServicos").textContent=T.titulo_servicos; $("#titEquipe").textContent=T.titulo_equipe; $("#rodape").textContent=T.rodape;
   $("#faixa").hidden=!T.aviso_topo; $("#faixa").textContent=T.aviso_topo||"";
   $("#txtEndereco").textContent=C.endereco; $("#lnkMapa").href=C.mapa||("https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(C.endereco));
@@ -270,18 +271,18 @@ function produtos(){
     const q=carrinho[p.id]|0;
     const aviso=`Olá! Vi no app da ${C.nome} que ${p.nome} está esgotado. Me avisa quando chegar?`;
     return `<div class="prod-c ${p.esgotado?"esgotado":""}"><div class="foto">${fotoP(p)}${p.esgotado?`<span class="esg">Esgotado</span>`:""}</div>
-      <div class="txt"><b>${esc(p.nome)}</b>${p.desc?`<small>${esc(p.desc)}</small>`:""}<span class="pr">${U.brl(p.preco)}</span></div>
+      <div class="txt"><b>${esc(p.nome)}</b>${p.desc?`<small>${esc(p.desc)}</small>`:""}<span class="pr">${reais(p.preco)}</span></div>
       ${p.esgotado?(C.whatsapp?`<a class="btn" target="_blank" rel="noopener" href="${esc(BB.linkZap(C.whatsapp,aviso))}">Avise-me</a>`:"")
         :q?stepper(p.id,q):`<button type="button" class="btn" data-mais="${esc(p.id)}">Adicionar</button>`}</div>`;}).join("");
   const it=itensCarrinho();
   $("#soProdutos").innerHTML=it.length&&C.whatsapp?`<a class="btn ghost" style="width:100%;padding:13px" target="_blank" rel="noopener" href="${esc(BB.linkZap(C.whatsapp,msgSoProdutos(it)))}">Só os produtos, pelo WhatsApp</a>`:"";
 }
-function msgSoProdutos(it){ return `Olá! Vi no app da ${C.nome} e quero reservar:\n${it.map(i=>"• "+i.qtd+"x "+i.nome+" ("+U.brl(i.preco*i.qtd)+")").join("\n")}\nTotal: ${U.brl(somaItens(it))}. Posso retirar aí?`; }
+function msgSoProdutos(it){ return `Olá! Vi no app da ${C.nome} e quero reservar:\n${it.map(i=>"• "+i.qtd+"x "+i.nome+" ("+reais(i.preco*i.qtd)+")").join("\n")}\nTotal: ${reais(somaItens(it))}. Posso retirar aí?`; }
 function barraCarrinho(){
   const it=itensCarrinho(), on=it.length>0&&(viewAtual==="inicio"||viewAtual==="produtos");
   $("#carrinhoBar").hidden=!on; document.body.classList.toggle("com-carrinho",on);
   if(!on)return;
-  $("#carTxt").textContent=qtdItens(it)+(qtdItens(it)>1?" produtos":" produto")+" · "+U.brl(somaItens(it));
+  $("#carTxt").textContent=qtdItens(it)+(qtdItens(it)>1?" produtos":" produto")+" · "+reais(somaItens(it));
   $("#carSub").textContent="Retira no seu horário";
 }
 document.addEventListener("click",e=>{
@@ -295,7 +296,7 @@ $("#carAgendar").onclick=()=>ir("agendar");
 function extras(){
   const v=vit().filter(p=>!p.esgotado); $("#blocoExtras").hidden=!v.length; if(!v.length)return;
   $("#escExtras").innerHTML=v.map(p=>{const q=carrinho[p.id]|0;
-    return `<div class="extra-i"><span class="ft">${fotoP(p)}</span><span class="tx"><b>${esc(p.nome)}</b><small>${U.brl(p.preco)}</small></span>${q?stepper(p.id,q,1):`<button type="button" class="add" data-mais="${esc(p.id)}">Adicionar</button>`}</div>`;}).join("");
+    return `<div class="extra-i"><span class="ft">${fotoP(p)}</span><span class="tx"><b>${esc(p.nome)}</b><small>${reais(p.preco)}</small></span>${q?stepper(p.id,q,1):`<button type="button" class="add" data-mais="${esc(p.id)}">Adicionar</button>`}</div>`;}).join("");
 }
 // etapa 2: serviço + produtos = total
 function totalAg(){
@@ -303,53 +304,86 @@ function totalAg(){
   if(!it.length){$("#totalBox").innerHTML="";return;}
   const ps=cfg.modulos().precos_no_app;
   $("#totalBox").innerHTML=`<div class="total-box"><div><span>${esc(s.nome)}</span><b>${ps?precoServTxt(s,esc_barb):""}</b></div>
-    ${it.map(i=>`<div><span>${i.qtd}x ${esc(i.nome)}</span><span style="display:flex;gap:10px;align-items:center;color:var(--text)">${stepper(i.id,i.qtd,1)}<b>${U.brl(i.preco*i.qtd)}</b></span></div>`).join("")}
-    ${ps?`<div class="tot"><span>Total</span><b>${esc_barb&&esc_barb!=="qualquer"||BB.faixaPreco(s)[0]===BB.faixaPreco(s)[1]?U.brl(precoEsc()+somaItens(it)):"a partir de "+U.brl(BB.faixaPreco(s)[0]+somaItens(it))}</b></div>`:""}</div>`;
+    ${it.map(i=>`<div><span>${i.qtd}x ${esc(i.nome)}</span><span style="display:flex;gap:10px;align-items:center;color:var(--text)">${stepper(i.id,i.qtd,1)}<b>${reais(i.preco*i.qtd)}</b></span></div>`).join("")}
+    ${ps?`<div class="tot"><span>Total</span><b>${esc_barb&&esc_barb!=="qualquer"||BB.faixaPreco(s)[0]===BB.faixaPreco(s)[1]?reais(precoEsc()+somaItens(it)):"a partir de "+reais(BB.faixaPreco(s)[0]+somaItens(it))}</b></div>`:""}</div>`;
 }
 
 
 function status(){
   const h=BB.horarioDoDia(U.hoje()), m=U.agoraMin();
-  const el=$("#statusAberto"); let on=false, txt="Fechado agora";
+  let on=false, txt="Fechado agora";
   if(h.aberto){
     const pausa=h.pausaIni&&m>=U.min(h.pausaIni)&&m<U.min(h.pausaFim);
     if(m>=U.min(h.abre)&&m<U.min(h.fecha)&&!pausa){on=true;txt="Aberto até "+h.fecha;}
     else if(pausa) txt="Volta às "+h.pausaFim;
     else if(m<U.min(h.abre)) txt="Abre às "+h.abre;
   }
-  el.classList.toggle("on",on); el.querySelector("span").textContent=txt;
+  document.querySelectorAll(".status-aberto").forEach(el=>{ el.classList.toggle("on",on); el.querySelector("span").textContent=txt; });
 }
 function horas(){
   const hj=new Date().getDay(); const ex=cfg.expediente();
   $("#tabHoras").innerHTML=[1,2,3,4,5,6,0].map(d=>{const e=ex[d]||{};
     return `<tr class="${d===hj?'hoje':''}"><td>${U.DIAS[d]}</td><td>${e.aberto?esc(e.abre)+" às "+esc(e.fecha):"Fechado"}</td></tr>`}).join("");
 }
-const precoTxt=v=>cfg.modulos().precos_no_app?U.brl(v):"";
+const precoTxt=v=>cfg.modulos().precos_no_app?reais(v):"";
 // preço do serviço: o do profissional escolhido, ou a faixa entre os profissionais quando os preços mudam
 const precoServTxt=(s,barbId)=>{ if(!cfg.modulos().precos_no_app)return "";
-  if(barbId&&barbId!=="qualquer"&&BB.fazServico(BB.barbeiro(barbId),s.id))return U.brl(BB.precoServico(s,barbId));
-  const [a,z]=BB.faixaPreco(s); return a===z?U.brl(a):U.brl(a)+" a "+U.brl(z).replace(/^R\$\s*/,""); };
+  if(barbId&&barbId!=="qualquer"&&BB.fazServico(BB.barbeiro(barbId),s.id))return reais(BB.precoServico(s,barbId));
+  const [a,z]=BB.faixaPreco(s); return a===z?reais(a):reais(a)+" a "+reais(z).replace(/^R\$\s*/,""); };
 const compPreco=(s,id)=>{const c=(s.comprimentos||[]).find(x=>x.id===id);return c?Number(c.preco):0;};
 const precoEsc=()=>{const s=BB.servico(esc_serv);if(s&&esc_comp&&Array.isArray(s.comprimentos)&&s.comprimentos.length)return compPreco(s,esc_comp);return s?BB.precoServico(s,esc_barb&&esc_barb!=="qualquer"?esc_barb:null):0;};
 const avatar=b=>b.foto?`<img src="${esc(BB.urlArq(b.foto))}" alt="">`:esc(ini(b.nome));
-async function carregarGaleria(){
-  const bloco=$("#blocoGaleria"); if(!bloco) return;
-  let itens=[]; try{ itens=await BB.galeria(); }catch(e){ itens=[]; }
-  itens=(itens||[]).filter(g=>/^https:\/\//.test(g.foto_url||""));
-  bloco.hidden=!itens.length; if(!itens.length) return;
-  pintar($("#listaGaleria"), itens.map(g=>`<figure class="foto-gal"><img src="${esc(g.foto_url)}" alt="${esc(g.legenda||g.servico_nome||'Trabalho feito no salão')}" loading="lazy" onerror="this.closest('figure').hidden=true"><figcaption>${esc(g.legenda||g.servico_nome||"")}</figcaption></figure>`).join(""));
+const minTxt=m=>m<60?m+" min":Math.floor(m/60)+"h"+(m%60?U.pad(m%60):"");
+const temComp=s=>!!(s&&Array.isArray(s.comprimentos)&&s.comprimentos.length);
+// preço que aparece antes de escolher o comprimento
+const precoDesde=s=>!cfg.modulos().precos_no_app||!s?"":temComp(s)?"desde "+reais(Math.min(...s.comprimentos.map(c=>+c.preco||0))):precoServTxt(s);
+// o nome do salão ocupa a largura toda, como título de revista; nome comprido quebra em duas linhas
+function ajustarNome(el){
+  const larg=el.parentNode.clientWidth-32; if(larg<=0)return;
+  el.style.whiteSpace="nowrap"; el.style.fontSize="100px"; let f=Math.min(+el.dataset.max||74,100*larg/Math.max(1,el.scrollWidth));
+  if(f<42&&/\s/.test(el.textContent.trim())){ el.style.whiteSpace="normal"; f=Math.min(50,f*1.75); }
+  el.style.fontSize=f.toFixed(1)+"px";
 }
+document.fonts&&document.fonts.ready.then(()=>{luzTab();document.querySelectorAll(".mast>b,.capa-r .nome").forEach(ajustarNome);});
+addEventListener("resize",()=>document.querySelectorAll(".mast>b,.capa-r .nome").forEach(ajustarNome));
+
+/* ---------- trabalhos publicados: a frente do app e a aba Trabalhos ---------- */
+const chaveGal=()=>"ef_gal_"+(C.id||"");
+let galeria=null, obraEsc=null;   // obraEsc: a foto que a cliente quis ("Quero esse")
+const simples=t=>String(t||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim();
+const servDaFoto=g=>cfg.servicos().find(s=>simples(s.nome)===simples(g.servico_nome))||null;
+const fotoOk=u=>/^(https:\/\/|blob:|data:image\/)/.test(u||"")||String(u||"").startsWith(location.origin+"/");
+const obras=()=>(galeria||[]).map(g=>{const s=servDaFoto(g);return{id:String(g.id),foto:g.foto_url,serv:s,titulo:g.legenda||g.servico_nome||"Feito aqui"};});
+const fotoDe=servId=>{ const o=obraEsc&&(!servId||!obraEsc.serv||obraEsc.serv.id===servId)?obraEsc:obras().find(x=>x.serv&&x.serv.id===servId); return o?o.foto:BB.fotoCasa(); };
+function lerGaleria(){ if(galeria===null)try{galeria=JSON.parse(localStorage.getItem(chaveGal())||"null");}catch(e){} }
+async function carregarGaleria(){
+  let itens=null; try{ itens=await BB.galeria(); }catch(e){}
+  if(!itens)return;
+  galeria=itens.filter(g=>fotoOk(g.foto_url)); try{localStorage.setItem(chaveGal(),JSON.stringify(galeria));}catch(e){}
+  $("#tabTrabalhos").hidden=!galeria.length; luzTab();
+  if(viewAtual==="inicio")vaga(); if(viewAtual==="trabalhos")desenharTrabalhos();
+}
+function desenharTrabalhos(){
+  pintar($("#listaGaleria"),obras().map(o=>`<button class="foto-gal" data-obra="${esc(o.id)}"><img src="${esc(o.foto)}" alt="" loading="lazy" onerror="this.closest('button').hidden=true"><b>${esc(o.titulo)}</b><span>${o.serv?esc((simples(o.titulo)!==simples(o.serv.nome)?o.serv.nome+(precoDesde(o.serv)?", ":""):"")+precoDesde(o.serv)):""}</span></button>`).join(""));
+}
+function quero(id){ const o=obras().find(x=>x.id===id); if(!o)return ir("agendar"); obraEsc=o; if(o.serv){ if(esc_serv!==o.serv.id)esc_comp=null; esc_serv=o.serv.id; } ir("agendar"); }
+document.addEventListener("click",e=>{
+  const v=e.target.closest("[data-vaga]"), o=e.target.closest("[data-obra]");
+  if(v){ const x=vagas[v.dataset.vaga]; if(!x)return; obraEsc=x.obra; esc_serv=x.serv; esc_comp=null; if(temComp(BB.servico(x.serv)))return ir("agendar");
+    esc_barb=x.barb; esc_dia=x.d; esc_hora=null; ir("agendar"); etapa(2); segurar(x.hora); }
+  else if(o)quero(o.dataset.obra);
+});
 function inicio(){
-  marca(); status(); horas(); carregarGaleria();
-  pintar($("#listaServicos"),cfg.servicos().map(s=>`<button class="serv" data-ini-s="${esc(s.id)}"><div><div class="nome">${esc(s.nome)}</div><div class="desc">${esc(s.desc||"")}</div></div>
-    <div class="preco"><b>${precoServTxt(s)}</b><small>${s.duracao} min</small></div></button>`).join(""));
+  marca(); status(); horas(); lerGaleria(); carregarGaleria();
+  pintar($("#listaServicos"),cfg.servicos().map(s=>`<button class="serv" data-ini-s="${esc(s.id)}"><div><div class="nome">${esc(s.nome)}</div><div class="desc">${minTxt(s.duracao)}${s.desc?". "+esc(s.desc):""}</div></div>
+    <div class="preco"><b>${precoDesde(s)}</b></div></button>`).join(""));
   pintar($("#listaEquipe"),cfg.barbeiros().map(b=>`<div class="barb"><div class="av">${avatar(b)}</div><b>${esc(b.nome)}</b><small>${esc(b.especialidade||"")}</small>${cfg.modulos().escolher_barbeiro?`<button class="btn agb" data-ini-b="${esc(b.id)}" aria-label="Agendar com ${esc(b.nome)}">Agendar</button>`:""}</div>`).join(""));
   vaga();
   if(window.EFSinal)EFSinal.inicio();
   instalar();
 }
 
-/* ---------- a primeira coisa da tela: o seu horário ou a próxima cadeira livre ---------- */
+/* ---------- a primeira coisa da tela: os trabalhos do salão, cada um com o próximo horário livre ---------- */
 // serviço da frente: o último que o cliente fez (se ainda existir) ou o primeiro da lista
 function servFrente(){
   const u=meusCache.filter(a=>a.status!=="cancelado").sort((a,b)=>(b.data+b.hora).localeCompare(a.data+a.hora))[0];
@@ -359,30 +393,33 @@ function proximaVaga(serv,barb,de){
   for(let i=de||0;i<C.diasAgenda;i++){const d=U.addDias(U.hoje(),i),l=BB.horariosLivres(d,serv,barb);if(l.length)return{d,hora:l[0].hora,barb:l[0].barbeiros[0]};}
   return null;
 }
-let vagaAtual=null;
+let vagas=[];
 function vaga(){
-  const T=cfg.textos(), M=cfg.modulos(), nome=primeiroNome(), el=$("#vaga"), bt=$("#heroBotao"), ot=$("#btnOutros");
-  const oi=nome?esc(nome)+", ":"", cap=t=>oi?oi+t:maiusc(t);
+  const M=cfg.modulos(), T=cfg.textos(), nome=primeiroNome(), bp=$("#mastProx");
   const prox=meusCache.filter(a=>a.status==="agendado"&&(a.data>U.hoje()||(a.data===U.hoje()&&U.min(a.hora)>=U.agoraMin()-30))).sort((a,b)=>(a.data+a.hora).localeCompare(b.data+b.hora))[0];
-  const s=servFrente(); vagaAtual=null; bt.classList.remove("carrega"); bt.disabled=false;
-  if(prox){
-    pintar(el,`<p>${cap("seu horário é "+esc(diaTxt(prox.data))+" às")}</p><div class="num">${rolo(prox.hora)}</div><p>${esc(prox.servicoNome)} com ${esc((BB.barbeiro(prox.barbeiroId)||{}).nome||"")}</p>`);
-    bt.textContent="Ver meu horário"; bt.onclick=()=>ir("meus"); ot.textContent="Marcar outro horário"; ot.onclick=()=>ir("agendar"); ot.hidden=false; return;
-  }
-  bt.textContent=T.botao_agendar; bt.onclick=()=>ir("agendar"); ot.hidden=true;
-  if(!s){ pintar(el,`<div class="num txt">${esc(C.nome)}</div>`); return; }
-  if(!PREVIA&&!BB.ocupacoesProntas){ pintar(el,`<p>${cap("procurando a próxima cadeira livre")}</p><div class="num espera">${rolo("00:00")}</div><p>&nbsp;</p>`); return; }
-  const v=proximaVaga(s.id,"qualquer");
-  if(!v){ pintar(el,`<div class="num txt">Agenda cheia por enquanto</div><p>Não há horário livre nos próximos dias.${C.whatsapp?" Chame a gente no WhatsApp.":""}</p>`); return; }
-  const um=M.escolher_barbeiro?BB.barbeiro(v.barb):null, preco=precoServTxt(s,um?um.id:null);
-  pintar(el,`<p>${cap("tem lugar "+esc(diaTxt(v.d))+" às")}</p><div class="num">${rolo(v.hora)}</div>${um&&M.equipe_no_app?`<p>com ${esc(um.nome)}</p>`:""}
-    <button class="lnk" id="vagaTroca">${esc(s.nome)}, ${s.duracao} min${preco?", "+preco:""}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>`);
-  vagaAtual={d:v.d,hora:v.hora,serv:s.id,barb:um?um.id:"qualquer"};
-  $("#vagaTroca").onclick=()=>{esc_serv=s.id;ir("agendar");};
-  bt.textContent="Reservar "+v.hora;
-  bt.onclick=()=>{ const x=vagaAtual; if(!x)return ir("agendar"); esc_serv=x.serv; esc_barb=x.barb; esc_dia=x.d; esc_hora=null; ir("agendar"); etapa(2,true); segurar(x.hora); };
-  ot.textContent="Ver outros horários"; ot.hidden=false; ot.onclick=()=>{ esc_serv=s.id; esc_barb="qualquer"; esc_dia=v.d; esc_hora=null; ir("agendar"); etapa(2,true); };
+  bp.hidden=!prox; if(prox)bp.textContent=(nome?nome+", seu":"Seu")+" horário é "+diaTxt(prox.data)+" às "+prox.hora;
+  // sem trabalhos publicados ainda, a frente é a foto da casa com o próximo horário livre
+  const reais=obras().slice(0,5), sf=servFrente(), l=reais.length?reais:[{id:"",foto:BB.fotoCasa(),serv:sf,titulo:T.hero_titulo,casa:true}];
+  $("#mote").hidden=!reais.length;
+  const pronto=PREVIA||BB.ocupacoesProntas; vagas=[];
+  pintar($("#slides"),l.map((o,i)=>{
+    const s=o.serv, v=s&&pronto?proximaVaga(s.id,"qualquer"):null, pb=s?precoDesde(s):"";
+    if(v)vagas[i]={d:v.d,hora:v.hora,serv:s.id,barb:M.escolher_barbeiro?v.barb:"qualquer",obra:o.casa?null:o};
+    const quem=v&&M.escolher_barbeiro&&M.equipe_no_app?BB.barbeiro(v.barb):null;
+    const det=!s?(C.slogan||""):(simples(s.nome)===simples(o.titulo)?minTxt(s.duracao)+(s.desc?". "+s.desc:""):s.nome+", "+minTxt(s.duracao));
+    return `<article class="pagina">${`<img src="${esc(o.foto)}" alt="" ${i?'loading="lazy"':'fetchpriority="high"'} decoding="async" onerror="this.src='${esc(BB.fotoCasa())}';this.onerror=null">`}<div class="legenda"><h2>${esc(o.titulo)}</h2><p>${esc(det)}${det&&!/[.!?]$/.test(det)?".":""}</p>
+      ${v?`<button class="tem" data-vaga="${i}">Tem lugar ${esc(diaTxt(v.d))} às ${v.hora}${quem?" com "+esc(quem.nome.split(" ")[0]):""}</button>`:`<p class="tem">${!s?"":pronto?"Sem horário livre nos próximos dias.":"Vendo os horários livres"}</p>`}
+      <button class="btn prim cta par" ${o.casa?'data-ir="agendar"':`data-obra="${esc(o.id)}"`}><b>${o.casa?esc(T.botao_agendar):"Quero esse"}</b><span>${pb}</span></button></div></article>`;}).join(""));
+  const n=l.length; pintar($("#tracos"),n>1?"<i></i>".repeat(n):""); naFoto();
 }
+$("#mastProx").onclick=()=>ir("meus");
+$("#mastStatus").onclick=()=>$("#onde").scrollIntoView({behavior:"smooth"});
+// em cima das fotos o menu fica transparente; os traços mostram em que página está
+function naFoto(){
+  const f=$("#feed"), on=viewAtual==="inicio"&&scrollY<f.offsetHeight-innerHeight*.75; document.body.classList.toggle("na-foto",on);
+  if(on){ const k=Math.round(scrollY/Math.max(1,f.offsetHeight/Math.max(1,$("#slides").children.length))); $("#tracos").querySelectorAll("i").forEach((x,i)=>x.classList.toggle("on",i===k)); }
+}
+{ let q=0; addEventListener("scroll",()=>{ if(!q)q=requestAnimationFrame(()=>{q=0;naFoto();}); },{passive:true}); }
 
 /* ---------- "adicionar à tela inicial" (opcional, nunca obrigatório) ---------- */
 let pedidoInstalar=null;
@@ -405,43 +442,46 @@ function ir(v){
   if(viewAtual==="agendar"&&v!=="agendar"&&v!=="ok"){pararSegura();BB.liberarReserva();esc_hora=null;}
   viewAtual=v;
   if(v==="produtos"&&!vit().length)v="inicio";
-  ["inicio","agendar","ok","meus","produtos","lembrete"].forEach(x=>$("#v-"+x).hidden=x!==v);
+  ["inicio","trabalhos","agendar","ok","meus","produtos","lembrete"].forEach(x=>$("#v-"+x).hidden=x!==v);
   document.querySelectorAll("nav.tabs button").forEach(b=>b.classList.toggle("on",b.dataset.ir===v||(v==="ok"&&b.dataset.ir==="agendar")));
   document.body.classList.toggle("em-inicio",v==="inicio"); document.body.classList.toggle("sem-dock",v==="agendar"||v==="ok"); document.body.classList.toggle("sem-topo",v==="agendar"||v==="ok");
-  cena(v==="inicio"?"inicio":v==="agendar"?"agendar":v==="ok"&&!okSemLuz?"ok":"simples");
-  if(v==="inicio")inicio(); if(v==="lembrete"){marca();status();desenharLink();} if(v==="agendar")etapa(1); if(v==="meus")listaMeus(); if(v==="produtos"){marca();produtos();}
+  document.documentElement.classList.toggle("folheia",v==="inicio");
+  if(v==="inicio")inicio(); if(v==="trabalhos"){marca();status();lerGaleria();desenharTrabalhos();carregarGaleria();} if(v==="lembrete"){marca();status();desenharLink();} if(v==="agendar")etapa(1); if(v==="meus")listaMeus(); if(v==="produtos"){marca();produtos();}
   barraCarrinho(); luzTab();
-  window.scrollTo(0,0);
+  window.scrollTo(0,0); naFoto();
 }
 // a luz da barra de baixo anda até a aba aberta
 function luzTab(){ const b=document.querySelector("nav.tabs button.on"), f=$("#focoTab"); if(!b||!f||!b.offsetWidth)return; f.style.width=b.offsetWidth+"px"; f.style.transform=`translateX(${b.offsetLeft}px)`; }
 addEventListener("resize",luzTab);
-document.addEventListener("click",e=>{const b=e.target.closest("[data-ir]"); if(b){ir(b.dataset.ir);}});
-// a foto da capa escurece conforme a página sobe
-{ let q=0; addEventListener("scroll",()=>{ if(q)return; q=requestAnimationFrame(()=>{q=0; $("#cena").style.setProperty("--veu",viewAtual==="inicio"?Math.min(.9,Math.max(0,scrollY)/430).toFixed(3):0);}); },{passive:true}); }
+document.addEventListener("click",e=>{const b=e.target.closest("[data-ir]"); if(b){ if(b.closest("nav.tabs"))obraEsc=null; ir(b.dataset.ir);}});
 
 /* ---------- etapa 1 ---------- */
-function etapa(n,direto){
+function etapa(n){
   if(n===1&&BB.minhaReserva){pararSegura();BB.liberarReserva();esc_hora=null;}
-  $("#etapa1").hidden=n!==1; $("#etapa2").hidden=n!==2; cena(n===1?"agendar":"hora");
-  if(n===1)render1(); else { $("#cena").classList.add("perto"); resumoDados(); render2(); }
+  $("#etapa1").hidden=n!==1; $("#etapa2").hidden=n!==2;
+  if(n===1)render1(); else { resumoDados(); render2(); }
   window.scrollTo(0,0);
 }
+const sinalDe=s=>{ const v=window.EFSinal&&s?EFSinal.valorPara(temComp(s)&&esc_comp?compPreco(s,esc_comp):BB.precoServico(s)):0; return v||0; };
 function render1(){
-  const el=pintar($("#escServico"),cfg.servicos().map(s=>`<button class="serv" data-s="${esc(s.id)}">
-    <div><div class="nome">${esc(s.nome)}</div><div class="desc">${s.duracao} min${s.desc?", "+esc(s.desc.charAt(0).toLowerCase()+s.desc.slice(1).replace(/\.$/,"")):""}</div></div><div class="preco"><b>${s.id===esc_serv&&esc_comp&&Array.isArray(s.comprimentos)&&s.comprimentos.some(c=>c.id===esc_comp)?U.brl(compPreco(s,esc_comp)):precoServTxt(s,esc_barb)}</b></div></button>`).join(""));
-  marcarSel(el,".serv",x=>x.dataset.s===esc_serv); el.classList.toggle("tem-sel",!!esc_serv);
-  const on=el.querySelector(".sel"), f=$("#focoServ"); f.style.opacity=on?1:0; if(on){f.style.transform=`translateY(${on.offsetTop}px)`;f.style.height=on.offsetHeight*1.5+"px";}
+  const s=BB.servico(esc_serv), comps=temComp(s)?s.comprimentos:[], daFoto=s&&obraEsc&&obraEsc.serv&&obraEsc.serv.id===s.id&&simples(obraEsc.titulo)!==simples(s.nome);
+  const ff=$("#fotoEsc"), src=fotoDe(esc_serv); if(ff.dataset.src!==src){ ff.dataset.src=src; ff.querySelectorAll("img").forEach(x=>x.remove()); ff.insertAdjacentHTML("afterbegin",`<img src="${esc(src)}" alt="">`); }
+  $("#titEsc").textContent=!s?(obraEsc?obraEsc.titulo:"O que vai ser hoje?"):daFoto?obraEsc.titulo:s.nome;
+  $("#subEsc").textContent=!s?(obraEsc?"Escolha abaixo o serviço que combina com essa foto.":""):(daFoto?s.nome+", ":"")+minTxt(s.duracao)+(s.desc?". "+s.desc:"");
+  const ec=$("#escComp"); ec.hidden=!comps.length;
+  pintar(ec,comps.map((c,i)=>`<button class="comp" data-c="${esc(c.id)}" type="button"><i style="height:${Math.round(24+54*(comps.length>1?i/(comps.length-1):.5))}px"></i><b>${esc(c.nome)}</b><span>${cfg.modulos().precos_no_app?reais(Number(c.preco)):""}</span></button>`).join(""));
+  marcarSel(ec,".comp",x=>x.dataset.c===esc_comp);
+  const sn=sinalDe(s); $("#sinalEsc").innerHTML=sn?`<p class="sn">Sinal de ${reais(sn)} por Pix garante a hora. O resto, no salão.</p>`:"";
+  $("#titLista").hidden=!s;
+  pintar($("#escServico"),cfg.servicos().filter(x=>x.id!==esc_serv).map(x=>`<button class="serv" data-s="${esc(x.id)}"><div><div class="nome">${esc(x.nome)}</div><div class="desc">${minTxt(x.duracao)}</div></div><div class="preco"><b>${temComp(x)?precoDesde(x):precoServTxt(x,esc_barb)}</b></div></button>`).join(""));
   const fazem=cfg.barbeiros().filter(b=>!esc_serv||BB.fazServico(b,esc_serv));
   if(esc_barb&&esc_barb!=="qualquer"&&esc_serv&&!fazem.some(b=>b.id===esc_barb))esc_barb="qualquer";
   const eb=pintar($("#escBarbeiro"),[{id:"qualquer",nome:"Qualquer um",especialidade:"O primeiro livre"}].concat(fazem).map(b=>
-    `<button class="barb" data-b="${esc(b.id)}"><div class="av">${b.id==="qualquer"?ICO_GENTE:avatar(b)}</div><b>${esc(b.nome)}</b><small>${esc(b.especialidade||"")}</small>${b.id!=="qualquer"&&esc_serv&&cfg.modulos().precos_no_app?`<small class="pr-b">${U.brl(BB.precoServico(esc_serv,b.id))}</small>`:""}</button>`).join(""));
+    `<button class="barb" data-b="${esc(b.id)}"><div class="av">${b.id==="qualquer"?ICO_GENTE:avatar(b)}</div><b>${esc(b.nome)}</b><small>${esc(b.especialidade||"")}</small>${b.id!=="qualquer"&&esc_serv&&cfg.modulos().precos_no_app?`<small class="pr-b">${reais(BB.precoServico(esc_serv,b.id))}</small>`:""}</button>`).join(""));
   marcarSel(eb,".barb",x=>x.dataset.b===esc_barb);
-  const sc=BB.servico(esc_serv), comps=sc&&Array.isArray(sc.comprimentos)?sc.comprimentos:[];
-  const ec=ECOMP||(ECOMP=$("#escComp")); ec.hidden=!comps.length;
-  if(comps.length&&on) on.after(ec);            // o escolhido de comprimento aparece logo abaixo do serviço
-  if(comps.length) ec.innerHTML='<div class="rot-c">Comprimento do cabelo</div>'+comps.map(c=>`<button class="chip-c${c.id===esc_comp?" sel":""}" data-c="${esc(c.id)}" type="button">${esc(c.nome)} · ${U.brl(Number(c.preco))}</button>`).join("");
-  $("#btnEtapa2").disabled=!esc_serv||(comps.length>0&&!comps.some(c=>c.id===esc_comp));
+  const falta=comps.length>0&&!comps.some(c=>c.id===esc_comp), bt=$("#btnEtapa2");
+  bt.disabled=!s||falta; bt.classList.toggle("par",!bt.disabled);
+  bt.innerHTML=!s?"Escolha um serviço":falta?"Escolha o comprimento":`<b>Escolher horário</b><span>${!cfg.modulos().precos_no_app?"":comps.length?reais(compPreco(s,esc_comp)):precoServTxt(s,esc_barb)}</span>`;
   extras();
 }
 const ICO_GENTE='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="8.5" r="3.2"/><path d="M3 19c.6-3.200 2.900-4.700 6-4.700s5.400 1.500 6 4.700M15.500 5.700a3.200 3.200 0 0 1 0 5.700M17.500 14.800c2 .6 3.200 2 3.500 4.200"/></svg>';
@@ -452,10 +492,10 @@ function resumoDados(abrir){
   r.innerHTML=`<div>${esc(n)}<small>${esc(f)}</small></div><button class="lnk" type="button">Trocar</button>`;
   r.querySelector("button").onclick=()=>{resumoDados(true);$("#fNome").focus();};
 }
-$("#listaServicos").onclick=e=>{const b=e.target.closest("[data-ini-s]");if(!b)return;esc_serv=b.dataset.iniS;ir("agendar");};
+$("#listaServicos").onclick=e=>{const b=e.target.closest("[data-ini-s]");if(!b)return;obraEsc=null;if(esc_serv!==b.dataset.iniS)esc_comp=null;esc_serv=b.dataset.iniS;ir("agendar");};
 $("#listaEquipe").onclick=e=>{const b=e.target.closest("[data-ini-b]");if(!b)return;esc_barb=b.dataset.iniB;ir("agendar");};
-$("#escServico").onclick=e=>{const c=e.target.closest("[data-c]");if(c){esc_comp=c.dataset.c;render1();return;}
-  const b=e.target.closest("[data-s]");if(!b)return;if(b.dataset.s!==esc_serv)esc_comp=null;esc_serv=b.dataset.s;render1();};
+$("#escComp").onclick=e=>{const c=e.target.closest("[data-c]");if(c){esc_comp=c.dataset.c;render1();}};
+$("#escServico").onclick=e=>{const b=e.target.closest("[data-s]");if(!b)return; if(obraEsc&&obraEsc.serv)obraEsc=null; esc_comp=null; esc_serv=b.dataset.s; render1(); scrollTo({top:0,behavior:"smooth"});};
 $("#escBarbeiro").onclick=e=>{const b=e.target.closest("[data-b]");if(!b)return;esc_barb=b.dataset.b;render1();};
 $("#btnEtapa2").onclick=()=>{esc_hora=null;etapa(2);};
 $("#btnVoltar").onclick=()=>etapa(1);
@@ -465,41 +505,44 @@ function render2(){
   const s=BB.servico(esc_serv), b=BB.barbeiro(esc_barb);
   if(!s){etapa(1);return;}
   if(Array.isArray(s.comprimentos)&&s.comprimentos.length&&!s.comprimentos.some(c=>c.id===esc_comp)){etapa(1);return;}   // escolha o comprimento antes do horário
-  const pr=Array.isArray(s.comprimentos)&&s.comprimentos.length?U.brl(compPreco(s,esc_comp)):precoServTxt(s,esc_barb);
-  $("#resumoEsc").textContent=s.nome+", "+s.duracao+" min"+(pr?", "+pr:"");
+  const pr=Array.isArray(s.comprimentos)&&s.comprimentos.length?reais(compPreco(s,esc_comp)):precoServTxt(s,esc_barb);
+  $("#resumoEsc").textContent=s.nome+", "+minTxt(s.duracao)+(pr?", "+pr:"");
   const dias=[]; for(let i=0;i<C.diasAgenda;i++){const d=U.addDias(U.hoje(),i);dias.push({d,n:BB.horariosLivres(d,esc_serv,esc_barb).length});}
   if(!esc_dia||!dias.find(x=>x.d===esc_dia&&x.n)){const p=dias.find(x=>x.n);if(!esc_hora)esc_dia=p?p.d:null;}
   const ed=pintar($("#escDia"),dias.map(x=>{const dt=U.parse(x.d);
-    return `<button class="dia-b" data-d="${x.d}" ${x.n||x.d===esc_dia?'':'disabled'}><small>${x.d===U.hoje()?'hoje':U.DIAS_C[dt.getDay()].toLowerCase()}</small><b>${dt.getDate()}</b><span>${x.n?String(U.MESES[dt.getMonth()]).slice(0,3).toLowerCase():BB.horarioDoDia(x.d).aberto?'cheio':'fechado'}</span></button>`}).join(""));
+    return `<button class="dia-b" data-d="${x.d}" ${x.n||x.d===esc_dia?'':'disabled'}><small>${x.d===U.hoje()?'hoje':U.DIAS_C[dt.getDay()].toLowerCase()}</small><b>${dt.getDate()}</b><span class="sr-so">${x.n?"":BB.horarioDoDia(x.d).aberto?'cheio':'fechado'}</span></button>`}).join(""));
   marcarSel(ed,".dia-b",x=>x.dataset.d===esc_dia); mostrarDia();
+  const quem=cfg.modulos().escolher_barbeiro?cfg.barbeiros().filter(b=>BB.fazServico(b,esc_serv)):[]; $("#escProf").hidden=quem.length<2;
+  marcarSel(pintar($("#escProf"),[{id:"qualquer",nome:"Todas"}].concat(quem).map(b=>`<button data-p="${esc(b.id)}">${esc(b.nome.split(" ")[0])}</button>`).join("")),"button",x=>x.dataset.p===esc_barb);
   renderHoras(); totalAg();
   if(window.EFSinal)EFSinal.etapa2(s);   // sinal por Pix (sinal.js): aviso antes de confirmar
 }
 // traz o dia escolhido para dentro da faixa
 function mostrarDia(){ const f=$("#escDia"), x=f.querySelector(".sel"); if(x&&(x.offsetLeft-f.scrollLeft>f.clientWidth-80||x.offsetLeft<f.scrollLeft))f.scrollTo({left:x.offsetLeft-f.offsetLeft-80,behavior:"smooth"}); }
-// o número grande: a hora escolhida ou, apagada, a primeira livre do dia
-function horaGrande(l){
-  const el=$("#horaGrande"), lg=$("#horaLeg"), r=BB.minhaReserva, b=BB.barbeiro(esc_hora&&r?r.barbeiro_id:esc_barb);
-  const h=esc_hora||(l&&l[0]&&l[0].hora);
-  el.className="num"+(h?(esc_hora?"":" fraco"):" txt");
-  if(h)mostrarHora(el,h); else el.textContent=esc_dia?"Lotado":"";
-  lg.innerHTML=esc_dia?`${esc(maiusc(diaTxt(esc_dia)))}<br><span class="muted">${esc_hora?(b?"com "+esc(b.nome):""):h?"toque na hora":""}</span>`:"";
+// o dia em número grande e, embaixo dele, a hora escolhida
+function diaGrande(){
+  const r=BB.minhaReserva, b=BB.barbeiro(esc_hora&&r?r.barbeiro_id:esc_barb), dt=esc_dia&&U.parse(esc_dia);
+  $("#diaNum").textContent=dt?dt.getDate():""; $("#diaNome").textContent=!dt?"Agenda cheia":esc_dia===U.hoje()?"Hoje":esc_dia===U.addDias(U.hoje(),1)?"Amanhã":U.DIAS[dt.getDay()];
+  $("#diaMes").textContent=dt?MES[dt.getMonth()]:""; $("#horaLeg").textContent=esc_hora?esc_hora+(b?" com "+b.nome.split(" ")[0]:""):dt?"Toque na hora":"";
 }
+$("#escProf").onclick=e=>{const b=e.target.closest("[data-p]");if(!b||b.dataset.p===esc_barb)return; if(BB.minhaReserva){pararSegura();BB.liberarReserva();} esc_barb=b.dataset.p; esc_hora=null; render2();};
 function renderHoras(){
-  if(!PREVIA&&!BB.ocupacoesProntas){$("#escHora").innerHTML=`<div class="sk" style="height:14px;width:30%;margin:18px 0 10px"></div><div class="horarios">${'<div class="sk" style="height:52px;border-radius:17px"></div>'.repeat(12)}</div>`;$("#escHora")._h=null;$("#horaGrande").className="num txt";$("#horaGrande").textContent="";$("#btnConfirmar").disabled=true;return;}
-  if(!esc_dia){pintar($("#escHora"),`<div class="vazio"><strong>Agenda cheia por enquanto.</strong>Não há horário livre nos próximos dias.${C.whatsapp?" Chame a gente no WhatsApp.":""}</div>`);horaGrande();return valida();}
+  if(!PREVIA&&!BB.ocupacoesProntas){$("#escHora").innerHTML=`<div class="sk" style="height:14px;width:30%;margin:18px 0 10px"></div><div class="horarios">${'<div class="sk" style="height:44px"></div>'.repeat(12)}</div>`;$("#escHora")._h=null;diaGrande();$("#btnConfirmar").disabled=true;return;}
+  if(!esc_dia){pintar($("#escHora"),`<div class="vazio"><strong>Agenda cheia por enquanto.</strong>Não há horário livre nos próximos dias.${C.whatsapp?" Chame a gente no WhatsApp.":""}</div>`);diaGrande();return valida();}
   const l=BB.horariosLivres(esc_dia,esc_serv,esc_barb);
   // o horário que EU estou segurando continua aparecendo para mim
   if(esc_hora&&BB.minhaReserva&&!l.find(x=>x.hora===esc_hora))l.push({hora:esc_hora,barbeiros:[BB.minhaReserva.barbeiro_id]}),l.sort((a,b)=>a.hora.localeCompare(b.hora));
   if(esc_hora&&!l.find(x=>x.hora===esc_hora))esc_hora=null;
   const grupos=[["Manhã",0,720],["Tarde",720,1080],["Noite",1080,1440]];
-  let k=0; const px=l.length?null:proximaVaga(esc_serv,esc_barb);
+  const px=l.length?null:proximaVaga(esc_serv,esc_barb), livre=new Set(l.map(x=>x.hora));
+  // os horários ocupados aparecem riscados: dá para ver o dia inteiro
+  const td=BB.horariosDoDia?BB.horariosDoDia(esc_dia,esc_serv,esc_barb):[], lista=td.length&&td.length<=30?[...new Set(td.concat([...livre]))].sort():[...livre];
   const eh=pintar($("#escHora"),l.length?grupos.map(([t,a,z])=>{
-    const g=l.filter(x=>U.min(x.hora)>=a&&U.min(x.hora)<z); if(!g.length)return"";
-    return `<p class="per">${t}</p><div class="horarios">${g.map(x=>`<button class="hora-b" style="--k:${Math.min(k++,14)}" data-h="${x.hora}">${x.hora}</button>`).join("")}</div>`}).join("")
+    const g=lista.filter(h=>U.min(h)>=a&&U.min(h)<z); if(!g.some(h=>livre.has(h)))return"";
+    return `<div class="periodo"><h3>${t}</h3><div class="horarios">${g.map(h=>livre.has(h)?`<button class="hora-b" data-h="${h}">${h}</button>`:`<s class="hora-b" aria-label="${h} ocupado">${h}</s>`).join("")}</div></div>`}).join("")
       :`<div class="vazio"><strong>${esc(maiusc(diaTxt(esc_dia)))} já está cheio.</strong>${px?`O próximo horário livre é ${esc(diaTxt(px.d))}, às ${px.hora}.<br><button class="btn" data-vai-dia="${px.d}">Ir para ${esc(diaTxt(px.d))}</button>`:"Escolha outro dia."}</div>`);
-  marcarSel(eh,".hora-b",x=>x.dataset.h===esc_hora); eh.querySelectorAll(".hora-b").forEach(x=>{x.disabled=false;x.classList.remove("pega");});
-  horaGrande(l);
+  marcarSel(eh,".hora-b",x=>x.dataset.h===esc_hora); eh.querySelectorAll("button.hora-b").forEach(x=>{x.disabled=false;x.classList.remove("pega");});
+  diaGrande();
   valida();
 }
 function escolherDia(d){
@@ -514,8 +557,7 @@ $("#escHora").onclick=e=>{
 // segura o horário por 5 minutos no banco enquanto o cliente confirma
 async function segurar(h){
   if(PREVIA){esc_hora=h;renderHoras();return;}
-  document.querySelectorAll(".hora-b").forEach(x=>{x.disabled=true;x.classList.toggle("pega",x.dataset.h===h);});
-  mostrarHora($("#horaGrande"),h);
+  document.querySelectorAll("button.hora-b").forEach(x=>{x.disabled=true;x.classList.toggle("pega",x.dataset.h===h);});
   try{
     pararSegura();
     await BB.reservar(esc_serv,esc_barb,esc_dia,h,esc_comp);
@@ -531,7 +573,7 @@ async function segurar(h){
 // alguém pegou o horário um segundo antes: mostra os mais perto que sobraram
 function jaFoi(h){
   const m=U.min(h), l=BB.horariosLivres(esc_dia,esc_serv,esc_barb).filter(x=>x.hora!==h).sort((a,b)=>Math.abs(U.min(a.hora)-m)-Math.abs(U.min(b.hora)-m)).slice(0,3).sort((a,b)=>a.hora.localeCompare(b.hora));
-  const s=folha(`<h3>Outra pessoa pegou às ${esc(h)} agora há pouco.</h3><p>${l.length?"Os mais perto que sobraram:":"Não sobrou outro horário nesse dia."}</p>${l.length?`<div class="horarios">${l.map((x,i)=>`<button class="hora-b" style="--k:${i*3}" data-alt="${x.hora}">${x.hora}</button>`).join("")}</div>`:""}<button class="btn ghost" data-fecha>Escolher outro</button>`);
+  const s=folha(`<h3>Outra pessoa pegou às ${esc(h)} agora há pouco.</h3><p>${l.length?"Os mais perto que sobraram:":"Não sobrou outro horário nesse dia."}</p>${l.length?`<div class="horarios">${l.map((x,i)=>`<button class="hora-b" data-alt="${x.hora}">${x.hora}</button>`).join("")}</div>`:""}<button class="btn ghost" data-fecha>Escolher outro</button>`);
   s.querySelectorAll("[data-alt]").forEach(b=>b.onclick=()=>{s.fechar();segurar(b.dataset.alt);});
 }
 function iniciarSegura(){
@@ -578,22 +620,24 @@ $("#btnConfirmar").onclick=async()=>{
   const pa=(Array.isArray(a.produtos)?a.produtos:[]).map(i=>({nome:i.nome,preco:+i.preco||0,qtd:+i.qtd||1}));
   const ag={cliente:nome,servicoNome:a.servico_nome,barbeiroId:a.barbeiro_id,data:a.data,hora:a.hora,preco:a.preco};
   $("#ticket").innerHTML=`<div><span>Quando</span><b>${esc(maiusc(diaTxt(a.data)))}, ${esc(String(a.hora).slice(0,5))}</b></div><div><span>Com</span><b>${esc(b.nome)}</b></div>
-    <div><span>Serviço</span><b>${esc(a.servico_nome)}</b></div>${cfg.modulos().precos_no_app?`<div><span>Valor${pa.length?" do serviço":""}</span><b>${U.brl(a.preco)}</b></div>`:""}
-    ${pa.map(i=>`<div><span>${i.qtd}x ${esc(i.nome)}</span><b>${U.brl(i.preco*i.qtd)}</b></div>`).join("")}
-    ${pa.length&&cfg.modulos().precos_no_app?`<div><span>Total</span><b>${U.brl(+a.preco+somaItens(pa))}</b></div>`:""}`;
+    <div><span>Serviço</span><b>${esc(a.servico_nome)}</b></div>${cfg.modulos().precos_no_app?`<div><span>Valor${pa.length?" do serviço":""}</span><b>${reais(a.preco)}</b></div>`:""}
+    ${pa.map(i=>`<div><span>${i.qtd}x ${esc(i.nome)}</span><b>${reais(i.preco*i.qtd)}</b></div>`).join("")}
+    ${pa.length&&cfg.modulos().precos_no_app?`<div><span>Total</span><b>${reais(+a.preco+somaItens(pa))}</b></div>`:""}`;
   $("#btnZapOk").hidden=!C.whatsapp;
-  $("#btnZapOk").href=BB.linkZap(C.whatsapp,BB.preencher(cfg.textos().msg_cliente_avisa,ag)+(pa.length?"\nProdutos para retirar: "+pa.map(i=>i.qtd+"x "+i.nome).join(", ")+" ("+U.brl(somaItens(pa))+").":""));
-  const chamado=String(nome||"").trim().split(/\s+/)[0], tituloOk=chamado?`Combinado, ${chamado}. A cadeira é sua.`:"Combinado. A cadeira é sua.";
+  $("#btnZapOk").href=BB.linkZap(C.whatsapp,BB.preencher(cfg.textos().msg_cliente_avisa,ag)+(pa.length?"\nProdutos para retirar: "+pa.map(i=>i.qtd+"x "+i.nome).join(", ")+" ("+reais(somaItens(pa))+").":""));
+  const chamado=String(nome||"").trim().split(/\s+/)[0], dt=U.parse(a.data), tituloOk=`Reservado. Até ${a.data===U.hoje()?"já":a.data===U.addDias(U.hoje(),1)?"amanhã":diaTxt(a.data).split(",")[0]}${chamado?", "+chamado:""}`;
+  $("#capaOk").innerHTML=`<img src="${esc(fotoDe(a.servico_id||esc_serv))}" alt=""><b class="nome" data-max="82">${esc(C.nome)}</b><p class="ed">${chamado?"Edição de "+esc(chamado)+", ":""}${dt.getDate()} de ${MES[dt.getMonth()]}</p><div class="ch"><b>${esc(String(a.hora).slice(0,5))}</b><span>${esc(a.servico_nome)}${b.nome?" com "+esc(b.nome):""}</span></div>${CODIGO}`;
   $("#okTit").textContent=tituloOk; $("#sinalPagar").hidden=true;
   carrinho={}; gravarCarrinho();
   const falta=!!(window.EFSinal&&EFSinal.aposConfirmar(a));   // pediu sinal: mostra o Pix no lugar do "pronto"
   if(!falta)$("#okTit").textContent=tituloOk;
-  document.body.classList.toggle("sinal-on",falta); okSemLuz=falta;
+  document.body.classList.toggle("sinal-on",falta); 
   const wppLembra=!!(window.EFWpp&&EFWpp.cobreLembrete());          // plano com WhatsApp (sql/044): o lembrete vai pelo WhatsApp
   if(window.EFWpp)EFWpp.aposConfirmar(a);
   if(window.EFLembrete&&!wppLembra)EFLembrete.aposConfirmar(Object.assign({},a,{id:a.id}));   // "Quer um lembrete antes do horário?" (sql/040)
-  esc_hora=null; carregarMeus(); ir("ok");
+  esc_hora=null; carregarMeus(); obraEsc=null; ir("ok"); ajustarNome($("#capaOk .nome"));
 };
+const CODIGO=`<svg class="cod" viewBox="0 0 60 34" aria-hidden="true"><rect width="60" height="34" fill="#fff"/>${[4,7,9,13,15,18,22,24,27,31,33,37,39,42,46,48,51,54].map((x,i)=>`<rect x="${x}" y="4" width="${i%3?1.2:2.2}" height="26" fill="#1c1014"/>`).join("")}</svg>`;
 
 /* ---------- meus horários ---------- */
 async function carregarMeus(){ if(PREVIA)return; try{meusCache=await BB.meus();}catch(e){} if(viewAtual==="inicio")inicio(); if(viewAtual==="meus")desenharMeus(); }
@@ -604,7 +648,7 @@ function desenharMeus(){
   const eFut=a=>a.status==="agendado"&&(a.data>U.hoje()||(a.data===U.hoje()&&U.min(a.hora)>U.agoraMin()));
   // o próximo horário vem primeiro e grande; o resto é histórico
   const prox=l.filter(eFut).sort((a,b)=>(a.data+a.hora).localeCompare(b.data+b.hora))[0]; if(prox){l.splice(l.indexOf(prox),1);l.unshift(prox);}
-  $("#listaMeus").innerHTML=l.length?l.map(a=>{const b=BB.barbeiro(a.barbeiroId)||{nome:""};const fut=eFut(a), dinheiro=cfg.modulos().precos_no_app&&a.preco?", "+U.brl(a.preco):"";
+  $("#listaMeus").innerHTML=l.length?l.map(a=>{const b=BB.barbeiro(a.barbeiroId)||{nome:""};const fut=eFut(a), dinheiro=cfg.modulos().precos_no_app&&a.preco?", "+reais(a.preco):"";
     return `<div class="${a===prox?"atual meu-p":""} meu" data-id="${esc(a.id)}">${a===prox?`<div class="l1">${esc(maiusc(diaTxt(a.data)))}</div><strong class="hr">${a.hora}</strong><div class="det">${esc(a.servicoNome)} com ${esc(b.nome)}${dinheiro}</div>`
       :`<div class="l1"><b>${esc(a.servicoNome)}</b><span class="st ${a.status}">${nomes[a.status]||a.status}</span></div><div class="det">${U.dataLonga(a.data)} às ${a.hora}, com ${esc(b.nome)}</div>`}
     ${(a.produtos||[]).length?`<div class="det">Para retirar: ${a.produtos.map(i=>esc(i.qtd+"x "+i.nome)).join(", ")}</div>`:""}
@@ -649,11 +693,11 @@ function desenharLink(){
   else if(a.confirmado) h=`<div class="lk-box"><div class="check">${ok}</div><h1>Presença confirmada!</h1><p class="muted">Te esperamos ${esc(quando)} às ${esc(a.hora)}.</p></div>${ticket}
     <div class="lk-bts">${mexer}</div>`;
   else h=`<div class="lk-box"><h1>Olá, ${esc(a.cliente)}!</h1><p class="muted">Você tem horário ${esc(quando)} às ${esc(a.hora)}. Confirma que vem?</p></div>${ticket}
-    <div class="lk-bts"><button class="btn prim" id="lkConfirmar" style="min-height:60px;border-radius:30px;font-size:18px">Confirmar presença</button>${mexer}</div>`;
+    <div class="lk-bts"><button class="btn prim cta" id="lkConfirmar">Confirmar presença</button>${mexer}</div>`;
   box.innerHTML=h;
   const tr=async(acao,bt,msg)=>{bt.disabled=true;try{linkAg=await BB.responderLink(COD,acao);toast(msg);}catch(err){toast(BB.erroAmigavel(err));try{linkAg=await BB.pelLink(COD);}catch(e){}}desenharLink();window.scrollTo(0,0);};
   const bc=$("#lkConfirmar"); if(bc)bc.onclick=()=>tr("confirmar",bc,"Presença confirmada. O salão já viu.");
-  const bx=$("#lkCancelar"); if(bx)bx.onclick=async()=>{ if(await perguntar("Cancelar este horário?","Ele volta para a agenda do salão na hora.","Cancelar horário","Manter"))tr("cancelar",bx,"Horário cancelado. O salão já foi avisada."); };
+  const bx=$("#lkCancelar"); if(bx)bx.onclick=async()=>{ if(await perguntar("Cancelar este horário?","Ele volta para a agenda do salão na hora.","Cancelar horário","Manter"))tr("cancelar",bx,"Horário cancelado. O salão já foi avisado."); };
   const br=$("#lkRemarcar"); if(br)br.onclick=()=>{ remarcandoCod=COD; remarcando=null; esc_serv=a.servico_id; esc_barb=cfg.modulos().escolher_barbeiro?a.barbeiro_id:"qualquer";
     if(!BB.servico(esc_serv)){esc_serv=null; ir("agendar"); toast("Escolha o serviço e o novo horário. O antigo só é cancelado quando você confirmar o novo."); return;}
     ir("agendar"); etapa(2); toast("Escolha o novo horário. O antigo só é cancelado quando você confirmar o novo."); };
@@ -680,7 +724,7 @@ function mostrarApp(){
   BB.manifestoDinamico();
   const q=new URLSearchParams(location.search).get("v");
   if(COD.length===20&&!PREVIA){ ir("lembrete"); abrirLink(); }
-  else ir(q&&["agendar","meus","produtos"].includes(q)?q:"inicio");
+  else ir(q&&["agendar","meus","produtos","trabalhos"].includes(q)?q:"inicio");
   setInterval(()=>{status();if(viewAtual==="inicio")vaga();},60000);
 }
 if(PREVIA){

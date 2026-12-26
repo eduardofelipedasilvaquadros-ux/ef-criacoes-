@@ -35,7 +35,7 @@
   function regrasLocais() {
     const f = (BB.loja && BB.loja.fidelidade) || {};
     const ativo = DEMO && f.ativo == null ? true : !!f.ativo;
-    const premios = Array.isArray(f.premios) && f.premios.length ? f.premios : DEMO ? ["Corte grátis", "Barba grátis", "Cerveja"] : [];
+    const premios = Array.isArray(f.premios) && f.premios.length ? f.premios : DEMO ? ["Escova grátis", "Hidratação grátis", "Manicure grátis"] : [];
     const ids = Array.isArray(f.servicos) ? f.servicos : [];
     return { ativo, meta: Math.max(2, Math.min(50, +f.meta || 10)), premios, servicos: BB.cfg.servicos().filter(s => ids.includes(s.id)).map(s => s.nome) };
   }
@@ -115,10 +115,10 @@
     const p = lerPerfil();
     if (!forcar && (perfilOk(p) || sessionStorage.getItem(K_PULOU))) return;
     const L = BB.loja || {}, C = BB.C, r = regras && regras.ativo ? regras : null;
-    const d = document.createElement("div"); d.id = "fidEntrar"; d.className = "fid-entrar noite";
+    const d = document.createElement("div"); d.id = "fidEntrar"; d.className = "fid-entrar";
     d.innerHTML = `<form class="in" novalidate>
-      ${C.logoArte ? `<img src="${esc(C.logoArte)}" alt="${esc(C.nome)}" decoding="async">` : ""}
-      <h1>${esc(C.nome || "Bem-vindo")}</h1>
+      <img class="fid-foto" src="${esc(BB.fotoCasa())}" alt="">
+      <h1>${esc(C.nome || "Seja bem-vinda")}</h1>
       <p class="muted">Entre com seu nome e WhatsApp para agendar em segundos${r ? " e acompanhar suas vantagens" : ""}.</p>
       ${r ? `<div class="fid-vant"><span>A cada <b>${r.meta}</b> ${unid() === "atendimento" ? "atendimentos" : esc(unid()) + "s"}, você ganha <b>${esc(listaPremios(r.premios || []))}</b>.</span></div>` : ""}
       <div class="campos">
@@ -128,7 +128,7 @@
       <p class="neg" id="feErro" hidden></p>
       <button class="btn prim cta" id="feOk">Entrar</button>
       <button type="button" class="fid-link" id="fePular">Agora não, só quero ver</button>
-      <p class="aviso">Ao entrar, você concorda que a ${esc(L.nome || "barbearia")} use seu nome e WhatsApp para confirmar seus horários. Você pode pedir para apagar seus dados a qualquer momento. <a href="../politica-de-privacidade/" target="_blank" rel="noopener">Ver política de privacidade</a>.</p>
+      <p class="aviso">Ao entrar, você concorda que ${esc(L.nome || "o salão")} use seu nome e WhatsApp para confirmar seus horários. Você pode pedir para apagar seus dados a qualquer momento. <a href="../politica-de-privacidade/" target="_blank" rel="noopener">Ver política de privacidade</a>.</p>
     </form>`;
     document.body.appendChild(d); document.body.classList.add("fid-travado");
     const nome = d.querySelector("#feNome"), fone = d.querySelector("#feFone"), ok = d.querySelector("#feOk"), err = d.querySelector("#feErro");

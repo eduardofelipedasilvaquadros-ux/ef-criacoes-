@@ -1,5 +1,5 @@
 /* =========================================================
-   Fenrir Digital · painel da barbearia: WhatsApp automático (sql/044)
+   Fenrir Digital · painel do salão: WhatsApp automático (sql/044)
    Cartão em Configurações que SÓ aparece no plano com WhatsApp.
    O dono liga/desliga cada mensagem (fica em barbearias.avisos)
    e vê quantas mensagens saíram no mês. Quem muda o plano é a EF.

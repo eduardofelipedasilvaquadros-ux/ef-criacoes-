@@ -104,7 +104,7 @@ D.pronto.then(async()=>{
     $("#mCelT").textContent="O que seu cliente recebe"; $("#mCelD").textContent="O link do orçamento para aprovar pelo celular."; $("#mCel").textContent="Abrir o orçamento";
   }else{
     cel=D.marcarUrl(new URL("../?b="+encodeURIComponent(l.slug),location.href).href);
-    $("#tCel").textContent="Celular do seu cliente"; $("#dCel").textContent="O link de agendamento da seu salão: na bio do Instagram e no WhatsApp. Não precisa baixar nada.";
+    $("#tCel").textContent="Celular do seu cliente"; $("#dCel").textContent="O link de agendamento do seu salão: na bio do Instagram e no WhatsApp. Não precisa baixar nada.";
     $("#tPai").textContent="Seu painel"; $("#dPai").textContent="Agenda, caixa, financeiro, vendas e equipe.";
     $("#passos").innerHTML="<span>1. Agende um horário no celular</span><span>2. Veja chegar no painel na hora</span><span>3. Confirme no WhatsApp com 1 toque</span>";
     $("#mCelT").textContent="O que seu cliente vê"; $("#mCelD").textContent="O link para agendar o horário pelo celular."; $("#mCel").textContent="Abrir o link de agendamento";
@@ -114,7 +114,7 @@ D.pronto.then(async()=>{
   // porque o modo demo só liga dentro da página da demo (aberto sozinho, o painel pede login)
   const tela=new URLSearchParams(location.search).get("tela");
   if(tela==="cliente"||tela==="painel"){
-    document.body.innerHTML=`<iframe title="${tela==="cliente"?"Tela do cliente":"Painel"}" style="position:fixed;inset:0;width:100%;height:100%;border:0;display:block;background:#0b0c0e"></iframe>`;
+    document.body.innerHTML=`<iframe title="${tela==="cliente"?"Tela do cliente":"Painel"}" style="position:fixed;inset:0;width:100%;height:100%;border:0;display:block;background:#fff"></iframe>`;
     document.body.querySelector("iframe").src=tela==="cliente"?cel:pai; return;
   }
   const soTela=t=>{const u=new URL(location.href);u.searchParams.set("tela",t);return u.href;};

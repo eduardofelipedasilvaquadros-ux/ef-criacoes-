@@ -14,7 +14,7 @@ window.EF_MODELOS = {
     servicos: [
       { id: "corte", nome: "Corte feminino", duracao: 60, preco: 90, desc: "Lavagem, corte e finalização.", comprimentos: [{ id: "curto", nome: "Curto", preco: 90 }, { id: "medio", nome: "Médio", preco: 110 }, { id: "longo", nome: "Longo", preco: 130 }] },
       { id: "escova", nome: "Escova", duracao: 40, preco: 60, desc: "Escova modeladora com finalização." },
-      { id: "coloracao", nome: "Coloração", duracao: 120, preco: 180, desc: "Cor com produto de linha. A pausa de 40 min deixa a profissional livre.", trechos: [{ min: 60 }, { pausa: 40 }, { min: 20 }] },
+      { id: "coloracao", nome: "Coloração", duracao: 120, preco: 180, desc: "Cor com produto de linha e finalização.", trechos: [{ min: 60 }, { pausa: 40 }, { min: 20 }] },
       { id: "mechas", nome: "Mechas", duracao: 150, preco: 260, desc: "Mechas com descoloração em etapas." },
       { id: "hidratacao", nome: "Hidratação", duracao: 45, preco: 75, desc: "Máscara nutritiva e finalização." },
       { id: "manicure", nome: "Manicure", duracao: 40, preco: 45, desc: "Cutilagem e esmaltação." }
@@ -26,7 +26,7 @@ window.EF_MODELOS = {
       { id: "leave-in", nome: "Leave-in", preco: 49, desc: "Desembaraça e protege do calor.", foto: "", situacao: "" },
       { id: "shampoo", nome: "Shampoo sem sulfato", preco: 42, desc: "Limpeza suave para uso diário.", foto: "", situacao: "" },
       { id: "refri", nome: "Refrigerante lata", preco: 6, desc: "", foto: "", situacao: "caixa" },
-      { id: "cerveja", nome: "Cerveja long neck", preco: 10, desc: "", foto: "", situacao: "caixa" }
+      { id: "agua", nome: "Água mineral", preco: 4, desc: "", foto: "", situacao: "caixa" }
     ],
     barbeiros: [{ id: "b1", nome: "Profissional 1", especialidade: "", dias: [2, 3, 4, 5, 6], inicio: "", fim: "", comissao: 50 }],
     expediente: [
@@ -39,7 +39,7 @@ window.EF_MODELOS = {
       { dia: 6, aberto: true, abre: "08:00", fecha: "17:00", pausaIni: "", pausaFim: "" }
     ],
     intervalo_min: 30, dias_agenda: 21,
-    tema: { preset: "preto-dourado", modo: "escuro", fonte: "classica" }, textos: {}, modulos: {}
+    tema: { preset: "rose", modo: "claro", fonte: "classica" }, textos: {}, modulos: {}
   },
   oficina: {
     servicos: [
@@ -67,7 +67,7 @@ window.EF_MODELOS = {
   boasVindas: {
     barbearia: "Olá, {dono}! Aqui é o Eduardo, da Fenrir Digital. A {loja} já está no ar! 🎉\n\n" +
       "📲 Link para seus clientes agendarem (pode colocar na bio do Instagram e mandar no WhatsApp):\n{link_cliente}\n\n" +
-      "💈 Seu painel (agenda, caixa e financeiro):\n{link_painel}\n{acesso}\n\n" +
+      "💇‍♀️ Seu painel (agenda, caixa e financeiro):\n{link_painel}\n{acesso}\n\n" +
       "Seu teste grátis vai até {vencimento}. Qualquer dúvida é só chamar aqui.",
     oficina: "Olá, {dono}! Aqui é o Eduardo, da Fenrir Digital. O sistema da {loja} já está no ar! 🎉\n\n" +
       "🔧 Seu painel (ordens de serviço, caixa, financeiro e notas):\n{link_painel}\n{acesso}\n\n" +

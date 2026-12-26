@@ -1,5 +1,5 @@
 /* =========================================================
-   Barra de baixo no celular (painel da barbearia)
+   Barra de baixo no celular (painel do salão)
    Início · Agenda · Caixa · Clientes · Mais, com os números vermelhos
    de pendências em cima dos ícones. Ela só aperta os mesmos botões do
    menu lateral (que continua existindo no computador), então nada muda
@@ -43,7 +43,7 @@
     fundo.innerHTML = `<div class="mais-folha" role="dialog" aria-label="Mais opções"><span class="pega"></span>
       ${resto.map(b => { const n = badge(b), svg = b.querySelector("svg");
         return `<button data-ir="${b.dataset.v}">${svg ? svg.outerHTML : ""}<span>${rotulo(b)}</span>${n ? `<i>${n}</i>` : ""}</button>`; }).join("")}
-      ${trocar && !trocar.hidden ? `<button data-trocar>${trocar.querySelector("svg") ? trocar.querySelector("svg").outerHTML : ""}<span>Trocar barbearia</span></button>` : ""}
+      ${trocar && !trocar.hidden ? `<button data-trocar>${trocar.querySelector("svg") ? trocar.querySelector("svg").outerHTML : ""}<span>Trocar de salão</span></button>` : ""}
       ${cli ? `<a href="${cli.href}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg><span>Abrir link do cliente</span></a>` : ""}
     </div>`;
     fundo.onclick = e => {

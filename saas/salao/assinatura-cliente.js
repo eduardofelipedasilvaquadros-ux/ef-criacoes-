@@ -57,12 +57,12 @@ function cartao(a, el, onde) {
   else if (st === "aviso") { pill = "Vence " + quando(a.vence_em); tit = a.plano + " · " + brl(a.preco); sub = "Pague até " + dt(a.vence_em) + " para continuar agendando pelo plano."; }
   else if (st === "tolerancia") { pill = "Venceu " + quando(a.vence_em); tit = a.plano + " · " + brl(a.preco); sub = "Você ainda agenda pelo plano até " + dt(a.tolerancia_ate) + ". Pague para não perder."; }
   else if (st === "inapto") { pill = "Assinatura vencida"; tit = a.plano + " · " + brl(a.preco); sub = a.vencido_bloqueia ? "Venceu em " + dt(a.vence_em) + ". Pague para voltar a agendar." : "Venceu em " + dt(a.vence_em) + ". Pague para usar o plano, ou agende pagando avulso."; }
-  else { pill = "Assinatura pausada"; tit = a.plano; sub = "Fale com a barbearia para retomar."; }
+  else { pill = "Assinatura pausada"; tit = a.plano; sub = "Fale com o salão para retomar."; }
   const precisaPagar = ["aviso", "tolerancia", "inapto"].includes(st) && !a.cancelada;
   const pix = precisaPagar && a.pix ? payloadPix(a) : "";
   let pagar = "";
   if (precisaPagar) {
-    if (a.informado) pagar = `<div class="ac-ok">✓ Pagamento informado. A barbearia confere e libera em seguida.</div>`;
+    if (a.informado) pagar = `<div class="ac-ok">✓ Pagamento informado. O salão confere e libera em seguida.</div>`;
     else if (a.pix && !compacto) pagar = `
       <div class="ac-pix" id="acPixTxt">${esc(pix || a.pix.chave)}</div>
       <div class="ac-qr" id="acQr" hidden></div>
@@ -70,7 +70,7 @@ function cartao(a, el, onde) {
       ${a.pode_informar ? `<button class="btn" data-ac="paguei">Já paguei</button>` : ""}</div>
       <div class="ac-sub">${pix ? "Valor " + brl(a.preco) + " para " + esc(a.pix.titular || "") : "Chave " + esc(a.pix.tipo || "") + " de " + esc(a.pix.titular || "") + " · valor " + brl(a.preco)}</div>`;
     else if (a.pix && compacto) pagar = `<div class="ac-bt"><button class="btn prim" data-ac="abrir">Pagar com Pix</button></div>`;
-    else pagar = `<div class="ac-sub" style="margin-top:8px">Combine o pagamento com a barbearia.</div>`;
+    else pagar = `<div class="ac-sub" style="margin-top:8px">Combine o pagamento com o salão.</div>`;
   }
   el.innerHTML = `<div class="ac-card ${cls}"><span class="ac-pill">${esc(pill)}</span>
     <div class="ac-tit">${esc(tit)}</div>
@@ -97,7 +97,7 @@ function cartao(a, el, onde) {
 }
 function alertar(e) {
   const m = String((e && e.message) || e || "");
-  const t = m.includes("MUITAS") ? "Você já avisou algumas vezes hoje. A barbearia vai conferir." : m.includes("SEM_ASSINATURA") ? "Não achamos sua assinatura. Fale com a barbearia." : (window.BB && BB.erroAmigavel ? BB.erroAmigavel(e) : "Não deu certo. Tente de novo.");
+  const t = m.includes("MUITAS") ? "Você já avisou algumas vezes hoje. O salão vai conferir." : m.includes("SEM_ASSINATURA") ? "Não achamos sua assinatura. Fale com o salão." : (window.BB && BB.erroAmigavel ? BB.erroAmigavel(e) : "Não deu certo. Tente de novo.");
   const d = document.createElement("div"); d.className = "toast"; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 3800);
 }
 // serviço coberto pelo plano (para a lista de serviços mostrar "no plano")

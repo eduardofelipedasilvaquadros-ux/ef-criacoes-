@@ -26,11 +26,11 @@
     return [H, s, l];
   }
 
-  // fundos dos temas (iguais ao tema.css)
+  // fundos dos temas (iguais ao luz.css)
   const FUNDO = {
-    escuro: { "preto-prata": "#0C0C0D", "preto-dourado": "#0B0A08", "bordo-cobre": "#150A0D", "azul-marinho": "#080D16", "verde-musgo": "#0A0D0A", "grafite-laranja": "#0E0F11", "vermelho-carbono": "#0D0D0E" },
-    cardEscuro: { "preto-prata": "#1B1B1E", "preto-dourado": "#1A1712", "bordo-cobre": "#26131A", "azul-marinho": "#131C2B", "verde-musgo": "#161D16", "grafite-laranja": "#1C1F23", "vermelho-carbono": "#1C1C1E" },
-    claro: "#F5F4F1", cardClaro: "#FFFFFF"
+    escuro: { rose: "#160c0e", vinho: "#140d0e", lilas: "#0c0a17", terracota: "#170e0b", salvia: "#0f130e", azul: "#0c1216", champanhe: "#14120d" },
+    cardEscuro: { rose: "#2a181d", vinho: "#281a1d", lilas: "#19152d", terracota: "#2c1d16", salvia: "#1e251d", azul: "#18232a", champanhe: "#27231b" },
+    claro: "#FFFFFF", cardClaro: "#FFFFFF"
   };
 
   // cor que passa de 3:1 (botões e títulos) no fundo e no card do modo
@@ -442,15 +442,15 @@ background:#fff;background-image:conic-gradient(#d9d9de 25%,#fff 0 50%,#d9d9de 0
 
   /* ---------- logo -> tema ---------- */
   function presetDaCor(c, nicho) {
-    if (!c) return nicho === "oficina" ? "grafite-laranja" : "preto-dourado";
+    if (!c) return "rose";
     const [H, S, Lz] = hsl(c);
-    if (S < .15) return "preto-prata";
-    if (H >= 345 || H < 15) return Lz < .3 ? "bordo-cobre" : "vermelho-carbono";
-    if (H < 38) return S < .5 || Lz < .3 ? "bordo-cobre" : "grafite-laranja";
-    if (H < 66) return "preto-dourado";
-    if (H < 165) return "verde-musgo";
-    if (H < 262) return "azul-marinho";
-    return "preto-prata";
+    if (S < .15) return "champanhe";
+    if (H >= 320 || H < 12) return Lz < .32 ? "vinho" : "rose";
+    if (H < 36) return "terracota";
+    if (H < 66) return "champanhe";
+    if (H < 170) return "salvia";
+    if (H < 232) return "azul";
+    return "lilas";
   }
   // cor de fundo que é marca (azul, vermelho...) e não preto, branco ou cinza
   function colorida(h) { if (!h) return false; const [, S, L] = hsl(h); return S > .25 && L > .1 && L < .9; }
@@ -459,7 +459,7 @@ background:#fff;background-image:conic-gradient(#d9d9de 25%,#fff 0 50%,#d9d9de 0
     // tinha fundo colorido (azul, vermelho...), essa é a cor da marca e a cor do desenho vira a secundária
     const fo = a && a.fundoOrig, deFundo = colorida(fo), cor = deFundo ? fo : a && a.cor1 ? a.cor1 : null;
     const preset = presetDaCor(cor, nicho);
-    let modo = nicho === "oficina" ? "escuro" : "escuro";
+    let modo = "claro";
     if (a && !a.vazia) {
       if (a.fundo) modo = lum(a.fundo) > .5 ? "claro" : "escuro";                      // logo com fundo próprio: acompanha
       else if (fo) modo = lum(fo) > .4 ? "claro" : "escuro";                           // fundo tirado na limpeza: acompanha
