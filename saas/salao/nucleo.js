@@ -733,7 +733,7 @@
     sb, configErro, C, cfg, U, D, PRESETS, demo: window.EF_DEMO || null, arteDoModo, TEXTOS_PADRAO, MODULOS_PADRAO, AVISOS_PADRAO,
     get loja() { return L; }, get aoVivo() { return aoVivo; }, get minhaReserva() { return minhaReserva; }, get ocupacoesProntas() { return ocupacoesProntas || modo !== "cliente"; },
     on, setLoja, aplicarTema, usaMarca, tonsDaMarca, FOTOS, fotoDoTema, coresDaImagem, contraste, urlArq, erroAmigavel, lojaDoEndereco,
-    servico, barbeiro, horarioDoDia, barbeiroTrabalha, horariosLivres, fazServico, precoServico, faixaPreco, sinalVencido,
+    servico, barbeiro, horarioDoDia, barbeiroTrabalha, horariosLivres, trechosDe, fazServico, precoServico, faixaPreco, sinalVencido,
     agendamentos: () => D.agendamentos, movimentos: () => D.movimentos,
     // cliente
     iniciarCliente, lojaEmCache, recarregarLojaPublica, galeria, reservar, liberarReserva, confirmar, meus, cancelarMeu, pelLink, responderLink, manifestoDinamico, token, lembreteConfig, lembreteAtivar,

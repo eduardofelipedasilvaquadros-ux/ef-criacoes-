@@ -266,7 +266,9 @@ function linhaDia(b,l,h){   // expediente em escala: feitos claros, marcados che
   const abre=U.min(h.abre), fecha=U.min(h.fecha), pI=U.min(h.pausaIni), pF=U.min(h.pausaFim), ag=U.agoraMin();
   const pc=x=>(Math.max(abre,Math.min(fecha,x))-abre)/(fecha-abre)*100, em=(i,f)=>`left:${pc(i).toFixed(2)}%;width:${(pc(f)-pc(i)).toFixed(2)}%`;
   const fora=!BB.barbeiroTrabalha(b,U.hoje());
-  return `<div class="rg ${fora?"fg":""}" aria-hidden="true">${pI!=null&&pF>pI?`<i class="ps" style="${em(pI,pF)}"></i>`:""}${l.filter(a=>a.barbeiroId===b.id&&a.status!=="falta").map(a=>{const i=U.min(a.hora);return `<i class="${a.status==="concluido"?"ft":a.status==="atendendo"?"at":"mk"}" style="${em(i,i+(a.duracao||30))}"></i>`;}).join("")}${ag>abre&&ag<fecha?`<b style="left:${pc(ag).toFixed(2)}%"></b>`:""}</div>`;
+  return `<div class="rg ${fora?"fg":""}" aria-hidden="true">${pI!=null&&pF>pI?`<i class="ps" style="${em(pI,pF)}"></i>`:""}${l.filter(a=>a.barbeiroId===b.id&&a.status!=="falta").map(a=>{const i=U.min(a.hora), cls=a.status==="concluido"?"ft":a.status==="atendendo"?"at":"mk", segs=BB.trechosDe(BB.servico(a.servicoId),i,a.duracao||30);
+  // trechos de trabalho em cor cheia; a pausa livre entre eles fica listrada (sql/053)
+  return segs.map((g,k)=>`<i class="${cls}" style="${em(g[0],g[1])}"></i>`+(k<segs.length-1?`<i class="pl" title="Pausa livre: profissional livre" style="${em(g[1],segs[k+1][0])};background:repeating-linear-gradient(45deg,rgba(201,162,39,.35) 0 4px,transparent 4px 8px)"></i>`:"")).join("");}).join("")}${ag>abre&&ag<fecha?`<b style="left:${pc(ag).toFixed(2)}%"></b>`:""}</div>`;
 }
 function resumoDia(doDia,bs){
   const hj=U.hoje(), h=BB.horarioDoDia(hj), so=bs.length===1, l=doDia.filter(a=>bs.some(b=>b.id===a.barbeiroId)), q=(...x)=>l.filter(a=>x.includes(a.status)).length;
