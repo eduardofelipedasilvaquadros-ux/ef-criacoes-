@@ -345,6 +345,20 @@
   // igual ao SQL 023: esperando sinal segura o horário até o prazo (ou até o barbeiro conferir, se o cliente avisou que pagou)
   const prazoSinal = x => x.status === "aguardando_sinal" && !x.sinal_avisado_em ? x.sinal_expira_em : null;
   const ocupa = x => ATIVOS.includes(x.status) && !(prazoSinal(x) && prazoSinal(x) <= agora());
+  // trechos de trabalho do serviço (igual ao nucleo.js): pausa livre não ocupa ninguém
+  function trechosDemo(barbeariaId, servicoId, ini, dur) {
+    const l = T.barbearias.find(b => b.id === barbeariaId), s = l && l.servicos.find(x => x.id === servicoId);
+    const t = s && Array.isArray(s.trechos) ? s.trechos : [];
+    const out = []; let o = ini;
+    t.forEach(x => { const m = +x.min || 0, p = +x.pausa || 0; if (m > 0) out.push([o, o + m]); o += m + p; });
+    return out.length ? out : [[ini, ini + (dur || 30)]];
+  }
+  function ocupacoesDe(t, x) {
+    if (!x || !(t === "agendamentos" || t === "reservas")) return [];
+    if (t === "agendamentos" && !ATIVOS.includes(x.status)) return [];
+    const i = minDe(x.hora);
+    return trechosDemo(x.barbearia_id, x.servico_id, i, x.duracao).map(([a, z], k) => ({ id: x.id + "#" + k, barbearia_id: x.barbearia_id, barbeiro_id: x.barbeiro_id, data: x.data, ini_min: a, fim_min: z, reserva_id: t === "reservas" ? x.id : null, agendamento_id: t === "agendamentos" ? x.id : null, expira_em: x.expira_em || null }));
+  }
   function ocupacaoDe(t, x) {
     if (!x) return null;
     if (t === "agendamentos") { if (!ATIVOS.includes(x.status)) return null; const i = minDe(x.hora); return { id: x.id, barbearia_id: x.barbearia_id, barbeiro_id: x.barbeiro_id, data: x.data, ini_min: i, fim_min: i + x.duracao, reserva_id: null, expira_em: prazoSinal(x) }; }
@@ -359,8 +373,8 @@
     });
     um(t, tipo, novo, velho);
     if (t === "agendamentos" || t === "reservas") {
-      const on = ocupacaoDe(t, novo), ov = ocupacaoDe(t, velho);
-      if (on) um("ocupacoes", ov ? "UPDATE" : "INSERT", on, null); else if (ov || tipo === "DELETE") um("ocupacoes", "DELETE", null, { id: (velho || novo || {}).id });
+      ocupacoesDe(t, velho).forEach(r => um("ocupacoes", "DELETE", null, { id: r.id }));
+      ocupacoesDe(t, novo).forEach(r => um("ocupacoes", "INSERT", r, null));
     }
   }
   function mudou(t, tipo, novo, velho) {
@@ -386,9 +400,11 @@
   }
   function conflito(row, ignorar) {
     if (!ATIVOS.includes(row.status || "agendado")) return false;
-    const i = minDe(row.hora), f = i + (+row.duracao || 30), agoraIso = agora();
-    return T.agendamentos.some(a => a.id !== ignorar && a.barbearia_id === row.barbearia_id && a.barbeiro_id === row.barbeiro_id && a.data === row.data && ocupa(a) && i < minDe(a.hora) + a.duracao && f > minDe(a.hora))
-      || T.reservas.some(x => x.barbearia_id === row.barbearia_id && x.barbeiro_id === row.barbeiro_id && x.data === row.data && x.expira_em > agoraIso && x.token !== row._token && i < minDe(x.hora) + x.duracao && f > minDe(x.hora));
+    const i = minDe(row.hora), agoraIso = agora();
+    const segs = trechosDemo(row.barbearia_id, row.servico_id, i, +row.duracao || 30);
+    const bate = (a, z) => segs.some(([si, sf]) => si < z && sf > a);
+    return T.agendamentos.some(a => a.id !== ignorar && a.barbearia_id === row.barbearia_id && a.barbeiro_id === row.barbeiro_id && a.data === row.data && ocupa(a) && trechosDemo(a.barbearia_id, a.servico_id, minDe(a.hora), a.duracao).some(([a1, z1]) => bate(a1, z1)))
+      || T.reservas.some(x => x.barbearia_id === row.barbearia_id && x.barbeiro_id === row.barbeiro_id && x.data === row.data && x.expira_em > agoraIso && x.token !== row._token && trechosDemo(x.barbearia_id, x.servico_id, minDe(x.hora), x.duracao).some(([a1, z1]) => bate(a1, z1)));
   }
   const erro = (message, code) => ({ message, code: code || "P0001" });
   const x0 = v => v === undefined ? null : v;
@@ -460,7 +476,7 @@
   }
   function ocupacoes() {
     const agoraIso = agora();
-    return [...T.agendamentos.map(a => ocupacaoDe("agendamentos", a)), ...T.reservas.filter(x => x.expira_em > agoraIso).map(x => ocupacaoDe("reservas", x))].filter(Boolean);
+    return [...T.agendamentos.flatMap(a => ocupacoesDe("agendamentos", a)), ...T.reservas.filter(x => x.expira_em > agoraIso).flatMap(x => ocupacoesDe("reservas", x))];
   }
   class Q {
     constructor(t) { this.t = t; this.op = "select"; this.f = []; this.o = []; this.rg = null; this.um = 0; }
