@@ -15,7 +15,7 @@ window.EF_MODELOS = {
       { id: "corte", nome: "Corte feminino", duracao: 60, preco: 90, desc: "Lavagem, corte e finalização.", comprimentos: [{ id: "curto", nome: "Curto", preco: 90 }, { id: "medio", nome: "Médio", preco: 110 }, { id: "longo", nome: "Longo", preco: 130 }] },
       { id: "escova", nome: "Escova", duracao: 40, preco: 60, desc: "Escova modeladora com finalização." },
       { id: "coloracao", nome: "Coloração", duracao: 120, preco: 180, desc: "Cor com produto de linha e finalização.", trechos: [{ min: 60 }, { pausa: 40 }, { min: 20 }] },
-      { id: "mechas", nome: "Mechas", duracao: 150, preco: 260, desc: "Mechas com descoloração em etapas." },
+      { id: "mechas", nome: "Mechas", duracao: 150, preco: 260, desc: "Mechas com descoloração em etapas.", trechos: [{ min: 70 }, { pausa: 45 }, { min: 35 }] },
       { id: "hidratacao", nome: "Hidratação", duracao: 45, preco: 75, desc: "Máscara nutritiva e finalização." },
       { id: "manicure", nome: "Manicure", duracao: 40, preco: 45, desc: "Cutilagem e esmaltação." }
     ],

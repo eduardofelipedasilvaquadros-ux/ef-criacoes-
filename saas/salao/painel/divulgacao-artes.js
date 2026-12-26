@@ -4,9 +4,9 @@
    Três modelos desenhados em <canvas>, a 1080 px de largura, nos dois
    formatos (Stories 1080x1920 e feed 1080x1350; cada formato tem o seu
    desenho, nenhum é o outro encolhido):
-     cinema    foto em tela cheia, o primeiro horário gigante
-     vitrine   claro, foto em cima e os horários em fichas grandes
-     neon      letreiro de neon aceso numa parede de azulejo
+     capa      a foto inteira, com o título por cima
+     pagina    papel branco e a foto recortada na quina
+     brilho    sem foto: o metal da cor do salão e o primeiro horário gigante
 
    Canvas em vez de SVG porque o Safari não embute fonte e foto de SVG
    com segurança na hora de virar PNG. A prévia da tela é o próprio
@@ -18,10 +18,10 @@
 window.DivArtes = (function () {
   "use strict";
   const W = 1080;
-  const HK = "'ArteHanken',Arial,sans-serif", NE = "'ArteNeon',Arial,sans-serif";
+  const HK = "'ArteTexto',Arial,sans-serif", BO = "'ArteTitulo',Didot,Georgia,serif";
   const PASTA = "../visual/";
-  const MODELOS = [["cinema", "Cinema"], ["vitrine", "Vitrine"], ["neon", "Neon"]];
-  const COM_FOTO = { cinema: 1, vitrine: 1 };
+  const MODELOS = [["capa", "Capa"], ["pagina", "Página"], ["brilho", "Brilho"]];
+  const COM_FOTO = { capa: 1, pagina: 1 };
 
   /* ---------- cor ---------- */
   const rgb = c => { const m = /^#([0-9a-f]{6})$/i.exec(c || ""); if (!m) return [0, 0, 0]; const v = parseInt(m[1], 16); return [v >> 16 & 255, v >> 8 & 255, v & 255]; };
@@ -31,30 +31,24 @@ window.DivArtes = (function () {
   const lumA = a => { const f = v => { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }; return .2126 * f(a[0]) + .7152 * f(a[1]) + .0722 * f(a[2]); };
   const contr = (a, b) => { const x = lumA(a), y = lumA(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); };
   const ler = (c, fundo, rumo, min) => { for (let i = 0; i < 24 && contr(rgb(c), rgb(fundo)) < min; i++) c = mist(c, rumo, .08); return c; };
-  // clareia sem lavar: sobe a luz no próprio tom, em vez de misturar com branco
-  function acende(c, fundo, min) {
-    let [r, g, b] = rgb(c).map(v => v / 255); const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn; let l = (mx + mn) / 2, s = d ? d / (1 - Math.abs(2 * l - 1)) : 0;
-    const h = !d ? 0 : mx === r ? ((g - b) / d + 6) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; if (s > .22) s = h > 1.2 && h < 2.9 ? Math.min(Math.max(s, .5), .62) : Math.max(s, .8);   // verde muito puro vira marca-texto
-    const de = () => { const C = (1 - Math.abs(2 * l - 1)) * s, x = C * (1 - Math.abs(h % 2 - 1)), m = l - C / 2, t = [[C, x, 0], [x, C, 0], [0, C, x], [0, x, C], [x, 0, C], [C, 0, x]][Math.floor(h) % 6]; return hex(t.map(v => (v + m) * 255)); };
-    l = Math.max(l, .5); let o = de(); while (contr(rgb(o), rgb(fundo)) < min && l < .96) { l += .02; o = de(); } return o;
-  }
-  // as cores de cada salão: a pura, a que acende no escuro e a que se lê no claro
-  function paleta(cor) {
+  // as cores de cada salão: a pura, o metal dos botões, a noite atrás da foto e a que se lê no papel
+  function paleta(cor, brilho) {
     const tinta = contr(rgb(cor), [255, 255, 255]) >= 3.4 ? "#ffffff" : "#14100d";
-    return { cor, tinta, viva: acende(cor, "#0c0c0e", 6.4), funda: ler(cor, "#f4f2ef", "#000000", 5) };
+    const met = /^#[0-9a-f]{6}$/i.test(brilho || "") ? brilho : mist(cor, "#ffffff", .3);
+    return { cor, tinta, metal: met, noite: mist(cor, "#0a0204", .86), escura: mist(cor, "#0c0306", .8), rosa: mist(cor, "#ffffff", .84), funda: ler(cor, "#ffffff", "#000000", 5) };
   }
 
   /* ---------- fontes e fotos ---------- */
   let fontes = null;
   function carregarFontes() {
-    if (!fontes) fontes = Promise.all([["ArteHanken", "hanken.woff2", "100 900"], ["ArteNeon", "artes/tilt-neon.woff2", "400"]].map(async ([n, f, w]) => {
+    if (!fontes) fontes = Promise.all([["ArteTexto", "instrument.woff2", "400 700"], ["ArteTitulo", "bodoni.woff2", "400 900"]].map(async ([n, f, w]) => {
       try { const ff = new FontFace(n, `url(${PASTA}${f}) format("woff2")`, { weight: w }); await ff.load(); document.fonts.add(ff); } catch (e) { console.warn("fonte da arte", n, e); }
     }));
     return fontes;
   }
-  const imagem = src => new Promise((ok, ruim) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ruim(new Error("imagem")); i.src = src; });
+  const imagem = src => new Promise((ok, ruim) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ruim(new Error("imagem")); if (/^https?:/.test(src)) i.crossOrigin = "anonymous"; i.src = src; });
   const fotos = {};
-  const carregarFoto = k => fotos[k] || (fotos[k] = imagem(`${PASTA}artes/${k}.webp`).catch(() => { delete fotos[k]; return null; }));
+  const carregarFoto = k => fotos[k] || (fotos[k] = imagem(/[/:]/.test(k) ? k : `${PASTA}capa-${k}.webp`).catch(() => { delete fotos[k]; return null; }));
 
   /* ---------- logo: tira o fundo e aprende como ela é ----------
      mono    = uma cor só (dá para trocar a cor sem estragar)
@@ -170,7 +164,7 @@ window.DivArtes = (function () {
   function logo(g, L, M, x, y, w, h, fundo, al, tinta) {
     const bg = rgb(fundo), px = (lw) => al === "m" ? x + (w - lw) / 2 : al === "f" ? x + w - lw : x;
     if (!L) {
-      const o = cabe(g, M.nome, { t: h * .46, p: 650, e: -.03, c: tinta }, w);
+      const o = cabe(g, M.nome, Object.assign({ t: h * .62, c: tinta }, BD), w);
       const l = larg(g, M.nome, o); tx(g, M.nome, px(l), y + h / 2 + o.t * .34, o); return;
     }
     let cv = L.cv, selo = L.cheia;
@@ -203,7 +197,7 @@ window.DivArtes = (function () {
   function contato(g, M, x, y, o) {
     const t = o.t || 62;
     if (!M.tel) return tx(g, "Chame a gente e garanta o seu", x, y + t * .95, { t: t * .72, p: 600, c: o.c, a: o.a, e: -.02 });
-    const n = { t, p: 650, c: o.c, e: -.03, f: o.f }, l = larg(g, M.tel, n), ic = t * 1.42, tot = ic + t * .4 + l;
+    const n = { t, p: 600, c: o.c, e: -.02, f: o.f }, l = larg(g, M.tel, n), ic = t * 1.42, tot = ic + t * .4 + l;
     const X = o.a === "m" ? x - tot / 2 : x;
     wpp(g, X, y, ic, o.i || o.c);
     tx(g, "Agende pelo WhatsApp", X + ic + t * .4, y + t * .44, { t: t * .58, p: 560, c: o.s || o.c, e: -.01 });
@@ -218,112 +212,69 @@ window.DivArtes = (function () {
     return [`${M.Quando} já lotou`, M.prox ? `Tem vaga ${M.prox}` : "Chame: às vezes sobra um encaixe"];
   }
 
-  /* ========== 1. Cinema ========== */
-  // onde cada foto fica no Stories [x, y, largura, altura]: o assunto em cima e à direita, livre do texto
-  const FOCO = { poste: [-105, -425, 1440, 2120], navalha: [-95, -96, 1562, 1640], degrade: [-38, -161, 1550, 1292], caramelo: [0, -370, 1600, 1488] };
-  function cinema(g, M, H, A) {
-    const st = H > 1500, P = A.pal, T = st ? 230 : 64, B = st ? 1670 : 1286, X = 72, L = W - 144;
-    enche(g, "#0b0a0a", 0, 0, W, H);
-    if (A.foto) {
-      const q = st ? 1 : .86, [fx, fy, fw, fh] = (FOCO[A.fotoChave] || [0, 0, W, W * A.foto.naturalHeight / A.foto.naturalWidth]).map(v => v * q);
-      const y = st ? fy : fy - 40, base = y + fh; g.drawImage(A.foto, st ? fx : Math.max(W - fw, fx + W * (1 - q)*.5 > 0 ? 0 : fx + W * (1 - q) * .5), y, fw, fh);
-      if (base < H) { const f = fh * .34; enche(g, grad(g, 0, base - f, 0, base, [[0, "rgba(11,10,10,0)"], [.6, "rgba(11,10,10,.72)"], [1, "#0b0a0a"]]), 0, base - f, W, f + 2); }   // a foto apaga embaixo
-    }
-    // a luz da cena: cai de cima, a cor do salão entra por baixo
-    enche(g, grad(g, 0, 0, 0, st ? 560 : 330, [[0, "rgba(8,7,7,.78)"], [.55, "rgba(8,7,7,.34)"], [1, "rgba(8,7,7,0)"]]), 0, 0, W, H);
-    const [tit, apoio] = chamada(M), n = M.horas.length, resto = M.horas.slice(1);
-    const hGr = resto.length ? (st ? [0, 104, 104, 104, 104, 190, 190, 190, 190][resto.length] || 330 : [0, 88, 88, 88, 88][resto.length] || (resto.length < 11 ? 160 : 230)) : 0;
-    const gd = resto.length ? grade(resto.length, L, hGr, { lx: 2.45, ly: 1.24, gx: 26, gy: 6, max: st ? 84 : 72, cols: 6 }) : { h: 0 };
-    const tG = semHora(M) ? 0 : Math.min(larg(g, "00:00", { t: 100, p: 330, e: -.055 }) ? L / larg(g, "00:00", { t: 100, p: 330, e: -.055 }) * 100 : 380, st ? (n > 1 ? 372 : 430) : (n > 5 ? 264 : 330));
-    const yC = B - (st ? 92 : 84), yG = yC - (st ? 74 : 50) - gd.h, yH = resto.length ? yG - (st ? 50 : 34) : yC - (st ? 96 : 70), yT = yH - tG * .72 - (st ? 118 : 96);
-    const s0 = yT - (st ? 330 : 260);
-    enche(g, grad(g, 0, s0, 0, B, [[0, "rgba(9,8,8,0)"], [.3, "rgba(9,8,8,.66)"], [.62, "rgba(9,8,8,.92)"], [1, "rgba(9,8,8,.98)"]]), 0, s0, W, H - s0);
-    g.save(); g.globalCompositeOperation = "lighter"; enche(g, luz(g, W * .86, yH - tG * .3, 760, [[0, alfa(P.viva, .3)], [.5, alfa(P.viva, .09)], [1, alfa(P.viva, 0)]]), 0, 0, W, H); g.restore();
-    enche(g, luz(g, X + 170, T + (st ? 75 : 58), 460, [[0, "rgba(8,7,7,.72)"], [.5, "rgba(8,7,7,.4)"], [1, "rgba(8,7,7,0)"]]), 0, 0, W, H * .5);
-    logo(g, A.logoEsc, M, X, T, 420, st ? 150 : 116, "#1a1817", "i", "#ffffff");
-    g.save(); g.shadowColor = "rgba(0,0,0,.75)"; g.shadowBlur = 26;
-    tx(g, tit, X, yT, cabe(g, tit, { t: st ? 78 : 66, p: 600, c: "#ffffff", e: -.035 }, L));
-    tx(g, apoio, X, yT + (st ? 58 : 50), cabe(g, apoio, { t: st ? 45 : 39, p: 500, c: "rgba(255,255,255,.88)", e: -.01 }, L)); g.restore();
-    if (n) { g.save(); g.shadowColor = alfa(P.viva, .55); g.shadowBlur = 90; tx(g, M.horas[0], X - tG * .035, yH, { t: tG, p: 330, c: mist(P.viva, "#ffffff", .22), e: -.055 }); g.restore(); }
-    resto.forEach((h, i) => { const c = i % gd.c, l = Math.floor(i / gd.c); tx(g, h, X + c * (gd.cw + 26), yG + l * (gd.ch + 6) + gd.ch * .5 + gd.t * .35, { t: gd.t, p: 450, c: "#ffffff", e: -.035 }); });
-    contato(g, M, X, yC, { t: st ? 62 : 56, c: "#ffffff", s: "rgba(255,255,255,.78)", i: P.viva });
+  // metal da cor do salão: o mesmo brilho dos botões do app
+  const metal = (g, P, x0, y0, x1, y1) => grad(g, x0, y0, x1, y1, [[0, mist(P.metal, "#ffffff", .12)], [.38, mist(P.metal, "#ffffff", .66)], [.72, P.metal], [1, mist(P.metal, "#ffffff", .32)]]);
+  // título em até duas linhas, na maior letra que couber
+  function titulo(g, s, x, y, max, t, cor, o) {
+    const ps = s.split(" "); let l = [s];
+    if (larg(g, s, Object.assign({ t }, o)) > max && ps.length > 1) { let m = null; for (let k = 1; k < ps.length; k++) { const a = [ps.slice(0, k).join(" "), ps.slice(k).join(" ")], w = Math.max(...a.map(v => larg(g, v, Object.assign({ t }, o)))); if (!m || w < m.w) m = { w, a }; } l = m.a; t = Math.min(t, t * max / m.w); }
+    l.forEach((v, k) => tx(g, v, x, y + k * t * .95, Object.assign({ t, c: cor }, o))); return y + (l.length - 1) * t * .95;
+  }
+  const alturaTit = (g, s, max, t, o) => { const c = document.createElement("canvas").getContext("2d"); return titulo(c, s, 0, 0, max, t, "#000", o); };
+  const BD = { f: BO, p: 500, e: -.025 };
+  // horários soltos, em letra de revista, alinhados numa grade
+  function horarios(g, hs, X, y, L, H, cor, max) {
+    if (!hs.length) return;
+    const gd = grade(hs.length, L, H, { lx: 2.35, ly: 1.2, gx: 30, gy: 0, max, cols: 5 });
+    hs.forEach((h, k) => tx(g, h, X + (k % gd.c) * (gd.cw + 30), y + Math.floor(k / gd.c) * gd.ch + gd.t * .82, Object.assign({ t: gd.t, c: cor }, BD, { e: -.02 })));
+  }
+  const alturaHoras = (n, L, H, max) => n ? grade(n, L, H, { lx: 2.35, ly: 1.2, gx: 30, gy: 0, max, cols: 5 }).h : 0;
+
+  /* ========== 1. Capa: a foto inteira, como a capa de uma revista ========== */
+  function capa(g, M, H, A) {
+    const st = H > 1500, P = A.pal, T = st ? 230 : 60, B = st ? 1670 : 1290, X = 70, L = W - 140;
+    enche(g, P.noite, 0, 0, W, H); foto(g, A.foto, 0, 0, W, H, .5, .36);
+    enche(g, grad(g, 0, 0, 0, H * .34, [[0, alfa(P.noite, .78)], [1, alfa(P.noite, 0)]]), 0, 0, W, H * .34);
+    const [tit, apoio] = chamada(M), hs = M.horas, tT = st ? 168 : 132, yC = B - (st ? 92 : 84);
+    const hH = alturaHoras(hs.length, L, st ? 330 : 220, st ? 118 : 96), yH = yC - (st ? 62 : 40) - hH, yA = yH - (hs.length ? (st ? 44 : 30) : 20), dT = alturaTit(g, tit, L, tT, BD), yT = yA - (st ? 76 : 62) - dT;
+    enche(g, grad(g, 0, yT - tT * 1.7, 0, B, [[0, alfa(P.noite, 0)], [.34, alfa(P.noite, .72)], [.7, alfa(P.noite, .92)], [1, alfa(P.noite, .97)]]), 0, yT - tT * 1.7, W, H);
+    logo(g, A.logoEsc, M, X, T, L, st ? 170 : 120, P.noite, "m", "#ffffff");
+    titulo(g, tit, X - 6, yT, L, tT, "#ffffff", BD);
+    tx(g, apoio, X, yA, cabe(g, apoio, { t: st ? 44 : 38, p: 500, c: "rgba(255,255,255,.9)" }, L));
+    horarios(g, hs, X, yH, L, st ? 330 : 220, "#ffffff", st ? 118 : 96);
+    contato(g, M, X, yC, { t: st ? 62 : 56, c: "#ffffff", s: "rgba(255,255,255,.84)" });
   }
 
-  /* ========== 2. Vitrine ========== */
-  // ponto da foto que fica no meio da faixa de cima
-  const FAIXA = { poste: [.58, .34, 1], navalha: [.5, .4, 1], degrade: [.46, .42, 1], caramelo: [.5, .5, 1] };
-  function vitrine(g, M, H, A) {
-    const st = H > 1500, P = A.pal, papel = mist(P.cor, "#ffffff", .88), ink = mist(P.cor, "#0d0b0a", .88), T = st ? 230 : 48, X = 56, L = W - X * 2;
-    enche(g, papel, 0, 0, W, H);
-    const [tit, apoio] = chamada(M), n = M.horas.length, yB = st ? 1482 : 1170, gap = 16;
-    // fichas: quanto menos horários, maiores
-    const cols = n <= 2 ? 1 : n <= 4 ? 2 : n <= 12 ? 3 : n <= 20 ? 4 : 5, lin = Math.ceil(n / cols), cw = (L - gap * (cols - 1)) / cols;
-    const teto = st ? 690 : 500, alt = n ? Math.min((teto - gap * (lin - 1)) / lin, n === 1 ? 300 : cw * (cols < 3 ? .42 : .5)) : 0, hF = n ? lin * alt + (lin - 1) * gap : 0;
-    const oT = cabe(g, tit, { t: 200, p: 680, e: -.055 }, L), tT = Math.min(oT.t, st ? 146 : 124), cab = tT * .86 + (st ? 128 : 104);
-    const yF = yB - (st ? 48 : 34) - hF, yP = yF - cab - (st ? 26 : 14);
-    // foto em cima, com a quina de baixo arredondada, e a folha de papel subindo por ela
-    foto(g, A.foto, 0, 0, W, yP + 90, ...(FAIXA[A.fotoChave] || [.5, .4, 1]));
-    enche(g, grad(g, 0, 0, 0, yP + 90, [[0, "rgba(12,10,9,.3)"], [.4, "rgba(12,10,9,0)"], [.7, "rgba(12,10,9,0)"], [1, "rgba(12,10,9,.4)"]]), 0, 0, W, yP + 90);
-    g.save(); g.shadowColor = "rgba(0,0,0,.4)"; g.shadowBlur = 60; rr(g, 0, yP, W, H - yP + 80, [84, 84, 0, 0]); g.fillStyle = papel; g.fill(); g.restore();
-    // logo numa plaqueta do mesmo papel: lê bem em cima de qualquer foto
-    const lh = st ? 150 : 112, LA = A.logoClaro, lw = LA ? Math.min(380, LA.w * Math.min(380 / LA.w, lh / LA.h)) : Math.min(420, larg(g, M.nome, { t: lh * .4, p: 650, e: -.03 }));
-    const pw = LA && LA.cheia ? lh * 1.18 : Math.max(lw, LA && !LA.mono ? lh : 0);
-    g.save(); g.shadowColor = "rgba(0,0,0,.35)"; g.shadowBlur = 40; g.shadowOffsetY = 12; rr(g, X, T, pw + 56, lh + 48, 40); g.fillStyle = papel; g.fill(); g.restore();
-    logo(g, LA, M, X + 28, T + 24, pw, lh, papel, "m", ink);
-    // título: a última palavra na cor do salão
-    const o = { t: tT, p: 680, e: -.055 }, i = tit.lastIndexOf(" ") + 1, a = tit.slice(0, i), y = yP + (st ? 44 : 26) + tT * .86;
-    const la = tx(g, a, X - tT * .04, y, Object.assign({ c: ink }, o)); tx(g, tit.slice(i), X - tT * .04 + la + o.e * tT, y, Object.assign({ c: P.funda }, o));
-    tx(g, apoio, X, y + (st ? 70 : 58), cabe(g, apoio, { t: st ? 46 : 40, p: 540, c: mist(ink, papel, .22), e: -.015 }, L));
-    M.horas.forEach((h, k) => {
-      const l = Math.floor(k / cols), q = Math.min(cols, n - l * cols), w = l === lin - 1 && q < cols ? (L - gap * (q - 1)) / q : cw;   // a última linha ocupa a largura toda
-      const x = X + (k % cols) * (w + gap), yy = yF + l * (alt + gap), t = Math.min(cw / 2.72, alt * .66);
-      g.save(); g.shadowColor = alfa(ink, .16); g.shadowBlur = 26; g.shadowOffsetY = 8; rr(g, x, yy, w, alt, Math.min(36, alt * .3)); g.fillStyle = "#ffffff"; g.fill(); g.restore();
-      tx(g, h, x + w / 2, yy + alt / 2 + t * .355, { t, p: 660, c: ink, a: "m", e: -.05 });
-    });
-    enche(g, P.cor, 0, yB, W, H - yB);
-    contato(g, M, X, yB + (st ? 44 : 42), { t: st ? 74 : 66, c: P.tinta });
+  /* ========== 2. Página: papel branco, a foto recortada na quina ========== */
+  function pagina(g, M, H, A) {
+    const st = H > 1500, P = A.pal, T = st ? 230 : 56, B = st ? 1670 : 1290, X = 70, L = W - 140, tinta = P.escura;
+    enche(g, "#ffffff", 0, 0, W, H);
+    const [tit, apoio] = chamada(M), hs = M.horas, tT = st ? 150 : 116, yC = B - (st ? 96 : 86);
+    const hH = alturaHoras(hs.length, L, st ? 300 : 200, st ? 112 : 90), yH = yC - (st ? 60 : 40) - hH, yA = yH - (hs.length ? (st ? 42 : 28) : 20), dT = alturaTit(g, tit, L, tT, BD), yT = yA - (st ? 74 : 60) - dT;
+    const lh = st ? 150 : 104, yF = T + lh + (st ? 40 : 28), hF = yT - tT * .86 - (st ? 34 : 24) - yF;
+    logo(g, A.logoClaro, M, X, T, L, lh, "#ffffff", "i", tinta);
+    g.save(); rr(g, X, yF, W - X, hF, [0, 0, 0, 90]); g.clip(); enche(g, P.rosa, X, yF, W, hF); foto(g, A.foto, X, yF, W - X, hF, .5, .32); g.restore();
+    titulo(g, tit, X - 5, yT, L, tT, tinta, BD);
+    tx(g, apoio, X, yA, cabe(g, apoio, { t: st ? 44 : 38, p: 500, c: mist(tinta, "#ffffff", .3) }, L));
+    horarios(g, hs, X, yH, L, st ? 300 : 200, P.funda, st ? 112 : 90);
+    contato(g, M, X, yC, { t: st ? 62 : 56, c: tinta, s: mist(tinta, "#ffffff", .3), i: P.funda });
   }
 
-  /* ========== 3. Neon ========== */
-  function neon(g, M, H, A) {
-    const st = H > 1500, P = A.pal, T = st ? 230 : 52, B = st ? 1670 : 1292, cor = P.viva, X = 80, L = W - 160;
-    enche(g, "#101013", 0, 0, W, H);
-    // parede de azulejo: cada peça com um tom, chanfro em cima e rejunte escuro
-    const tw = 180, th = 90; let s = 7; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
-    for (let l = 0, y = -20; y < H; y += th, l++) for (let x = -(l % 2) * tw / 2 - 10; x < W; x += tw) {
-      const v = 25 + r() * 11; enche(g, `rgb(${v},${v},${v + 3})`, x + 3, y + 3, tw - 6, th - 6);
-      enche(g, "rgba(255,255,255,.07)", x + 3, y + 3, tw - 6, 3); enche(g, "rgba(0,0,0,.35)", x + 3, y + th - 7, tw - 6, 4);
-      enche(g, grad(g, x, y, x + tw, y + th, [[0, "rgba(255,255,255,.05)"], [.45, "rgba(255,255,255,0)"], [1, "rgba(255,255,255,.015)"]]), x + 3, y + 3, tw - 6, th - 6);
-    }
-    const [tit, apoio] = chamada(M), n = M.horas.length;
-    const lh = st ? 170 : 120, yT0 = T + lh + (st ? 70 : 44), yC = B - (st ? 92 : 86);
-    const ps = tit.split(" "), a = ps.slice(0, -1).join(" "), b = ps[ps.length - 1];
-    const oa = cabe(g, a, { t: st ? 124 : 96, p: 400, f: NE }, L - 90), ob = cabe(g, b, { t: st ? 210 : 158, p: 400, f: NE }, L - 120);
-    const y1 = yT0 + oa.t * .84, y2 = y1 + ob.t * .86, yA = y2 + (st ? 92 : 72), yH0 = yA + (st ? 58 : 38), hD = yC - (st ? 80 : 50) - yH0;
-    // clarão na parede, atrás de cada letreiro
-    g.save(); g.globalCompositeOperation = "lighter";
-    [[W / 2, (y1 + y2) / 2 - 30, 720, .42], [W / 2, yH0 + hD / 2, 820, n ? .26 : 0]].forEach(([x, y, R, k]) => enche(g, luz(g, x, y, R, [[0, alfa(cor, k)], [.45, alfa(cor, k * .42)], [1, alfa(cor, 0)]]), 0, 0, W, H));
-    g.restore();
-    enche(g, luz(g, W / 2, H * .46, H * .66, [[0, "rgba(0,0,0,0)"], [.6, "rgba(0,0,0,.18)"], [1, "rgba(0,0,0,.72)"]]), 0, 0, W, H);
-    logo(g, A.logoEsc, M, X, T, L, lh, "#17171b", "m", "#ffffff");
-    aceso(g, a, W / 2, y1, oa, "#fff3e2", 1); aceso(g, b, W / 2, y2, ob, cor, 1.2);
-    tx(g, apoio, W / 2, yA, cabe(g, apoio, { t: st ? 43 : 37, p: 540, c: "#e9e6ea", a: "m", e: -.01 }, L));
-    if (n) {
-      const gd = grade(n, L, hD, { lx: 2.62, ly: 1.24, gx: 34, gy: 0, cols: 5, max: n < 3 ? 250 : 150 }), alt = Math.min(hD / gd.l, gd.t * 1.5), y0 = yH0 + (hD - alt * gd.l) / 2;
-      M.horas.forEach((h, i) => { const l = Math.floor(i / gd.c), c = i % gd.c, q = Math.min(gd.c, n - l * gd.c), tot = q * gd.cw + (q - 1) * 34; aceso(g, h, W / 2 - tot / 2 + c * (gd.cw + 34) + gd.cw / 2, y0 + l * alt + alt / 2 + gd.t * .35, { t: gd.t, p: 400, f: NE }, cor, gd.t / 150); });
-    }
-    contato(g, M, W / 2, yC, { t: st ? 62 : 56, c: "#ffffff", s: "#d9d6dc", i: cor, a: "m" });
-  }
-  // tubo de neon: clarão largo, clarão curto, vidro colorido e o miolo quase branco
-  function aceso(g, s, x, y, o, cor, k) {
-    const q = Object.assign({}, o, { a: "m" });
-    g.save(); g.shadowColor = alfa(cor, .95);
-    g.shadowBlur = 70 * k; tx(g, s, x, y, Object.assign(q, { c: alfa(cor, .9) }));
-    g.shadowBlur = 24 * k; tx(g, s, x, y, Object.assign(q, { c: cor }));
-    g.shadowBlur = 0; tx(g, s, x, y, Object.assign(q, { c: mist(cor, "#ffffff", .5) })); g.restore();
+  /* ========== 3. Metal: sem foto, o primeiro horário ocupa a página ========== */
+  function brilho(g, M, H, A) {
+    const st = H > 1500, P = A.pal, T = st ? 230 : 60, B = st ? 1670 : 1290, X = 70, L = W - 140, tinta = P.escura;
+    enche(g, metal(g, P, -W * .1, 0, W * 1.1, H * .62), 0, 0, W, H);
+    const [tit, apoio] = chamada(M), hs = M.horas, resto = hs.slice(1), lh = st ? 170 : 120, yC = B - (st ? 96 : 86);
+    logo(g, A.logoClaro, M, X, T, L, lh, mist(P.metal, "#ffffff", .5), "i", tinta);
+    const tT = st ? 132 : 104, yT = T + lh + (st ? 150 : 104), y2 = titulo(g, tit, X - 4, yT, L, tT, tinta, BD), yA = y2 + (st ? 74 : 58);
+    tx(g, apoio, X, yA, cabe(g, apoio, { t: st ? 44 : 38, p: 550, c: tinta }, L));
+    const hR = alturaHoras(resto.length, L, st ? 300 : 190, st ? 118 : 92), yR = yC - (st ? 66 : 44) - hR;
+    if (hs.length) { const o = Object.assign({ t: 300, c: tinta }, BD, { e: -.05 }), vao = yR - yA - (st ? 60 : 40), t = Math.min(300 * L * 1.03 / larg(g, hs[0], o), vao / .8); tx(g, hs[0], X - t * .04, yA + (st ? 30 : 20) + (vao + t * .72) / 2, Object.assign(o, { t })); }
+    horarios(g, resto, X, yR, L, st ? 300 : 190, tinta, st ? 118 : 92);
+    contato(g, M, X, yC, { t: st ? 62 : 56, c: tinta });
   }
 
-  const DES = { cinema, vitrine, neon };
+  const DES = { capa, pagina, brilho };
   /* M: dados do dia; A: { pal, foto, fotoChave, logoEsc, logoClaro }; larguraPx: tamanho de saída */
   function desenhar(chave, M, alt, A, larguraPx, cv) {
     cv = cv || document.createElement("canvas"); const k = (larguraPx || W) / W;

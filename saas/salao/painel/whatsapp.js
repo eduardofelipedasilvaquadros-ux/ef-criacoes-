@@ -34,13 +34,13 @@
     el.hidden = false;
     el.innerHTML = `<h3>WhatsApp automático</h3>
       <div style="display:grid;gap:12px">
-        ${chave("wpp_confirmacao", "Confirmação assim que o cliente agenda")}
+        ${chave("wpp_confirmacao", "Confirmação assim que a cliente agenda")}
         ${chave("wpp_lembrete", "Lembrete antes do horário")}
         <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-left:4px"><label for="wppHoras" style="margin:0">Mandar o lembrete</label>
           <select id="wppHoras" style="width:auto" ${liga(a, "wpp_lembrete") ? "" : "disabled"}>${[1, 2, 3, 4, 6, 12, 24].map(h => `<option value="${h}" ${horas === h ? "selected" : ""}>${h === 1 ? "1 hora" : h + " horas"} antes</option>`).join("")}</select></div>
         ${chave("wpp_cancelamento", "Aviso quando você cancela um horário")}
       </div>
-      <p class="muted" style="font-size:12.5px;margin:12px 0 0">Sai sozinho, do número da Fenrir Digital, com o nome da ${esc(L.nome)} e o link para o cliente confirmar, remarcar ou cancelar. Só recebe quem marcou “Quero receber no WhatsApp” ao agendar pelo link.</p>
+      <p class="muted" style="font-size:12.5px;margin:12px 0 0">Sai sozinho, do número da Fenrir Digital, com o nome da ${esc(L.nome)} e o link para a cliente confirmar, remarcar ou cancelar. Só recebe quem marcou “Quero receber no WhatsApp” ao agendar pelo link.</p>
       <p style="margin:12px 0 0"><b>${+s.enviadas_mes || 0}</b> mensagens enviadas este mês${+s.falhas_mes ? ` · <b>${+s.falhas_mes}</b> não saíram (número sem WhatsApp)` : ""}</p>
       ${ult ? `<ul style="margin:8px 0 0;padding-left:18px;font-size:13px;display:grid;gap:4px">${ult}</ul>` : ""}`;
 

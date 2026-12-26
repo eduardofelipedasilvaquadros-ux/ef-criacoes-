@@ -196,7 +196,7 @@ function telaHoje() {
   const col = (tit, dica, itens, f, vazio) => `<div class="card"><h3>${tit} <span class="tag">${itens.length}</span></h3><p class="muted" style="font-size:14.5px;margin:-4px 0 6px">${dica}</p>
     ${itens.length ? itens.slice(0, 40).map(f).join("") : `<div class="livre">${vazio}</div>`}</div>`;
   return kpis() + `<div class="as-cols">` +
-    col("Pix informado para confirmar", "o cliente tocou “Já paguei” no app", g.informados,
+    col("Pix informado para confirmar", "a cliente tocou “Já paguei” no app", g.informados,
       a => linha(a, `<button class="btn mini ok" data-as="confirmar" data-id="${a.id}">Confirmar</button><button class="btn mini ghost" data-as="recusar" data-id="${a.id}">Não chegou</button>`,
         esc(a.plano) + " · " + U.brl(a.informado.valor) + " · " + quandoHora(a.informado.em)), "Nenhum aviso de pagamento agora.") +
     col(c.lembrete ? "Lembrar do vencimento" : "Vencem em breve", c.lembrete ? "um toque e a mensagem sai pronta no WhatsApp" : "lembrete desligado na Configuração", c.lembrete ? g.lembrar : g.breve,
@@ -265,7 +265,7 @@ function telaConfig() {
     <div class="grid2"><div><label for="c_tol">Tolerância depois do vencimento (dias)</label><input id="c_tol" type="number" min="0" max="30" value="${+c.tolerancia_dias}"></div>
     <div><label for="c_avi">Avisar quantos dias antes</label><input id="c_avi" type="number" min="0" max="15" value="${+c.aviso_dias}"></div></div>
     ${chk("lembrete", "Mostrar lembrete de vencimento para eu mandar no WhatsApp")}
-    ${chk("vencido_bloqueia", "Assinatura vencida bloqueia o agendamento no app (desmarcado: ele agenda pagando avulso)")}
+    ${chk("vencido_bloqueia", "Assinatura vencida bloqueia o agendamento no app (desmarcado: ela agenda pagando avulso)")}
     ${chk("um_futuro_ilimitado", "Plano à vontade: só 1 horário marcado por vez")}
     ${chk("cliente_informa_pix", "Cliente pode tocar “Já paguei” no app (eu confirmo depois)")}
     <label>Formas de pagamento que aceito na assinatura</label><div class="campo-linha">${Object.entries(FORMAS).map(([k, v]) => `<label class="chk"><input type="checkbox" data-forma="${k}" ${c.formas.includes(k) ? "checked" : ""}> ${v}</label>`).join("")}
@@ -273,7 +273,7 @@ function telaConfig() {
     <div><label for="c_ml">Mensagem do lembrete</label><textarea id="c_ml" rows="3" maxlength="500">${esc(c.msg_lembrete)}</textarea></div>
     <div><label for="c_mc">Mensagem de cobrança (vencida)</label><textarea id="c_mc" rows="3" maxlength="500">${esc(c.msg_cobranca)}</textarea></div>
     <p class="muted" style="font-size:14.5px;margin:0">Use {cliente}, {plano}, {vencimento}, {valor}, {loja} e {pix}.</p>
-    <p class="muted" style="font-size:14.5px;margin:0">Chave Pix: ${s.chave ? "<b>" + esc(s.chave) + "</b> (a mesma do sinal, em Configurações)" : `<span class="neg">nenhuma cadastrada</span>. Cadastre em Configurações › Pix/sinal para o cliente pagar pelo app.`}</p>
+    <p class="muted" style="font-size:14.5px;margin:0">Chave Pix: ${s.chave ? "<b>" + esc(s.chave) + "</b> (a mesma do sinal, em Configurações)" : `<span class="neg">nenhuma cadastrada</span>. Cadastre em Configurações › Pix/sinal para a cliente pagar pelo app.`}</p>
   </div><div class="fim" style="margin-top:12px"><button class="btn prim" ${dono ? "" : "disabled title='Só o dono altera'"}>Salvar</button></div></form>`;
 }
 async function salvarConfig(e) {
@@ -303,13 +303,13 @@ async function acao(tipo, id, x) {
     if (tipo === "confirmar") return modalPagar(a, a.informado);
     if (tipo === "recusar") {
       await rpc("assinatura_recusar_pagamento", { p_pagamento: a.informado.id });
-      toast("Aviso recusado. Se quiser, chame o cliente no WhatsApp."); await carregar(); render(); return;
+      toast("Aviso recusado. Se quiser, chame a cliente no WhatsApp."); await carregar(); render(); return;
     }
     if (["pausar", "retomar", "cancelar", "reativar"].includes(tipo)) {
       let dados = {};
       if (tipo === "cancelar") { const m = $("#fMotivo"); dados = { motivo: m ? m.value.trim() : "" }; }
       await rpc("assinatura_acao", { p_assinatura: id, p_acao: tipo, p_dados: dados });
-      toast({ pausar: "Assinatura pausada. Ao retomar, os dias parados vão para o vencimento.", retomar: "Assinatura retomada.", cancelar: "Cancelada. Ele segue em dia até o fim do que já pagou.", reativar: "Assinatura reativada." }[tipo]);
+      toast({ pausar: "Assinatura pausada. Ao retomar, os dias parados vão para o vencimento.", retomar: "Assinatura retomada.", cancelar: "Cancelada. Ela segue em dia até o fim do que já pagou.", reativar: "Assinatura reativada." }[tipo]);
       await carregar(); fechar(); render(); return;
     }
   } catch (e) { console.error(e); toast(erro(e)); }
@@ -317,7 +317,7 @@ async function acao(tipo, id, x) {
 function erro(e) {
   const m = String((e && (e.message || e.msg)) || e || "");
   const T = { JA_ASSINANTE: "Esse cliente já tem uma assinatura ativa.", PLANO_INVALIDO: "Escolha um plano válido.", PAGAMENTO_JA_TRATADO: "Esse pagamento já foi tratado.",
-    TELEFONE_INVALIDO: "Confira o celular (com DDD).", NOME_INVALIDO: "Digite o nome do cliente.", SEM_PERMISSAO: "Sua conta não tem permissão para isso.",
+    TELEFONE_INVALIDO: "Confira o celular (com DDD).", NOME_INVALIDO: "Digite o nome da cliente.", SEM_PERMISSAO: "Sua conta não tem permissão para isso.",
     FORMA_INVALIDA: "Escolha a forma de pagamento.", VALOR_INVALIDO: "Confira o valor.", "violates foreign key": "Esse plano tem assinantes: desmarque “Vender este plano” em vez de excluir." };
   for (const k in T) if (m.includes(k)) return T[k];
   if (e && e.code === "42501") return "Só o dono do salão pode mudar isso.";
@@ -417,7 +417,7 @@ async function modalNova(clienteId) {
     $("#nIni").onchange = () => { if ($("#nIni").value) $("#nDia").value = +$("#nIni").value.slice(8); };
     $("#nOk").onclick = async () => {
       const nome = $("#nNome") ? $("#nNome").value.trim() : "", fone = $("#nFone") ? $("#nFone").value : "";
-      if (!escolhido && !nome) return toast("Escolha o cliente ou digite nome e celular.");
+      if (!escolhido && !nome) return toast("Escolha a cliente ou digite nome e celular.");
       if (escolhido && ja.has(escolhido.id)) return toast("Esse cliente já tem uma assinatura ativa.");
       const preco = parseFloat(String($("#nPreco").value).replace(/\./g, "").replace(",", "."));
       $("#nOk").disabled = true;
@@ -438,7 +438,7 @@ function modalPagar(a, inf) {
   const c = cfg(), formas = c.formas.length ? c.formas : Object.keys(FORMAS);
   modal(`<h2>${inf ? "Confirmar Pix" : "Registrar pagamento"}</h2>
     <p class="muted" style="margin-top:-6px">${esc(a.cliente)} · ${esc(a.plano)} · vence ${dataBR(a.proximo_vencimento)}</p>
-    ${inf ? `<p style="font-size:14px">O cliente avisou ${quandoHora(inf.em)} que pagou. Confira no app do banco antes de confirmar.</p>` : ""}
+    ${inf ? `<p style="font-size:14px">A cliente avisou ${quandoHora(inf.em)} que pagou. Confira no app do banco antes de confirmar.</p>` : ""}
     <div class="campos"><div class="grid2"><div><label for="gVal">Valor recebido (R$)</label><input id="gVal" inputmode="decimal" value="${String((inf ? +inf.valor : a.preco).toFixed(2)).replace(".", ",")}"></div>
     <div><label for="gForma">Forma</label><select id="gForma">${formas.map(f => `<option value="${f}" ${f === (inf ? "pix" : a.forma) ? "selected" : ""}>${FORMAS[f]}</option>`).join("")}</select></div></div>
     <p class="muted" style="font-size:14.5px;margin:0">Entra no caixa de hoje (categoria Assinatura) e o próximo vencimento passa para o mês seguinte.</p></div>
@@ -502,7 +502,7 @@ async function abrirFicha(id) {
       <div><label for="fObs">Observação</label><input id="fObs" maxlength="300" value="${esc(a.obs || "")}"></div>
       <div class="fim"><button class="btn prim" id="fSalvar">Salvar alterações</button></div>
       ${a.situacao !== "cancelada" ? `<div style="border-top:1px solid var(--line);padding-top:12px;margin-top:6px"><label for="fMotivo">Cancelar assinatura</label><input id="fMotivo" maxlength="200" placeholder="Motivo (opcional)"><button class="btn bad" style="margin-top:8px" data-as="cancelar" data-id="${a.id}">Cancelar assinatura</button>
-        <p class="muted" style="font-size:14.5px;margin:6px 0 0">Ele segue em dia até ${dataBR(a.proximo_vencimento)} e depois volta a agendar como avulso.</p></div>` : ""}
+        <p class="muted" style="font-size:14.5px;margin:6px 0 0">Ela segue em dia até ${dataBR(a.proximo_vencimento)} e depois volta a agendar como avulso.</p></div>` : ""}
     </div></details>
     <div class="fim"><button class="btn ghost" data-fechar>Fechar</button></div>`, () => {
     const m = $("#modal"); if (!m) return;

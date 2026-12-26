@@ -35,8 +35,8 @@
     const ex = (L.servicos || [])[0];
     return `<div class="card" id="cardSinal"><h3>Sinal por Pix para agendar</h3>
       <label class="chk" style="font-size:15px"><input type="checkbox" id="snAtivo" ${c.ativo ? "checked" : ""}> <b>Pedir sinal para agendar pelo link</b></label>
-      <p class="muted" style="font-size:13px;margin:4px 0 12px">Vale para todos os clientes que agendam pelo link. Agendamento no balcão nunca pede sinal.
-        O cliente paga direto na sua conta (sem taxa) e você confirma aqui quando o Pix chegar.</p>
+      <p class="muted" style="font-size:13px;margin:4px 0 12px">Vale para todas as clientes que agendam pelo link. Agendamento no balcão nunca pede sinal.
+        A cliente paga direto na sua conta (sem taxa) e você confirma aqui quando o Pix chegar.</p>
       <div id="snCampos" ${c.ativo ? "" : 'style="opacity:.55"'}>
         <div class="campo-linha">
           <div><label>Tipo da chave Pix</label><select id="snTipo"><option value="">Escolha…</option>${Object.entries(EFPix.TIPOS).map(([k, v]) => `<option value="${k}" ${c.chave_tipo === k ? "selected" : ""}>${v}</option>`).join("")}</select></div>
@@ -50,7 +50,7 @@
           <div><label>Prazo para pagar</label><select id="snPrazo">${[10, 15, 20, 30, 45, 60, 120].map(m => `<option value="${m}" ${+c.prazo_min === m ? "selected" : ""}>${m < 60 ? m + " minutos" : m / 60 + (m === 60 ? " hora" : " horas")}</option>`).join("")}</select></div>
           <div><label>Se o Pix não for confirmado em</label><select id="snPrazoAviso">${[30, 60, 120, 240, 720].map(m => `<option value="${m}" ${+c.prazo_aviso_min === m ? "selected" : ""}>${m < 60 ? m + " minutos" : m / 60 + (m === 60 ? " hora" : " horas")}</option>`).join("")}</select></div>
         </div>
-        <div style="margin-top:12px"><label>Aviso para o cliente (aparece na hora de pagar)</label><input id="snRegra" value="${esc(c.regra)}" maxlength="200"></div>
+        <div style="margin-top:12px"><label>Aviso para a cliente (aparece na hora de pagar)</label><input id="snRegra" value="${esc(c.regra)}" maxlength="200"></div>
         <p class="muted" id="snExemplo" style="font-size:13px;margin:10px 0 0">${exemplo(c, ex)}</p>
         <p class="neg" id="snErro" style="font-size:13px;margin:8px 0 0" hidden></p>
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn prim" id="snSalvar" type="button">Salvar sinal</button><button class="btn" id="snTestar" type="button">Testar o Pix (R$ 1,00)</button></div>
@@ -59,7 +59,7 @@
   function exemplo(c, s) {
     if (!s) return "";
     const v = valorPara(s.preco, c);
-    return v ? `Exemplo: ${esc(s.nome)} de ${U.brl(s.preco)} → sinal de <b>${U.brl(v)}</b>, e no dia o cliente paga ${U.brl(Math.max(0, s.preco - v))}.` : "Com esse valor não há sinal (menos de R$ 1,00).";
+    return v ? `Exemplo: ${esc(s.nome)} de ${U.brl(s.preco)} → sinal de <b>${U.brl(v)}</b>, e no dia a cliente paga ${U.brl(Math.max(0, s.preco - v))}.` : "Com esse valor não há sinal (menos de R$ 1,00).";
   }
   function lerForm() {
     const c = cfg();
@@ -159,7 +159,7 @@
     H.render();
     H.modal(`<h2>Sinal confirmado ✓</h2><p style="font-size:14.5px">${esc(a.cliente)} · ${esc(a.servicoNome)}, ${quando(a)}.</p>
       <p class="muted" style="font-size:13.5px">${U.brl(data && data.valor || a.sinalValor)} lançado no caixa como <b>Sinal (Pix)</b>. Na hora de cobrar, o painel já desconta.</p>
-      <div class="fim"><button class="btn ghost" data-fechar>Fechar</button>${a.telefone ? `<button class="btn zap" id="snAvisar">Avisar o cliente no WhatsApp</button>` : ""}</div>`, () => {
+      <div class="fim"><button class="btn ghost" data-fechar>Fechar</button>${a.telefone ? `<button class="btn zap" id="snAvisar">Avisar a cliente no WhatsApp</button>` : ""}</div>`, () => {
       const b = $("#snAvisar"); if (b) b.onclick = () => {
         window.open(BB.linkZap(a.telefone, msgConfirmado(a)), "_blank", "noopener");
         BB.atualizarAgendamento(a.id, { confirmadoEm: new Date().toISOString() }).catch(() => {});
@@ -189,7 +189,7 @@
     (raiz || document).querySelectorAll("[data-sinal-nao]").forEach(b => b.onclick = () => recusar(b.dataset.sinalNao));
   }
 
-  /* ---------- prazo vencido: libera no banco (o app do cliente já mostra livre) ---------- */
+  /* ---------- prazo vencido: libera no banco (o app da cliente já mostra livre) ---------- */
   let ultExp = 0;
   setInterval(() => {
     if (!BB.loja || !BB.sb || Date.now() - ultExp < 45000) return;

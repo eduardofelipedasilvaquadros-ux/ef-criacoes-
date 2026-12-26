@@ -5,10 +5,10 @@
    - Três modelos com a logo e a cor do próprio salão, desenhados
      em divulgacao-artes.js. Sem horário livre, a arte avisa e mostra a
      próxima data com vaga.
-   - Os horários saem da mesma agenda do app do cliente
+   - Os horários saem da mesma agenda do app da cliente
      (BB.horariosLivres): expediente, pausa do almoço, folgas,
-     escala do barbeiro, duração do serviço e agenda já marcada.
-   - Escolhe dia (hoje/amanhã), barbeiro (geral ou um) e formato.
+     escala da profissional, duração do serviço e agenda já marcada.
+   - Escolhe dia (hoje/amanhã), profissional (todas ou uma) e formato.
    - PNG gerado no navegador (canvas), sem servidor:
      stories 1080x1920 e feed 1080x1350. Baixar ou compartilhar.
    - Nada é gravado no banco: é só leitura da agenda.
@@ -27,21 +27,25 @@
   const ICONE = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 11v2a1 1 0 0 0 1 1h2l6 4V6L6 10H4a1 1 0 0 0-1 1z"/><path d="M16 9a4 4 0 0 1 0 6M19 6a8 8 0 0 1 0 12"/></svg>`;
 
   let est = { dia: "hoje", barb: "geral", serv: null, fmt: "stories", modelo: null, foto: null };
-  // modelo e foto escolhidos ficam guardados neste aparelho, por barbearia
+  // modelo e foto escolhidos ficam guardados neste aparelho, por salão
   const chaveGuarda = q => `ef_div_${q}_` + ((BB.loja && BB.loja.slug) || "");
   const guardado = q => { try { return localStorage.getItem(chaveGuarda(q)); } catch (_) { return null; } };
   const guardar = (q, v) => { try { localStorage.setItem(chaveGuarda(q), v); } catch (_) {} };
   const nomeModelo = k => (A.MODELOS.find(m => m[0] === k) || ["", ""])[1];
   // quem usava um modelo antigo cai no novo mais parecido
-  const ANTIGOS = { classico: "vitrine", noite: "cinema", linha: "vitrine", linhaEscura: "neon" };
+  const ANTIGOS = { classico: "pagina", noite: "capa", linha: "pagina", linhaEscura: "capa", cinema: "capa", vitrine: "pagina", neon: "brilho" };
   function modeloAtual() {
-    if (!est.modelo) { let m = guardado("modelo"); m = ANTIGOS[m] || m; est.modelo = nomeModelo(m) ? m : "cinema"; }
+    if (!est.modelo) { let m = guardado("modelo"); m = ANTIGOS[m] || m; est.modelo = nomeModelo(m) ? m : "capa"; }
     return est.modelo;
   }
-  // sem escolha própria, vale a foto de abertura do app do salão
+  // primeiro os trabalhos publicados do salão; da casa, só as fotos em que ninguém é reconhecido
+  function fotosArte() {
+    const meus = window.PainelTrabalhos ? PainelTrabalhos.publicadas().slice(0, 8).map(g => [BB.urlArq(g.foto_url), g.legenda || "Trabalho", BB.urlArq(g.foto_url)]) : [];
+    return meus.length ? meus : (BB.FOTOS || []).filter(f => ["cobre", "tranca"].includes(f[0])).map(([k, n]) => [k, n, `../visual/mini-${k}.webp`]);
+  }
   function fotoAtual() {
-    if (!est.foto) { const f = guardado("foto"); est.foto = (BB.FOTOS || []).some(x => x[0] === f) ? f : null; }
-    return est.foto || (BB.fotoDoTema ? BB.fotoDoTema(BB.loja && BB.loja.tema) : "poste");
+    const l = fotosArte(), f = est.foto || guardado("foto");
+    return l.some(x => x[0] === f) ? f : l[0] && l[0][0];
   }
 
   const css = document.createElement("style");
@@ -102,7 +106,7 @@
       const corte = h.pausaIni ? toMin(h.pausaIni) : 720;
       livres.forEach(t => { (toMin(t) < corte ? d.manha : d.tarde).push(t); });
     } else d.fechado = true;
-    // sem vaga ou fechado: procura a próxima data com horário livre (até 7 dias) para o cliente ver
+    // sem vaga ou fechado: procura a próxima data com horário livre (até 7 dias) para a cliente ver
     for (let k = 1; k <= 7 && !livres.length && !d.proximo; k++) {
       const dt = U.addDias(data, k), hd = BB.horarioDoDia(dt) || {};
       if (!hd.aberto) continue;
@@ -170,14 +174,14 @@
     if (foto) kit = k;   // foto que falhou (sem internet) tenta de novo na próxima
     return k;
   }
-  const desenho = (k, chave, M, fmt, larg, cv) => A.desenhar(chave, M, fmt.h, Object.assign({ pal: A.paleta(corDaMarca()) }, k), larg, cv);
+  const desenho = (k, chave, M, fmt, larg, cv) => A.desenhar(chave, M, fmt.h, Object.assign({ pal: A.paleta(corDaMarca(), getComputedStyle(document.documentElement).getPropertyValue("--metal").trim()) }, k), larg, cv);
 
   async function gerarPNG(fmtKey) {
     const d = dados(); if (!d || !d.serv) throw new Error((d && d.msg) || "Sem dados para a arte.");
     const cv = desenho(await preparar(), modeloAtual(), contexto(d), FORMATOS[fmtKey], W);
     return new Promise((res, rej) => cv.toBlob(b => b ? res(b) : rej(new Error("png")), "image/png"));
   }
-  const nomeArquivo = fmtKey => `horarios-${(BB.C && BB.C.id) || "barbearia"}-${dados().data}-${fmtKey}.png`;
+  const nomeArquivo = fmtKey => `horarios-${(BB.C && BB.C.id) || "salao"}-${dados().data}-${fmtKey}.png`;
 
   async function baixar(fmtKey) {
     const blob = await gerarPNG(fmtKey);
@@ -220,15 +224,16 @@
   }
   function render() {
     const main = $("#main"); if (!main || !BB.loja) return;
+    if (window.PainelTrabalhos) PainelTrabalhos.garantir();
     const L = BB.loja, fmt = FORMATOS[est.fmt] || FORMATOS.stories;
     const servs = L.servicos || [], barbs = (L.barbeiros || []).filter(b => b.ativo !== false);
     if (!est.serv && servs[0]) est.serv = servs[0].id;
     const botoes = (lista, atual, attr) => lista.map(([v, t]) => `<button data-${attr}="${esc(v)}" class="${atual === v ? "on" : ""}">${esc(t)}</button>`).join("");
     const d = dados();
-    const opcBarb = `<option value="geral"${est.barb === "geral" ? " selected" : ""}>Geral (todos os barbeiros)</option>` + barbs.map(b => `<option value="${esc(b.id)}"${est.barb === b.id ? " selected" : ""}>${esc(b.nome)}</option>`).join("");
+    const opcBarb = `<option value="geral"${est.barb === "geral" ? " selected" : ""}>Todas</option>` + barbs.map(b => `<option value="${esc(b.id)}"${est.barb === b.id ? " selected" : ""}>${esc(b.nome)}</option>`).join("");
     const opcServ = servs.map(s => `<option value="${esc(s.id)}"${est.serv === s.id ? " selected" : ""}>${esc(s.nome)} (${s.duracao || 30} min)</option>`).join("");
     const mods = A.MODELOS.map(([k, n]) => `<button type="button" class="dv-mod" data-modelo="${k}"><canvas width="264" height="${Math.round(264 * fmt.h / W)}"></canvas>${esc(n)}</button>`).join("");
-    const fts = (BB.FOTOS || []).map(([k, n]) => `<button type="button" class="dv-foto" data-foto-arte="${k}" aria-label="${esc(n)}" title="${esc(n)}"><img src="../visual/mini-${k}.webp" alt=""></button>`).join("");
+    const fts = fotosArte().map(([k, n, src]) => `<button type="button" class="dv-foto" data-foto-arte="${esc(k)}" aria-label="${esc(n)}" title="${esc(n)}"><img src="${esc(src)}" alt=""></button>`).join("");
     main.innerHTML = P.topo("Divulgação de horários") + (!d.serv ? `<div class="card"><p style="margin:0">${esc(d.msg)}</p></div>` : `
       <div class="dv">
         <div class="dv-esq">
@@ -279,7 +284,7 @@
     const c = avisoConfig();
     const horas = [6, 7, 8, 9, 10, 11].map(h => `<option value="${h}"${h === c.hora ? " selected" : ""}>${String(h).padStart(2, "0")}:00</option>`).join("");
     return `<div class="card" id="divAvisoCard" style="margin-top:12px"><h3>Aviso de divulgação</h3>
-      <p class="muted" style="font-size:13.5px;margin:0 0 12px">Todo dia de funcionamento, na hora escolhida, o celular do dono recebe: “Divulgação de hoje pronta”. Um toque abre a tela para postar.</p>
+      <p class="muted" style="font-size:13.5px;margin:0 0 12px">Todo dia de funcionamento, na hora escolhida, o seu celular recebe: “Divulgação de hoje pronta”. Um toque abre a tela para postar.</p>
       <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
         <label style="display:flex;gap:8px;align-items:center;font-size:14px"><input type="checkbox" id="divAvisoOn"${c.ativo ? " checked" : ""}> Ligado</label>
         <label style="display:flex;gap:8px;align-items:center;font-size:14px;white-space:nowrap">Avisar às <select id="divAvisoHora">${horas}</select></label>

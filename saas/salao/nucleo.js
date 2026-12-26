@@ -532,11 +532,10 @@
   async function carregarOcupacoes() { D.ocupacoes = await buscarOcupacoes(L.id); }
   // Galeria pública: só fotos publicadas e com autorização confirmada (a RLS do banco também filtra).
   async function galeria() {
-    if (window.EF_DEMO) return (window.EF_GAL_DEMO || []).filter(g => g.publicada && g.autorizacao_confirmada).slice(0, 12).map(g => Object.assign({}, g, { foto_url: urlArq(g.foto_url) }));
     if (!sb || !L || !L.id) return [];
     const { data, error } = await sb.from("galeria_trabalhos").select("id,foto_url,legenda,servico_nome")
       .eq("barbearia_id", L.id).eq("publicada", true).eq("autorizacao_confirmada", true).order("ordem").limit(12);
-    return error ? [] : (data || []);
+    return error ? [] : (data || []).map(g => Object.assign(g, { foto_url: urlArq(g.foto_url) }));
   }
   async function recarregarLojaPublica() {
     const { data } = await sb.rpc("barbearia_publica", { p_loja: L.slug });

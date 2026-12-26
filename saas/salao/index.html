@@ -453,6 +453,7 @@ function ir(v){
 // a luz da barra de baixo anda até a aba aberta
 function luzTab(){ const b=document.querySelector("nav.tabs button.on"), f=$("#focoTab"); if(!b||!f||!b.offsetWidth)return; f.style.width=b.offsetWidth+"px"; f.style.transform=`translateX(${b.offsetLeft}px)`; }
 addEventListener("resize",luzTab);
+if(window.ResizeObserver){const ro=new ResizeObserver(luzTab);document.querySelectorAll("nav.tabs button").forEach(b=>ro.observe(b));}   // a barra só aparece depois do login
 document.addEventListener("click",e=>{const b=e.target.closest("[data-ir]"); if(b){ if(b.closest("nav.tabs"))obraEsc=null; ir(b.dataset.ir);}});
 
 /* ---------- etapa 1 ---------- */

@@ -280,12 +280,18 @@
     n.atualizado_em = agora();
     return n;
   }
-  const TABELAS = ["barbearias", "membros", "agendamentos", "reservas", "movimentos", "ofi_clientes", "ofi_veiculos", "ofi_os", "ofi_notas", "ofi_parcelas", "ofi_avaliacoes", "ofi_contas", "ofi_contatos_feitos", "clientes", "planos", "assinaturas", "assinatura_pagamentos"];
+  const TABELAS = ["barbearias", "membros", "agendamentos", "reservas", "movimentos", "ofi_clientes", "ofi_veiculos", "ofi_os", "ofi_notas", "ofi_parcelas", "ofi_avaliacoes", "ofi_contas", "ofi_contatos_feitos", "clientes", "planos", "assinaturas", "assinatura_pagamentos", "galeria_trabalhos"];
   function vazio() { const T = {}; TABELAS.forEach(t => { T[t] = []; }); return T; }
   function semear(T, l) {
     const r = rnd(l.slug + hoje());
     if (l.nicho === "oficina") semearOficina(T, l, r); else semearBarbearia(T, l, r);
-    if (l.nicho !== "oficina") semearPausa(T, l);
+    if (l.nicho !== "oficina") { semearPausa(T, l); semearGaleria(T, l); }
+  }
+  // trabalhos de exemplo: a frente do app do salão; os dois últimos esperam a dona publicar
+  function semearGaleria(T, l) {
+    [["cobre", "Cobre acetinado", "Coloração", 1, 1], ["liso", "Liso que cai reto", "Corte feminino", 1, 1], ["ondas", "Ondas soltas", "Escova", 1, 1], ["cachos", "Cachos no lugar", "Hidratação", 1, 1],
+      ["escuro", "Castanho com luz", "Mechas", 1, 1], ["tranca", "Trança cheia", "", 1, 1], ["ondas", "Escova da Camila", "Escova", 1, 0], ["tranca", "Trança da Renata", "", 0, 0]]
+      .forEach(([f, legenda, servico_nome, aut, pub], i) => T.galeria_trabalhos.push({ id: uuid(), barbearia_id: l.id, foto_url: "visual/capa-" + f + ".webp", legenda, servico_nome, autorizacao_confirmada: !!aut, publicada: !!pub, ordem: i, criado_em: agora() }));
   }
   // exemplo fixo da pausa livre (salão): amanhã, Ana faz coloração às 14h (aplicação, pausa, finalização)
   // e uma escova às 15h dentro da pausa; depois de amanhã, só a coloração (a pausa das 15h fica livre para a cliente)
@@ -342,6 +348,7 @@
         b.sinal = Object.assign({ chave_tipo: "telefone", chave: "42999990000", titular: "Demonstracao", cidade: "Ponta Grossa", modo: "fixo", valor: 10, prazo_min: 15, prazo_aviso_min: 120 }, b.sinal || {}, { ativo: true });
         b.fidelidade = Object.assign({ meta: 10, premios: ["Escova grátis", "Hidratação grátis", "Manicure grátis"], servicos: [] }, b.fidelidade || {}, { ativo: true });
       });
+      if (!ehEF && !T.galeria_trabalhos.length) T.barbearias.filter(b => b.nicho !== "oficina").forEach(b => semearGaleria(T, b));
       T.barbearias.filter(b => b.nicho !== "oficina" && !b._assinSemeado && (b.ativo || !ehEF)).forEach(b => { try { semearAssinaturas(T, b, rnd(b.slug)); } catch (e) { console.warn(e); } });
       // a EF mudou a ficha (produtos, logo, "Vende produtos")? a demo guardada no aparelho pega o que é novo
       if (!ehEF && !hashD && T.barbearias[0]) {
@@ -1099,10 +1106,6 @@
   function recomecar() { try { LS && LS.removeItem(K); } catch (e) {} location.reload(); }
   faixa();
 
-  // trabalhos de exemplo: a frente do app do salão; os dois últimos esperam a dona publicar
-  if (!ehEF) window.EF_GAL_DEMO = window.EF_GAL_DEMO || [["cobre", "Cobre acetinado", "Coloração", 1, 1], ["liso", "Liso que cai reto", "Corte feminino", 1, 1], ["ondas", "Ondas soltas", "Escova", 1, 1],
-    ["cachos", "Cachos no lugar", "Hidratação", 1, 1], ["escuro", "Castanho com luz", "Mechas", 1, 1], ["tranca", "Trança cheia", "", 1, 1], ["ondas", "Camila", "Escova", 1, 0], ["tranca", "Renata", "", 0, 0]]
-    .map(([f, legenda, servico_nome, aut, pub], i) => ({ id: "g" + (i + 1), foto_url: "visual/capa-" + f + ".webp", legenda, servico_nome, autorizacao_confirmada: !!aut, publicada: !!pub }));
   window.EF_DEMO = { chave, ehEF, espaco: ESPACO, pronto: PRONTO, recomecar, marcarUrl, marcarTexto, marco, loja: () => T && lojaPrincipal(), dados: () => T, sufixo,
     // a página da demo (demo/index.html) pode pôr painel e celular lado a lado
     quadroPermitido: () => { try { return window.top.location.origin === location.origin; } catch (e) { return false; } } };

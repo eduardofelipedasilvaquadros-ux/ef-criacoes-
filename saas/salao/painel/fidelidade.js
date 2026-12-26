@@ -16,7 +16,7 @@
   const P = window.PainelExtra, { C, cfg, U } = BB, esc = U.esc, sb = BB.sb;
   const $ = s => document.querySelector(s);
   const DEMO = !!BB.demo;
-  const SUGESTOES = ["Corte grátis", "Hidratação grátis", "Sobrancelha grátis", "Cerveja", "Refrigerante", "Produto da loja", "50% no próximo corte"];
+  const SUGESTOES = ["Corte grátis", "Hidratação grátis", "Sobrancelha grátis", "Escova grátis", "Refrigerante", "Produto da loja", "50% no próximo corte"];
 
   let lista = [], carregado = false, lojaId = null, canal = null, busca = "", filtro = "todos", quantos = 20;
 
@@ -98,7 +98,7 @@
     if (!carregado || lojaId !== (BB.loja && BB.loja.id)) {
       main.innerHTML = P.topo("Clientes") + `<div class="kpis">${'<div class="kpi"><div class="sk" style="height:12px;width:60%"></div><div class="sk" style="height:24px;width:40%;margin-top:8px"></div></div>'.repeat(4)}</div>
         <div class="card">${'<div class="sk" style="height:44px;margin-bottom:10px"></div>'.repeat(5)}</div>`;
-      carregar().then(render).catch(e => { console.error(e); main.innerHTML = P.topo("Clientes") + `<div class="alerta">Não deu para carregar os clientes. ${String(e && e.message || "").includes("clientes") ? "Falta rodar o SQL 024 no Supabase." : "Confira a internet e tente de novo."}</div>`; });
+      carregar().then(render).catch(e => { console.error(e); main.innerHTML = P.topo("Clientes") + `<div class="alerta">Não deu para carregar as clientes. ${String(e && e.message || "").includes("clientes") ? "Falta rodar o SQL 024 no Supabase." : "Confira a internet e tente de novo."}</div>`; });
       return;
     }
     if (DEMO && !lista.length) lista = clientesDemo();          // demonstração: a agenda de exemplo chega depois da loja
@@ -128,12 +128,12 @@
     // configuração
     const servs = cfg.servicos();
     html += `<div class="card" id="fidCfg" style="margin-top:28px"><h3>Cartão fidelidade ${r.ativo ? `<span class="fid-tag">ligado</span>` : ""}</h3><div class="fid-cfg">
-      <p class="muted" style="margin:0;font-size:14.5px">Para quem não é assinante. O cliente vê o cartão no link de agendamento e o ponto soma sozinho quando você toca em <b>Concluir</b> na agenda.</p>
+      <p class="muted" style="margin:0;font-size:14.5px">Para quem não é assinante. A cliente vê o cartão no link de agendamento e o ponto soma sozinho quando você toca em <b>Concluir</b> na agenda.</p>
       <div class="fid-lin"><label class="chk"><input type="checkbox" id="fidAtivo" ${r.ativo ? "checked" : ""}> Ligar cartão fidelidade</label>
         <span class="fid-lin" style="gap:8px"><span class="muted" style="font-size:14.5px">A cada</span><input type="number" id="fidMeta" min="2" max="50" value="${r.meta}" inputmode="numeric"><span class="muted" style="font-size:14.5px">atendimentos, ganha um prêmio.</span></span></div>
-      <div><label>Prêmios que você oferece (o cliente escolhe um na hora de resgatar)</label>
+      <div><label>Prêmios que você oferece (a cliente escolhe um na hora de resgatar)</label>
         <div class="fid-prem" id="fidPrem">${uniq(SUGESTOES.concat(r.premios)).map(p => `<button type="button" data-prem="${esc(p)}" class="${r.premios.includes(p) ? "on" : ""}">${r.premios.includes(p) ? "✓ " : "+ "}${esc(p)}${SUGESTOES.includes(p) ? "" : `<span class="x" data-rmprem="${esc(p)}" title="Remover">✕</span>`}</button>`).join("")}</div>
-        <div class="fid-lin" style="margin-top:8px"><input id="fidNovoPrem" maxlength="40" placeholder="Outro prêmio (ex.: Pomada, Hidratação)" style="max-width:320px"><button class="btn mini" id="fidAddPrem" type="button">Adicionar</button></div></div>
+        <div class="fid-lin" style="margin-top:8px"><input id="fidNovoPrem" maxlength="40" placeholder="Outro prêmio (ex.: Máscara, Hidratação)" style="max-width:320px"><button class="btn mini" id="fidAddPrem" type="button">Adicionar</button></div></div>
       <div><label>Quais serviços contam ponto (nenhum marcado = todos)</label>
         <div class="fid-lin">${servs.map(s => `<label class="chk"><input type="checkbox" data-fserv="${esc(s.id)}" ${r.servicos.includes(s.id) ? "checked" : ""}> ${esc(s.nome)}</label>`).join("")}</div></div>
     </div></div>`;
@@ -164,7 +164,7 @@
     const mais = $("#fidMais"); if (mais) mais.onclick = () => { quantos += 60; const y = scrollY; render(); window.scrollTo(0, y); };
     const ir = $("#fidIr"); if (ir) ir.onclick = () => $("#fidCfg").scrollIntoView({ behavior: "smooth", block: "start" });
     const m = $("#main");
-    $("#fidAtivo").onchange = e => salvarRegras(Object.assign({}, r, { ativo: e.target.checked }), e.target.checked ? "Cartão fidelidade ligado: já aparece no link do cliente." : "Cartão fidelidade desligado.").then(render);
+    $("#fidAtivo").onchange = e => salvarRegras(Object.assign({}, r, { ativo: e.target.checked }), e.target.checked ? "Cartão fidelidade ligado: já aparece no link da cliente." : "Cartão fidelidade desligado.").then(render);
     $("#fidMeta").onchange = e => { const v = Math.max(2, Math.min(50, parseInt(e.target.value, 10) || 10)); salvarRegras(Object.assign({}, r, { meta: v })).then(render); };
     m.querySelectorAll("[data-prem]").forEach(b => b.onclick = e => {
       const rm = e.target.closest("[data-rmprem]"), p = b.dataset.prem;
@@ -190,7 +190,7 @@
   function trocar(novo) { const i = lista.findIndex(c => c.id === novo.id); if (i >= 0) lista[i] = Object.assign({}, lista[i], novo); }
   function resgatar(c) {
     if (!c) return; const r = regras();
-    P.modal(`<h2>Entregar prêmio</h2><p class="muted" style="font-size:14.5px;margin:0 0 12px">${esc(c.nome || "Cliente")} completou ${r.meta} atendimentos. O que ele levou?</p>
+    P.modal(`<h2>Entregar prêmio</h2><p class="muted" style="font-size:14.5px;margin:0 0 12px">${esc(c.nome || "Cliente")} completou ${r.meta} atendimentos. O que ela levou?</p>
       <div class="campos">${r.premios.map((p, i) => `<label class="chk"><input type="radio" name="fidP" value="${esc(p)}" ${i ? "" : "checked"}> ${esc(p)}</label>`).join("")}</div>
       <p class="muted" style="font-size:14.5px;margin:12px 0 0">O cartão volta para ${Math.max(0, c.fid_pontos - r.meta)}/${r.meta} e o resgate fica no histórico.</p>
       <div class="fim"><button class="btn ghost" data-fechar>Cancelar</button><button class="btn prim" id="fidResOk">Confirmar entrega</button></div>`, () => {
@@ -208,21 +208,19 @@
   const hoje_iso = () => new Date().toISOString().slice(0, 10);
   async function historico(c) {
     if (!c) return; const r = regras();
-    P.modal(`<h2>${esc(c.nome || "Cliente")}</h2><p class="muted" style="font-size:14.5px;margin:-6px 0 12px">${esc(foneBonito(c.telefone))} · cliente desde ${U.dataCurta(String(c.criado_em).slice(0, 10))}/${String(c.criado_em).slice(2, 4)}</p>
+    P.modal(`<h2>${esc(c.nome || "Cliente")}</h2>${c.alergias ? `<div class="aler"><b>Alergia</b><p>${esc(c.alergias)}</p></div>` : ""}<p class="muted" style="font-size:14.5px;margin:-6px 0 12px">${esc(foneBonito(c.telefone))} · cliente desde ${U.dataCurta(String(c.criado_em).slice(0, 10))}/${String(c.criado_em).slice(2, 4)}</p>
       <div class="campos"><div class="grid2"><div><label>Nome</label><input id="fhNome" maxlength="80" value="${esc(c.nome || "")}"></div>
         ${r.ativo ? `<div><label>Pontos no cartão (ajuste, ex.: cartão de papel)</label><input id="fhPts" type="number" min="0" max="500" value="${c.fid_pontos}"></div>` : ""}</div>
-        <div><label>Observação (só a equipe vê)</label><input id="fhObs" maxlength="300" value="${esc(c.obs || "")}" placeholder="Ex.: prefere máquina 2 nas laterais"></div>
+        <div><label>Observação (só a equipe vê)</label><input id="fhObs" maxlength="300" value="${esc(c.obs || "")}" placeholder="Ex.: prefere água morna e secador no frio"></div>
         <div><label>Alergias (só a equipe vê)</label><input id="fhAler" maxlength="300" value="${esc(c.alergias || "")}" placeholder="Ex.: fenilenodiamina"></div>
         <div><label>Histórico de química</label><div class="fid-hist" id="fhQuim"><div><span>Carregando…</span></div></div>
           <div class="grid2" style="margin-top:8px"><div><label>Tipo</label><select id="fqTipo"><option value="coloracao">Coloração</option><option value="alisamento">Alisamento</option><option value="descoloracao">Descoloração</option><option value="permanente">Permanente</option><option value="outro">Outro</option></select></div><div><label>Produto e tom</label><input id="fqProd" maxlength="80" placeholder="Ex.: Linha X · 6.3"></div></div>
           <div class="grid2"><div><label>Tempo de pausa (min)</label><input id="fqPausa" type="number" min="0" max="240"></div><div><label>Teste de mecha</label><select id="fqMecha"><option value="nao">Não fez</option><option value="ok">Ok</option><option value="reacao">Reação</option></select></div></div>
           <div><label>Observação da química</label><input id="fqObs" maxlength="300"></div>
           <button class="btn" id="fqSalvar" type="button" style="margin-top:8px">Registrar química</button></div>
-        <div><label>Galeria: trabalho pronto desta cliente (link https da foto)</label>
-          <div class="grid2"><div><input id="fgUrl" maxlength="400" placeholder="https://…"></div><div><input id="fgLeg" maxlength="120" placeholder="Legenda, ex.: Mechas e tom mel"></div></div>
-          <label style="display:flex;gap:10px;align-items:center;margin:10px 0;line-height:1.35"><input type="checkbox" id="fgAut" style="width:18px;height:18px;min-width:18px;margin:0;padding:0;flex:none"> <span>A cliente autorizou aparecer na galeria pública</span></label>
-          <button class="btn" id="fgSalvar" type="button">Publicar na galeria</button>
-          <p class="muted" style="font-size:13px;margin:6px 0 0">Sem a autorização marcada, a foto fica guardada e não aparece para ninguém.</p></div>
+        <div><label>Trabalho pronto desta cliente</label>
+          <p class="muted" style="margin:0 0 8px">Tire ou escolha a foto na tela Trabalhos. Ela só aparece no app com a autorização da cliente.</p>
+          <button class="btn" id="fgAbrir" type="button">Abrir Trabalhos</button></div>
         <div><label>Atendimentos e prêmios</label><div class="fid-hist" id="fhLista"><div><span>Carregando…</span></div></div></div></div>
       <div class="fim">${window.EFAssin ? `<button class="btn" id="fhAssin" style="margin-right:auto">Assinatura</button>` : ""}<button class="btn ghost" data-fechar>Fechar</button><button class="btn prim" id="fhSalvar">Salvar</button></div>`, async () => {
       const ba = $("#fhAssin"); if (ba) ba.onclick = () => { P.fecharModal(); EFAssin.abrirCliente(c.id); };
@@ -239,7 +237,7 @@
       };
       // 051: histórico de química (só a equipe; a tabela tem RLS de membro)
       const QUIM_TIPO = { coloracao: "Coloração", alisamento: "Alisamento", descoloracao: "Descoloração", permanente: "Permanente", outro: "Outro" }, MECHA = { nao: "não fez", ok: "ok", reacao: "reação" };
-      const desenharQuim = lista => { const el = $("#fhQuim"); if (!el) return; el.innerHTML = lista.length ? lista.map(q => `<div><span>${U.dataCurta(String(q.data).slice(0, 10))} · ${esc(QUIM_TIPO[q.tipo] || q.tipo)}${q.produto ? " · " + esc(q.produto) : ""}${q.tempo_pausa_min ? " · pausa " + q.tempo_pausa_min + " min" : ""}</span><b>mecha: ${esc(MECHA[q.teste_mecha] || q.teste_mecha)}</b></div>`).join("") : `<div><span>Nenhum registro ainda.</span></div>`; };
+      const desenharQuim = lista => { const el = $("#fhQuim"); if (!el) return; el.innerHTML = lista.length ? lista.map(q => `<div><span>${U.dataCurta(String(q.data).slice(0, 10))} · ${esc(QUIM_TIPO[q.tipo] || q.tipo)}${q.produto ? " · " + esc(q.produto) : ""}${q.tempo_pausa_min ? " · pausa " + q.tempo_pausa_min + " min" : ""}</span><b class="${q.teste_mecha === "reacao" ? "ru" : ""}">mecha: ${esc(MECHA[q.teste_mecha] || q.teste_mecha)}</b></div>`).join("") : `<div><span>Nenhum registro ainda.</span></div>`; };
       let quimLista = [];
       if (DEMO) {
         // Demonstração: só algumas clientes têm um registro de exemplo; as outras começam vazias.
@@ -249,17 +247,7 @@
         desenharQuim(quimLista);
       }
       else { try { const q = await sb.from("cliente_quimica").select("*").eq("cliente_id", c.id).order("data", { ascending: false }).range(0, 49); if (q.error) throw q.error; quimLista = q.data || []; desenharQuim(quimLista); } catch (e) { const el = $("#fhQuim"); if (el) el.innerHTML = `<div><span>Não deu para carregar o histórico de química.</span></div>`; } }
-      // 052: galeria de trabalhos. Só aparece no link público com autorização confirmada
-      $("#fgSalvar").onclick = async () => {
-        const url = $("#fgUrl").value.trim(), leg = $("#fgLeg").value.trim(), aut = $("#fgAut").checked;
-        if (!/^https:\/\//.test(url)) { P.tentar(async () => { throw new Error("Cole o link da foto que começa com https://"); }, ""); return; }
-        const ok = await P.tentar(async () => {
-          if (DEMO) { (window.EF_GAL_DEMO = window.EF_GAL_DEMO || []).push({ foto_url: url, legenda: leg, autorizacao_confirmada: aut, publicada: aut }); return true; }
-          const { error } = await sb.from("galeria_trabalhos").insert({ barbearia_id: lojaId, foto_url: url, legenda: leg, autorizacao_confirmada: aut, publicada: aut }); if (error) throw error;
-          return true;
-        }, aut ? "Foto publicada na galeria." : "Foto guardada (sem autorização, não aparece).");
-        if (ok) { $("#fgUrl").value = ""; $("#fgLeg").value = ""; $("#fgAut").checked = false; }
-      };
+      $("#fgAbrir").onclick = () => { P.fecharModal(); P.ir("trabalhos"); };
       $("#fqSalvar").onclick = async () => {
         const reg = { tipo: $("#fqTipo").value, produto: $("#fqProd").value.trim(), tempo_pausa_min: $("#fqPausa").value ? parseInt($("#fqPausa").value, 10) : null, teste_mecha: $("#fqMecha").value, observacao: $("#fqObs").value.trim() };
         const ok = await P.tentar(async () => {
