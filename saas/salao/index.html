@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0C0C0D">
 <title>Agendamento</title>
-<meta name="description" content="Agende seu horário na barbearia em poucos toques.">
+<meta name="description" content="Agende seu horário no salão em poucos toques.">
 <link rel="icon" href="exemplo/favicon.png">
 <link rel="apple-touch-icon" href="exemplo/logo-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://tjvotfcozlxdnaathxfd.supabase.co" crossorigin>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<!-- letra do app: arquivo próprio (visual/). As do Google são só para o nome da barbearia e não seguram a primeira pintura -->
+<!-- letra do app: arquivo próprio (visual/). As do Google são só para o nome do salão e não seguram a primeira pintura -->
 <link rel="preload" as="font" type="font/woff2" href="visual/hanken.woff2" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600&family=Oswald:wght@600&display=swap" media="print" onload="this.onload=null;this.media='all'">
 <link rel="stylesheet" href="tema.css?v=20261208k">
@@ -22,10 +22,10 @@
 <link rel="stylesheet" href="vidro.css?v=20261223zb">
 <link rel="stylesheet" href="ceu.css?v=20261223z">
 <script>
-// tema da última visita já na primeira pintura (o esqueleto sai com as cores da barbearia)
+// tema da última visita já na primeira pintura (o esqueleto sai com as cores do salão)
 try{var q=new URLSearchParams(location.search).get("b")||localStorage.getItem("ef_loja"),t=q&&JSON.parse(localStorage.getItem("ef_loja_cache_"+q.toLowerCase())||"null");
 if(t&&t.tema){document.documentElement.setAttribute("data-tema",t.tema.preset||"preto-prata");document.documentElement.setAttribute("data-modo",t.tema.modo==="claro"?"claro":"escuro");document.documentElement.setAttribute("data-fonte",t.tema.fonte||"classica");document.documentElement.setAttribute("data-foto",/^(navalha|degrade|caramelo)$/.test(t.tema.foto)?t.tema.foto:"poste");var v=JSON.parse(localStorage.getItem("ef_tons_"+q.toLowerCase())||"null");for(var k in v||{})document.documentElement.style.setProperty("--"+k,v[k]);}
-// já começa a baixar o ícone da barbearia antes dos scripts
+// já começa a baixar o ícone do salão antes dos scripts
 if(t&&/^https:\/\//.test(t.logo_url||"")){var l=document.createElement("link");l.rel="preload";l.as="image";l.href=t.logo_url;document.head.appendChild(l);}
 }catch(e){}
 </script>
@@ -148,19 +148,19 @@ if(t&&/^https:\/\//.test(t.logo_url||"")){var l=document.createElement("link");l
   <section id="v-ok" hidden>
     <div class="ok-box noite">
       <h1 id="okTit">Horário reservado!</h1>
-      <p class="muted" id="okTxt">A barbearia já recebeu na agenda. Se precisar, cancele em “Meus horários”.</p>
+      <p class="muted" id="okTxt">O salão já recebeu na agenda. Se precisar, cancele em “Meus horários”.</p>
       <div id="sinalPagar" hidden></div>
       <div class="ticket" id="ticket"></div>
       <div id="lembreteBox" hidden></div>
-      <a class="btn zap" id="btnZapOk" target="_blank" rel="noopener" style="min-height:60px;border-radius:30px;font-size:17px">Avisar a barbearia no WhatsApp</a>
+      <a class="btn zap" id="btnZapOk" target="_blank" rel="noopener" style="min-height:60px;border-radius:30px;font-size:17px">Avisar o salão no WhatsApp</a>
       <button class="btn ghost" data-ir="meus">Ver meus horários</button>
     </div>
   </section>
 
-  <!-- PRODUTOS (catálogo; o pedido vai para o WhatsApp da barbearia) -->
+  <!-- PRODUTOS (catálogo; o pedido vai para o WhatsApp do salão) -->
   <section id="v-produtos" hidden>
     <div class="etapa-tit">Para levar para casa</div>
-    <p class="muted" style="margin:0 0 24px" id="prodSub">Adicione ao carrinho e retire na barbearia no seu horário.</p>
+    <p class="muted" style="margin:0 0 24px" id="prodSub">Adicione ao carrinho e retire no salão no seu horário.</p>
     <div class="vitrine" id="listaProdutos"></div>
     <div id="soProdutos" style="margin-top:16px"></div>
   </section>
@@ -173,6 +173,11 @@ if(t&&/^https:\/\//.test(t.logo_url||"")){var l=document.createElement("link");l
     <div class="etapa-tit">Seus horários</div>
     <div id="listaMeus"></div>
     <div id="quemSou"></div>
+  </section>
+
+  <section id="blocoGaleria" class="bloco-gal" hidden>
+    <h2 class="sec">Trabalhos feitos aqui</h2>
+    <div class="galeria" id="listaGaleria"></div>
   </section>
 
   <footer id="rodape"></footer>
@@ -320,15 +325,22 @@ function horas(){
     return `<tr class="${d===hj?'hoje':''}"><td>${U.DIAS[d]}</td><td>${e.aberto?esc(e.abre)+" às "+esc(e.fecha):"Fechado"}</td></tr>`}).join("");
 }
 const precoTxt=v=>cfg.modulos().precos_no_app?U.brl(v):"";
-// preço do serviço: o do barbeiro escolhido, ou a faixa entre os barbeiros quando os preços mudam
+// preço do serviço: o do profissional escolhido, ou a faixa entre os profissionais quando os preços mudam
 const precoServTxt=(s,barbId)=>{ if(!cfg.modulos().precos_no_app)return "";
   if(barbId&&barbId!=="qualquer"&&BB.fazServico(BB.barbeiro(barbId),s.id))return U.brl(BB.precoServico(s,barbId));
   const [a,z]=BB.faixaPreco(s); return a===z?U.brl(a):U.brl(a)+" a "+U.brl(z).replace(/^R\$\s*/,""); };
 const compPreco=(s,id)=>{const c=(s.comprimentos||[]).find(x=>x.id===id);return c?Number(c.preco):0;};
 const precoEsc=()=>{const s=BB.servico(esc_serv);if(s&&esc_comp&&Array.isArray(s.comprimentos)&&s.comprimentos.length)return compPreco(s,esc_comp);return s?BB.precoServico(s,esc_barb&&esc_barb!=="qualquer"?esc_barb:null):0;};
 const avatar=b=>b.foto?`<img src="${esc(BB.urlArq(b.foto))}" alt="">`:esc(ini(b.nome));
+async function carregarGaleria(){
+  const bloco=$("#blocoGaleria"); if(!bloco) return;
+  let itens=[]; try{ itens=await BB.galeria(); }catch(e){ itens=[]; }
+  itens=(itens||[]).filter(g=>/^https:\/\//.test(g.foto_url||""));
+  bloco.hidden=!itens.length; if(!itens.length) return;
+  pintar($("#listaGaleria"), itens.map(g=>`<figure class="foto-gal"><img src="${esc(g.foto_url)}" alt="${esc(g.legenda||g.servico_nome||'Trabalho feito no salão')}" loading="lazy" onerror="this.closest('figure').hidden=true"><figcaption>${esc(g.legenda||g.servico_nome||"")}</figcaption></figure>`).join(""));
+}
 function inicio(){
-  marca(); status(); horas();
+  marca(); status(); horas(); carregarGaleria();
   pintar($("#listaServicos"),cfg.servicos().map(s=>`<button class="serv" data-ini-s="${esc(s.id)}"><div><div class="nome">${esc(s.nome)}</div><div class="desc">${esc(s.desc||"")}</div></div>
     <div class="preco"><b>${precoServTxt(s)}</b><small>${s.duracao} min</small></div></button>`).join(""));
   pintar($("#listaEquipe"),cfg.barbeiros().map(b=>`<div class="barb"><div class="av">${avatar(b)}</div><b>${esc(b.nome)}</b><small>${esc(b.especialidade||"")}</small>${cfg.modulos().escolher_barbeiro?`<button class="btn agb" data-ini-b="${esc(b.id)}" aria-label="Agendar com ${esc(b.nome)}">Agendar</button>`:""}</div>`).join(""));
@@ -603,8 +615,8 @@ function desenharMeus(){
 }
 $("#listaMeus").onclick=async e=>{
   const c=e.target.closest("[data-cancel]"),r=e.target.closest("[data-remarcar]");
-  if(c&&await perguntar("Cancelar este horário?","Ele volta para a agenda da barbearia na hora.","Cancelar horário","Manter")){
-    try{ if(await BB.cancelarMeu(c.dataset.cancel))toast("Horário cancelado. A barbearia já foi avisada na agenda."); else toast("Não dá mais para cancelar este horário."); }
+  if(c&&await perguntar("Cancelar este horário?","Ele volta para a agenda do salão na hora.","Cancelar horário","Manter")){
+    try{ if(await BB.cancelarMeu(c.dataset.cancel))toast("Horário cancelado. O salão já foi avisado na agenda."); else toast("Não dá mais para cancelar este horário."); }
     catch(err){toast(BB.erroAmigavel(err));}
     carregarMeus();
   }
@@ -624,7 +636,7 @@ function desenharLink(){
       <div class="lk-bts"><button class="btn prim cta" data-ir="agendar">Agendar um horário</button></div>`; return;
   }
   const b=BB.barbeiro(a.barbeiro_id)||{nome:""}, quando=(a.data===U.addDias(U.hoje(),1)?"amanhã, ":a.data===U.hoje()?"hoje, ":"")+U.dataLonga(a.data).toLowerCase();
-  const ticket=`<div class="ticket"><div><span>Serviço</span><b>${esc(a.servico_nome)}</b></div><div><span>Barbeiro</span><b>${esc(b.nome)}</b></div>
+  const ticket=`<div class="ticket"><div><span>Serviço</span><b>${esc(a.servico_nome)}</b></div><div><span>Profissional</span><b>${esc(b.nome)}</b></div>
     <div><span>Data</span><b>${U.dataLonga(a.data)}</b></div><div><span>Horário</span><b>${esc(a.hora)}</b></div></div>`;
   const ok='<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
   const xis='<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M6 6l12 12M18 6L6 18"/></svg>';
@@ -640,8 +652,8 @@ function desenharLink(){
     <div class="lk-bts"><button class="btn prim" id="lkConfirmar" style="min-height:60px;border-radius:30px;font-size:18px">Confirmar presença</button>${mexer}</div>`;
   box.innerHTML=h;
   const tr=async(acao,bt,msg)=>{bt.disabled=true;try{linkAg=await BB.responderLink(COD,acao);toast(msg);}catch(err){toast(BB.erroAmigavel(err));try{linkAg=await BB.pelLink(COD);}catch(e){}}desenharLink();window.scrollTo(0,0);};
-  const bc=$("#lkConfirmar"); if(bc)bc.onclick=()=>tr("confirmar",bc,"Presença confirmada. A barbearia já viu.");
-  const bx=$("#lkCancelar"); if(bx)bx.onclick=async()=>{ if(await perguntar("Cancelar este horário?","Ele volta para a agenda da barbearia na hora.","Cancelar horário","Manter"))tr("cancelar",bx,"Horário cancelado. A barbearia já foi avisada."); };
+  const bc=$("#lkConfirmar"); if(bc)bc.onclick=()=>tr("confirmar",bc,"Presença confirmada. O salão já viu.");
+  const bx=$("#lkCancelar"); if(bx)bx.onclick=async()=>{ if(await perguntar("Cancelar este horário?","Ele volta para a agenda do salão na hora.","Cancelar horário","Manter"))tr("cancelar",bx,"Horário cancelado. O salão já foi avisada."); };
   const br=$("#lkRemarcar"); if(br)br.onclick=()=>{ remarcandoCod=COD; remarcando=null; esc_serv=a.servico_id; esc_barb=cfg.modulos().escolher_barbeiro?a.barbeiro_id:"qualquer";
     if(!BB.servico(esc_serv)){esc_serv=null; ir("agendar"); toast("Escolha o serviço e o novo horário. O antigo só é cancelado quando você confirmar o novo."); return;}
     ir("agendar"); etapa(2); toast("Escolha o novo horário. O antigo só é cancelado quando você confirmar o novo."); };
@@ -658,7 +670,7 @@ function aoMudarOcupacao(){
 BB.on("ocupacoes",aoMudarOcupacao);
 document.addEventListener("ef-perfil",()=>{if(viewAtual==="inicio")vaga();});
 BB.on("recarregou",aoMudarOcupacao);
-// o barbeiro mudou produto/preço/foto no painel: a tela aberta muda junto
+// o profissional mudou produto/preço/foto no painel: a tela aberta muda junto
 BB.on("loja",()=>{ if($("#telaApp").hidden||PREVIA)return; marca(); if(viewAtual==="produtos")produtos(); else if(viewAtual==="inicio")inicio(); else if(viewAtual==="agendar"&&!$("#etapa1").hidden)extras(); barraCarrinho(); });
 window.addEventListener("pagehide",()=>{ if(BB.minhaReserva)BB.liberarReserva(); });
 
@@ -696,7 +708,7 @@ if(PREVIA){
     const m=String(err&&err.message||err);
     if(m.includes("LOJA_EM_DEMO")&&err.slug){ location.replace(new URL("../demo/?demo="+encodeURIComponent(err.slug),location.href).href); return; }
     $("#telaCarregando").hidden=true; $("#telaErro").hidden=false;
-    $("#erroTxt").textContent=BB.configErro?BB.configErro:m.includes("LOJA_NAO")?"Confira o link que a barbearia te enviou.":m.includes("APP_DESLIGADO")?"O agendamento online desta barbearia está desligado. Chame no WhatsApp.":"Não foi possível carregar. Confira a internet e tente de novo.";
+    $("#erroTxt").textContent=BB.configErro?BB.configErro:m.includes("LOJA_NAO")?"Confira o link que o salão te enviou.":m.includes("APP_DESLIGADO")?"O agendamento online deste salão está desligado. Chame no WhatsApp.":"Não foi possível carregar. Confira a internet e tente de novo.";
   });
 }
 });

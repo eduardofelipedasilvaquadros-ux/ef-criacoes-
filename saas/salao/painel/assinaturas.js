@@ -190,7 +190,7 @@ function linha(a, acoes, sub) {
     <div class="ac">${acoes || ""}</div></div>`;
 }
 function telaHoje() {
-  if (!D.planos.length) return `<div class="card"><h3>Comece pelos planos</h3><p class="muted">Crie os planos que a barbearia vende (ex.: Starter, Silver, Gold). Depois é só cadastrar os assinantes.</p>
+  if (!D.planos.length) return `<div class="card"><h3>Comece pelos planos</h3><p class="muted">Crie os planos que o salão vende (ex.: Starter, Silver, Gold). Depois é só cadastrar os assinantes.</p>
     <button class="btn prim" data-as="sugeridos">Criar Starter, Silver e Gold para eu editar</button> <button class="btn" data-as-aba="planos">Criar do zero</button></div>`;
   const g = grupos(), c = cfg();
   const col = (tit, dica, itens, f, vazio) => `<div class="card"><h3>${tit} <span class="tag">${itens.length}</span></h3><p class="muted" style="font-size:14.5px;margin:-4px 0 6px">${dica}</p>
@@ -320,7 +320,7 @@ function erro(e) {
     TELEFONE_INVALIDO: "Confira o celular (com DDD).", NOME_INVALIDO: "Digite o nome do cliente.", SEM_PERMISSAO: "Sua conta não tem permissão para isso.",
     FORMA_INVALIDA: "Escolha a forma de pagamento.", VALOR_INVALIDO: "Confira o valor.", "violates foreign key": "Esse plano tem assinantes: desmarque “Vender este plano” em vez de excluir." };
   for (const k in T) if (m.includes(k)) return T[k];
-  if (e && e.code === "42501") return "Só o dono da barbearia pode mudar isso.";
+  if (e && e.code === "42501") return "Só o dono do salão pode mudar isso.";
   return BB.erroAmigavel ? BB.erroAmigavel(e) : "Não deu certo. Tente de novo.";
 }
 const modal = (h, f) => X().modal ? X().modal(h, f) : null;

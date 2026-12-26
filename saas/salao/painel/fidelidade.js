@@ -1,11 +1,11 @@
 /* =========================================================
-   Painel da barbearia · Clientes e cartão fidelidade
+   Painel do salão · Clientes e cartão fidelidade
    (carregar DEPOIS do painel.js; entra no menu por PainelExtra)
 
    - Lista de clientes (nasce sozinha pelo WhatsApp de quem agenda):
      atendimentos, último, cartão fidelidade, histórico.
    - Configuração da fidelidade: liga/desliga, quantos atendimentos,
-     prêmios que o barbeiro oferece e quais serviços contam.
+     prêmios que o profissional oferece e quais serviços contam.
    - O ponto soma sozinho ao "Concluir" na agenda (regra no banco,
      sql/024). Resgate e ajuste ficam registrados.
    - Assinante não usa fidelidade (gancho _cliente_assinante no banco).
@@ -220,7 +220,7 @@
           <button class="btn" id="fqSalvar" type="button" style="margin-top:8px">Registrar química</button></div>
         <div><label>Galeria: trabalho pronto desta cliente (link https da foto)</label>
           <div class="grid2"><div><input id="fgUrl" maxlength="400" placeholder="https://…"></div><div><input id="fgLeg" maxlength="120" placeholder="Legenda, ex.: Mechas e tom mel"></div></div>
-          <label style="display:flex;gap:8px;align-items:center;margin:8px 0"><input type="checkbox" id="fgAut"> A cliente autorizou aparecer na galeria pública</label>
+          <label style="display:flex;gap:10px;align-items:center;margin:10px 0;line-height:1.35"><input type="checkbox" id="fgAut" style="width:18px;height:18px;min-width:18px;margin:0;padding:0;flex:none"> <span>A cliente autorizou aparecer na galeria pública</span></label>
           <button class="btn" id="fgSalvar" type="button">Publicar na galeria</button>
           <p class="muted" style="font-size:13px;margin:6px 0 0">Sem a autorização marcada, a foto fica guardada e não aparece para ninguém.</p></div>
         <div><label>Atendimentos e prêmios</label><div class="fid-hist" id="fhLista"><div><span>Carregando…</span></div></div></div></div>
@@ -241,7 +241,13 @@
       const QUIM_TIPO = { coloracao: "Coloração", alisamento: "Alisamento", descoloracao: "Descoloração", permanente: "Permanente", outro: "Outro" }, MECHA = { nao: "não fez", ok: "ok", reacao: "reação" };
       const desenharQuim = lista => { const el = $("#fhQuim"); if (!el) return; el.innerHTML = lista.length ? lista.map(q => `<div><span>${U.dataCurta(String(q.data).slice(0, 10))} · ${esc(QUIM_TIPO[q.tipo] || q.tipo)}${q.produto ? " · " + esc(q.produto) : ""}${q.tempo_pausa_min ? " · pausa " + q.tempo_pausa_min + " min" : ""}</span><b>mecha: ${esc(MECHA[q.teste_mecha] || q.teste_mecha)}</b></div>`).join("") : `<div><span>Nenhum registro ainda.</span></div>`; };
       let quimLista = [];
-      if (DEMO) { quimLista = (window.EF_QUIM_DEMO = window.EF_QUIM_DEMO || {})[c.id] = (window.EF_QUIM_DEMO[c.id] || [{ data: hoje_iso(), tipo: "coloracao", produto: "Linha X · 6.3", tempo_pausa_min: 40, teste_mecha: "ok", observacao: "Sem reação" }]); desenharQuim(quimLista); }
+      if (DEMO) {
+        // Demonstração: só algumas clientes têm um registro de exemplo; as outras começam vazias.
+        const base = (window.EF_QUIM_DEMO = window.EF_QUIM_DEMO || {});
+        const exemplo = [...String(c.id)].reduce((a, ch) => a + ch.charCodeAt(0), 0) % 4 === 0;
+        quimLista = base[c.id] = base[c.id] || (exemplo ? [{ data: hoje_iso(), tipo: "coloracao", produto: "Linha X · 6.3", tempo_pausa_min: 40, teste_mecha: "ok", observacao: "Sem reação" }] : []);
+        desenharQuim(quimLista);
+      }
       else { try { const q = await sb.from("cliente_quimica").select("*").eq("cliente_id", c.id).order("data", { ascending: false }).range(0, 49); if (q.error) throw q.error; quimLista = q.data || []; desenharQuim(quimLista); } catch (e) { const el = $("#fhQuim"); if (el) el.innerHTML = `<div><span>Não deu para carregar o histórico de química.</span></div>`; } }
       // 052: galeria de trabalhos. Só aparece no link público com autorização confirmada
       $("#fgSalvar").onclick = async () => {

@@ -506,6 +506,14 @@
       .eq("barbearia_id", lojaId).gte("data", hoje()).lte("data", ate).order("data"));
   }
   async function carregarOcupacoes() { D.ocupacoes = await buscarOcupacoes(L.id); }
+  // Galeria pública: só fotos publicadas e com autorização confirmada (a RLS do banco também filtra).
+  async function galeria() {
+    if (window.EF_DEMO) return (window.EF_GAL_DEMO || []).filter(g => g.publicada && g.autorizacao_confirmada).slice(0, 12);
+    if (!sb || !L || !L.id) return [];
+    const { data, error } = await sb.from("galeria_trabalhos").select("id,foto_url,legenda,servico_nome")
+      .eq("barbearia_id", L.id).eq("publicada", true).eq("autorizacao_confirmada", true).order("ordem").limit(12);
+    return error ? [] : (data || []);
+  }
   async function recarregarLojaPublica() {
     const { data } = await sb.rpc("barbearia_publica", { p_loja: L.slug });
     if (data) setLoja(data);
@@ -714,7 +722,7 @@
     servico, barbeiro, horarioDoDia, barbeiroTrabalha, horariosLivres, fazServico, precoServico, faixaPreco, sinalVencido,
     agendamentos: () => D.agendamentos, movimentos: () => D.movimentos,
     // cliente
-    iniciarCliente, lojaEmCache, recarregarLojaPublica, reservar, liberarReserva, confirmar, meus, cancelarMeu, pelLink, responderLink, manifestoDinamico, token, lembreteConfig, lembreteAtivar,
+    iniciarCliente, lojaEmCache, recarregarLojaPublica, galeria, reservar, liberarReserva, confirmar, meus, cancelarMeu, pelLink, responderLink, manifestoDinamico, token, lembreteConfig, lembreteAtivar,
     // painel
     sessao, minhasLojas, painelBarbeiro, acessosBarbeiros, darAcessoBarbeiro, removerAcessoBarbeiro, iniciarPainel, recarregar, salvarLoja, criarAgendamentoBalcao, atualizarAgendamento, addMovimento, delMovimento, enviarLogo, reduzirFoto, enviarFotoProduto, avisarClientes,
     // whatsapp
