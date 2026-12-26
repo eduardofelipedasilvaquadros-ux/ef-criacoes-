@@ -1,0 +1,25 @@
+/* céu: noite no escuro, amanhecer no claro (html[data-fundo="ceu"]) */
+.ceu{display:none}
+html[data-fundo="ceu"] .ceu{display:block;position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
+.ceu canvas{position:absolute;left:0;top:0;width:100%}
+.ceu i{position:absolute;width:150px;height:1.6px;transform-origin:0 50%;border-radius:2px;opacity:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.95))}
+html[data-fundo="ceu"] #telaApp#telaApp::before{content:none}
+html[data-fundo="ceu"]{--bg:color-mix(in srgb,#080C20 78%,var(--n-bg))!important}
+html[data-fundo="ceu"] .ceu{background:linear-gradient(180deg,#050817,color-mix(in oklab,#0E1840 95%,var(--forte)) 46%,color-mix(in oklab,#17225A 86%,var(--forte)) 82%,color-mix(in oklab,#2B2C6E 76%,var(--forte)) 112%)}
+html[data-fundo="ceu"][data-modo="claro"]{--bg:color-mix(in srgb,var(--forte) 9%,#FBFAF8)!important}
+html[data-fundo="ceu"][data-modo="claro"] .ceu{background:linear-gradient(180deg,color-mix(in oklab,#A9B8E8 92%,var(--forte)),color-mix(in oklab,#D0D7F3 93%,var(--forte)) 26%,color-mix(in oklab,#EFE6EE 88%,var(--forte)) 54%,color-mix(in oklab,#FFF4E8 84%,var(--forte)) 78%,color-mix(in oklab,#FFEBD6 64%,var(--forte)) 104%)}
+/* no cliente a foto (.cena) fica por cima do céu */
+html[data-fundo="ceu"]:not(:has(#telaApp>aside)) .ceu{z-index:-2}
+html[data-fundo="ceu"]:not([data-modo="claro"]) .cena,html[data-fundo="ceu"] .cena[data-c="inicio"],html[data-fundo="ceu"] .cena[data-c="simples"],html[data-fundo="ceu"] .cena[data-c="agendar"],html[data-fundo="ceu"] .cena[data-c="hora"]{background:none}
+html[data-fundo="ceu"] .cena[data-c="agendar"] b,html[data-fundo="ceu"] .cena[data-c="hora"] b,html[data-fundo="ceu"] .cena[data-c="agendar"] .c-fundo,html[data-fundo="ceu"] .cena[data-c="hora"] .c-fundo{opacity:0}
+/* ao rolar, a foto se apaga e deixa o céu */
+html[data-fundo="ceu"]:not([data-modo="claro"]) .cena[data-c="inicio"] b{opacity:0}
+html[data-fundo="ceu"]:not([data-modo="claro"]) .cena[data-c="inicio"] .c-capa{opacity:calc(1 - var(--veu,0)*1.1);transition:opacity .3s linear}
+/* letra de apoio mais firme sobre o céu */
+html[data-fundo="ceu"] #telaApp>main{--muted:color-mix(in srgb,var(--mt,var(--n-muted)) 32%,var(--text))}
+html[data-fundo="ceu"][data-modo="claro"] #telaApp:has(>aside)>main{--preco:color-mix(in srgb,var(--ac) 56%,var(--text));--warn:color-mix(in srgb,var(--av) 60%,var(--text))}
+html[data-fundo="ceu"] #telaApp>main .av{color:var(--text);background:color-mix(in srgb,var(--accent) 16%,var(--card))}
+html[data-fundo="ceu"]:not([data-modo="claro"]) #telaApp>main .gaveta b{color:color-mix(in srgb,var(--luz) 62%,var(--text))}
+html[data-fundo="ceu"][data-modo="claro"] #telaApp>main{--bad:#86101A}
+html[data-fundo="ceu"] .fid-entrar{background:linear-gradient(180deg,#050817,color-mix(in oklab,#0E1840 95%,var(--forte)) 46%,color-mix(in oklab,#17225A 86%,var(--forte)) 82%,color-mix(in oklab,#2B2C6E 76%,var(--forte)) 112%)}
+html[data-fundo="ceu"]:not([data-modo="claro"]) #telaApp>main th,html[data-fundo="ceu"]:not([data-modo="claro"]) #telaApp>main th *{color:var(--muted)}
