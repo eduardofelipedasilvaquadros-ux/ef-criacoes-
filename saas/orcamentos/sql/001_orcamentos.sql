@@ -138,3 +138,19 @@ grant select, insert, update, delete on orc_prestadores, orc_clientes, orcamento
 grant select on orcamento_aprovacoes to authenticated;
 grant execute on function orc_ver_por_token(uuid) to anon, authenticated;
 grant execute on function orc_responder_token(uuid, text, int, numeric, text) to anon, authenticated;
+
+-- Mudou o orçamento depois que o cliente viu? Vira nova versão e volta para "enviado":
+-- a aprovação antiga deixa de valer (orc_responder_token compara versão e total).
+create or replace function orc_nova_versao_se_mudou() returns trigger
+language plpgsql as $$
+declare oid uuid := coalesce(new.orcamento_id, old.orcamento_id);
+begin
+  update orcamentos
+     set versao = versao + 1, status = 'enviado', atualizado_em = now()
+   where id = oid and status in ('enviado','aprovado','pediu_mudanca');
+  return null;
+end $$;
+
+drop trigger if exists orc_itens_versao on orcamento_itens;
+create trigger orc_itens_versao after insert or update or delete on orcamento_itens
+  for each row execute function orc_nova_versao_se_mudou();
