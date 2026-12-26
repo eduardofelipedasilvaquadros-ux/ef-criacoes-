@@ -195,7 +195,7 @@ const $=s=>document.querySelector(s);
 const esc=U.esc;
 const vit=()=>cfg.vitrine?cfg.vitrine():[];   // nucleo.js antigo em cache: sem produtos, sem erro
 const PREVIA=new URLSearchParams(location.search).has("previa");   // usada pela Ficha do cliente (EF)
-let esc_serv=null, esc_comp=null, esc_barb="qualquer", esc_dia=null, esc_hora=null, remarcando=null, meusCache=[], timerSegura=null, enviando=false;
+let ECOMP=null, esc_serv=null, esc_comp=null, esc_barb="qualquer", esc_dia=null, esc_hora=null, remarcando=null, meusCache=[], timerSegura=null, enviando=false;
 const COD=(new URLSearchParams(location.search).get("c")||"").toLowerCase().replace(/[^0-9a-f]/g,"").slice(0,20);
 let linkAg=null, remarcandoCod=null;
 const ini=n=>(n||"?").trim().charAt(0).toUpperCase();
@@ -426,7 +426,8 @@ function render1(){
     `<button class="barb" data-b="${esc(b.id)}"><div class="av">${b.id==="qualquer"?ICO_GENTE:avatar(b)}</div><b>${esc(b.nome)}</b><small>${esc(b.especialidade||"")}</small>${b.id!=="qualquer"&&esc_serv&&cfg.modulos().precos_no_app?`<small class="pr-b">${U.brl(BB.precoServico(esc_serv,b.id))}</small>`:""}</button>`).join(""));
   marcarSel(eb,".barb",x=>x.dataset.b===esc_barb);
   const sc=BB.servico(esc_serv), comps=sc&&Array.isArray(sc.comprimentos)?sc.comprimentos:[];
-  const ec=$("#escComp"); ec.hidden=!comps.length;
+  const ec=ECOMP||(ECOMP=$("#escComp")); ec.hidden=!comps.length;
+  if(comps.length&&on) on.after(ec);            // o escolhido de comprimento aparece logo abaixo do serviço
   if(comps.length) ec.innerHTML='<div class="rot-c">Comprimento do cabelo</div>'+comps.map(c=>`<button class="chip-c${c.id===esc_comp?" sel":""}" data-c="${esc(c.id)}" type="button">${esc(c.nome)} · ${U.brl(Number(c.preco))}</button>`).join("");
   $("#btnEtapa2").disabled=!esc_serv||(comps.length>0&&!comps.some(c=>c.id===esc_comp));
   extras();
@@ -441,8 +442,8 @@ function resumoDados(abrir){
 }
 $("#listaServicos").onclick=e=>{const b=e.target.closest("[data-ini-s]");if(!b)return;esc_serv=b.dataset.iniS;ir("agendar");};
 $("#listaEquipe").onclick=e=>{const b=e.target.closest("[data-ini-b]");if(!b)return;esc_barb=b.dataset.iniB;ir("agendar");};
-$("#escServico").onclick=e=>{const b=e.target.closest("[data-s]");if(!b)return;if(b.dataset.s!==esc_serv)esc_comp=null;esc_serv=b.dataset.s;render1();};
-$("#escComp").onclick=e=>{const b=e.target.closest("[data-c]");if(!b)return;esc_comp=b.dataset.c;render1();};
+$("#escServico").onclick=e=>{const c=e.target.closest("[data-c]");if(c){esc_comp=c.dataset.c;render1();return;}
+  const b=e.target.closest("[data-s]");if(!b)return;if(b.dataset.s!==esc_serv)esc_comp=null;esc_serv=b.dataset.s;render1();};
 $("#escBarbeiro").onclick=e=>{const b=e.target.closest("[data-b]");if(!b)return;esc_barb=b.dataset.b;render1();};
 $("#btnEtapa2").onclick=()=>{esc_hora=null;etapa(2);};
 $("#btnVoltar").onclick=()=>etapa(1);
