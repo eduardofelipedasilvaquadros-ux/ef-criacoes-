@@ -273,6 +273,17 @@
   const ATIVOS = ["aguardando_sinal", "agendado", "chegou", "atendendo", "concluido"];
   // esperando o sinal e o prazo venceu sem o cliente avisar que pagou: o horário já está livre
   const sinalVencido = a => a.status === "aguardando_sinal" && a.sinalExpiraEm && Date.parse(a.sinalExpiraEm) <= Date.now(); // avisado também tem prazo (sql/031)
+  // TRECHOS-INICIO
+  // Trechos de trabalho de um serviço, a partir de um início em minutos (sql/053).
+  // Serviço sem trechos = um intervalo só, com a duração do atendimento.
+  function trechosDe(s, ini, dur) {
+    const t = s && Array.isArray(s.trechos) ? s.trechos : [];
+    const total = dur || (s && +s.duracao) || 30;
+    const out = []; let o = ini;
+    t.forEach(x => { const m = +x.min || 0, p = +x.pausa || 0; if (m > 0) out.push([o, o + m]); o += m + p; });
+    return out.length ? out : [[ini, ini + total]];
+  }
+  // TRECHOS-FIM
   function ocupados(barbeiroId, data) {
     if (modo === "cliente") {
       const agora = Date.now(), minha = minhaReserva && minhaReserva.reserva_id;
@@ -280,10 +291,12 @@
       return D.ocupacoes.filter(o => o.barbeiro_id === barbeiroId && o.data === data && !(o.reserva_id && o.reserva_id === minha) && (!o.expira_em || Date.parse(o.expira_em) > agora))
         .map(o => [o.ini_min, o.fim_min]);
     }
+    // um atendimento ocupa só os trechos de trabalho: a pausa fica livre
     return D.agendamentos.filter(a => a.barbeiroId === barbeiroId && a.data === data && ATIVOS.includes(a.status) && !sinalVencido(a))
-      .map(a => { const i = min(a.hora); return [i, i + (a.duracao || 30)]; });
+      .flatMap(a => trechosDe(servico(a.servicoId), min(a.hora), a.duracao || 30));
   }
-  function livresDoBarbeiro(b, data, dur) {
+  function livresDoBarbeiro(b, data, s) {
+    const dur = s.duracao;
     const h = horarioDoDia(data);
     if (!h.aberto || !barbeiroTrabalha(b, data)) return [];
     const ini = Math.max(min(h.abre), min(b.inicio) || 0);
@@ -295,7 +308,8 @@
     for (let t = ini; t + dur <= fim; t += C.intervaloMin) {
       if (t <= limite) continue;
       if (pI != null && pF != null && t < pF && t + dur > pI) continue;
-      if (occ.some(([a, z]) => t < z && t + dur > a)) continue;
+      const segs = trechosDe(s, t, dur);
+      if (segs.some(([i, f]) => occ.some(([a, z]) => i < z && f > a))) continue;
       out.push(t);
     }
     return out;
@@ -319,7 +333,7 @@
     const s = servico(servicoId); if (!s) return [];
     const lista = (barbeiroId && barbeiroId !== "qualquer" ? cfg.barbeiros().filter(b => b.id === barbeiroId) : cfg.barbeiros()).filter(b => fazServico(b, s.id));
     const mapa = {};
-    lista.forEach(b => livresDoBarbeiro(b, data, s.duracao).forEach(t => { (mapa[t] = mapa[t] || []).push(b.id); }));
+    lista.forEach(b => livresDoBarbeiro(b, data, s).forEach(t => { (mapa[t] = mapa[t] || []).push(b.id); }));
     return Object.keys(mapa).map(Number).sort((a, b) => a - b).map(t => ({ hora: hhmm(t), barbeiros: mapa[t] }));
   }
 
