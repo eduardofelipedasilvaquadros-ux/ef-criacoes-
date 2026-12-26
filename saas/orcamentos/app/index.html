@@ -134,6 +134,7 @@ function telaNovo(o) {
     <label>Cliente<select id="cli">${opc}</select></label>
     <label>Área<select id="area">${ar}</select></label>
     <label>Título<input id="tit" value="${esc(v.titulo)}" placeholder="Ex.: Pontos da sala"></label>
+    ${camposArea(v.area)}
     <h2>Itens (quantidade, valor unitário)</h2>
     <div class="muted" style="display:grid;grid-template-columns:1fr 60px 90px 30px;gap:6px"><span>Descrição</span><span>Qtd</span><span>Valor</span><span></span></div>
     <div class="itens">${itens}</div>
@@ -144,6 +145,23 @@ function telaNovo(o) {
     <button id="salvarOrc">${edita ? 'Salvar alterações' : 'Salvar rascunho'}</button>
     ${edita ? '<button id="enviarOrc">Enviar ao cliente</button>' : ''}`;
 }
+
+// Campos próprios de cada área. Pintura calcula m² e litros de tinta; as outras usam itens livres.
+function camposArea(area) {
+  if (area === 'pintura') {
+    return `<div class="card" style="margin:10px 0"><h2 style="margin-top:0">Pintura por metro quadrado</h2>
+      <label>Metragem (m²)<input id="pm2" type="number" min="0" step="0.5" value="60"></label>
+      <label>Demãos<input id="pdem" type="number" min="1" step="1" value="2"></label>
+      <label>Preço por m² (R$)<input id="pvm2" type="number" min="0" step="0.01" value="8"></label>
+      <label>Preço por litro de tinta (R$)<input id="pvlt" type="number" min="0" step="0.01" value="40"></label>
+      <div class="muted" id="plt">Tinta: ${litrosTinta(60, 2)} L (rendimento de 10 m² por litro e demão)</div>
+      <button class="ghost" id="addPintura">Adicionar pintura aos itens</button></div>`;
+  }
+  if (area === 'obra') return aviso('Obra: cada item pode ser um material ou uma mão de obra. As etapas entram na próxima versão.');
+  if (area === 'eletrica') return aviso('Elétrica: liste pontos, quadro e material nos itens abaixo.');
+  return aviso('Encanamento: liste pontos, troca e material nos itens abaixo.');
+}
+function litrosTinta(m2, dem) { return Math.ceil((+m2 * +dem) / 10); }
 
 function telaOrcamento(o) {
   const cli = db.clientes.find(c => c.id === o.clienteId) || { nome: '', telefone: '' };
@@ -234,6 +252,22 @@ function ligar(h) {
   document.querySelectorAll('[data-del]').forEach(b => b.onclick = () => { const it = lerItens(); it.splice(+b.dataset.del, 1); rerender(it); });
   const desc = document.getElementById('desc');
   if (desc) desc.oninput = () => atualizarTotal();
+  const pintBtn = document.getElementById('addPintura');
+  if (pintBtn) {
+    const atual = () => { const m2 = +document.getElementById('pm2').value || 0, dem = +document.getElementById('pdem').value || 0;
+      document.getElementById('plt').textContent = 'Tinta: ' + litrosTinta(m2, dem) + ' L (rendimento de 10 m² por litro e demão)'; };
+    ['pm2', 'pdem'].forEach(id => document.getElementById(id).oninput = atual);
+    pintBtn.onclick = () => {
+      const m2 = +document.getElementById('pm2').value || 0, dem = +document.getElementById('pdem').value || 0;
+      const vm2 = +document.getElementById('pvm2').value || 0, vlt = +document.getElementById('pvlt').value || 0;
+      const it = lerItens();
+      it.push({ descricao: 'Pintura de parede e teto (m²)', tipo: 'mao_de_obra', qtd: m2 * dem, valor: vm2 });
+      it.push({ descricao: 'Tinta (litros)', tipo: 'material', qtd: litrosTinta(m2, dem), valor: vlt });
+      rerender(it);
+    };
+  }
+  const areaSel = document.getElementById('area');
+  if (areaSel) areaSel.onchange = () => rerender(lerItens());
   document.querySelectorAll('.linha input').forEach(i => i.oninput = () => atualizarTotal());
   const salvarPrest = document.getElementById('salvarPrest');
   if (salvarPrest) salvarPrest.onclick = () => {
