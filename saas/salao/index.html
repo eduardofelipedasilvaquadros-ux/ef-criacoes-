@@ -600,7 +600,7 @@ async function carregarMeus(){ if(PREVIA)return; try{meusCache=await BB.meus();}
 function listaMeus(){desenharMeus();carregarMeus();}
 function desenharMeus(){
   const l=meusCache.slice().sort((a,b)=>(b.data+b.hora).localeCompare(a.data+a.hora));
-  const nomes={aguardando_sinal:"Aguardando sinal",agendado:"Confirmado",chegou:"Na barbearia",atendendo:"Em atendimento",concluido:"Concluído",falta:"Não compareceu",cancelado:"Cancelado"};
+  const nomes={aguardando_sinal:"Aguardando sinal",agendado:"Confirmado",chegou:"No salão",atendendo:"Em atendimento",concluido:"Concluído",falta:"Não compareceu",cancelado:"Cancelado"};
   const eFut=a=>a.status==="agendado"&&(a.data>U.hoje()||(a.data===U.hoje()&&U.min(a.hora)>U.agoraMin()));
   // o próximo horário vem primeiro e grande; o resto é histórico
   const prox=l.filter(eFut).sort((a,b)=>(a.data+a.hora).localeCompare(b.data+b.hora))[0]; if(prox){l.splice(l.indexOf(prox),1);l.unshift(prox);}
@@ -632,7 +632,7 @@ async function abrirLink(){
 function desenharLink(){
   const a=linkAg, box=$("#linkBox");
   if(!a||a.barbearia_id!==BB.loja.id){
-    box.innerHTML=`<div class="lk-box"><h1>Link não encontrado</h1><p class="muted">Esse link de confirmação não vale mais. Se precisar, agende de novo ou chame a barbearia.</p></div>
+    box.innerHTML=`<div class="lk-box"><h1>Link não encontrado</h1><p class="muted">Esse link de confirmação não vale mais. Se precisar, agende de novo ou chame o salão.</p></div>
       <div class="lk-bts"><button class="btn prim cta" data-ir="agendar">Agendar um horário</button></div>`; return;
   }
   const b=BB.barbeiro(a.barbeiro_id)||{nome:""}, quando=(a.data===U.addDias(U.hoje(),1)?"amanhã, ":a.data===U.hoje()?"hoje, ":"")+U.dataLonga(a.data).toLowerCase();

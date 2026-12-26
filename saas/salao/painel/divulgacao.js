@@ -141,7 +141,7 @@
     }
     const vazio = !livres.length, prox = d.proximo && partesDia(d.proximo.data);
     return {
-      nome: L.nome || "Sua barbearia", tel: fmtTel(L.whatsapp || L.telefone || ""), barb: d.barb ? d.barb.nome : "",
+      nome: L.nome || "Seu salão", tel: fmtTel(L.whatsapp || L.telefone || ""), barb: d.barb ? d.barb.nome : "",
       quando: d.rotuloDia, Quando: cap(d.rotuloDia), diaSem: cap(p.sem), diaNum: p.num, mes: p.mes,
       vazio, fechado: d.fechado, fim: vazio && !d.fechado && !restaHora,
       prox: prox ? `${prox.fds ? "no" : "na"} ${prox.sem}, ${prox.num} de ${prox.mes}` : "",
@@ -237,7 +237,7 @@
             <div class="dv-grupo"><span>Formato</span><div>${botoes([["stories", "Stories"], ["feed", "Feed"]], est.fmt, "fmt")}</div></div>
           </div>
           <div class="dv-linha">
-            <label>Barbeiro<select id="dvBarb">${opcBarb}</select></label>
+            <label>Profissional<select id="dvBarb">${opcBarb}</select></label>
             <label>Serviço<select id="dvServ">${opcServ}</select></label>
           </div>
           <div class="dv-grupo"><span>Modelo</span><div class="dv-mods ${est.fmt}" id="dvMods">${mods}</div></div>

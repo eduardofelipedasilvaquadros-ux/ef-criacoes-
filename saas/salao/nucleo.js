@@ -369,17 +369,17 @@
     const T = {
       HORARIO_OCUPADO: "Esse horário acabou de ser ocupado. Escolha outro.",
       RESERVA_EXPIRADA: "O tempo para confirmar acabou. Toque no horário de novo.",
-      LIMITE_AGENDAMENTOS: "Esse WhatsApp já tem 3 horários marcados. Fale com a barbearia.",
+      LIMITE_AGENDAMENTOS: "Esse WhatsApp já tem 3 horários marcados. Fale com o salão.",
       TELEFONE_INVALIDO: "Confira o número do WhatsApp.", NOME_INVALIDO: "Digite seu nome.",
       CANCELE_ANTES: "Esse cliente está ativo: cancele antes de excluir.",
       LOJA_INDISPONIVEL: "Agenda indisponível no momento.", MUITAS_RESERVAS: "Muita gente agendando agora. Tente em 1 minuto.",
       SERVICO_INVALIDO: "Esse serviço não está mais disponível.", SEM_PERMISSAO: "Sua conta não tem permissão para isso.",
       ASSINATURA_VENCIDA: "Sua assinatura venceu. Pague o Pix da assinatura para voltar a agendar, ou fale com a barbearia.",
       LIMITE_SINAIS: "Esse WhatsApp já tem horários esperando o sinal. Pague ou cancele um deles antes.",
-      SINAL_EXPIRADO: "O prazo do sinal acabou e o horário foi liberado. Se já pagou, mande o comprovante para a barbearia.",
+      SINAL_EXPIRADO: "O prazo do sinal acabou e o horário foi liberado. Se já pagou, mande o comprovante para o salão.",
       SINAL_JA_CONFIRMADO: "Esse sinal já foi confirmado.", SEM_SINAL: "Esse agendamento não tem sinal.",
       AGENDAMENTO_NAO_ENCONTRADO: "Não encontramos esse horário neste aparelho.",
-      LINK_INVALIDO: "Esse link não vale mais. Fale com a barbearia.", NAO_DA_MAIS: "Esse horário já passou ou já foi cancelado."
+      LINK_INVALIDO: "Esse link não vale mais. Fale com o salão.", NAO_DA_MAIS: "Esse horário já passou ou já foi cancelado."
     };
     for (const k in T) if (m.includes(k)) return T[k];
     if (c === "23P01" || m.includes("sem_horario_duplo")) return "Esse barbeiro já tem atendimento nesse horário.";

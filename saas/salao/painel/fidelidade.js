@@ -16,7 +16,7 @@
   const P = window.PainelExtra, { C, cfg, U } = BB, esc = U.esc, sb = BB.sb;
   const $ = s => document.querySelector(s);
   const DEMO = !!BB.demo;
-  const SUGESTOES = ["Corte grátis", "Barba grátis", "Sobrancelha grátis", "Cerveja", "Refrigerante", "Produto da loja", "50% no próximo corte"];
+  const SUGESTOES = ["Corte grátis", "Hidratação grátis", "Sobrancelha grátis", "Cerveja", "Refrigerante", "Produto da loja", "50% no próximo corte"];
 
   let lista = [], carregado = false, lojaId = null, canal = null, busca = "", filtro = "todos", quantos = 20;
 

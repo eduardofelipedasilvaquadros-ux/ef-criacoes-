@@ -18,7 +18,7 @@ const CFG_PADRAO = { tolerancia_dias: 3, aviso_dias: 3, lembrete: true, vencido_
 const SUGERIDOS = [
   { nome: "Starter", descricao: "2 cortes por mês", preco: 69.9, usos_por_ciclo: 2, so: ["corte"] },
   { nome: "Silver", descricao: "4 cortes por mês", preco: 109.9, usos_por_ciclo: 4, so: ["corte"] },
-  { nome: "Gold", descricao: "Corte e barba à vontade", preco: 159.9, usos_por_ciclo: null, so: ["corte", "barba"] }
+  { nome: "Gold", descricao: "Corte e escova à vontade", preco: 159.9, usos_por_ciclo: null, so: ["corte", "barba"] }
 ];
 
 let aba = "hoje", busca = "", carregado = false, carregando = null, canal = null;

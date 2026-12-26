@@ -64,7 +64,7 @@ async function roteiro(sessao){
     // login do barbeiro (sql/041): só a agenda dele e a comissão
     let pb=null; try{ pb=await BB.painelBarbeiro(qs.get("loja")); }catch(e){ console.error(e); }
     if(pb&&window.EFBarbeiro){ EFBarbeiro.abrir(pb); mostrar("Barbeiro"); return; }
-    await sb.auth.signOut(); mostrar("Login"); $("#loginMsg").textContent="Esta conta ainda não tem barbearia vinculada. Fale com a Fenrir Digital."; return; }
+    await sb.auth.signOut(); mostrar("Login"); $("#loginMsg").textContent="Esta conta ainda não tem salão vinculado. Fale com a Fenrir Digital."; return; }
   const pedida=qs.get("loja")||localStorage.getItem("ef_painel_loja");
   const achou=ativas.find(l=>l.id===pedida||l.slug===pedida);
   if(achou) return abrirLoja(achou.id);
@@ -522,7 +522,7 @@ function modalAtendimento(em){
   modal(`<h2>${em.hora?"Encaixar às "+em.hora:"Atendimento sem agendamento"}</h2><div class="campos">
     <div class="grid2"><div><label>Cliente</label><input id="mCli" placeholder="Nome do cliente" maxlength="80"></div><div><label>WhatsApp (opcional)</label><input id="mFone" inputmode="tel" placeholder="(42) 9 0000-0000"></div></div>
     <div class="grid2"><div><label>Serviço</label><select id="mServ">${ss.map(s=>`<option value="${esc(s.id)}">${esc(s.nome)} · ${U.brl(s.preco)}</option>`).join("")}</select></div>
-    <div><label>Barbeiro</label><select id="mBarb">${bs.map(b=>`<option value="${esc(b.id)}" ${b.id===em.barbeiroId?"selected":""}>${esc(b.nome)}</option>`).join("")}</select></div></div>
+    <div><label>Profissional</label><select id="mBarb">${bs.map(b=>`<option value="${esc(b.id)}" ${b.id===em.barbeiroId?"selected":""}>${esc(b.nome)}</option>`).join("")}</select></div></div>
     <div class="grid2"><div><label>Data</label><input type="date" id="mData" value="${d0}"></div><div><label>Horário</label><input type="time" id="mHora" value="${h0}" step="300"></div></div>
     <label class="chk"><input type="checkbox" id="mJa" ${jaVai?"checked":""}> Já iniciar o atendimento</label>
   </div><div class="fim"><button class="btn ghost" data-fechar>Cancelar</button><button class="btn prim" id="mOk">Adicionar</button></div>`,()=>{
@@ -574,7 +574,7 @@ function renderComanda(){
   <div class="c-det">
   <div style="margin-top:4px">${comanda.itens.map((i,k)=>`<div class="linha-item"><span class="n">${esc(i.nome)}</span><span class="qtd"><button data-q="${k}:-1" aria-label="Tirar um">−</button><span>${i.qtd}</span><button data-q="${k}:1" aria-label="Mais um">+</button></span><span style="min-width:78px;text-align:right">${U.brl(i.preco*i.qtd)}</span></div>`).join("")}</div>
   <div class="grid2" style="margin-top:12px"><div><label>Cliente</label><input id="cCli" value="${esc(comanda.cliente)}" placeholder="Opcional" maxlength="80"></div>
-  <div><label>Barbeiro</label><select id="cBarb">${cfg.barbeiros().map(b=>`<option value="${esc(b.id)}" ${b.id===comanda.barbeiroId?"selected":""}>${esc(b.nome)}</option>`).join("")}</select></div></div>
+  <div><label>Profissional</label><select id="cBarb">${cfg.barbeiros().map(b=>`<option value="${esc(b.id)}" ${b.id===comanda.barbeiroId?"selected":""}>${esc(b.nome)}</option>`).join("")}</select></div></div>
   <div class="grid2" style="margin-top:12px"><div><label>Desconto</label><input id="cDesc" inputmode="decimal" value="${comanda.desconto||""}" placeholder="0"></div>
   <div><label>&nbsp;</label><div class="seg" style="width:100%"><button data-dt="r" class="${comanda.descTipo==="r"?"on":""}" style="flex:1">R$</button><button data-dt="p" class="${comanda.descTipo==="p"?"on":""}" style="flex:1">%</button></div></div></div>
   <div class="muted c-l"><span>Subtotal</span><span>${U.brl(t.sub)}</span></div>
@@ -660,11 +660,11 @@ function vendas(){
   html+=`<div class="barra">${segPeriodo()}<select id="fBarb" style="width:auto"><option value="todos">Todos os barbeiros</option>${BB.loja.barbeiros.map(b=>`<option value="${esc(b.id)}" ${filtroBarb===b.id?"selected":""}>${esc(b.nome)}</option>`).join("")}</select></div>
   <div class="kpis"><div class="kpi"><small>Vendas</small><b>${vs.length}</b></div><div class="kpi"><small>Total</small><b>${U.brl(tot)}</b></div>
   <div class="kpi"><small>Ticket médio</small><b>${U.brl(vs.length?tot/vs.length:0)}</b></div><div class="kpi"><small>Descontos dados</small><b>${U.brl(vs.reduce((s,m)=>s+(m.desconto||0),0))}</b></div></div>
-  <div class="card scroll-x" style="margin-bottom:16px"><h3>Por barbeiro</h3><table class="t tl t-pb"><thead><tr><th>Barbeiro</th><th class="num">Atendimentos</th><th class="num">Serviços</th><th class="num">Produtos</th>${com?`<th class="num">Comissão</th><th class="num">A pagar</th>`:""}</tr></thead><tbody>
+  <div class="card scroll-x" style="margin-bottom:16px"><h3>Por profissional</h3><table class="t tl t-pb"><thead><tr><th>Profissional</th><th class="num">Atendimentos</th><th class="num">Serviços</th><th class="num">Produtos</th>${com?`<th class="num">Comissão</th><th class="num">A pagar</th>`:""}</tr></thead><tbody>
   ${BB.loja.barbeiros.map(b=>{const l=vs.filter(m=>m.barbeiroId===b.id);if(!l.length&&b.ativo===false)return"";const sv=l.reduce((s,m)=>s+m.itens.filter(i=>i.tipo==="servico").reduce((x,i)=>x+i.preco*i.qtd,0)-(m.desconto||0),0);
     const pr=l.reduce((s,m)=>s+m.itens.filter(i=>i.tipo==="produto").reduce((x,i)=>x+i.preco*i.qtd,0),0);
     return `<tr><td>${esc(b.nome)}</td><td class="num">${l.length}</td><td class="num">${U.brl(sv)}</td><td class="num">${U.brl(pr)}</td>${com?`<td class="num">${b.comissao||0}%</td><td class="num"><b>${U.brl(sv*(b.comissao||0)/100)}</b></td>`:""}</tr>`}).join("")}</tbody></table></div>
-  <div class="card scroll-x"><h3>Todas as vendas</h3><table class="t tl t-ven"><thead><tr><th>Data</th><th>Cliente</th><th>Itens</th><th>Barbeiro</th><th>Forma</th><th class="num">Desc.</th><th class="num">Total</th></tr></thead><tbody>
+  <div class="card scroll-x"><h3>Todas as vendas</h3><table class="t tl t-ven"><thead><tr><th>Data</th><th>Cliente</th><th>Itens</th><th>Profissional</th><th>Forma</th><th class="num">Desc.</th><th class="num">Total</th></tr></thead><tbody>
   ${vs.slice(0,300).map(m=>`<tr><td>${U.dataCurta(m.data)} ${m.hora}</td><td>${esc(m.cliente||"—")}</td><td>${esc(m.itens.map(i=>(i.qtd>1?i.qtd+"x ":"")+i.nome).join(", "))}</td><td>${esc(nomeB(m.barbeiroId))}</td><td>${FORMAS[m.forma]}</td><td class="num">${m.desconto?U.brl(m.desconto):`<span class="nd">—</span>`}</td><td class="num">${U.brl(m.valor)}</td></tr>`).join("")||`<tr><td colspan="7" class="livre">Sem vendas no período.</td></tr>`}</tbody></table></div>`;
   $("#main").innerHTML=html;
   $("#main").querySelectorAll("[data-p]").forEach(b=>b.onclick=()=>{periodo=b.dataset.p;vendas();});
@@ -685,7 +685,7 @@ async function salvar(campos,msg){ await tentar(()=>BB.salvarLoja(campos),msg); 
 const precosAbertos=new Set();
 function equipe(){
   const bs=BB.loja.barbeiros.filter(b=>b.ativo!==false), ss=cfg.servicos(), fs=cfg.folgas().filter(f=>f.data>=U.hoje()).sort((a,b)=>a.data.localeCompare(b.data));
-  let html=topo("Equipe",`<button class="btn prim" id="btnAddB">+ Cadastrar barbeiro</button>`);
+  let html=topo("Equipe",`<button class="btn prim" id="btnAddB">+ Cadastrar profissional</button>`);
   html+=`<div class="cards">${bs.map((b,i)=>`<div class="card"><div style="display:flex;gap:10px;align-items:center;margin-bottom:12px"><div class="av">${esc(ini(b.nome))}</div>
     <div style="flex:1"><input value="${esc(b.nome)}" data-campo="${esc(b.id)}:nome" class="nm" maxlength="40" aria-label="Nome"><input value="${esc(b.especialidade||"")}" data-campo="${esc(b.id)}:especialidade" placeholder="Especialidade" class="esp" maxlength="60" aria-label="Especialidade"></div>
     <button class="btn mini ghost" data-up="${i}" ${i?"":"disabled"} title="Subir">↑</button><button class="btn mini ghost" data-down="${i}" ${i<bs.length-1?"":"disabled"} title="Descer">↓</button></div>
@@ -702,7 +702,7 @@ function equipe(){
     <div class="acesso-b" data-acesso="${esc(b.id)}"><span class="muted">Acesso ao app: verificando…</span></div>
     <button class="btn mini bad" data-rem="${esc(b.id)}">Tirar da equipe</button></div>`).join("")}</div>
   <div class="card" style="margin-top:16px"><h3>Folgas e exceções por data</h3>
-   <div class="lin lin-f"><div><label>Barbeiro</label><select id="fgB">${bs.map(b=>`<option value="${esc(b.id)}">${esc(b.nome)}</option>`).join("")}</select></div>
+   <div class="lin lin-f"><div><label>Profissional</label><select id="fgB">${bs.map(b=>`<option value="${esc(b.id)}">${esc(b.nome)}</option>`).join("")}</select></div>
    <div><label>Data</label><input type="date" id="fgD" value="${U.addDias(U.hoje(),1)}"></div><div><label>Motivo</label><input id="fgM" placeholder="Ex.: consulta médica" maxlength="80"></div><button class="btn prim" id="fgOk">Adicionar folga</button></div>
    <table class="t" style="margin-top:12px"><tbody>${fs.map(f=>`<tr><td>${U.dataLonga(f.data)}</td><td>${esc(nomeB(f.barbeiroId))}</td><td class="muted">${esc(f.motivo||"")}</td><td class="num"><button class="btn mini ghost" data-delf="${esc(f.id)}">Remover</button></td></tr>`).join("")||`<tr><td class="livre">Nenhuma folga marcada.</td></tr>`}</tbody></table></div>`;
   $("#main").innerHTML=html;
@@ -731,7 +731,7 @@ function equipe(){
     salvar({folgas:f},"Folga adicionada. Os horários dele somem do link do cliente nesse dia.").then(equipe);};
   m.querySelectorAll("[data-delf]").forEach(b=>b.onclick=()=>salvar({folgas:cfg.folgas().filter(f=>f.id!==b.dataset.delf)}).then(equipe));
   acessosEquipe(bs);
-  $("#btnAddB").onclick=()=>modal(`<h2>Cadastrar barbeiro</h2><div class="campos"><div><label>Nome</label><input id="nbN" maxlength="40"></div><div><label>Especialidade</label><input id="nbE" placeholder="Ex.: degradê, barba" maxlength="60"></div>
+  $("#btnAddB").onclick=()=>modal(`<h2>Cadastrar profissional</h2><div class="campos"><div><label>Nome</label><input id="nbN" maxlength="40"></div><div><label>Especialidade</label><input id="nbE" placeholder="Ex.: degradê, barba" maxlength="60"></div>
     ${M().comissao?`<div><label>Comissão %</label><input id="nbC" value="50" inputmode="numeric"></div>`:""}</div><div class="fim"><button class="btn ghost" data-fechar>Cancelar</button><button class="btn prim" id="nbOk">Cadastrar</button></div>`,()=>{
     $("#nbOk").onclick=()=>{const n=$("#nbN").value.trim();if(!n)return;const l=todos();
       l.push({id:"b"+U.uid(),nome:n,especialidade:$("#nbE").value.trim(),dias:[2,3,4,5,6],inicio:"",fim:"",comissao:$("#nbC")?(+$("#nbC").value||0):0});
@@ -883,7 +883,7 @@ function linkCliente(){
 }
 function cartaoContatoBarbeiro(){
   const c=BB.loja.contato||{};
-  return `<div class="card"><h3>Contato do barbeiro</h3><p class="muted" style="font-size:14.5px;margin:0 0 12px">E-mail e celular do barbeiro. O e-mail é usado no aviso de agendamento. Pode deixar vazio.</p>
+  return `<div class="card"><h3>Contato do profissional</h3><p class="muted" style="font-size:14.5px;margin:0 0 12px">E-mail e celular do barbeiro. O e-mail é usado no aviso de agendamento. Pode deixar vazio.</p>
     <div class="campo-linha"><div><label>E-mail</label><input id="ctEmail" type="email" value="${esc(c.email||"")}" maxlength="120"></div>
     <div><label>Celular (com DDD)</label><input id="ctFone" inputmode="numeric" value="${esc(c.whatsapp||"")}" maxlength="15"></div></div>
     <div style="margin-top:12px"><button class="btn prim" id="ctSalvar">Salvar contato</button></div></div>`;
@@ -938,7 +938,7 @@ function config(){
       <button class="btn" id="btnCorAplicar">Usar estas cores</button><button class="btn" id="btnCorLogo">Pegar da logo</button>${BB.usaMarca(t)?`<button class="btn ghost" id="btnCorLimpar">Voltar às cores do tema</button>`:""}</div>
     </div>
 
-  <div class="card"><h3>Dados da barbearia</h3><div class="campo-linha">
+  <div class="card"><h3>Dados do salão</h3><div class="campo-linha">
     ${campo("nome","Nome","",80)}${campo("slogan","Frase de efeito","Ex.: corte clássico, atendimento de respeito",160)}${campo("cidade","Cidade","Ponta Grossa-PR",80)}
     ${campo("endereco","Endereço","Rua, número - bairro",200)}${campo("telefone","Telefone (como aparece)","(42) 99999-9999",30)}
     <div><label>WhatsApp (só números, com DDD)</label><input data-loja="whatsapp" value="${esc(L.whatsapp||"")}" inputmode="numeric" placeholder="5542999999999" maxlength="15"></div>
