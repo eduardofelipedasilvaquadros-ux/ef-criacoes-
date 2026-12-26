@@ -1,0 +1,717 @@
+<!doctype html>
+<html data-fundo="ceu" lang="pt-BR" data-tema="preto-prata">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0C0C0D">
+<title>Agendamento</title>
+<meta name="description" content="Agende seu horário no salão em poucos toques.">
+<link rel="icon" href="exemplo/favicon.png">
+<link rel="apple-touch-icon" href="exemplo/logo-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="preconnect" href="https://tjvotfcozlxdnaathxfd.supabase.co" crossorigin>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<!-- letra do app: arquivo próprio (visual/). As do Google são só para o nome do salão e não seguram a primeira pintura -->
+<link rel="preload" as="font" type="font/woff2" href="visual/hanken.woff2" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600&family=Oswald:wght@600&display=swap" media="print" onload="this.onload=null;this.media='all'">
+<link rel="stylesheet" href="tema.css?v=20261208k">
+<link rel="stylesheet" href="luz.css?v=20261223t">
+<link rel="stylesheet" href="cinema.css?v=20261223u">
+<link rel="stylesheet" href="vidro.css?v=20261223zb">
+<link rel="stylesheet" href="ceu.css?v=20261223z">
+<script>
+// tema da última visita já na primeira pintura (o esqueleto sai com as cores do salão)
+try{var q=new URLSearchParams(location.search).get("b")||localStorage.getItem("ef_loja"),t=q&&JSON.parse(localStorage.getItem("ef_loja_cache_"+q.toLowerCase())||"null");
+if(t&&t.tema){document.documentElement.setAttribute("data-tema",t.tema.preset||"preto-prata");document.documentElement.setAttribute("data-modo",t.tema.modo==="claro"?"claro":"escuro");document.documentElement.setAttribute("data-fonte",t.tema.fonte||"classica");document.documentElement.setAttribute("data-foto",/^(navalha|degrade|caramelo)$/.test(t.tema.foto)?t.tema.foto:"poste");var v=JSON.parse(localStorage.getItem("ef_tons_"+q.toLowerCase())||"null");for(var k in v||{})document.documentElement.style.setProperty("--"+k,v[k]);}
+// já começa a baixar o ícone do salão antes dos scripts
+if(t&&/^https:\/\//.test(t.logo_url||"")){var l=document.createElement("link");l.rel="preload";l.as="image";l.href=t.logo_url;document.head.appendChild(l);}
+}catch(e){}
+</script>
+<!-- scripts com defer: baixam junto com a página e não seguram a primeira pintura -->
+<script defer src="config.js?v=20261208k"></script>
+<script defer src="vendor/supabase-2.119.2.js?v=20261208k"></script>
+<script defer src="modelos.js?v=20261208k"></script>
+<!-- modo demonstração: o demo.js só baixa quando o endereço tem ?demo= (cliente de verdade não paga esse peso) -->
+<script>if(/[?&]demo=/.test(location.search))document.write('<script defer src="demo/demo.js?v=20261225sl"><\/script>')</script>
+<script defer src="nucleo.js?v=20261223t"></script>
+<script defer src="vidro.js?v=20261223y"></script>
+<script defer src="ceu.js?v=20261223z"></script>
+<script defer src="pix.js?v=20261208k"></script>
+<script defer src="sinal.js?v=20261223c"></script>
+<script defer src="lembrete-cliente.js?v=20261223c"></script>
+<script defer src="whatsapp-cliente.js?v=20261211wpp"></script>
+<script defer src="fidelidade.js?v=20261223c"></script>
+<script defer src="assinatura-cliente.js?v=20261211vel"></script>
+</head>
+<body class="em-inicio">
+<div class="cena" id="cena" data-c="inicio" aria-hidden="true"><i class="c-capa"></i><i class="c-fundo"></i><i class="c-salao"></i><b></b></div>
+<div id="telaCarregando" class="esq" aria-busy="true" aria-label="Carregando a agenda">
+  <div class="topo-e"><div class="sk" style="width:46px;height:46px;border-radius:50%"></div><div style="flex:1"><div class="sk" style="height:16px;width:56%"></div><div class="sk" style="height:11px;width:34%;margin-top:8px"></div></div></div>
+  <div class="corpo"><div class="sk" style="height:18px;width:52%"></div><div class="sk" style="height:104px;width:80%;margin:14px 0;border-radius:26px"></div><div class="sk" style="height:18px;width:64%;margin-bottom:26px"></div><div class="sk" style="height:60px;border-radius:30px"></div></div>
+</div>
+<div id="telaErro" class="carregando" hidden><div><h2 class="serif" style="margin:0 0 8px">Agenda não encontrada</h2><p id="erroTxt" class="muted" style="max-width:340px"></p></div></div>
+
+<div id="telaApp" hidden>
+<div class="faixa" id="faixa" hidden></div>
+<div class="app">
+  <header class="top">
+    <img id="logoTop" alt="" width="44" height="44" decoding="async">
+    <div><b id="nomeTop"></b><small id="cidadeTop"></small></div>
+    <span class="status-aberto" id="statusAberto"><i></i><span></span></span>
+  </header>
+
+  <!-- INÍCIO -->
+  <section id="v-inicio">
+    <div class="topo-cine noite">
+      <div class="lamina">
+      <div class="vaga" id="vaga" aria-live="polite"></div>
+      <button class="btn prim cta" id="heroBotao"></button>
+      <button class="btn ghost" id="btnOutros"></button>
+      </div>
+    </div>
+    <div id="proximoBox"></div>
+    <div id="instalarBox"></div>
+    <div id="cartaoInicio"></div>
+    <div class="mote"><h1 id="heroTitulo"></h1><p id="slogan"></p></div>
+
+    <h2 class="sec"><span id="titServicos"></span></h2>
+    <div class="lista-serv" id="listaServicos"></div>
+
+    <div id="blocoEquipe">
+      <h2 class="sec" id="titEquipe"></h2>
+      <div class="equipe" id="listaEquipe"></div>
+    </div>
+
+    <button class="btn" data-ir="produtos" id="heroProdutos" style="width:100%;min-height:54px;margin-top:34px" hidden>Ver os produtos da casa</button>
+
+    <h2 class="sec">Onde estamos</h2>
+    <div class="info">
+      <a class="linha" id="lnkMapa" target="_blank" rel="noopener">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/></svg>
+        <div><span id="txtEndereco"></span><small>Abrir no mapa</small></div>
+      </a>
+      <a class="linha" id="lnkZap" target="_blank" rel="noopener">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20.5 11.6a8.5 8.5 0 0 1-12.6 7.4L3.5 20.5l1.5-4.3A8.5 8.5 0 1 1 20.5 11.6z"/></svg>
+        <div><span id="txtFone"></span><small>Chamar no WhatsApp</small></div>
+      </a>
+      <a class="linha" id="lnkInsta" target="_blank" rel="noopener" hidden>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1"/></svg>
+        <div><span id="txtInsta"></span><small>Instagram</small></div>
+      </a>
+      <div class="linha">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+        <div style="flex:1"><table class="horas" id="tabHoras"></table></div>
+      </div>
+    </div>
+    <div class="assinatura" id="blocoArte"><img id="logoArte" alt="" loading="lazy" decoding="async"></div>
+  </section>
+
+  <!-- AGENDAR -->
+  <section id="v-agendar" hidden>
+    <div id="etapa1">
+      <div class="volta-l"><button data-ir="inicio" aria-label="Voltar para o início"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><span>Passo 1 de 2</span></div>
+      <div class="etapa-tit">O que vai ser hoje?</div>
+      <div class="lz"><span class="foco" id="focoServ"></span><div class="lista-serv" id="escServico"></div></div>
+      <div class="comps" id="escComp" hidden></div>
+      <div id="blocoEscBarb">
+        <h2 class="sec" style="margin-top:30px">Com quem</h2>
+        <div class="equipe" id="escBarbeiro"></div>
+      </div>
+      <div id="blocoExtras" hidden>
+        <h2 class="sec">Quer levar algum produto? <small>Você retira e paga no seu horário.</small></h2>
+        <div class="extra-l" id="escExtras"></div>
+      </div>
+      <div id="cartaoAgendar"></div>
+      <div class="barra-acao"><button class="btn prim cta" id="btnEtapa2" disabled>Ver horários</button></div>
+    </div>
+    <div id="etapa2" hidden>
+      <div class="volta-l"><button id="btnVoltar" aria-label="Voltar para os serviços"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><span id="resumoEsc"></span></div>
+      <div class="grande"><div class="num" id="horaGrande"></div><p id="horaLeg"></p></div>
+      <div class="dias" id="escDia"></div>
+      <div id="escHora"></div>
+      <h2 class="sec" style="margin-top:34px">Seus dados</h2>
+      <div class="dados-r" id="dadosResumo" hidden></div>
+      <div class="campos" id="dadosCampos">
+        <div><label for="fNome">Seu nome</label><input id="fNome" autocomplete="name" maxlength="80" placeholder="Como podemos te chamar?"></div>
+        <div><label for="fFone">WhatsApp</label><input id="fFone" inputmode="tel" autocomplete="tel" placeholder="(42) 9 0000-0000"></div>
+      </div>
+      <div id="wppAceite"></div>
+      <div id="totalBox"></div>
+      <div id="sinalAviso"></div>
+      <div class="barra-acao"><div id="seguraBox"></div><button class="btn prim cta" id="btnConfirmar" disabled>Confirmar agendamento</button></div>
+    </div>
+  </section>
+
+  <!-- SUCESSO -->
+  <section id="v-ok" hidden>
+    <div class="ok-box noite">
+      <h1 id="okTit">Horário reservado!</h1>
+      <p class="muted" id="okTxt">O salão já recebeu na agenda. Se precisar, cancele em “Meus horários”.</p>
+      <div id="sinalPagar" hidden></div>
+      <div class="ticket" id="ticket"></div>
+      <div id="lembreteBox" hidden></div>
+      <a class="btn zap" id="btnZapOk" target="_blank" rel="noopener" style="min-height:60px;border-radius:30px;font-size:17px">Avisar o salão no WhatsApp</a>
+      <button class="btn ghost" data-ir="meus">Ver meus horários</button>
+    </div>
+  </section>
+
+  <!-- PRODUTOS (catálogo; o pedido vai para o WhatsApp do salão) -->
+  <section id="v-produtos" hidden>
+    <div class="etapa-tit">Para levar para casa</div>
+    <p class="muted" style="margin:0 0 24px" id="prodSub">Adicione ao carrinho e retire no salão no seu horário.</p>
+    <div class="vitrine" id="listaProdutos"></div>
+    <div id="soProdutos" style="margin-top:16px"></div>
+  </section>
+
+  <!-- LINK DO LEMBRETE (?c=CODIGO): confirmar, remarcar ou cancelar um horário -->
+  <section id="v-lembrete" hidden><div id="linkBox"><div class="vazio">Carregando seu horário…</div></div></section>
+
+  <!-- MEUS -->
+  <section id="v-meus" hidden>
+    <div class="etapa-tit">Seus horários</div>
+    <div id="listaMeus"></div>
+    <div id="quemSou"></div>
+  </section>
+
+  <section id="blocoGaleria" class="bloco-gal" hidden>
+    <h2 class="sec">Trabalhos feitos aqui</h2>
+    <div class="galeria" id="listaGaleria"></div>
+  </section>
+
+  <footer id="rodape"></footer>
+</div>
+
+<div class="carrinho" id="carrinhoBar" hidden><div class="in"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 8h14l-1.2 12.1a1 1 0 0 1-1 .9H7.2a1 1 0 0 1-1-.9z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg>
+  <div><b id="carTxt"></b><small id="carSub"></small></div><button id="carAgendar">Agendar</button></div></div>
+<nav class="tabs" aria-label="Menu"><div class="in"><span class="foco" id="focoTab"></span>
+  <button data-ir="inicio" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>Início</button>
+  <button data-ir="agendar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M12 13v5M9.5 15.5h5"/></svg>Agendar</button>
+  <button data-ir="produtos" id="tabProdutos" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 8h14l-1.2 12.1a1 1 0 0 1-1 .9H7.2a1 1 0 0 1-1-.9z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg>Produtos</button>
+  <button data-ir="meus"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>Horários</button>
+</div></nav>
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded",function(){
+const {C,cfg,util:U}=BB;
+const $=s=>document.querySelector(s);
+const esc=U.esc;
+const vit=()=>cfg.vitrine?cfg.vitrine():[];   // nucleo.js antigo em cache: sem produtos, sem erro
+const PREVIA=new URLSearchParams(location.search).has("previa");   // usada pela Ficha do cliente (EF)
+let ECOMP=null, esc_serv=null, esc_comp=null, esc_barb="qualquer", esc_dia=null, esc_hora=null, remarcando=null, meusCache=[], timerSegura=null, enviando=false;
+const COD=(new URLSearchParams(location.search).get("c")||"").toLowerCase().replace(/[^0-9a-f]/g,"").slice(0,20);
+let linkAg=null, remarcandoCod=null;
+const ini=n=>(n||"?").trim().charAt(0).toUpperCase();
+let viewAtual="inicio", okSemLuz=false;   // okSemLuz: falta o sinal, então o salão ainda não acende
+// só redesenha quando o conteúdo mudou: assim a luz desliza de um item para o outro em vez de piscar
+function pintar(el,html){ if(el._h!==html){el._h=html;el.innerHTML=html;} return el; }
+const marcarSel=(el,sel,teste)=>{ el.querySelectorAll(sel).forEach(x=>x.classList.toggle("sel",!!teste(x))); };
+const cena=c=>{$("#cena").dataset.c=c; if(c==="ok"||c==="simples")$("#v-ok .ok-box").classList.toggle("noite",c==="ok");};   // sem o salão aceso (falta o sinal), a tela segue o modo claro da marca
+// números que giram até a hora certa
+const rolo=h=>`<span class="sr" aria-label="${esc(h)}">`+[...h].map(c=>c===":"?`<span class="dp">:</span>`:`<span class="rol" aria-hidden="true"><span data-n="${c}" style="transform:translateY(${-c*.94}em)">${"0123456789".split("").map(n=>`<span>${n}</span>`).join("")}</span></span>`).join("")+"</span>";
+function mostrarHora(el,h){
+  const d=el.querySelectorAll(".rol>span");
+  if(d.length===4){ h.replace(":","").split("").forEach((c,i)=>{d[i].style.transform=`translateY(${-c*.94}em)`;}); el.firstChild.setAttribute("aria-label",h); }
+  else el.innerHTML=rolo(h);
+}
+const primeiroNome=()=>{ let p={}; try{p=JSON.parse(localStorage.getItem("ef_cli_perfil")||"{}")||{}}catch(e){} return String(p.nome||"").trim().split(/\s+/)[0]; };
+const diaTxt=d=>d===U.hoje()?"hoje":d===U.addDias(U.hoje(),1)?"amanhã":U.DIAS[U.parse(d).getDay()].toLowerCase()+", "+U.parse(d).getDate();
+const maiusc=t=>t.charAt(0).toUpperCase()+t.slice(1);
+// pergunta numa folha que sobe de baixo (no lugar da caixa cinza do navegador)
+function folha(html){ const s=document.createElement("div"); s.className="som"; s.innerHTML=`<div class="folha" role="dialog" aria-modal="true">${html}</div>`; document.body.appendChild(s); s.fechar=()=>s.remove(); s.addEventListener("click",e=>{if(e.target===s||e.target.closest("[data-fecha]"))s.fechar();}); return s; }
+function perguntar(tit,txt,sim,nao){ return new Promise(ok=>{ const s=folha(`<h3>${esc(tit)}</h3><p>${esc(txt)}</p><button class="btn" data-sim>${esc(sim)}</button><button class="btn ghost" data-fecha>${esc(nao||"Deixar como está")}</button>`);
+  const f=s.fechar; s.fechar=()=>{f();ok(false);}; s.querySelector("[data-sim]").onclick=()=>{f();ok(true);}; }); }
+
+/* ---------- marca (logo, cores, textos vêm da ficha do cliente) ---------- */
+function marca(){
+  const T=cfg.textos(), M=cfg.modulos();
+  document.title=C.nome+" · Agendamento";
+  $("#logoTop").src=C.logo; $("#logoTop").hidden=!C.logo; $("#logoArte").src=C.logoArte; $("#logoArte").alt=C.nome;
+  $("#blocoArte").hidden=!C.logoArte; $("#logoArte").onerror=()=>{$("#blocoArte").hidden=true;};
+  $("#nomeTop").textContent=C.nome; $("#cidadeTop").textContent=C.cidade; $("#slogan").textContent=C.slogan;
+  $("#heroTitulo").textContent=T.hero_titulo; 
+  $("#titServicos").textContent=T.titulo_servicos; $("#titEquipe").textContent=T.titulo_equipe; $("#rodape").textContent=T.rodape;
+  $("#faixa").hidden=!T.aviso_topo; $("#faixa").textContent=T.aviso_topo||"";
+  $("#txtEndereco").textContent=C.endereco; $("#lnkMapa").href=C.mapa||("https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(C.endereco));
+  $("#lnkMapa").hidden=!C.endereco;
+  $("#txtFone").textContent=C.telefone; $("#lnkZap").hidden=!C.whatsapp;
+  $("#lnkZap").href=BB.linkZap(C.whatsapp,"Olá! Vim pelo app da "+C.nome+".");
+  $("#lnkInsta").hidden=!C.instagram; $("#txtInsta").textContent="@"+C.instagram; $("#lnkInsta").href="https://instagram.com/"+C.instagram;
+  $("#blocoEquipe").hidden=!M.equipe_no_app; $("#blocoEscBarb").hidden=!M.escolher_barbeiro;
+  if(!M.escolher_barbeiro)esc_barb="qualquer";
+  const temProd=vit().length>0;
+  $("#heroProdutos").hidden=!temProd; $("#tabProdutos").hidden=!temProd;
+}
+
+/* ---------- produtos: catálogo com foto e preço, pedido pelo WhatsApp ---------- */
+const ICO_PROD=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="8" y="2.5" width="8" height="4" rx="1"/><path d="M7 6.5h10l1 3v10a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2v-10z"/><path d="M6 12h12"/></svg>`;
+// carrinho: fica guardado neste aparelho até agendar (ou pedir só os produtos)
+let carrinho={};
+const chaveCar=()=>"ef_carrinho_"+(C.id||"");
+function lerCarrinho(){ try{carrinho=JSON.parse(localStorage.getItem(chaveCar())||"{}")||{};}catch(e){carrinho={};} }
+function gravarCarrinho(){ try{localStorage.setItem(chaveCar(),JSON.stringify(carrinho));}catch(e){} }
+// itens válidos agora (sumiu da vitrine ou esgotou: sai do carrinho)
+function itensCarrinho(){
+  const v=vit(), l=[];
+  Object.keys(carrinho).forEach(id=>{const p=v.find(x=>x.id===id);const q=Math.min(10,Math.max(0,carrinho[id]|0)); if(p&&!p.esgotado&&q)l.push({id,nome:p.nome,preco:p.preco,qtd:q,foto:p.foto}); else delete carrinho[id];});
+  return l;
+}
+const somaItens=l=>l.reduce((s,i)=>s+i.preco*i.qtd,0);
+const qtdItens=l=>l.reduce((s,i)=>s+i.qtd,0);
+function mudarQtd(id,d){ carrinho[id]=Math.min(10,Math.max(0,(carrinho[id]|0)+d)); if(!carrinho[id])delete carrinho[id]; gravarCarrinho(); }
+const fotoP=p=>p.foto?`<img src="${esc(BB.urlArq(p.foto))}" alt="" loading="lazy">`:ICO_PROD;
+function stepper(id,q,mini){ return `<div class="qtd-s ${mini?"mini":""}"><button type="button" data-menos="${esc(id)}" aria-label="Tirar um">−</button><span>${q}</span><button type="button" data-mais="${esc(id)}" aria-label="Mais um">+</button></div>`; }
+function produtos(){
+  const l=vit();
+  if(!l.length){ $("#listaProdutos").innerHTML=`<div class="vazio" style="grid-column:1/-1">Nenhum produto no momento.</div>`; $("#soProdutos").innerHTML=""; return; }
+  $("#listaProdutos").innerHTML=l.map(p=>{
+    const q=carrinho[p.id]|0;
+    const aviso=`Olá! Vi no app da ${C.nome} que ${p.nome} está esgotado. Me avisa quando chegar?`;
+    return `<div class="prod-c ${p.esgotado?"esgotado":""}"><div class="foto">${fotoP(p)}${p.esgotado?`<span class="esg">Esgotado</span>`:""}</div>
+      <div class="txt"><b>${esc(p.nome)}</b>${p.desc?`<small>${esc(p.desc)}</small>`:""}<span class="pr">${U.brl(p.preco)}</span></div>
+      ${p.esgotado?(C.whatsapp?`<a class="btn" target="_blank" rel="noopener" href="${esc(BB.linkZap(C.whatsapp,aviso))}">Avise-me</a>`:"")
+        :q?stepper(p.id,q):`<button type="button" class="btn" data-mais="${esc(p.id)}">Adicionar</button>`}</div>`;}).join("");
+  const it=itensCarrinho();
+  $("#soProdutos").innerHTML=it.length&&C.whatsapp?`<a class="btn ghost" style="width:100%;padding:13px" target="_blank" rel="noopener" href="${esc(BB.linkZap(C.whatsapp,msgSoProdutos(it)))}">Só os produtos, pelo WhatsApp</a>`:"";
+}
+function msgSoProdutos(it){ return `Olá! Vi no app da ${C.nome} e quero reservar:\n${it.map(i=>"• "+i.qtd+"x "+i.nome+" ("+U.brl(i.preco*i.qtd)+")").join("\n")}\nTotal: ${U.brl(somaItens(it))}. Posso retirar aí?`; }
+function barraCarrinho(){
+  const it=itensCarrinho(), on=it.length>0&&(viewAtual==="inicio"||viewAtual==="produtos");
+  $("#carrinhoBar").hidden=!on; document.body.classList.toggle("com-carrinho",on);
+  if(!on)return;
+  $("#carTxt").textContent=qtdItens(it)+(qtdItens(it)>1?" produtos":" produto")+" · "+U.brl(somaItens(it));
+  $("#carSub").textContent="Retira no seu horário";
+}
+document.addEventListener("click",e=>{
+  const m=e.target.closest("[data-mais]"), n=e.target.closest("[data-menos]"); if(!m&&!n)return;
+  mudarQtd((m||n).dataset[m?"mais":"menos"],m?1:-1);
+  if(viewAtual==="produtos")produtos(); if(viewAtual==="agendar"){ if(!$("#etapa1").hidden)extras(); else totalAg(); }
+  barraCarrinho();
+});
+$("#carAgendar").onclick=()=>ir("agendar");
+// etapa 1: oferta dos produtos junto com o serviço
+function extras(){
+  const v=vit().filter(p=>!p.esgotado); $("#blocoExtras").hidden=!v.length; if(!v.length)return;
+  $("#escExtras").innerHTML=v.map(p=>{const q=carrinho[p.id]|0;
+    return `<div class="extra-i"><span class="ft">${fotoP(p)}</span><span class="tx"><b>${esc(p.nome)}</b><small>${U.brl(p.preco)}</small></span>${q?stepper(p.id,q,1):`<button type="button" class="add" data-mais="${esc(p.id)}">Adicionar</button>`}</div>`;}).join("");
+}
+// etapa 2: serviço + produtos = total
+function totalAg(){
+  const it=itensCarrinho(), s=BB.servico(esc_serv); if(!s){$("#totalBox").innerHTML="";return;}
+  if(!it.length){$("#totalBox").innerHTML="";return;}
+  const ps=cfg.modulos().precos_no_app;
+  $("#totalBox").innerHTML=`<div class="total-box"><div><span>${esc(s.nome)}</span><b>${ps?precoServTxt(s,esc_barb):""}</b></div>
+    ${it.map(i=>`<div><span>${i.qtd}x ${esc(i.nome)}</span><span style="display:flex;gap:10px;align-items:center;color:var(--text)">${stepper(i.id,i.qtd,1)}<b>${U.brl(i.preco*i.qtd)}</b></span></div>`).join("")}
+    ${ps?`<div class="tot"><span>Total</span><b>${esc_barb&&esc_barb!=="qualquer"||BB.faixaPreco(s)[0]===BB.faixaPreco(s)[1]?U.brl(precoEsc()+somaItens(it)):"a partir de "+U.brl(BB.faixaPreco(s)[0]+somaItens(it))}</b></div>`:""}</div>`;
+}
+
+
+function status(){
+  const h=BB.horarioDoDia(U.hoje()), m=U.agoraMin();
+  const el=$("#statusAberto"); let on=false, txt="Fechado agora";
+  if(h.aberto){
+    const pausa=h.pausaIni&&m>=U.min(h.pausaIni)&&m<U.min(h.pausaFim);
+    if(m>=U.min(h.abre)&&m<U.min(h.fecha)&&!pausa){on=true;txt="Aberto até "+h.fecha;}
+    else if(pausa) txt="Volta às "+h.pausaFim;
+    else if(m<U.min(h.abre)) txt="Abre às "+h.abre;
+  }
+  el.classList.toggle("on",on); el.querySelector("span").textContent=txt;
+}
+function horas(){
+  const hj=new Date().getDay(); const ex=cfg.expediente();
+  $("#tabHoras").innerHTML=[1,2,3,4,5,6,0].map(d=>{const e=ex[d]||{};
+    return `<tr class="${d===hj?'hoje':''}"><td>${U.DIAS[d]}</td><td>${e.aberto?esc(e.abre)+" às "+esc(e.fecha):"Fechado"}</td></tr>`}).join("");
+}
+const precoTxt=v=>cfg.modulos().precos_no_app?U.brl(v):"";
+// preço do serviço: o do profissional escolhido, ou a faixa entre os profissionais quando os preços mudam
+const precoServTxt=(s,barbId)=>{ if(!cfg.modulos().precos_no_app)return "";
+  if(barbId&&barbId!=="qualquer"&&BB.fazServico(BB.barbeiro(barbId),s.id))return U.brl(BB.precoServico(s,barbId));
+  const [a,z]=BB.faixaPreco(s); return a===z?U.brl(a):U.brl(a)+" a "+U.brl(z).replace(/^R\$\s*/,""); };
+const compPreco=(s,id)=>{const c=(s.comprimentos||[]).find(x=>x.id===id);return c?Number(c.preco):0;};
+const precoEsc=()=>{const s=BB.servico(esc_serv);if(s&&esc_comp&&Array.isArray(s.comprimentos)&&s.comprimentos.length)return compPreco(s,esc_comp);return s?BB.precoServico(s,esc_barb&&esc_barb!=="qualquer"?esc_barb:null):0;};
+const avatar=b=>b.foto?`<img src="${esc(BB.urlArq(b.foto))}" alt="">`:esc(ini(b.nome));
+async function carregarGaleria(){
+  const bloco=$("#blocoGaleria"); if(!bloco) return;
+  let itens=[]; try{ itens=await BB.galeria(); }catch(e){ itens=[]; }
+  itens=(itens||[]).filter(g=>/^https:\/\//.test(g.foto_url||""));
+  bloco.hidden=!itens.length; if(!itens.length) return;
+  pintar($("#listaGaleria"), itens.map(g=>`<figure class="foto-gal"><img src="${esc(g.foto_url)}" alt="${esc(g.legenda||g.servico_nome||'Trabalho feito no salão')}" loading="lazy" onerror="this.closest('figure').hidden=true"><figcaption>${esc(g.legenda||g.servico_nome||"")}</figcaption></figure>`).join(""));
+}
+function inicio(){
+  marca(); status(); horas(); carregarGaleria();
+  pintar($("#listaServicos"),cfg.servicos().map(s=>`<button class="serv" data-ini-s="${esc(s.id)}"><div><div class="nome">${esc(s.nome)}</div><div class="desc">${esc(s.desc||"")}</div></div>
+    <div class="preco"><b>${precoServTxt(s)}</b><small>${s.duracao} min</small></div></button>`).join(""));
+  pintar($("#listaEquipe"),cfg.barbeiros().map(b=>`<div class="barb"><div class="av">${avatar(b)}</div><b>${esc(b.nome)}</b><small>${esc(b.especialidade||"")}</small>${cfg.modulos().escolher_barbeiro?`<button class="btn agb" data-ini-b="${esc(b.id)}" aria-label="Agendar com ${esc(b.nome)}">Agendar</button>`:""}</div>`).join(""));
+  vaga();
+  if(window.EFSinal)EFSinal.inicio();
+  instalar();
+}
+
+/* ---------- a primeira coisa da tela: o seu horário ou a próxima cadeira livre ---------- */
+// serviço da frente: o último que o cliente fez (se ainda existir) ou o primeiro da lista
+function servFrente(){
+  const u=meusCache.filter(a=>a.status!=="cancelado").sort((a,b)=>(b.data+b.hora).localeCompare(a.data+a.hora))[0];
+  return cfg.servicos().find(s=>u&&s.id===u.servicoId)||cfg.servicos()[0]||null;
+}
+function proximaVaga(serv,barb,de){
+  for(let i=de||0;i<C.diasAgenda;i++){const d=U.addDias(U.hoje(),i),l=BB.horariosLivres(d,serv,barb);if(l.length)return{d,hora:l[0].hora,barb:l[0].barbeiros[0]};}
+  return null;
+}
+let vagaAtual=null;
+function vaga(){
+  const T=cfg.textos(), M=cfg.modulos(), nome=primeiroNome(), el=$("#vaga"), bt=$("#heroBotao"), ot=$("#btnOutros");
+  const oi=nome?esc(nome)+", ":"", cap=t=>oi?oi+t:maiusc(t);
+  const prox=meusCache.filter(a=>a.status==="agendado"&&(a.data>U.hoje()||(a.data===U.hoje()&&U.min(a.hora)>=U.agoraMin()-30))).sort((a,b)=>(a.data+a.hora).localeCompare(b.data+b.hora))[0];
+  const s=servFrente(); vagaAtual=null; bt.classList.remove("carrega"); bt.disabled=false;
+  if(prox){
+    pintar(el,`<p>${cap("seu horário é "+esc(diaTxt(prox.data))+" às")}</p><div class="num">${rolo(prox.hora)}</div><p>${esc(prox.servicoNome)} com ${esc((BB.barbeiro(prox.barbeiroId)||{}).nome||"")}</p>`);
+    bt.textContent="Ver meu horário"; bt.onclick=()=>ir("meus"); ot.textContent="Marcar outro horário"; ot.onclick=()=>ir("agendar"); ot.hidden=false; return;
+  }
+  bt.textContent=T.botao_agendar; bt.onclick=()=>ir("agendar"); ot.hidden=true;
+  if(!s){ pintar(el,`<div class="num txt">${esc(C.nome)}</div>`); return; }
+  if(!PREVIA&&!BB.ocupacoesProntas){ pintar(el,`<p>${cap("procurando a próxima cadeira livre")}</p><div class="num espera">${rolo("00:00")}</div><p>&nbsp;</p>`); return; }
+  const v=proximaVaga(s.id,"qualquer");
+  if(!v){ pintar(el,`<div class="num txt">Agenda cheia por enquanto</div><p>Não há horário livre nos próximos dias.${C.whatsapp?" Chame a gente no WhatsApp.":""}</p>`); return; }
+  const um=M.escolher_barbeiro?BB.barbeiro(v.barb):null, preco=precoServTxt(s,um?um.id:null);
+  pintar(el,`<p>${cap("tem lugar "+esc(diaTxt(v.d))+" às")}</p><div class="num">${rolo(v.hora)}</div>${um&&M.equipe_no_app?`<p>com ${esc(um.nome)}</p>`:""}
+    <button class="lnk" id="vagaTroca">${esc(s.nome)}, ${s.duracao} min${preco?", "+preco:""}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>`);
+  vagaAtual={d:v.d,hora:v.hora,serv:s.id,barb:um?um.id:"qualquer"};
+  $("#vagaTroca").onclick=()=>{esc_serv=s.id;ir("agendar");};
+  bt.textContent="Reservar "+v.hora;
+  bt.onclick=()=>{ const x=vagaAtual; if(!x)return ir("agendar"); esc_serv=x.serv; esc_barb=x.barb; esc_dia=x.d; esc_hora=null; ir("agendar"); etapa(2,true); segurar(x.hora); };
+  ot.textContent="Ver outros horários"; ot.hidden=false; ot.onclick=()=>{ esc_serv=s.id; esc_barb="qualquer"; esc_dia=v.d; esc_hora=null; ir("agendar"); etapa(2,true); };
+}
+
+/* ---------- "adicionar à tela inicial" (opcional, nunca obrigatório) ---------- */
+let pedidoInstalar=null;
+window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();pedidoInstalar=e;if(viewAtual==="inicio")instalar();});
+function instalar(){
+  const standalone=matchMedia("(display-mode: standalone)").matches||navigator.standalone;
+  let dispensou=false; try{dispensou=localStorage.getItem("ef_instalar_nao")==="1"}catch(e){}
+  const ios=/iphone|ipad|ipod/i.test(navigator.userAgent);
+  if(standalone||dispensou||PREVIA||(!pedidoInstalar&&!ios)){$("#instalarBox").innerHTML="";return;}
+  $("#instalarBox").innerHTML=`<div class="instalar"><span>${ios?"Dica: toque em Compartilhar e “Adicionar à Tela de Início” para abrir como app.":"Quer abrir como app? Adicione à tela inicial."}</span>
+    ${ios?"":`<button class="btn prim" id="btnInstalar">Adicionar</button>`}<button class="btn ghost" id="btnInstNao" aria-label="Dispensar">✕</button></div>`;
+  const bi=$("#btnInstalar"); if(bi)bi.onclick=async()=>{pedidoInstalar.prompt();await pedidoInstalar.userChoice;pedidoInstalar=null;instalar();};
+  $("#btnInstNao").onclick=()=>{try{localStorage.setItem("ef_instalar_nao","1")}catch(e){} instalar();};
+}
+// o convite de avisos (lembrete-cliente.js) oferece o ícone na tela logo depois de ligar o aviso (Android)
+window.EFApp={podeInstalar:()=>!!pedidoInstalar,instalar:async()=>{if(!pedidoInstalar)return false;const p=pedidoInstalar;pedidoInstalar=null;p.prompt();const c=await p.userChoice;instalar();return !!(c&&c.outcome==="accepted");}};
+
+/* ---------- navegação ---------- */
+function ir(v){
+  if(viewAtual==="agendar"&&v!=="agendar"&&v!=="ok"){pararSegura();BB.liberarReserva();esc_hora=null;}
+  viewAtual=v;
+  if(v==="produtos"&&!vit().length)v="inicio";
+  ["inicio","agendar","ok","meus","produtos","lembrete"].forEach(x=>$("#v-"+x).hidden=x!==v);
+  document.querySelectorAll("nav.tabs button").forEach(b=>b.classList.toggle("on",b.dataset.ir===v||(v==="ok"&&b.dataset.ir==="agendar")));
+  document.body.classList.toggle("em-inicio",v==="inicio"); document.body.classList.toggle("sem-dock",v==="agendar"||v==="ok"); document.body.classList.toggle("sem-topo",v==="agendar"||v==="ok");
+  cena(v==="inicio"?"inicio":v==="agendar"?"agendar":v==="ok"&&!okSemLuz?"ok":"simples");
+  if(v==="inicio")inicio(); if(v==="lembrete"){marca();status();desenharLink();} if(v==="agendar")etapa(1); if(v==="meus")listaMeus(); if(v==="produtos"){marca();produtos();}
+  barraCarrinho(); luzTab();
+  window.scrollTo(0,0);
+}
+// a luz da barra de baixo anda até a aba aberta
+function luzTab(){ const b=document.querySelector("nav.tabs button.on"), f=$("#focoTab"); if(!b||!f||!b.offsetWidth)return; f.style.width=b.offsetWidth+"px"; f.style.transform=`translateX(${b.offsetLeft}px)`; }
+addEventListener("resize",luzTab);
+document.addEventListener("click",e=>{const b=e.target.closest("[data-ir]"); if(b){ir(b.dataset.ir);}});
+// a foto da capa escurece conforme a página sobe
+{ let q=0; addEventListener("scroll",()=>{ if(q)return; q=requestAnimationFrame(()=>{q=0; $("#cena").style.setProperty("--veu",viewAtual==="inicio"?Math.min(.9,Math.max(0,scrollY)/430).toFixed(3):0);}); },{passive:true}); }
+
+/* ---------- etapa 1 ---------- */
+function etapa(n,direto){
+  if(n===1&&BB.minhaReserva){pararSegura();BB.liberarReserva();esc_hora=null;}
+  $("#etapa1").hidden=n!==1; $("#etapa2").hidden=n!==2; cena(n===1?"agendar":"hora");
+  if(n===1)render1(); else { $("#cena").classList.add("perto"); resumoDados(); render2(); }
+  window.scrollTo(0,0);
+}
+function render1(){
+  const el=pintar($("#escServico"),cfg.servicos().map(s=>`<button class="serv" data-s="${esc(s.id)}">
+    <div><div class="nome">${esc(s.nome)}</div><div class="desc">${s.duracao} min${s.desc?", "+esc(s.desc.charAt(0).toLowerCase()+s.desc.slice(1).replace(/\.$/,"")):""}</div></div><div class="preco"><b>${s.id===esc_serv&&esc_comp&&Array.isArray(s.comprimentos)&&s.comprimentos.some(c=>c.id===esc_comp)?U.brl(compPreco(s,esc_comp)):precoServTxt(s,esc_barb)}</b></div></button>`).join(""));
+  marcarSel(el,".serv",x=>x.dataset.s===esc_serv); el.classList.toggle("tem-sel",!!esc_serv);
+  const on=el.querySelector(".sel"), f=$("#focoServ"); f.style.opacity=on?1:0; if(on){f.style.transform=`translateY(${on.offsetTop}px)`;f.style.height=on.offsetHeight*1.5+"px";}
+  const fazem=cfg.barbeiros().filter(b=>!esc_serv||BB.fazServico(b,esc_serv));
+  if(esc_barb&&esc_barb!=="qualquer"&&esc_serv&&!fazem.some(b=>b.id===esc_barb))esc_barb="qualquer";
+  const eb=pintar($("#escBarbeiro"),[{id:"qualquer",nome:"Qualquer um",especialidade:"O primeiro livre"}].concat(fazem).map(b=>
+    `<button class="barb" data-b="${esc(b.id)}"><div class="av">${b.id==="qualquer"?ICO_GENTE:avatar(b)}</div><b>${esc(b.nome)}</b><small>${esc(b.especialidade||"")}</small>${b.id!=="qualquer"&&esc_serv&&cfg.modulos().precos_no_app?`<small class="pr-b">${U.brl(BB.precoServico(esc_serv,b.id))}</small>`:""}</button>`).join(""));
+  marcarSel(eb,".barb",x=>x.dataset.b===esc_barb);
+  const sc=BB.servico(esc_serv), comps=sc&&Array.isArray(sc.comprimentos)?sc.comprimentos:[];
+  const ec=ECOMP||(ECOMP=$("#escComp")); ec.hidden=!comps.length;
+  if(comps.length&&on) on.after(ec);            // o escolhido de comprimento aparece logo abaixo do serviço
+  if(comps.length) ec.innerHTML='<div class="rot-c">Comprimento do cabelo</div>'+comps.map(c=>`<button class="chip-c${c.id===esc_comp?" sel":""}" data-c="${esc(c.id)}" type="button">${esc(c.nome)} · ${U.brl(Number(c.preco))}</button>`).join("");
+  $("#btnEtapa2").disabled=!esc_serv||(comps.length>0&&!comps.some(c=>c.id===esc_comp));
+  extras();
+}
+const ICO_GENTE='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="8.5" r="3.2"/><path d="M3 19c.6-3.200 2.900-4.700 6-4.700s5.400 1.500 6 4.700M15.500 5.700a3.200 3.200 0 0 1 0 5.700M17.500 14.800c2 .6 3.200 2 3.500 4.200"/></svg>';
+// quem já se identificou não vê os campos de novo: só uma linha, com "Trocar"
+function resumoDados(abrir){
+  const n=$("#fNome").value.trim(), f=$("#fFone").value.trim(), ok=!abrir&&n.length>1&&f.replace(/\D/g,"").length>=10, r=$("#dadosResumo");
+  r.hidden=!ok; $("#dadosCampos").hidden=ok; if(!ok)return;
+  r.innerHTML=`<div>${esc(n)}<small>${esc(f)}</small></div><button class="lnk" type="button">Trocar</button>`;
+  r.querySelector("button").onclick=()=>{resumoDados(true);$("#fNome").focus();};
+}
+$("#listaServicos").onclick=e=>{const b=e.target.closest("[data-ini-s]");if(!b)return;esc_serv=b.dataset.iniS;ir("agendar");};
+$("#listaEquipe").onclick=e=>{const b=e.target.closest("[data-ini-b]");if(!b)return;esc_barb=b.dataset.iniB;ir("agendar");};
+$("#escServico").onclick=e=>{const c=e.target.closest("[data-c]");if(c){esc_comp=c.dataset.c;render1();return;}
+  const b=e.target.closest("[data-s]");if(!b)return;if(b.dataset.s!==esc_serv)esc_comp=null;esc_serv=b.dataset.s;render1();};
+$("#escBarbeiro").onclick=e=>{const b=e.target.closest("[data-b]");if(!b)return;esc_barb=b.dataset.b;render1();};
+$("#btnEtapa2").onclick=()=>{esc_hora=null;etapa(2);};
+$("#btnVoltar").onclick=()=>etapa(1);
+
+/* ---------- etapa 2: dias e horários AO VIVO ---------- */
+function render2(){
+  const s=BB.servico(esc_serv), b=BB.barbeiro(esc_barb);
+  if(!s){etapa(1);return;}
+  if(Array.isArray(s.comprimentos)&&s.comprimentos.length&&!s.comprimentos.some(c=>c.id===esc_comp)){etapa(1);return;}   // escolha o comprimento antes do horário
+  const pr=Array.isArray(s.comprimentos)&&s.comprimentos.length?U.brl(compPreco(s,esc_comp)):precoServTxt(s,esc_barb);
+  $("#resumoEsc").textContent=s.nome+", "+s.duracao+" min"+(pr?", "+pr:"");
+  const dias=[]; for(let i=0;i<C.diasAgenda;i++){const d=U.addDias(U.hoje(),i);dias.push({d,n:BB.horariosLivres(d,esc_serv,esc_barb).length});}
+  if(!esc_dia||!dias.find(x=>x.d===esc_dia&&x.n)){const p=dias.find(x=>x.n);if(!esc_hora)esc_dia=p?p.d:null;}
+  const ed=pintar($("#escDia"),dias.map(x=>{const dt=U.parse(x.d);
+    return `<button class="dia-b" data-d="${x.d}" ${x.n||x.d===esc_dia?'':'disabled'}><small>${x.d===U.hoje()?'hoje':U.DIAS_C[dt.getDay()].toLowerCase()}</small><b>${dt.getDate()}</b><span>${x.n?String(U.MESES[dt.getMonth()]).slice(0,3).toLowerCase():BB.horarioDoDia(x.d).aberto?'cheio':'fechado'}</span></button>`}).join(""));
+  marcarSel(ed,".dia-b",x=>x.dataset.d===esc_dia); mostrarDia();
+  renderHoras(); totalAg();
+  if(window.EFSinal)EFSinal.etapa2(s);   // sinal por Pix (sinal.js): aviso antes de confirmar
+}
+// traz o dia escolhido para dentro da faixa
+function mostrarDia(){ const f=$("#escDia"), x=f.querySelector(".sel"); if(x&&(x.offsetLeft-f.scrollLeft>f.clientWidth-80||x.offsetLeft<f.scrollLeft))f.scrollTo({left:x.offsetLeft-f.offsetLeft-80,behavior:"smooth"}); }
+// o número grande: a hora escolhida ou, apagada, a primeira livre do dia
+function horaGrande(l){
+  const el=$("#horaGrande"), lg=$("#horaLeg"), r=BB.minhaReserva, b=BB.barbeiro(esc_hora&&r?r.barbeiro_id:esc_barb);
+  const h=esc_hora||(l&&l[0]&&l[0].hora);
+  el.className="num"+(h?(esc_hora?"":" fraco"):" txt");
+  if(h)mostrarHora(el,h); else el.textContent=esc_dia?"Lotado":"";
+  lg.innerHTML=esc_dia?`${esc(maiusc(diaTxt(esc_dia)))}<br><span class="muted">${esc_hora?(b?"com "+esc(b.nome):""):h?"toque na hora":""}</span>`:"";
+}
+function renderHoras(){
+  if(!PREVIA&&!BB.ocupacoesProntas){$("#escHora").innerHTML=`<div class="sk" style="height:14px;width:30%;margin:18px 0 10px"></div><div class="horarios">${'<div class="sk" style="height:52px;border-radius:17px"></div>'.repeat(12)}</div>`;$("#escHora")._h=null;$("#horaGrande").className="num txt";$("#horaGrande").textContent="";$("#btnConfirmar").disabled=true;return;}
+  if(!esc_dia){pintar($("#escHora"),`<div class="vazio"><strong>Agenda cheia por enquanto.</strong>Não há horário livre nos próximos dias.${C.whatsapp?" Chame a gente no WhatsApp.":""}</div>`);horaGrande();return valida();}
+  const l=BB.horariosLivres(esc_dia,esc_serv,esc_barb);
+  // o horário que EU estou segurando continua aparecendo para mim
+  if(esc_hora&&BB.minhaReserva&&!l.find(x=>x.hora===esc_hora))l.push({hora:esc_hora,barbeiros:[BB.minhaReserva.barbeiro_id]}),l.sort((a,b)=>a.hora.localeCompare(b.hora));
+  if(esc_hora&&!l.find(x=>x.hora===esc_hora))esc_hora=null;
+  const grupos=[["Manhã",0,720],["Tarde",720,1080],["Noite",1080,1440]];
+  let k=0; const px=l.length?null:proximaVaga(esc_serv,esc_barb);
+  const eh=pintar($("#escHora"),l.length?grupos.map(([t,a,z])=>{
+    const g=l.filter(x=>U.min(x.hora)>=a&&U.min(x.hora)<z); if(!g.length)return"";
+    return `<p class="per">${t}</p><div class="horarios">${g.map(x=>`<button class="hora-b" style="--k:${Math.min(k++,14)}" data-h="${x.hora}">${x.hora}</button>`).join("")}</div>`}).join("")
+      :`<div class="vazio"><strong>${esc(maiusc(diaTxt(esc_dia)))} já está cheio.</strong>${px?`O próximo horário livre é ${esc(diaTxt(px.d))}, às ${px.hora}.<br><button class="btn" data-vai-dia="${px.d}">Ir para ${esc(diaTxt(px.d))}</button>`:"Escolha outro dia."}</div>`);
+  marcarSel(eh,".hora-b",x=>x.dataset.h===esc_hora); eh.querySelectorAll(".hora-b").forEach(x=>{x.disabled=false;x.classList.remove("pega");});
+  horaGrande(l);
+  valida();
+}
+function escolherDia(d){
+  if(BB.minhaReserva){pararSegura();BB.liberarReserva();}
+  esc_dia=d;esc_hora=null;marcarSel($("#escDia"),".dia-b",x=>x.dataset.d===d);mostrarDia();renderHoras();
+}
+$("#escDia").onclick=e=>{const b=e.target.closest("[data-d]");if(b&&!b.disabled)escolherDia(b.dataset.d);};
+$("#escHora").onclick=e=>{
+  const v=e.target.closest("[data-vai-dia]");if(v)return escolherDia(v.dataset.vaiDia);
+  const b=e.target.closest("[data-h]");if(b&&!b.disabled&&b.dataset.h!==esc_hora)segurar(b.dataset.h);
+};
+// segura o horário por 5 minutos no banco enquanto o cliente confirma
+async function segurar(h){
+  if(PREVIA){esc_hora=h;renderHoras();return;}
+  document.querySelectorAll(".hora-b").forEach(x=>{x.disabled=true;x.classList.toggle("pega",x.dataset.h===h);});
+  mostrarHora($("#horaGrande"),h);
+  try{
+    pararSegura();
+    await BB.reservar(esc_serv,esc_barb,esc_dia,h,esc_comp);
+    if(viewAtual!=="agendar"){BB.liberarReserva();return;}   // saiu da tela antes da resposta
+    esc_hora=h; iniciarSegura();
+    if(!$("#dadosCampos").hidden&&window.innerWidth<700)setTimeout(()=>$("#fNome").scrollIntoView({behavior:"smooth",block:"center"}),350);
+  }catch(err){
+    esc_hora=null;
+    if(/HORARIO_OCUPADO/.test(String(err&&err.message)))jaFoi(h); else toast(BB.erroAmigavel(err));
+  }
+  renderHoras();
+}
+// alguém pegou o horário um segundo antes: mostra os mais perto que sobraram
+function jaFoi(h){
+  const m=U.min(h), l=BB.horariosLivres(esc_dia,esc_serv,esc_barb).filter(x=>x.hora!==h).sort((a,b)=>Math.abs(U.min(a.hora)-m)-Math.abs(U.min(b.hora)-m)).slice(0,3).sort((a,b)=>a.hora.localeCompare(b.hora));
+  const s=folha(`<h3>Outra pessoa pegou às ${esc(h)} agora há pouco.</h3><p>${l.length?"Os mais perto que sobraram:":"Não sobrou outro horário nesse dia."}</p>${l.length?`<div class="horarios">${l.map((x,i)=>`<button class="hora-b" style="--k:${i*3}" data-alt="${x.hora}">${x.hora}</button>`).join("")}</div>`:""}<button class="btn ghost" data-fecha>Escolher outro</button>`);
+  s.querySelectorAll("[data-alt]").forEach(b=>b.onclick=()=>{s.fechar();segurar(b.dataset.alt);});
+}
+function iniciarSegura(){
+  const tick=()=>{
+    const r=BB.minhaReserva; if(!r){pararSegura();return;}
+    const s=Math.max(0,Math.round((Date.parse(r.expira_em)-Date.now())/1000));
+    if(s<=0){pararSegura();BB.liberarReserva();esc_hora=null;toast("O tempo acabou. Toque no horário de novo.");renderHoras();return;}
+    const b=BB.barbeiro(r.barbeiro_id);
+    if(!$("#seguraBox").firstChild)$("#seguraBox").innerHTML=`<div class="segura"><i></i><span>Guardado para você por <b></b></span></div>`;
+    $("#seguraBox b").textContent=Math.floor(s/60)+":"+U.pad(s%60); $("#seguraBox .segura").style.setProperty("--p",Math.min(1,s/300).toFixed(3));
+  };
+  tick(); timerSegura=setInterval(tick,1000);
+}
+function pararSegura(){clearInterval(timerSegura);timerSegura=null;$("#seguraBox").innerHTML="";}
+
+let perfil={}; try{perfil=JSON.parse(localStorage.getItem("ef_cli_perfil")||"{}")}catch(e){}
+$("#fNome").value=perfil.nome||""; $("#fFone").value=perfil.fone||"";
+$("#fFone").addEventListener("input",e=>{let d=e.target.value.replace(/\D/g,"").slice(0,11);
+  e.target.value=d.length>6?`(${d.slice(0,2)}) ${d.slice(2,3)} ${d.slice(3,7)}-${d.slice(7)}`:d.length>2?`(${d.slice(0,2)}) ${d.slice(2)}`:d;valida();});
+$("#fNome").addEventListener("input",valida);
+function valida(){$("#btnConfirmar").disabled=enviando||!(esc_hora&&$("#fNome").value.trim().length>1&&$("#fFone").value.replace(/\D/g,"").length>=10);}
+
+$("#btnConfirmar").onclick=async()=>{
+  if(PREVIA){toast("Prévia: o agendamento não é salvo.");return;}
+  const nome=$("#fNome").value.trim(), fone=$("#fFone").value.trim();
+  try{localStorage.setItem("ef_cli_perfil",JSON.stringify({nome,fone}))}catch(e){}
+  enviando=true; valida(); $("#btnConfirmar").textContent="Confirmando…";
+  let a=null;
+  try{
+    if(!BB.minhaReserva)await BB.reservar(esc_serv,esc_barb,esc_dia,esc_hora,esc_comp);       // tempo acabou: tenta segurar de novo
+    const it=itensCarrinho();
+    try{a=await BB.confirmar(nome,fone,it);}
+    catch(err){ if(!String(err.message).includes("RESERVA_EXPIRADA"))throw err;
+      await BB.reservar(esc_serv,esc_barb,esc_dia,esc_hora,esc_comp); a=await BB.confirmar(nome,fone,it); }
+  }catch(err){
+    toast(BB.erroAmigavel(err)); pararSegura(); esc_hora=null; renderHoras();
+  }
+  enviando=false; $("#btnConfirmar").textContent="Confirmar agendamento"; valida();
+  if(!a)return;
+  pararSegura();
+  if(remarcando){try{await BB.cancelarMeu(remarcando)}catch(e){} remarcando=null;}
+  if(remarcandoCod){try{linkAg=await BB.responderLink(remarcandoCod,"cancelar")}catch(e){} remarcandoCod=null;}
+  const b=BB.barbeiro(a.barbeiro_id)||{nome:""};
+  const pa=(Array.isArray(a.produtos)?a.produtos:[]).map(i=>({nome:i.nome,preco:+i.preco||0,qtd:+i.qtd||1}));
+  const ag={cliente:nome,servicoNome:a.servico_nome,barbeiroId:a.barbeiro_id,data:a.data,hora:a.hora,preco:a.preco};
+  $("#ticket").innerHTML=`<div><span>Quando</span><b>${esc(maiusc(diaTxt(a.data)))}, ${esc(String(a.hora).slice(0,5))}</b></div><div><span>Com</span><b>${esc(b.nome)}</b></div>
+    <div><span>Serviço</span><b>${esc(a.servico_nome)}</b></div>${cfg.modulos().precos_no_app?`<div><span>Valor${pa.length?" do serviço":""}</span><b>${U.brl(a.preco)}</b></div>`:""}
+    ${pa.map(i=>`<div><span>${i.qtd}x ${esc(i.nome)}</span><b>${U.brl(i.preco*i.qtd)}</b></div>`).join("")}
+    ${pa.length&&cfg.modulos().precos_no_app?`<div><span>Total</span><b>${U.brl(+a.preco+somaItens(pa))}</b></div>`:""}`;
+  $("#btnZapOk").hidden=!C.whatsapp;
+  $("#btnZapOk").href=BB.linkZap(C.whatsapp,BB.preencher(cfg.textos().msg_cliente_avisa,ag)+(pa.length?"\nProdutos para retirar: "+pa.map(i=>i.qtd+"x "+i.nome).join(", ")+" ("+U.brl(somaItens(pa))+").":""));
+  const chamado=String(nome||"").trim().split(/\s+/)[0], tituloOk=chamado?`Combinado, ${chamado}. A cadeira é sua.`:"Combinado. A cadeira é sua.";
+  $("#okTit").textContent=tituloOk; $("#sinalPagar").hidden=true;
+  carrinho={}; gravarCarrinho();
+  const falta=!!(window.EFSinal&&EFSinal.aposConfirmar(a));   // pediu sinal: mostra o Pix no lugar do "pronto"
+  if(!falta)$("#okTit").textContent=tituloOk;
+  document.body.classList.toggle("sinal-on",falta); okSemLuz=falta;
+  const wppLembra=!!(window.EFWpp&&EFWpp.cobreLembrete());          // plano com WhatsApp (sql/044): o lembrete vai pelo WhatsApp
+  if(window.EFWpp)EFWpp.aposConfirmar(a);
+  if(window.EFLembrete&&!wppLembra)EFLembrete.aposConfirmar(Object.assign({},a,{id:a.id}));   // "Quer um lembrete antes do horário?" (sql/040)
+  esc_hora=null; carregarMeus(); ir("ok");
+};
+
+/* ---------- meus horários ---------- */
+async function carregarMeus(){ if(PREVIA)return; try{meusCache=await BB.meus();}catch(e){} if(viewAtual==="inicio")inicio(); if(viewAtual==="meus")desenharMeus(); }
+function listaMeus(){desenharMeus();carregarMeus();}
+function desenharMeus(){
+  const l=meusCache.slice().sort((a,b)=>(b.data+b.hora).localeCompare(a.data+a.hora));
+  const nomes={aguardando_sinal:"Aguardando sinal",agendado:"Confirmado",chegou:"Na barbearia",atendendo:"Em atendimento",concluido:"Concluído",falta:"Não compareceu",cancelado:"Cancelado"};
+  const eFut=a=>a.status==="agendado"&&(a.data>U.hoje()||(a.data===U.hoje()&&U.min(a.hora)>U.agoraMin()));
+  // o próximo horário vem primeiro e grande; o resto é histórico
+  const prox=l.filter(eFut).sort((a,b)=>(a.data+a.hora).localeCompare(b.data+b.hora))[0]; if(prox){l.splice(l.indexOf(prox),1);l.unshift(prox);}
+  $("#listaMeus").innerHTML=l.length?l.map(a=>{const b=BB.barbeiro(a.barbeiroId)||{nome:""};const fut=eFut(a), dinheiro=cfg.modulos().precos_no_app&&a.preco?", "+U.brl(a.preco):"";
+    return `<div class="${a===prox?"atual meu-p":""} meu" data-id="${esc(a.id)}">${a===prox?`<div class="l1">${esc(maiusc(diaTxt(a.data)))}</div><strong class="hr">${a.hora}</strong><div class="det">${esc(a.servicoNome)} com ${esc(b.nome)}${dinheiro}</div>`
+      :`<div class="l1"><b>${esc(a.servicoNome)}</b><span class="st ${a.status}">${nomes[a.status]||a.status}</span></div><div class="det">${U.dataLonga(a.data)} às ${a.hora}, com ${esc(b.nome)}</div>`}
+    ${(a.produtos||[]).length?`<div class="det">Para retirar: ${a.produtos.map(i=>esc(i.qtd+"x "+i.nome)).join(", ")}</div>`:""}
+    ${fut?`<div class="acoes"><button class="btn" data-remarcar="${a.id}">Remarcar</button><button class="btn bad" data-cancel="${a.id}">Cancelar</button></div>`:""}</div>`}).join("")
+    :`<div class="vazio"><strong>Nenhum horário marcado.</strong>Quando você reservar, ele aparece aqui para remarcar ou cancelar.<br><button class="btn prim cta" data-ir="agendar">Agendar</button></div>`;
+  if(window.EFSinal)EFSinal.decorarMeus();
+  if(window.EFLembrete)EFLembrete.decorarMeus();
+}
+$("#listaMeus").onclick=async e=>{
+  const c=e.target.closest("[data-cancel]"),r=e.target.closest("[data-remarcar]");
+  if(c&&await perguntar("Cancelar este horário?","Ele volta para a agenda do salão na hora.","Cancelar horário","Manter")){
+    try{ if(await BB.cancelarMeu(c.dataset.cancel))toast("Horário cancelado. O salão já foi avisado na agenda."); else toast("Não dá mais para cancelar este horário."); }
+    catch(err){toast(BB.erroAmigavel(err));}
+    carregarMeus();
+  }
+  if(r){const a=meusCache.find(x=>x.id===r.dataset.remarcar); if(!a)return; remarcando=a.id; remarcandoCod=null; esc_serv=a.servicoId; esc_barb=cfg.modulos().escolher_barbeiro?a.barbeiroId:"qualquer";
+    ir("agendar"); etapa(2); toast("Escolha o novo horário. O antigo só é cancelado quando você confirmar o novo.");}
+};
+
+/* ---------- link do lembrete: o cliente confirma, remarca ou cancela ---------- */
+async function abrirLink(){
+  try{ linkAg=await BB.pelLink(COD); }catch(e){ console.error(e); linkAg=null; }
+  if(viewAtual==="lembrete")desenharLink();
+}
+function desenharLink(){
+  const a=linkAg, box=$("#linkBox");
+  if(!a||a.barbearia_id!==BB.loja.id){
+    box.innerHTML=`<div class="lk-box"><h1>Link não encontrado</h1><p class="muted">Esse link de confirmação não vale mais. Se precisar, agende de novo ou chame a barbearia.</p></div>
+      <div class="lk-bts"><button class="btn prim cta" data-ir="agendar">Agendar um horário</button></div>`; return;
+  }
+  const b=BB.barbeiro(a.barbeiro_id)||{nome:""}, quando=(a.data===U.addDias(U.hoje(),1)?"amanhã, ":a.data===U.hoje()?"hoje, ":"")+U.dataLonga(a.data).toLowerCase();
+  const ticket=`<div class="ticket"><div><span>Serviço</span><b>${esc(a.servico_nome)}</b></div><div><span>Profissional</span><b>${esc(b.nome)}</b></div>
+    <div><span>Data</span><b>${U.dataLonga(a.data)}</b></div><div><span>Horário</span><b>${esc(a.hora)}</b></div></div>`;
+  const ok='<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+  const xis='<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+  const mexer=`<div class="duas"><button class="btn" id="lkRemarcar">Remarcar</button><button class="btn bad" id="lkCancelar">Cancelar horário</button></div>`;
+  let h;
+  if(a.status==="cancelado") h=`<div class="lk-box"><div class="check bad">${xis}</div><h1>Horário cancelado</h1><p class="muted">Este horário foi cancelado e já voltou para a agenda.</p></div>${ticket}
+    <div class="lk-bts"><button class="btn prim cta" data-ir="agendar">Agendar outro horário</button></div>`;
+  else if(!a.pode_mexer) h=`<div class="lk-box"><h1>${a.status==="concluido"?"Atendimento concluído":"Este horário já passou"}</h1><p class="muted">Obrigado pela preferência!</p></div>${ticket}
+    <div class="lk-bts"><button class="btn prim cta" data-ir="agendar">Agendar de novo</button></div>`;
+  else if(a.confirmado) h=`<div class="lk-box"><div class="check">${ok}</div><h1>Presença confirmada!</h1><p class="muted">Te esperamos ${esc(quando)} às ${esc(a.hora)}.</p></div>${ticket}
+    <div class="lk-bts">${mexer}</div>`;
+  else h=`<div class="lk-box"><h1>Olá, ${esc(a.cliente)}!</h1><p class="muted">Você tem horário ${esc(quando)} às ${esc(a.hora)}. Confirma que vem?</p></div>${ticket}
+    <div class="lk-bts"><button class="btn prim" id="lkConfirmar" style="min-height:60px;border-radius:30px;font-size:18px">Confirmar presença</button>${mexer}</div>`;
+  box.innerHTML=h;
+  const tr=async(acao,bt,msg)=>{bt.disabled=true;try{linkAg=await BB.responderLink(COD,acao);toast(msg);}catch(err){toast(BB.erroAmigavel(err));try{linkAg=await BB.pelLink(COD);}catch(e){}}desenharLink();window.scrollTo(0,0);};
+  const bc=$("#lkConfirmar"); if(bc)bc.onclick=()=>tr("confirmar",bc,"Presença confirmada. O salão já viu.");
+  const bx=$("#lkCancelar"); if(bx)bx.onclick=async()=>{ if(await perguntar("Cancelar este horário?","Ele volta para a agenda do salão na hora.","Cancelar horário","Manter"))tr("cancelar",bx,"Horário cancelado. O salão já foi avisada."); };
+  const br=$("#lkRemarcar"); if(br)br.onclick=()=>{ remarcandoCod=COD; remarcando=null; esc_serv=a.servico_id; esc_barb=cfg.modulos().escolher_barbeiro?a.barbeiro_id:"qualquer";
+    if(!BB.servico(esc_serv)){esc_serv=null; ir("agendar"); toast("Escolha o serviço e o novo horário. O antigo só é cancelado quando você confirmar o novo."); return;}
+    ir("agendar"); etapa(2); toast("Escolha o novo horário. O antigo só é cancelado quando você confirmar o novo."); };
+}
+
+function toast(t){document.querySelectorAll(".toast").forEach(x=>x.remove());const d=document.createElement("div");d.className="toast";d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),3800);}
+
+/* ---------- tempo real: outro cliente agendou -> o horário some daqui ---------- */
+let pendente=null;
+function aoMudarOcupacao(){
+  clearTimeout(pendente);
+  pendente=setTimeout(()=>{ if(viewAtual==="agendar"&&!$("#etapa2").hidden)render2(); else if(viewAtual==="inicio")vaga(); },120);
+}
+BB.on("ocupacoes",aoMudarOcupacao);
+document.addEventListener("ef-perfil",()=>{if(viewAtual==="inicio")vaga();});
+BB.on("recarregou",aoMudarOcupacao);
+// o profissional mudou produto/preço/foto no painel: a tela aberta muda junto
+BB.on("loja",()=>{ if($("#telaApp").hidden||PREVIA)return; marca(); if(viewAtual==="produtos")produtos(); else if(viewAtual==="inicio")inicio(); else if(viewAtual==="agendar"&&!$("#etapa1").hidden)extras(); barraCarrinho(); });
+window.addEventListener("pagehide",()=>{ if(BB.minhaReserva)BB.liberarReserva(); });
+
+/* ---------- partida ---------- */
+function mostrarApp(){
+  $("#telaCarregando").hidden=true; $("#telaApp").hidden=false; lerCarrinho();
+  BB.manifestoDinamico();
+  const q=new URLSearchParams(location.search).get("v");
+  if(COD.length===20&&!PREVIA){ ir("lembrete"); abrirLink(); }
+  else ir(q&&["agendar","meus","produtos"].includes(q)?q:"inicio");
+  setInterval(()=>{status();if(viewAtual==="inicio")vaga();},60000);
+}
+if(PREVIA){
+  // a Ficha do cliente manda a loja por mensagem e a tela muda na hora
+  window.addEventListener("message",e=>{
+    if(e.origin!==location.origin||!e.data||e.data.tipo!=="ef-previa")return;
+    BB.setLoja(e.data.loja);
+    if($("#telaApp").hidden)mostrarApp(); else ir(viewAtual==="ok"?"inicio":viewAtual);
+  });
+  parent.postMessage({tipo:"ef-previa-pronta"},location.origin);
+} else {
+  // volta de quem já abriu: mostra a loja guardada na hora; o banco confirma e atualiza em seguida
+  let mostrou=false;
+  const cache=BB.lojaEmCache&&BB.lojaEmCache();
+  if(cache){ try{ BB.setLoja(cache); if(cfg.modulos().app_cliente){ mostrarApp(); mostrou=true; } }catch(e){ console.warn(e); } }
+  BB.iniciarCliente().then(()=>{
+    if(!cfg.modulos().app_cliente)throw new Error("APP_DESLIGADO");
+    if(mostrou){ // redesenha a tela aberta com os dados novos, sem tirar o cliente de onde está
+      marca(); if(viewAtual==="inicio")inicio(); else if(viewAtual==="produtos")produtos(); else if(viewAtual==="agendar"){ if(!$("#etapa1").hidden)render1(); } barraCarrinho();
+    } else mostrarApp();
+    carregarMeus();
+  }).catch(err=>{
+    console.error(err);
+    $("#telaApp").hidden=true; document.body.classList.remove("com-carrinho");
+    const m=String(err&&err.message||err);
+    if(m.includes("LOJA_EM_DEMO")&&err.slug){ location.replace(new URL("../demo/?demo="+encodeURIComponent(err.slug),location.href).href); return; }
+    $("#telaCarregando").hidden=true; $("#telaErro").hidden=false;
+    $("#erroTxt").textContent=BB.configErro?BB.configErro:m.includes("LOJA_NAO")?"Confira o link que o salão te enviou.":m.includes("APP_DESLIGADO")?"O agendamento online deste salão está desligado. Chame no WhatsApp.":"Não foi possível carregar. Confira a internet e tente de novo.";
+  });
+}
+});
+</script>
+</body>
+</html>
