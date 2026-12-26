@@ -192,7 +192,12 @@ function telaCliente(o) {
       <div class="row"><strong>Total</strong><span class="total">${brl(total)}</span></div></div>
     ${travado ? '' : `
     <button id="aprovar">Aprovar orçamento</button>
-    <label>Quer mudar algo? Escreva aqui<textarea id="obs" rows="3" style="width:100%;background:#0c0c0c;color:var(--text);border:1px solid var(--line);border-radius:9px;padding:10px"></textarea></label>
+    <h2>Quer mudar algo?</h2>
+    <div class="muted">Toque numa sugestão ou escreva o que quiser.</div>
+    <div style="display:flex;flex-wrap:wrap;gap:6px;margin:8px 0">
+      ${['Quero mais um ponto', 'Trocar o material', 'Preciso de outro prazo', 'Quero pagar em outra forma', 'Preço está alto, pode revisar?'].map(t => `<button class="ghost sug" style="width:auto;margin:0;padding:7px 10px;font-size:13px">${t}</button>`).join('')}
+    </div>
+    <label>Sua mensagem<textarea id="obs" rows="3" style="width:100%;background:#0c0c0c;color:var(--text);border:1px solid var(--line);border-radius:9px;padding:10px"></textarea></label>
     <button class="ghost" id="pedir">Pedir mudança</button>`}`;
 }
 
@@ -307,6 +312,11 @@ function ligarCliente(o) {
   };
   const a = document.getElementById('aprovar'); if (a) a.onclick = () => ok('aprovou');
   const p = document.getElementById('pedir'); if (p) p.onclick = () => ok('pediu_mudanca');
+  document.querySelectorAll('.sug').forEach(b => b.onclick = () => {
+    const t = document.getElementById('obs');
+    t.value = t.value ? t.value + ' ' + b.textContent : b.textContent;
+    t.focus();
+  });
 }
 
 window.addEventListener('hashchange', () => { db = carregar(); rota(); });
