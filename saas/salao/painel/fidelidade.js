@@ -205,25 +205,63 @@
       };
     });
   }
+  const hoje_iso = () => new Date().toISOString().slice(0, 10);
   async function historico(c) {
     if (!c) return; const r = regras();
     P.modal(`<h2>${esc(c.nome || "Cliente")}</h2><p class="muted" style="font-size:14.5px;margin:-6px 0 12px">${esc(foneBonito(c.telefone))} · cliente desde ${U.dataCurta(String(c.criado_em).slice(0, 10))}/${String(c.criado_em).slice(2, 4)}</p>
       <div class="campos"><div class="grid2"><div><label>Nome</label><input id="fhNome" maxlength="80" value="${esc(c.nome || "")}"></div>
         ${r.ativo ? `<div><label>Pontos no cartão (ajuste, ex.: cartão de papel)</label><input id="fhPts" type="number" min="0" max="500" value="${c.fid_pontos}"></div>` : ""}</div>
         <div><label>Observação (só a equipe vê)</label><input id="fhObs" maxlength="300" value="${esc(c.obs || "")}" placeholder="Ex.: prefere máquina 2 nas laterais"></div>
+        <div><label>Alergias (só a equipe vê)</label><input id="fhAler" maxlength="300" value="${esc(c.alergias || "")}" placeholder="Ex.: fenilenodiamina"></div>
+        <div><label>Histórico de química</label><div class="fid-hist" id="fhQuim"><div><span>Carregando…</span></div></div>
+          <div class="grid2" style="margin-top:8px"><div><label>Tipo</label><select id="fqTipo"><option value="coloracao">Coloração</option><option value="alisamento">Alisamento</option><option value="descoloracao">Descoloração</option><option value="permanente">Permanente</option><option value="outro">Outro</option></select></div><div><label>Produto e tom</label><input id="fqProd" maxlength="80" placeholder="Ex.: Linha X · 6.3"></div></div>
+          <div class="grid2"><div><label>Tempo de pausa (min)</label><input id="fqPausa" type="number" min="0" max="240"></div><div><label>Teste de mecha</label><select id="fqMecha"><option value="nao">Não fez</option><option value="ok">Ok</option><option value="reacao">Reação</option></select></div></div>
+          <div><label>Observação da química</label><input id="fqObs" maxlength="300"></div>
+          <button class="btn" id="fqSalvar" type="button" style="margin-top:8px">Registrar química</button></div>
+        <div><label>Galeria: trabalho pronto desta cliente (link https da foto)</label>
+          <div class="grid2"><div><input id="fgUrl" maxlength="400" placeholder="https://…"></div><div><input id="fgLeg" maxlength="120" placeholder="Legenda, ex.: Mechas e tom mel"></div></div>
+          <label style="display:flex;gap:8px;align-items:center;margin:8px 0"><input type="checkbox" id="fgAut"> A cliente autorizou aparecer na galeria pública</label>
+          <button class="btn" id="fgSalvar" type="button">Publicar na galeria</button>
+          <p class="muted" style="font-size:13px;margin:6px 0 0">Sem a autorização marcada, a foto fica guardada e não aparece para ninguém.</p></div>
         <div><label>Atendimentos e prêmios</label><div class="fid-hist" id="fhLista"><div><span>Carregando…</span></div></div></div></div>
       <div class="fim">${window.EFAssin ? `<button class="btn" id="fhAssin" style="margin-right:auto">Assinatura</button>` : ""}<button class="btn ghost" data-fechar>Fechar</button><button class="btn prim" id="fhSalvar">Salvar</button></div>`, async () => {
       const ba = $("#fhAssin"); if (ba) ba.onclick = () => { P.fecharModal(); EFAssin.abrirCliente(c.id); };
       $("#fhSalvar").onclick = async () => {
-        const nome = $("#fhNome").value.trim(), obs = $("#fhObs").value.trim(), pts = $("#fhPts") ? parseInt($("#fhPts").value, 10) : c.fid_pontos;
+        const nome = $("#fhNome").value.trim(), obs = $("#fhObs").value.trim(), aler = $("#fhAler").value.trim(), pts = $("#fhPts") ? parseInt($("#fhPts").value, 10) : c.fid_pontos;
         $("#fhSalvar").disabled = true;
         const ok = await P.tentar(async () => {
-          if (DEMO) { trocar({ id: c.id, nome, obs, fid_pontos: pts }); return true; }
-          if (nome !== (c.nome || "") || obs !== (c.obs || "")) { const { error } = await sb.from("clientes").update({ nome, obs, atualizado_em: new Date().toISOString() }).eq("id", c.id); if (error) throw error; trocar({ id: c.id, nome, obs }); }
+          if (DEMO) { trocar({ id: c.id, nome, obs, alergias: aler, fid_pontos: pts }); return true; }
+          if (nome !== (c.nome || "") || obs !== (c.obs || "") || aler !== (c.alergias || "")) { const { error } = await sb.from("clientes").update({ nome, obs, alergias: aler, atualizado_em: new Date().toISOString() }).eq("id", c.id); if (error) throw error; trocar({ id: c.id, nome, obs, alergias: aler }); }
           if (pts !== c.fid_pontos && !isNaN(pts)) { const { data, error } = await sb.rpc("fidelidade_ajustar", { p_cliente: c.id, p_pontos: pts }); if (error) throw error; trocar(data); }
           return true;
         }, "Cliente salvo.");
         if (ok) { P.fecharModal(); render(); } else $("#fhSalvar").disabled = false;
+      };
+      // 051: histórico de química (só a equipe; a tabela tem RLS de membro)
+      const QUIM_TIPO = { coloracao: "Coloração", alisamento: "Alisamento", descoloracao: "Descoloração", permanente: "Permanente", outro: "Outro" }, MECHA = { nao: "não fez", ok: "ok", reacao: "reação" };
+      const desenharQuim = lista => { const el = $("#fhQuim"); if (!el) return; el.innerHTML = lista.length ? lista.map(q => `<div><span>${U.dataCurta(String(q.data).slice(0, 10))} · ${esc(QUIM_TIPO[q.tipo] || q.tipo)}${q.produto ? " · " + esc(q.produto) : ""}${q.tempo_pausa_min ? " · pausa " + q.tempo_pausa_min + " min" : ""}</span><b>mecha: ${esc(MECHA[q.teste_mecha] || q.teste_mecha)}</b></div>`).join("") : `<div><span>Nenhum registro ainda.</span></div>`; };
+      let quimLista = [];
+      if (DEMO) { quimLista = (window.EF_QUIM_DEMO = window.EF_QUIM_DEMO || {})[c.id] = (window.EF_QUIM_DEMO[c.id] || [{ data: hoje_iso(), tipo: "coloracao", produto: "Linha X · 6.3", tempo_pausa_min: 40, teste_mecha: "ok", observacao: "Sem reação" }]); desenharQuim(quimLista); }
+      else { try { const q = await sb.from("cliente_quimica").select("*").eq("cliente_id", c.id).order("data", { ascending: false }).range(0, 49); if (q.error) throw q.error; quimLista = q.data || []; desenharQuim(quimLista); } catch (e) { const el = $("#fhQuim"); if (el) el.innerHTML = `<div><span>Não deu para carregar o histórico de química.</span></div>`; } }
+      // 052: galeria de trabalhos. Só aparece no link público com autorização confirmada
+      $("#fgSalvar").onclick = async () => {
+        const url = $("#fgUrl").value.trim(), leg = $("#fgLeg").value.trim(), aut = $("#fgAut").checked;
+        if (!/^https:\/\//.test(url)) { P.tentar(async () => { throw new Error("Cole o link da foto que começa com https://"); }, ""); return; }
+        const ok = await P.tentar(async () => {
+          if (DEMO) { (window.EF_GAL_DEMO = window.EF_GAL_DEMO || []).push({ foto_url: url, legenda: leg, autorizacao_confirmada: aut, publicada: aut }); return true; }
+          const { error } = await sb.from("galeria_trabalhos").insert({ barbearia_id: lojaId, foto_url: url, legenda: leg, autorizacao_confirmada: aut, publicada: aut }); if (error) throw error;
+          return true;
+        }, aut ? "Foto publicada na galeria." : "Foto guardada (sem autorização, não aparece).");
+        if (ok) { $("#fgUrl").value = ""; $("#fgLeg").value = ""; $("#fgAut").checked = false; }
+      };
+      $("#fqSalvar").onclick = async () => {
+        const reg = { tipo: $("#fqTipo").value, produto: $("#fqProd").value.trim(), tempo_pausa_min: $("#fqPausa").value ? parseInt($("#fqPausa").value, 10) : null, teste_mecha: $("#fqMecha").value, observacao: $("#fqObs").value.trim() };
+        const ok = await P.tentar(async () => {
+          if (DEMO) { quimLista.unshift(Object.assign({ data: hoje_iso() }, reg)); return true; }
+          const { error } = await sb.from("cliente_quimica").insert(Object.assign({ barbearia_id: lojaId, cliente_id: c.id }, reg)); if (error) throw error;
+          const q = await sb.from("cliente_quimica").select("*").eq("cliente_id", c.id).order("data", { ascending: false }).range(0, 49); quimLista = q.data || []; return true;
+        }, "Química registrada.");
+        if (ok) { desenharQuim(quimLista); $("#fqProd").value = ""; $("#fqPausa").value = ""; $("#fqObs").value = ""; }
       };
       if (DEMO) { $("#fhLista").innerHTML = desenharHist(BB.agendamentos().filter(a => digitos(a.telefone) === c.telefone).map(a => ({ data: a.data, hora: a.hora, servico_nome: a.servicoNome, status: a.status, preco: a.preco })), []); return; }
       try {
