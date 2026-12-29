@@ -9,7 +9,7 @@ window.EF_MODELOS = {
   comercial: {
     barbearia: { mensalidade: 49.90, dias_teste: 30 },
     oficina: { mensalidade: 79.90, dias_teste: 30 },
-    servicos: { mensalidade: null, dias_teste: 30 }      // preço ainda não decidido: preencher na hora do cadastro
+    servicos: { mensalidade: 29.90, dias_teste: 30 }
   },
   barbearia: {
     servicos: [

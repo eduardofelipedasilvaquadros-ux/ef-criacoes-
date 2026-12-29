@@ -947,7 +947,7 @@ function assistente(tipo) {
     pintar();
     try {
       const m = JSON.parse(JSON.stringify(MOD[nicho])), cm = MOD.comercial[nicho];
-      const dias = Math.max(0, parseInt($("#wDias").value, 10) || cm.dias_teste), mens = parseFloat(String($("#wMens").value).replace(",", ".")) || cm.mensalidade;   // servicos: sem preço definido, fica em branco
+      const dias = Math.max(0, parseInt($("#wDias").value, 10) || cm.dias_teste), mens = parseFloat(String($("#wMens").value).replace(",", ".")) || cm.mensalidade;
       const contato = { responsavel: $("#wDono").value.trim(), whatsapp: zap, email, origem: $("#wOrig").value };
       // 1. cadastro
       await passo("base", async () => {
