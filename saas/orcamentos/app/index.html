@@ -30,10 +30,11 @@
 </head>
 <body>
 <main id="app"></main>
+<div id="aviso-flutuante" style="position:fixed;left:14px;right:14px;top:10px;display:none;background:#1a1606;border:1px solid var(--gold);color:var(--gold2);border-radius:10px;padding:10px 12px;font-size:14px;z-index:9"></div>
 <nav class="tabs" id="tabs">
-  <a href="#/" data-r="lista">Orçamentos</a>
-  <a href="#/novo" data-r="novo">Novo</a>
-  <a href="#/conta" data-r="conta">Minha conta</a>
+  <a href="#lista" data-r="lista">Orçamentos</a>
+  <a href="#novo" data-r="novo">Novo</a>
+  <a href="#conta" data-r="conta">Minha conta</a>
 </nav>
 <script src="config.js"></script>
 <script>
@@ -87,7 +88,7 @@ const brl = (n) => 'R$ ' + Number(n || 0).toFixed(2).replace('.', ',');
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const nomeArea = { eletrica: 'Elétrica', pintura: 'Pintura', encanamento: 'Encanamento', obra: 'Obra e reforma' };
 const rotuloStatus = { rascunho: 'rascunho', enviado: 'aguardando', aprovado: 'aprovado', pediu_mudanca: 'pediu mudança', recusado: 'recusado' };
-const linkCliente = (o) => location.href.split('#')[0] + '#/c/' + o.token;
+const linkCliente = (o) => location.href.split('#')[0] + '#cliente-' + o.token;
 const zap = (fone, texto) => { const d = String(fone || '').replace(/\D/g, ''); return 'https://wa.me/' + (d.startsWith('55') ? d : '55' + d) + '?text=' + encodeURIComponent(texto); };
 
 /* ---------- Telas ---------- */
@@ -98,13 +99,13 @@ function telaLista() {
   const linhas = db.orcamentos.map(o => {
     const cli = db.clientes.find(c => c.id === o.clienteId);
     const cls = o.status === 'aprovado' ? 'pill ok' : 'pill';
-    return `<a href="#/o/${o.id}" style="text-decoration:none;color:inherit"><div class="row"><div><strong>${esc(o.titulo)}</strong>
+    return `<a href="#orc-${o.id}" style="text-decoration:none;color:inherit"><div class="row"><div><strong>${esc(o.titulo)}</strong>
       <div class="muted">${esc(cli ? cli.nome : '')} · ${nomeArea[o.area]} · versão ${o.versao}</div></div>
       <div style="text-align:right"><div>${brl(totalOrc(o))}</div><span class="${cls}">${rotuloStatus[o.status]}</span></div></div></a>`;
   }).join('');
   return `<h1>Seus orçamentos</h1>${aviso('Prévia com dados de exemplo. Tudo fica salvo só neste aparelho.')}
     <div class="card">${linhas || '<div class="muted">Nenhum orçamento ainda.</div>'}</div>
-    <button class="ghost" onclick="location.hash='#/novo'">+ Novo orçamento</button>`;
+    <button class="ghost" onclick="location.hash='#novo'">+ Novo orçamento</button>`;
 }
 
 function telaCadastro() {
@@ -173,7 +174,7 @@ function telaOrcamento(o) {
     <div style="margin-top:8px"><span class="pill ${o.status === 'aprovado' ? 'ok' : ''}">${rotuloStatus[o.status]}</span></div></div>
     <div class="card"><h2 style="margin-top:0">Resposta do cliente</h2>${hist}</div>
     <a class="btn wa" href="${zap(cli.telefone, 'Olá, aqui está o orçamento: ' + link)}" target="_blank" rel="noopener">Mandar pelo WhatsApp</a>
-    <button class="ghost" onclick="location.hash='#/editar/${o.id}'">Editar</button>
+    <button class="ghost" onclick="location.hash='#editar-${o.id}'">Editar</button>
     <div class="muted" style="margin-top:10px;word-break:break-all">Link do cliente: ${esc(link)}</div>`;
 }
 
@@ -203,11 +204,11 @@ function telaCliente(o) {
 
 /* ---------- Roteador ---------- */
 function rota() {
-  const h = location.hash || '#/';
+  const h = location.hash || '#lista';
   document.querySelectorAll('#tabs a').forEach(a => a.classList.remove('on'));
   let html = '';
   let m;
-  if ((m = h.match(/^#\/c\/(.+)$/))) {
+  if ((m = h.match(/^#cliente-(.+)$/))) {
     const o = db.orcamentos.find(x => x.token === decodeURIComponent(m[1]));
     document.getElementById('tabs').style.display = 'none';
     app.innerHTML = o ? telaCliente(o) : aviso('Este link não existe ou foi trocado.');
@@ -215,10 +216,10 @@ function rota() {
     return;
   }
   document.getElementById('tabs').style.display = '';
-  if ((m = h.match(/^#\/o\/(.+)$/))) { const o = db.orcamentos.find(x => x.id === m[1]); html = o ? telaOrcamento(o) : telaLista(); document.querySelector('[data-r="lista"]').classList.add('on'); }
-  else if ((m = h.match(/^#\/editar\/(.+)$/))) { const o = db.orcamentos.find(x => x.id === m[1]); html = telaNovo(o); document.querySelector('[data-r="novo"]').classList.add('on'); }
-  else if (h === '#/novo') { html = telaNovo(null); document.querySelector('[data-r="novo"]').classList.add('on'); }
-  else if (h === '#/conta') { html = telaCadastro(); document.querySelector('[data-r="conta"]').classList.add('on'); }
+  if ((m = h.match(/^#orc-(.+)$/))) { const o = db.orcamentos.find(x => x.id === m[1]); html = o ? telaOrcamento(o) : telaLista(); document.querySelector('[data-r="lista"]').classList.add('on'); }
+  else if ((m = h.match(/^#editar-(.+)$/))) { const o = db.orcamentos.find(x => x.id === m[1]); html = telaNovo(o); document.querySelector('[data-r="novo"]').classList.add('on'); }
+  else if (h === '#novo') { html = telaNovo(null); document.querySelector('[data-r="novo"]').classList.add('on'); }
+  else if (h === '#conta') { html = telaCadastro(); document.querySelector('[data-r="conta"]').classList.add('on'); }
   else { html = telaLista(); document.querySelector('[data-r="lista"]').classList.add('on'); }
   app.innerHTML = html;
   ligar(h);
@@ -234,19 +235,19 @@ function lerItens() {
 }
 function ligar(h) {
   const salvar = (enviar) => {
-    const m = h.match(/^#\/editar\/(.+)$/);
+    const m = h.match(/^#editar-(.+)$/);
     const o = m ? db.orcamentos.find(x => x.id === m[1]) : null;
     const dados = { titulo: document.getElementById('tit').value.trim(), clienteId: document.getElementById('cli').value,
       area: document.getElementById('area').value, desconto: +document.getElementById('desc').value || 0, itens: lerItens() };
-    if (!dados.titulo) { alert('Dê um título ao orçamento.'); return; }
+    if (!dados.titulo) { avisar('Dê um título ao orçamento.'); return; }
     if (o) {
       const mudou = JSON.stringify([o.titulo, o.clienteId, o.area, o.desconto, o.itens]) !== JSON.stringify([dados.titulo, dados.clienteId, dados.area, dados.desconto, dados.itens]);
       Object.assign(o, dados); if (mudou) marcarMudanca(o);
       if (enviar) { o.status = 'enviado'; }
-      gravar(db); location.hash = '#/o/' + o.id; return;
+      gravar(db); location.hash = 'orc-' + o.id; return;
     }
     const novo = { id: 'o' + Date.now(), ...dados, versao: 1, status: enviar ? 'enviado' : 'rascunho', token: 'tok-' + Math.random().toString(36).slice(2, 10), validoAte: '', aprovacoes: [] };
-    db.orcamentos.push(novo); gravar(db); location.hash = '#/o/' + novo.id;
+    db.orcamentos.push(novo); gravar(db); location.hash = 'orc-' + novo.id;
   };
   const salvarBtn = document.getElementById('salvarOrc');
   if (salvarBtn) salvarBtn.onclick = () => salvar(false);
@@ -279,18 +280,18 @@ function ligar(h) {
     db.prestador.nome = document.getElementById('pn').value.trim();
     db.prestador.telefone = document.getElementById('pt').value.trim();
     db.prestador.areas = [...document.querySelectorAll('[data-area]')].filter(c => c.checked).map(c => c.dataset.area);
-    gravar(db); alert('Dados salvos.');
+    gravar(db); avisar('Dados salvos.');
   };
 }
 // Redesenha o formulário guardando o que foi digitado (rascunho, sem salvar no banco).
 function rerender(itens) {
   const h = location.hash;
-  const m = h.match(/^#\/editar\/(.+)$/);
+  const m = h.match(/^#editar-(.+)$/);
   const base = m ? db.orcamentos.find(x => x.id === m[1]) : null;
   const tmp = { ...(base || {}), titulo: document.getElementById('tit').value, clienteId: document.getElementById('cli').value,
     area: document.getElementById('area').value, desconto: +document.getElementById('desc').value || 0, itens };
   app.innerHTML = telaNovo(base ? tmp : tmp);
-  ligar(h.startsWith('#/editar') ? h : '#/novo');
+  ligar(h.startsWith('#editar-') ? h : '#novo');
   // Mantém o rascunho quando o formulário é novo
   atualizarTotal();
 }
@@ -308,7 +309,7 @@ function ligarCliente(o) {
     try {
       responder(o.token, acao, o.versao, total, obs);
       app.innerHTML = telaCliente(o); ligarCliente(o);
-    } catch (e) { alert(e.message); app.innerHTML = telaCliente(o); ligarCliente(o); }
+    } catch (e) { avisar(e.message); app.innerHTML = telaCliente(o); ligarCliente(o); }
   };
   const a = document.getElementById('aprovar'); if (a) a.onclick = () => ok('aprovou');
   const p = document.getElementById('pedir'); if (p) p.onclick = () => ok('pediu_mudanca');
@@ -319,6 +320,11 @@ function ligarCliente(o) {
   });
 }
 
+function avisar(t) {
+  const el = document.getElementById('aviso-flutuante');
+  el.textContent = t; el.style.display = 'block';
+  clearTimeout(avisar._t); avisar._t = setTimeout(() => el.style.display = 'none', 3500);
+}
 window.addEventListener('hashchange', () => { db = carregar(); rota(); });
 rota();
 </script>
