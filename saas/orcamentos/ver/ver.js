@@ -40,7 +40,7 @@ window.ORC_VER = function (raiz, token, meu) {
       <h2 class="tit">O que está incluído</h2>${itens}
       ${+o.desconto ? `<div class="item soma"><span>Desconto</span><b>− ${brl(o.desconto)}</b></div>` : ""}<div class="item soma total"><span>Total</span><b>${brl(o.total)}</b></div>
       ${[["Prazo", o.prazo], ["Pagamento", o.pagamento], ["Recado", o.obs], ["Válido até", O.dataTela(o.validade)]].filter(x => x[1]).map(x => `<div class="cond"><small>${x[0]}</small><p>${esc(x[1])}</p></div>`).join("")}
-      <p class="rodape">Orçamento ${o.numero}${l.cidade ? " · " + esc(l.cidade) : ""}<br><button class="bt liso" id="imp">Salvar em PDF ou imprimir</button><br>Sistema desenvolvido por Fenrir Digital</p></main>
+      <p class="rodape">Orçamento ${o.numero}${l.cidade ? " · " + esc(l.cidade) : ""}${window.ORC_UMA_PAGINA ? "" : `<br><button class="bt liso" id="imp">Salvar em PDF ou imprimir</button>`}<br>Sistema desenvolvido por Fenrir Digital</p></main>
       ${aberto && !(pre && o.status === "rascunho") ? `<footer class="pe"><button class="bt" id="ap">Aprovar ${brl(o.total)}</button><div class="dupla"><button class="bt vazado" id="mu">Pedir mudança</button><button class="bt liso" id="nao">Não quero</button></div></footer>` : ""}`;
     if ($("#imp")) $("#imp").onclick = () => print(); if ($("#voltaP")) $("#voltaP").onclick = e => { e.preventDefault(); history.back(); };
     if ($("#ap")) { $("#ap").onclick = () => pedir("aprovar"); $("#mu").onclick = () => pedir("mudanca"); $("#nao").onclick = () => pedir("recusar"); }
