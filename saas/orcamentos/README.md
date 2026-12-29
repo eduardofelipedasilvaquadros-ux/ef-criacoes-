@@ -19,7 +19,7 @@ O nome, o WhatsApp e a cidade ficam em `barbearias`. Áreas, preços lembrados e
 - Rascunho e conta pausada não abrem pelo link. Vencido não aprova.
 - Anotação interna nunca vai para o link.
 
-## Para ir ao ar (só com o ok do Eduardo)
+## Para ir ao ar (ok do Eduardo em 29/12/2026)
 1. Rodar `sql/060_orcamentos.sql` no ef-saas.
-2. Em Authentication > URL Configuration > Redirect URLs, incluir o endereço de `saas/orcamentos/painel/`.
+2. Conferir em Authentication > URL Configuration que a Redirect URL `.../ef-criacoes-/saas/**` continua cadastrada (cobre este painel).
 3. Publicar as pastas `saas/orcamentos` e `saas/barbearia/ef` (e `saas/barbearia/modelos.js`).

@@ -6,7 +6,7 @@
 -- Usa funções que já estão no ar: e_membro, e_dono, _limitar.
 -- Só acrescenta: não altera nem apaga dados de barbearia ou oficina.
 -- Pode rodar de novo sem perder dados.
--- NÃO aplicar no banco ef-saas sem o ok do Eduardo.
+-- Aplicação no ef-saas autorizada pelo Eduardo em 29/12/2026.
 -- =====================================================================
 
 -- ---------------------------------------------------------------------
