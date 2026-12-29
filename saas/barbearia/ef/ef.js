@@ -168,7 +168,9 @@ function tempoReal() {
 const hoje = () => U.hoje();
 const diasAte = d => d ? Math.round((U.parse(d) - U.parse(hoje())) / 864e5) : null;
 const ofi = c => c.nicho === "oficina";
-const uso = c => ofi(c) ? (c.os_30d || 0) : (c.agend_30d || 0);
+const svc = c => c.nicho === "servicos";      // orçamentos de serviços (saas/orcamentos)
+const nomeNicho = c => ofi(c) ? "Oficina" : svc(c) ? "Orçamentos" : "Barbearia";
+const uso = c => svc(c) ? "—" : ofi(c) ? (c.os_30d || 0) : (c.agend_30d || 0);
 const zapDe = c => String((c.contato && c.contato.whatsapp) || c.whatsapp || "").replace(/\D/g, "");
 const donoDe = c => ((c.contato && c.contato.responsavel) || "").split(" ")[0] || "tudo bem";
 function quando(iso) {
@@ -186,16 +188,16 @@ function marcosTxt(c, semQuero) {
   return t.join(" · ");
 }
 function linkCliente(c) {
-  if (ofi(c)) return null;
+  if (ofi(c) || svc(c)) return null;
   const base = (window.EF_SAAS || {}).DOMINIO_BASE;
   if (c.dominio) return "https://" + c.dominio + "/"; if (base && !DEMO) return "https://" + c.slug + "." + base + "/";
   return new URL("../?b=" + c.slug, location.href).href;
 }
-const linkPainel = c => new URL(ofi(c) ? "../../oficina/painel/" : "../painel/", location.href).href;
-const linkFicha = c => (ofi(c) ? "../../oficina/painel/" : "../painel/") + "?loja=" + c.id + "&v=config";
+const linkPainel = c => new URL(svc(c) ? "../../orcamentos/painel/" : ofi(c) ? "../../oficina/painel/" : "../painel/", location.href).href;
+const linkFicha = c => svc(c) ? "../../orcamentos/painel/?loja=" + c.id + "#conta" : (ofi(c) ? "../../oficina/painel/" : "../painel/") + "?loja=" + c.id + "&v=config";
 // valores de venda: página só da EF (o dono não vê), não fica dentro do painel dele
 const linkValores = c => new URL("valores.html?id=" + c.id, location.href).href;
-const linkDemoSlug = c => new URL("../../demo/?demo=" + c.slug, location.href).href;
+const linkDemoSlug = c => svc(c) ? new URL("../../orcamentos/painel/?demo=1&nome=" + encodeURIComponent(c.nome || ""), location.href).href : new URL("../../demo/?demo=" + c.slug, location.href).href;
 // só a tela do celular do cliente (app de agendamento ou orçamento), com a marca e dados de exemplo
 const soCliente = url => { try { const u = new URL(url); u.searchParams.set("tela", "cliente"); return u.href; } catch (e) { return url; } };
 const linkAppDemo = c => soCliente(DEMO ? DEMO.marcarUrl(linkDemoSlug(c)) : linkDemoSlug(c));
@@ -222,7 +224,7 @@ const msg = k => typeof msgsProprias[k] === "string" && msgsProprias[k].trim() ?
 // saúde do cliente pelo uso dos últimos 30 dias (agendamentos na barbearia, OS na oficina)
 const SAUDE = { ok: "Usando bem", meio: "Uso baixo", ruim: "Não está usando", novo: "Começando agora" };
 function saude(c) {
-  if (!["teste", "pagante"].includes(c.situacao)) return "";
+  if (svc(c) || !["teste", "pagante"].includes(c.situacao)) return "";
   const u = uso(c), [bom, pouco] = ofi(c) ? [8, 2] : [30, 5];
   if (u >= bom) return "ok"; if (u >= pouco) return "meio";
   return Date.now() - Date.parse(c.criado_em) < 7 * 864e5 ? "novo" : "ruim";
@@ -279,7 +281,7 @@ function pendencias() {
       zap(c, "teste_fim", "Chamar para fechar") + btn("ok", "Virou pagante", `data-pagar="${c.id}" data-dias="30"`) + btn("ghost", "+7 dias", `data-acao="estender_teste" data-id="${c.id}"`)); });
   clientes.filter(c => ["teste", "pagante"].includes(c.situacao) && !(c.donos || []).length).forEach(c =>
     add(3, Date.parse(c.criado_em) || 0, "info", c, "<b>Sem dono com acesso</b>", "ninguém entra no painel ainda: mande o convite", btn("prim", "Gerar convite", `data-convite="${c.id}"`) + fichaBt(c)));
-  clientes.filter(c => c.situacao === "demo" && !c.demo_visto_em && Date.now() - Date.parse(c.criado_em) > 2 * 864e5 && !contatoRecente(c)).forEach(c =>
+  clientes.filter(c => c.situacao === "demo" && !svc(c) && !c.demo_visto_em && Date.now() - Date.parse(c.criado_em) > 2 * 864e5 && !contatoRecente(c)).forEach(c =>
     add(4, Date.parse(c.criado_em) || 0, "info", c, "<b>Demo sem retorno</b>", `demo criada ${quando(c.criado_em)} e ainda não aberta`, zap(c, "demo_lembrar", "Lembrar") + btn("ghost", "Já falei", `data-acao="contato" data-id="${c.id}"`)));
   clientes.filter(c => ["teste", "pagante"].includes(c.situacao) && Date.now() - Date.parse(c.criado_em) > 7 * 864e5 && uso(c) === 0
     && (!c.ultimo_uso || Date.now() - Date.parse(c.ultimo_uso) > 7 * 864e5) && !contatoRecente(c)).forEach(c =>
@@ -332,9 +334,9 @@ function achou(c) {
 function lista() {
   const l = clientes.filter(c => (filtroSit === "todos" ? c.situacao !== "cancelado" : c.situacao === filtroSit) && (filtroNicho === "todos" || (c.nicho || "barbearia") === filtroNicho) && achou(c))
     .sort((a, b) => ORDENS[ordem](a, b) || String(a.nome).localeCompare(String(b.nome), "pt-BR"));
-  const usoTx = c => ["lead", "demo"].includes(c.situacao) ? (c.demo_visitas ? c.demo_visitas + " visita(s) na demo" + (marcoDe(c, "quero") ? " · quer" : marcoDe(c, "agendou") || marcoDe(c, "aprovou") ? " · testou" : "") : "—") : bolinha(c) + uso(c) + (ofi(c) ? " OS" : " agend.");
+  const usoTx = c => ["lead", "demo"].includes(c.situacao) ? (c.demo_visitas ? c.demo_visitas + " visita(s) na demo" + (marcoDe(c, "quero") ? " · quer" : marcoDe(c, "agendou") || marcoDe(c, "aprovou") ? " · testou" : "") : "—") : bolinha(c) + (svc(c) ? "" : uso(c) + (ofi(c) ? " OS" : " agend."));
   $("#lista").innerHTML = l.map(c => `<tr><td><img class="logo-mini" src="${esc(BB.urlArq(c.logo_url) || BB.urlArq(c.logo_arte_url) || "icones/ef-192.png")}" alt=""></td>
-    <td><button class="nome-bt" data-ficha="${c.id}"><b>${esc(c.nome)}</b></button><div class="muted" style="font-size:12px">${ofi(c) ? "Oficina" : "Barbearia"}${c.cidade ? " · " + esc(c.cidade) : ""}${(c.contato || {}).responsavel ? " · " + esc(c.contato.responsavel) : ""}</div></td>
+    <td><button class="nome-bt" data-ficha="${c.id}"><b>${esc(c.nome)}</b></button><div class="muted" style="font-size:12px">${nomeNicho(c)}${c.cidade ? " · " + esc(c.cidade) : ""}${(c.contato || {}).responsavel ? " · " + esc(c.contato.responsavel) : ""}</div></td>
     <td><span class="sit ${c.situacao}">${SIT[c.situacao] || c.situacao}</span></td><td>${venc(c)}</td>
     <td class="num"><a class="val-link" href="${esc(linkValores(c))}" title="Valores e cobrança">${c.mensalidade ? brl(c.mensalidade) : "—"}</a></td>
     <td class="num"${saude(c) ? ` title="${SAUDE[saude(c)]}"` : ""}>${usoTx(c)}${ofi(c) && c.notas_mes ? `<div class="muted" style="font-size:11.5px">${c.notas_mes}/${c.notas_incluidas || 100} notas</div>` : ""}</td>
@@ -344,9 +346,9 @@ function lista() {
     || `<tr><td colspan="8" class="livre">Nenhum cliente aqui. Toque em “+ Cliente novo” ou “+ Demo para prospect”.</td></tr>`;
   // no celular: cartões no lugar da tabela (o cartão todo abre a ficha)
   $("#cartoes").innerHTML = l.map(c => `<div class="cc"><div class="cc-top" data-ficha="${c.id}" role="button" tabindex="0"><img class="logo-mini" src="${esc(BB.urlArq(c.logo_url) || BB.urlArq(c.logo_arte_url) || "icones/ef-192.png")}" alt="">
-      <div class="cc-nome"><b>${esc(c.nome)}</b><small>${ofi(c) ? "Oficina" : "Barbearia"}${c.cidade ? " · " + esc(c.cidade) : ""}</small></div><span class="sit ${c.situacao}">${SIT[c.situacao] || c.situacao}</span></div>
+      <div class="cc-nome"><b>${esc(c.nome)}</b><small>${nomeNicho(c)}${c.cidade ? " · " + esc(c.cidade) : ""}</small></div><span class="sit ${c.situacao}">${SIT[c.situacao] || c.situacao}</span></div>
     <div class="cc-info"><span>Vence ${venc(c)}</span><span><a class="val-link" href="${esc(linkValores(c))}">${c.mensalidade ? brl(c.mensalidade) : "—"}/mês</a></span>
-      <span>${["lead", "demo"].includes(c.situacao) ? (c.demo_visto_em ? "abriu a demo " + quando(c.demo_visto_em) : "demo não aberta") : bolinha(c) + uso(c) + (ofi(c) ? " OS" : " agend.") + " em 30 dias"}</span></div>
+      <span>${["lead", "demo"].includes(c.situacao) ? (c.demo_visto_em ? "abriu a demo " + quando(c.demo_visto_em) : "demo não aberta") : bolinha(c) + (svc(c) ? "sem medida de uso" : uso(c) + (ofi(c) ? " OS" : " agend.") + " em 30 dias")}</span></div>
     <div class="cc-acts"><a class="btn mini zap" target="_blank" rel="noopener" data-contato="${c.id}" href="${esc(zapHref(c, preencher(msg("geral"), c)))}">WhatsApp</a>
       <button class="btn mini" data-ficha="${c.id}">Abrir ficha</button></div></div>`).join("")
     || `<div class="card livre">Nenhum cliente aqui. Toque em “+ Cliente novo”.</div>`;
@@ -412,7 +414,7 @@ function grupos(c) {
   if (c.situacao === "teste") G.Cobrança.push(["Estender teste: +7 dias", () => acao(c.id, "estender_teste", 7)]);
   if (prospect) G.Cobrança.push(["Virou cliente (teste grátis 30 dias)", () => acao(c.id, "virar_teste", 30)]);
   G.Cobrança.push(["Valores e cobrança", () => { location.href = linkValores(c); }, "", "mensalidade, adicionais e desconto"]);
-  if (c.wpp && !ofi(c)) G.Cobrança.push([planoDe(c) === "whatsapp" ? "Voltar para o plano Básico" : "Ligar o WhatsApp automático", () => mudarPlano(c), "",
+  if (c.wpp && !ofi(c) && !svc(c)) G.Cobrança.push([planoDe(c) === "whatsapp" ? "Voltar para o plano Básico" : "Ligar o WhatsApp automático", () => mudarPlano(c), "",
     planoDe(c) === "whatsapp" ? "hoje: Com WhatsApp, " + brl(PLANOS.whatsapp.valor) : "hoje: Básico, " + brl(PLANOS.basico.valor)]);
   if (prospect) G.Conta.push(["Marcar contato feito", () => acao(c.id, "contato")]);
   if (comDemo) G.Conta.push(["Zerar esta demo neste aparelho", () => zerarDemo(c)]);
@@ -458,7 +460,7 @@ function pintarFicha() {
   const G = grupos(c);
   const bloco = ativo ? `<div class="card fl-cob"><div class="cob"><div><b>${c.mensalidade ? brl(c.mensalidade) : "—"}</b><small>por mês</small></div>
       <div><b class="${vencido ? "neg" : ""}">${c.vencimento ? U.dataCurta(c.vencimento) : "—"}</b><small>${d == null ? "sem vencimento" : d < 0 ? "vencido há " + -d + " d" : d === 0 ? "vence hoje" : "vence em " + d + " d"}</small></div>
-      <div><b>${uso(c)}</b><small>${ofi(c) ? "OS" : "agend."} em 30 dias</small></div>${c.wpp && !ofi(c) ? (planoDe(c) === "whatsapp"
+      ${svc(c) ? "" : `<div><b>${uso(c)}</b><small>${ofi(c) ? "OS" : "agend."} em 30 dias</small></div>`}${c.wpp && !ofi(c) && !svc(c) ? (planoDe(c) === "whatsapp"
         ? `<div><b>${+c.wpp.enviadas_mes || 0}</b><small>WhatsApp no mês · ~${brl((+c.wpp.enviadas_mes || 0) * CUSTO_MSG)}</small></div>`
         : `<div><b>Básico</b><small>sem WhatsApp automático</small></div>`) : ""}</div>
       <div class="bts">${vencido ? `<a class="btn zap" target="_blank" rel="noopener" data-contato="${c.id}" href="${esc(zapHref(c, preencher(msg("cobrar"), c)))}">Cobrar</a>` : ""}
@@ -470,7 +472,7 @@ function pintarFicha() {
       <div class="bts"><button class="btn prim" data-acao="virar_teste" data-dias="30" data-id="${c.id}">Fechou: teste grátis</button>
         <a class="btn zap" target="_blank" rel="noopener" data-contato="${c.id}" href="${esc(zapHref(c, preencher(msg(c.demo_visto_em ? "demo_aberta" : "demo_lembrar"), c)))}">${c.demo_visto_em ? "Chamar agora" : "Lembrar"}</a></div></div>` : "";
   el.innerHTML = `<div class="pega"></div><div class="fl-top"><img class="logo-mini" src="${esc(BB.urlArq(c.logo_url) || BB.urlArq(c.logo_arte_url) || "icones/ef-192.png")}" alt="">
-    <div><h2>${esc(c.nome)}</h2><small>${ofi(c) ? "Oficina" : "Barbearia"}${c.cidade ? " · " + esc(c.cidade) : ""}${(c.contato || {}).responsavel ? " · " + esc(c.contato.responsavel) : ""}</small>
+    <div><h2>${esc(c.nome)}</h2><small>${nomeNicho(c)}${c.cidade ? " · " + esc(c.cidade) : ""}${(c.contato || {}).responsavel ? " · " + esc(c.contato.responsavel) : ""}</small>
       <div class="fl-sit"><span class="sit ${c.situacao}">${SIT[c.situacao] || c.situacao}</span>${sd ? `<small>${bolinha(c)}${SAUDE[sd]}</small>` : ""}</div></div>
     <button class="btn ghost fl-x" data-fechar aria-label="Fechar">✕</button></div>
   <div class="atal"><a class="zapb" target="_blank" rel="noopener" data-contato="${c.id}" href="${esc(zapHref(c, preencher(msg("geral"), c)))}"><i>✆</i>WhatsApp</a>
@@ -786,7 +788,7 @@ function assistente(tipo) {
     <h2><span id="wTit"></span><span class="anel" id="wAnel" title="Meta: 5 minutos"><svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="19" class="fundo"/><circle cx="22" cy="22" r="19" class="arco" id="wArco"/></svg><b class="cron" id="wCron">0:00</b></span><button type="button" class="btn ghost wfechar" id="wFechar" aria-label="Fechar" title="Fechar">✕</button></h2>
     <div id="wForm" class="campos">
       <div class="seg" id="wTipo" style="width:100%"><button data-t="cliente" style="flex:1">Cliente novo (teste grátis)</button><button data-t="demo" style="flex:1">Demo para prospect</button></div>
-      <div class="seg" id="wNicho" style="width:100%"><button data-n="barbearia" class="on" style="flex:1">Barbearia</button><button data-n="oficina" style="flex:1">Oficina</button></div>
+      <div class="seg" id="wNicho" style="width:100%"><button data-n="barbearia" class="on" style="flex:1">Barbearia</button><button data-n="oficina" style="flex:1">Oficina</button><button data-n="servicos" style="flex:1">Orçamentos</button></div>
       <div class="grid2"><div><label>Nome do negócio</label><input id="wNome" maxlength="80" placeholder="Barbearia do João" autocomplete="off"><small id="wDup" class="neg" hidden></small></div>
         <div><label>WhatsApp do dono (com DDD)</label><input id="wZap" type="tel" inputmode="tel" placeholder="42 99999-9999" autocomplete="off"></div></div>
       <div class="drop" id="wDrop" tabindex="0"><div class="prev" id="wPrev">Logo</div><div><b>Logo</b> <span class="so-pc">(arraste, clique ou cole com Ctrl+V)</span><span class="so-cel">(toque: galeria, câmera ou Arquivos)</span><small>Pode ser print do Instagram. Sem logo? Deixe em branco: sai um monograma com as iniciais.</small>
@@ -826,8 +828,8 @@ function assistente(tipo) {
       $("#wSoCliente").hidden = ehDemo();
       if (!vendeMexido) { $("#wVende").checked = ehDemo(); pintarProds(); } };
     const setNicho = n => { nicho = n; document.querySelectorAll("#wNicho button").forEach(b => b.classList.toggle("on", b.dataset.n === n));
-      const cm = MOD.comercial[n]; $("#wMens").value = cm.mensalidade.toFixed(2).replace(".", ","); $("#wDias").value = cm.dias_teste;
-      $("#wNome").placeholder = n === "oficina" ? "Auto Center do João" : "Barbearia do João"; $("#wProdBox").hidden = n !== "barbearia"; recalcular(); carregarPrevia(); };
+      const cm = MOD.comercial[n]; $("#wMens").value = cm.mensalidade == null ? "" : cm.mensalidade.toFixed(2).replace(".", ","); $("#wDias").value = cm.dias_teste;
+      $("#wNome").placeholder = ({ oficina: "Auto Center do João", servicos: "João Reformas" })[n] || "Barbearia do João"; $("#wProdBox").hidden = n !== "barbearia"; recalcular(); carregarPrevia(); };
     $("#wTipo").onclick = e => { const b = e.target.closest("[data-t]"); if (b) setTipo(b.dataset.t); };
     $("#wNicho").onclick = e => { const b = e.target.closest("[data-n]"); if (b) setNicho(b.dataset.n); };
     $("#wModo").onclick = e => { const b = e.target.closest("[data-m]"); if (!b) return; modoForcado = b.dataset.m || null; marcarModo(); recalcular(); };
@@ -921,8 +923,8 @@ function assistente(tipo) {
   }
   function carregarPrevia() {
     previaOk = false; const f = $("#wIf"); if (!f) return;
-    $("#wLeg").textContent = nicho === "oficina" ? "Prévia do link da OS que o cliente recebe" : "Prévia do link de agendamento do cliente";
-    f.src = nicho === "oficina" ? "../../oficina/os/?previa=1" : "../?previa=1";
+    $("#wLeg").textContent = nicho === "servicos" ? "Prévia do painel do prestador, com dados de exemplo" : nicho === "oficina" ? "Prévia do link da OS que o cliente recebe" : "Prévia do link de agendamento do cliente";
+    f.src = nicho === "servicos" ? "../../orcamentos/painel/?demo=1" : nicho === "oficina" ? "../../oficina/os/?previa=1" : "../?previa=1";
   }
   function postarPrevia() { const f = $("#wIf"); if (f && previaOk && f.contentWindow) f.contentWindow.postMessage({ tipo: "ef-previa", loja: lojaPrevia() }, location.origin); }
   const ouvir = e => { if (e.origin === location.origin && e.data && e.data.tipo === "ef-previa-pronta") { previaOk = true; postarPrevia(); } };
@@ -954,6 +956,7 @@ function assistente(tipo) {
           nicho === "barbearia" ? { modulos: Object.assign({}, m.modulos, { vende_produtos: $("#wVende").checked }), produtos: $("#wVende").checked ? produtosDoCadastro() : m.produtos } : {},
           // oficina cliente: começa limpa (sem peças e serviços de exemplo); a demo mantém os exemplos
           nicho === "oficina" && !ehDemo() ? { produtos: [], servicos: [] } : {});
+        if (mens == null) delete p.mensalidade;
         const { data: id, error } = await sb.rpc("ef_salvar_barbearia", { p }); if (error) throw error;
         criado = { id, nicho, nome, slug, whatsapp: zap, contato, situacao: p.situacao, vencimento: p.vencimento, mensalidade: mens, dominio: null };
       });
@@ -987,7 +990,7 @@ function assistente(tipo) {
       let txt = "", linkDemo = "";
       await passo("msg", async () => {
         if (ehDemo()) {
-          linkDemo = DEMO ? await linkDemoEmbutido({ n: nome, h: nicho, s: slug, c: $("#wCid").value.trim(), t: Object.assign({}, tm, { artes: undefined }),
+          linkDemo = nicho === "servicos" ? linkDemoSlug(criado) : DEMO ? await linkDemoEmbutido({ n: nome, h: nicho, s: slug, c: $("#wCid").value.trim(), t: Object.assign({}, tm, { artes: undefined }),
             l: EFMarca.dataUrl(EFMarca.icone(img, analise, tm, 160), 160, .8), a: EFMarca.dataUrl(EFMarca.arteParaModo(img, analise, tm.modo, 360), 360, .8),
             v: nicho === "barbearia" && $("#wVende").checked ? 1 : 0, p: nicho === "barbearia" && $("#wVende").checked ? produtosDoCadastro().map(x => [x.nome, x.preco, x.desc, x.situacao]) : undefined }) : linkDemoSlug(criado);
           txt = preencher(MOD.demo[nicho], criado, { link_demo: linkDemo, link_app: soCliente(linkDemo) });
@@ -1006,6 +1009,7 @@ function assistente(tipo) {
   function mostrarFim(txt, linkDemo, parcial, email) {
     const c = criado, ln = [];
     if (ehDemo()) ln.push(["Demonstração (painel + celular)", linkDemo], ["Só o celular do cliente (para o barbeiro ver como fica)", soCliente(linkDemo), true]);
+    if (ehDemo() && nicho === "servicos") ln.pop();   // a demonstração de orçamentos já tem a página do cliente dentro
     else { if (linkCliente(c)) ln.push(["Link do cliente (agendamento)", linkCliente(c)]); ln.push(["Painel do dono", linkPainel(c)]); }
     $("#wFim").hidden = false;
     $("#wFim").innerHTML = `<div class="links">${ln.map(([r, u], i) => `<div><label>${r}</label><div class="linkbox"><input readonly value="${esc(u)}"><button class="btn" data-cp="${i}">Copiar</button><a class="btn" target="_blank" rel="noopener" href="${esc(u)}">Abrir</a></div>${ehDemo() ? `<div class="linkbox" style="margin-top:6px"><a class="btn" target="_blank" rel="noopener" href="${esc(zapMim("Checar antes de mandar · " + c.nome + "\n" + r + ":\n" + u))}">Enviar para mim</a><a class="btn zap" target="_blank" rel="noopener" href="${esc(zapHref(c, ln[i][2] ? preencher(MOD.demoApp[c.nicho] || MOD.demoApp.barbearia, c, { link_app: u }) : preencher(MOD.demo[c.nicho] || MOD.demo.barbearia, c, { link_demo: u, link_app: soCliente(u) })))}">Enviar ao ${ofi(c) ? "dono" : "barbeiro"}</a></div>` : ""}</div>`).join("")}</div>

@@ -8,7 +8,8 @@ window.EF_MODELOS = {
   // condições comerciais padrão (proposta do plano financeiro e de divulgação)
   comercial: {
     barbearia: { mensalidade: 49.90, dias_teste: 30 },
-    oficina: { mensalidade: 79.90, dias_teste: 30 }
+    oficina: { mensalidade: 79.90, dias_teste: 30 },
+    servicos: { mensalidade: 29.90, dias_teste: 30 }
   },
   barbearia: {
     servicos: [
@@ -62,6 +63,9 @@ window.EF_MODELOS = {
     modulos: { caixa: true, financeiro: true, notas: true, link_os: true, notas_incluidas: 100, preco_nota_extra: 0.25 }
   },
 
+  // orçamentos de serviços: começa sem preço nenhum, o prestador põe os dele e o app lembra
+  servicos: { servicos: [], produtos: [], tema: { preset: "preto-dourado", modo: "escuro", fonte: "classica" }, textos: {}, modulos: {} },
+
   // mensagem de boas-vindas que a EF manda ao dono no WhatsApp (assistente de cliente novo)
   boasVindas: {
     barbearia: "Olá, {dono}! Aqui é o Eduardo, da Fenrir Digital. A {loja} já está no ar! 🎉\n\n" +
@@ -72,6 +76,9 @@ window.EF_MODELOS = {
       "🔧 Seu painel (ordens de serviço, caixa, financeiro e notas):\n{link_painel}\n{acesso}\n\n" +
       "Cada OS gera um link para o seu cliente aprovar o orçamento pelo celular.\n\n" +
       "Seu teste grátis vai até {vencimento}. Qualquer dúvida é só chamar aqui.",
+    servicos: "Olá, {dono}! Aqui é o Eduardo, da Fenrir Digital. O sistema de orçamentos da {loja} está pronto.\n\n" +
+      "Seu painel:\n{link_painel}\n{acesso}\n\n" +
+      "Você monta o orçamento no celular e o cliente aprova ou pede mudança pelo link. Qualquer dúvida é só chamar aqui.",
     acesso_convite: "🔑 Para criar sua senha, toque aqui: {link_convite}\n(o link vale uma vez só e por tempo limitado; se vencer, me avise que mando outro)",
     acesso_email: "🔑 Entre com o e-mail {email}. O convite para criar a senha chega no seu e-mail.",
     acesso_depois: "🔑 Já já te mando o acesso para criar sua senha."
@@ -80,9 +87,12 @@ window.EF_MODELOS = {
   // só a tela que o cliente do barbeiro/da oficina vê
   demoApp: {
     barbearia: "Olá, {dono}! Olha como fica o agendamento da {loja} no celular dos seus clientes (pode testar, os dados são de exemplo):\n\n{link_app}",
-    oficina: "Olá, {dono}! Olha como o seu cliente recebe e aprova o orçamento da {loja} pelo celular (pode testar, os dados são de exemplo):\n\n{link_app}"
+    oficina: "Olá, {dono}! Olha como o seu cliente recebe e aprova o orçamento da {loja} pelo celular (pode testar, os dados são de exemplo):\n\n{link_app}",
+    servicos: "Olá, {dono}! Olha como fica montar um orçamento e o cliente aprovar pelo celular (pode testar, os dados são de exemplo):\n\n{link_demo}"
   },
   demo: {
+    servicos: "Olá, {dono}! Aqui é o Eduardo, da Fenrir Digital. Montei uma demonstração do sistema de orçamentos para a {loja}:\n\n{link_demo}\n\n" +
+      "Dá para montar um orçamento e abrir a página que o seu cliente vê, para aprovar ou pedir mudança. Os dados são de exemplo.",
     barbearia: "Olá, {dono}! Aqui é o Eduardo, da Fenrir Digital. Montei uma demonstração do sistema com a marca da {loja} para você ver como fica:\n\n{link_demo}\n\n" +
       "Só a tela que o seu cliente vê no celular: {link_app}\n\n" +
       "Dá para testar o agendamento pelo celular como se fosse seu cliente e ver chegando na hora no painel. Os dados são de exemplo. " +
