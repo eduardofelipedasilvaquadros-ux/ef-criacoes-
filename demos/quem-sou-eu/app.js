@@ -186,6 +186,7 @@
     const visiveis = e.elenco.filter((x) => x.personagem);
     if (!visiveis.length) {
       return `<div class="meio"><h1 class="cartaz" style="font-size:min(calc(var(--pw) * .13), 80px);margin-bottom:18px">Rodada em andamento</h1>
+        ${boneco(e.eu.boneco, 'pensa', 'eu', .34)}
         <p class="frase">${e.eu.confirmando ? 'Peça para quem comanda confirmar que é você.' : 'Quem comanda a sala ainda vai escolher se você joga ou assiste.'}</p></div>${rodapeCelular(e)}`;
     }
     if (!aberta) {
