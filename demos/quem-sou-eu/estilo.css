@@ -105,6 +105,9 @@ button { cursor: pointer; border: 0; background: none; touch-action: manipulatio
 
 .placa { display: grid; gap: 4px; margin-top: 20px; }
 .placa b { color: var(--ouro); }
+.envios p { opacity: .82; }
+.envios .foi { opacity: 1; }
+.envios .foi::after { content: ' ✓'; color: var(--ouro); font-weight: 700; }
 
 /* a entrada das letras na revelação */
 @keyframes bate { 0% { opacity: 0; transform: translateY(-.7em) scale(2.4) rotate(var(--g)); } 55% { opacity: 1; transform: translateY(.05em) scale(.92) rotate(0); } 75% { transform: scale(1.05); } 100% { opacity: 1; transform: none; } }
@@ -153,6 +156,8 @@ button { cursor: pointer; border: 0; background: none; touch-action: manipulatio
 .fila { display: flex; gap: 10px; }
 .fila > * { flex: 1; }
 .segundo { min-height: 58px; border-radius: 12px; font-weight: 700; font-size: 17px; background: #1c5560; padding: 8px 12px; }
+.fila.baixa .segundo { min-height: 46px; font-size: 16px; }
+.segundo:disabled { opacity: .5; }
 .segundo.inteiro { width: 100%; max-width: 520px; }
 .segundo.certeza { background: var(--ouro); color: #3b0610; }
 .acertos { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin-top: 12px; }

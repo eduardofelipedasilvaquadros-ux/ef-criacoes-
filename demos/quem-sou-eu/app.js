@@ -16,6 +16,7 @@
   let ficha = guarda.ler('quemsoueu.ficha.' + sala) || '';
   let estado = null, nomes = null, digitando = false, aberta = false, mesaAberta = false, emCena = false, turno = 0;
   let escolhido = ''; // nome tocado, esperando o "sim"
+  let rascunho = '', trocando = false; // personagem que este celular está escrevendo
   let confirmar = '', relogioConfirmar = 0, enderecos = [], qual = 0, ocupado = false, falhas = 0, semSala = false, motivo = '';
   const cortina = Cortina.criar($('#cortina'));
   const bonecos = window.Bonecos && $('#bonecos') ? Bonecos.criar($('#bonecos'), palco, 'bonecos/') : null;
@@ -74,6 +75,8 @@
     }
     const antes = estado;
     estado = d; motivo = '';
+    if (!d.escrita?.minha || antes?.escrita?.minha && antes.escrita.minha.alvo !== d.escrita.minha.alvo) { rascunho = ''; trocando = false; }
+    if (d.escrita && !antes?.escrita) mesaAberta = false;
     if (antes && antes.fase !== d.fase || antes && antes.rodada !== d.rodada) mudouFase(antes, d);
     else if (!antes && d.fase === 'fim') { aberta = true; cortina.abrir(900); }
     desenhar();
@@ -86,6 +89,7 @@
       ++pedido; // descarta a resposta que já estava a caminho
       if (d.erro) return avisar(d.erro);
       receber(d);
+      return true;
     } catch { avisar('Sem resposta. Confira a internet e tente de novo.'); }
     finally { ocupado = false; }
   }
@@ -117,7 +121,7 @@
     const util = (pw() * (pw() < 700 ? 0.80 : 0.72)) / (metade ? 2.1 : 1);
     const linhas = Math.max(1, Math.ceil(largura(nome) / Math.max(maior, 3.4)));
     const teto = (ph() * (quantos === 1 ? 0.30 : quantos === 2 ? (metade ? 0.24 : 0.15) : 0.085)) / Math.min(linhas, 3);
-    return Math.max(24, Math.min(util / maior, teto * 1.15, quantos === 1 ? 190 : quantos > 3 ? 46 : 120)).toFixed(1);
+    return Math.max(Math.min(24, util / maior), Math.min(util / maior, teto * 1.15, quantos === 1 ? 190 : quantos > 3 ? 46 : 120)).toFixed(1);
   }
   function letras(nome) {
     let n = 0;
@@ -162,7 +166,7 @@
     const eu = e.eu;
     const [forte, texto] = eu.confirmando
       ? [`${eu.nome} já está na sala`, 'Se é você em outro aparelho, peça para quem comanda confirmar.']
-      : { joga: ['Você vai jogar', 'Quando o sorteio sair, esta cortina guarda o personagem do adversário.'],
+      : { joga: ['Você vai jogar', 'Quando a rodada começar, esta cortina guarda o personagem do adversário.'],
           assiste: ['Você vai assistir', 'Você vai ver o personagem de todo mundo. Não conte para ninguém.'],
           espera: ['Você entrou', 'Agora quem comanda a sala escolhe se você joga ou assiste.'] }[eu.papel];
     return `<div class="meio"><p class="frase">${esc(eu.nome)}</p>
@@ -171,6 +175,30 @@
       <p class="frase">${esc(texto)}</p>
       <div class="placa frase">${e.jogam.length ? `<p><b>Jogam:</b> ${esc(juntar(e.jogam))}</p>` : ''}${e.assistem.length ? `<p><b>Assistem:</b> ${esc(juntar(e.assistem))}</p>` : ''}</div></div>
       ${rodapeCelular(e)}`;
+  }
+
+  // cada jogador escreve o personagem do seguinte; o nome escrito fica escondido depois de enviado
+  const andamento = (e) => `<div class="placa frase envios">${e.escrita.pessoas.map((p) => `<p class="${p.enviou ? 'foi' : ''}"><b>${esc(p.nome)}</b> ${p.enviou ? 'já enviou' : 'está escrevendo'}</p>`).join('')}</div>`;
+  function cenaEscrita(e) {
+    const m = e.escrita.minha;
+    if (!m) {
+      return `<div class="meio"><h1 class="cartaz" style="font-size:min(calc(var(--pw) * .13), 80px);margin-bottom:8px">Personagens a caminho</h1>
+        ${boneco(e.eu.boneco, 'pensa', 'eu', .30)}
+        <p class="frase">Os jogadores estão escrevendo em segredo.</p>${andamento(e)}</div>${rodapeCelular(e)}`;
+    }
+    if (m.texto && !trocando) {
+      return `<div class="meio"><h1 class="cartaz" style="font-size:min(calc(var(--pw) * .14), 84px);margin-bottom:8px">Enviado!</h1>
+        ${boneco(e.eu.boneco, 'parado', 'eu', .30)}
+        <p class="frase">A rodada começa quando todos enviarem.</p>${andamento(e)}
+        <button class="discreto" data-local="trocar" style="margin-top:14px">Ver ou trocar o que escrevi</button></div>${rodapeCelular(e)}`;
+    }
+    return `<div class="meio"><h1 class="cartaz" style="font-size:min(calc(var(--pw) * .125), 80px)">Quem ${esc(m.nome)} vai ser?</h1>
+      ${boneco(m.boneco, 'pensa', 'j' + m.alvo, .26)}
+      <form class="pilha" id="form-personagem" style="margin-top:6px">
+        <label class="frase" for="personagem">Escreva um personagem ou famoso para ${esc(m.nome)} adivinhar</label>
+        <input class="campo" id="personagem" maxlength="40" autocomplete="off" autocapitalize="words" enterkeyhint="send" required>
+        <button class="botao largo">Enviar</button>
+        <p class="frase">Não deixe ${esc(m.nome)} ver a sua tela.</p></form></div>${rodapeCelular(e)}`;
   }
 
   function rodapeCelular(e) {
@@ -241,6 +269,12 @@
         <p class="frase-forte" style="margin-top:22px">Quem descobre primeiro?</p>
         <p class="frase" style="margin-top:12px">Um pergunta, o outro responde só sim ou não.</p></div>`;
     }
+    if (e.escrita) {
+      const p = e.escrita.pessoas, n = p.length;
+      return `<div class="meio">${fila(p.slice(0, 8).map((x) => boneco(x.boneco, x.enviou ? 'parado' : 'pensa', 'j' + x.id, n === 2 ? .36 : n <= 4 ? .32 : .26)))}
+        <h1 class="cartaz duelo turma">Escrevendo em segredo</h1>
+        <p class="frase" style="margin-top:14px">Cada um escolhe quem o outro vai ser.</p>${andamento(e)}</div>`;
+    }
     const end = enderecos[qual];
     return `<div class="meio convite"><h1 class="cartaz titulo"><span>Quem</span><span>sou</span><span>eu?</span></h1>
       <div class="bilhete">${end ? `<svg viewBox="-1 -1 ${end.qr.lado + 2} ${end.qr.lado + 2}" role="img" aria-label="QR Code do link da sala" shape-rendering="crispEdges"><path fill="#2a0209" d="${end.qr.desenho}"/></svg>
@@ -261,7 +295,11 @@
     if (rodada) {
       h += `<h2>Quem acertou?</h2><p>Toque em quem descobriu o próprio personagem.</p><div class="acertos">${e.elenco.filter((x) => !e.eu || x.id !== e.eu.id).map((x) => confirmavel('acertou-' + x.id, 'acertou', { id: x.id }, x.nome, `Confirmar ${x.nome}`, 'marcar')).join('')}</div>`;
     }
-    h += `<h2>Quem está na sala</h2><p>${rodada ? 'Quem você escolher para jogar entra no próximo sorteio.' : 'Escolha quem joga e quem assiste.'}</p><ul class="gente">`;
+    if (e.escrita) {
+      const faltam = e.escrita.pessoas.filter((p) => !p.enviou).map((p) => p.nome);
+      h += `<h2>Escrevendo os personagens</h2><p>${faltam.length ? `Falta ${esc(juntar(faltam))}. ` : ''}A rodada começa sozinha quando todos enviarem.</p>`;
+    }
+    h += `<h2>Quem está na sala</h2><p>${rodada || e.escrita ? 'Quem você escolher para jogar entra na próxima rodada.' : 'Escolha quem joga e quem assiste.'}</p><ul class="gente">`;
     for (const p of m.pessoas) {
       const sinal = !p.entrou ? '<small>não entrou</small>' : p.online ? '<small class="ok">na sala</small>' : '<small>tela apagada</small>';
       const placar = p.vitorias ? `<small>${p.vitorias} ${p.vitorias === 1 ? 'vitória' : 'vitórias'}</small>` : '';
@@ -277,19 +315,19 @@
     }
     h += `</ul><h2>Categorias</h2><p>O sorteio usa as que estão acesas.</p><div class="cats">${m.categorias.map((c) => `<button class="cat" aria-pressed="${c.ligada}" data-agir="categoria" data-dados="${esc(JSON.stringify({ nome: c.nome, liga: !c.ligada }))}">${esc(c.nome)}</button>`).join('')}</div>
       <button class="mini" data-agir="categorias" data-dados='{"liga":${ligadas.length < m.categorias.length}}'>${ligadas.length < m.categorias.length ? 'Acender todas' : 'Apagar todas'}</button>
-      <button class="chave" aria-pressed="${m.dica}" data-agir="dica" data-dados='{"liga":${!m.dica}}'><i></i><span>Mostrar ao jogador a categoria do personagem dele</span></button>`;
+      <button class="chave" aria-pressed="${m.dica}" data-agir="dica" data-dados='{"liga":${!m.dica}}'><i></i><span>No sorteio, mostrar ao jogador a categoria do personagem dele</span></button>`;
     h += '<div class="rodape-mesa">';
     if (m.pessoas.some((p) => p.vitorias)) h += confirmavel('zerar', 'zerar', {}, 'Zerar vitórias', 'Zerar mesmo?', 'mini');
     if (m.pessoas.some((p) => p.entrou) && !rodada) h += confirmavel('liberar-todos', 'liberar-todos', {}, 'Liberar todos os nomes', 'Liberar todos mesmo?', 'mini');
     if (m.completa) h += `<button class="mini" data-local="som">${som.ligado ? 'Desligar o som' : 'Ligar o som'}</button>`;
     h += '</div><div class="agir">';
     if (rodada) h += confirmavel('revelar', 'revelar', {}, 'Ninguém acertou, revelar todos', 'Toque de novo para revelar', 'segundo inteiro');
+    else if (e.escrita) h += confirmavel('fechar-escrita', 'fechar-escrita', {}, 'Cancelar esta rodada', 'Toque de novo para cancelar', 'segundo inteiro');
     else {
-      const falta = jogam.length < 2 ? 'Escolha pelo menos duas pessoas em “Joga”.' : !ligadas.length ? 'Acenda pelo menos uma categoria.' : '';
-      if (falta) h += `<p>${falta}</p>`;
-      else if (semCelular.length) h += `<p>${esc(juntar(semCelular.map((p) => p.nome)))} ainda não ${semCelular.length > 1 ? 'entraram' : 'entrou'} pelo celular.</p>`;
-      const b = `<button class="botao" data-agir="sortear" data-dados="{}"${falta ? ' disabled' : ''}>${e.fase === 'fim' ? 'Sortear outra rodada' : 'Sortear personagens'}</button>`;
-      h += e.fase === 'fim' && m.completa ? `<div class="fila"><button class="segundo" data-agir="sala" data-dados="{}" style="flex:.6">Mostrar o QR Code</button>${b}</div>` : b;
+      const poucos = jogam.length < 2, nomesFora = esc(juntar(semCelular.map((p) => p.nome)));
+      h += `<p>${poucos ? 'Escolha pelo menos duas pessoas em “Joga”.' : semCelular.length ? `${nomesFora} ainda não ${semCelular.length > 1 ? 'entraram' : 'entrou'} pelo celular para escrever.` : jogam.length === 2 ? 'Cada um escreve o personagem do outro no celular.' : 'Cada um escreve o personagem do próximo da lista.'}</p>
+        <button class="botao" data-agir="abrir-escrita" data-dados="{}"${poucos || semCelular.length ? ' disabled' : ''}>${e.fase === 'fim' ? 'Começar outra rodada' : 'Começar a rodada'}</button>
+        <div class="fila baixa">${e.fase === 'fim' && m.completa ? '<button class="segundo" data-agir="sala" data-dados="{}">Mostrar o QR Code</button>' : ''}<button class="segundo" data-agir="sortear" data-dados="{}"${poucos || !ligadas.length ? ' disabled' : ''}>Sortear da lista</button></div>`;
     }
     return h + '</div>';
   }
@@ -304,6 +342,7 @@
     const valor = foco && foco.value;
     pintado.set(el, html);
     el.innerHTML = html;
+    const campo = el.querySelector('#personagem'); if (campo) campo.value = rascunho;
     if (marca) { let novo = null; try { novo = el.querySelector(marca); } catch { /* nome com aspas */ } if (novo) { if (valor) novo.value = valor; novo.focus({ preventScroll: true }); } }
   }
   function desenhar() {
@@ -317,7 +356,7 @@
     else if (falhas >= 3) h = '<div class="meio"><h1 class="cartaz" style="font-size:min(calc(var(--pw) * .13), 80px);margin-bottom:16px">Sem internet</h1><p class="frase">Confira a conexão deste aparelho. A sala volta sozinha.</p></div>';
     else if (!estado) h = ehPainel ? '' : cenaEntrada();
     else if (ehPainel) h = cenaPainel(estado);
-    else h = estado.fase === 'sala' ? cenaSala(estado) : estado.fase === 'rodada' ? cenaRodada(estado) : cenaFim(estado);
+    else h = estado.escrita ? cenaEscrita(estado) : estado.fase === 'sala' ? cenaSala(estado) : estado.fase === 'rodada' ? cenaRodada(estado) : cenaFim(estado);
     por(cena, h);
   }
 
@@ -468,6 +507,7 @@
       case 'lista': digitando = false; return desenhar();
       case 'sou-eu': b.disabled = true; return void entrar(escolhido).finally(() => { b.disabled = false; });
       case 'nao-sou': escolhido = ''; return desenhar();
+      case 'trocar': rascunho = estado?.escrita?.minha?.texto || ''; trocando = true; return desenhar();
       case 'abrir': return mover(true);
       case 'fechar': return mover(false);
       case 'mesa': mesaAberta = !mesaAberta; desenhar(); mesaEl.scrollTop = 0; return;
@@ -475,15 +515,23 @@
       case 'som': som.ligado = !som.ligado; guarda.pôr('quemsoueu.som', som.ligado ? null : 'nao'); return desenhar();
     }
   });
-  document.addEventListener('submit', (ev) => { ev.preventDefault(); const v = $('#nome').value.trim(); if (v) { escolhido = v; $('#nome').blur(); desenhar(); } });
+  document.addEventListener('input', (ev) => { if (ev.target.id === 'personagem') rascunho = ev.target.value; });
+  document.addEventListener('submit', (ev) => {
+    ev.preventDefault();
+    if (ev.target.id === 'form-personagem') {
+      const campo = $('#personagem'); rascunho = campo.value; campo.blur();
+      return void agir('escrever', { texto: rascunho }).then((foi) => { if (foi) { trocando = false; desenhar(); } });
+    }
+    const v = $('#nome').value.trim(); if (v) { escolhido = v; $('#nome').blur(); desenhar(); }
+  });
 
   function medir() {
     document.documentElement.style.setProperty('--pw', pw() + 'px');
     document.documentElement.style.setProperty('--ph', ph() + 'px');
   }
-  addEventListener('resize', () => { medir(); if (!digitando) { pintado.delete(cena); desenhar(); } });
+  addEventListener('resize', () => { medir(); if (!digitando && document.activeElement?.tagName !== 'INPUT') { pintado.delete(cena); desenhar(); } });
   medir();
-  document.fonts?.load?.('20px "Bowlby One"').then(() => { if (!digitando && !emCena) { pintado.delete(cena); desenhar(); } }).catch(() => {});
+  document.fonts?.load?.('20px "Bowlby One"').then(() => { if (!digitando && !emCena && document.activeElement?.tagName !== 'INPUT') { pintado.delete(cena); desenhar(); } }).catch(() => {});
 
   if (ehPainel && sala) {
     const link = location.href.split('#')[0] + '#sala=' + sala, q = qrcode(0, 'M');
