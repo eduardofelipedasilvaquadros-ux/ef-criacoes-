@@ -23,8 +23,9 @@ button { cursor: pointer; border: 0; background: none; touch-action: manipulatio
 :focus-visible { outline: 3px solid var(--luz); outline-offset: 3px; }
 
 .palco { position: fixed; inset: 0; overflow: hidden; }
-#cortina, #papel { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+#cortina, #papel, #bonecos { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 #papel { pointer-events: none; z-index: 3; }
+#bonecos { pointer-events: none; z-index: 1; clip-path: inset(calc(var(--ph) * .06) 0 0 0); }
 .sem-video #cortina { background: repeating-linear-gradient(90deg, #4a0410 0 14px, #9b1029 26px, #5d0615 40px); }
 
 #cena {
@@ -85,6 +86,18 @@ button { cursor: pointer; border: 0; background: none; touch-action: manipulatio
 .marcar { margin-top: 10px; min-height: 48px; padding: 9px 20px; border-radius: 10px; font-weight: 700; color: #04262d; background: var(--plateia); box-shadow: 0 3px 0 #2a7f80; }
 .marcar.certeza { background: linear-gradient(180deg, #ffe3a1, var(--ouro)); color: #3b0610; box-shadow: 0 3px 0 #8a5212; }
 .marcar:active { transform: translateY(2px); box-shadow: none; }
+
+/* lugar do boneco: a altura vem da cena, o desenho vem do bonecos.js */
+.boneco { height: calc(var(--ph) * var(--alto)); width: calc(var(--ph) * var(--alto) * .5); margin: 4px auto 8px; flex: none; }
+.fila-bonecos { display: flex; justify-content: center; align-items: flex-end; width: 100%; }
+.fila-bonecos .boneco { margin-inline: 0; min-width: 0; flex: 0 1 auto; }
+.sem-bonecos .boneco { background: var(--img) center bottom / contain no-repeat; transform-origin: 50% 100%; animation: respira 2.6s ease-in-out infinite; }
+.sem-bonecos .boneco { width: calc(var(--ph) * var(--alto) * .68); }
+.sem-bonecos .fila-bonecos .boneco { margin-inline: calc(var(--ph) * var(--alto) * -.09); }
+.sem-bonecos [data-humor="festeja"] { animation: pula .62s cubic-bezier(.3, 0, .6, 1) infinite alternate; }
+@keyframes respira { 50% { transform: scaleY(1.012) rotate(.5deg); } }
+@keyframes pula { to { transform: translateY(-12%); } }
+.painel .fila-bonecos { gap: 1%; }
 
 /* a faixa de quem joga, na beira do palco */
 .eu-faixa { margin-top: 18px; padding: 14px 18px 16px; border-radius: 14px; background: rgba(28, 2, 7, .82); box-shadow: inset 0 0 0 1.5px rgba(255, 198, 92, .55); max-width: 440px; width: 100%; margin-inline: auto; }
@@ -158,13 +171,13 @@ button { cursor: pointer; border: 0; background: none; touch-action: manipulatio
 .painel .de-quem { font-size: 28px; }
 .painel .sobre { font-size: 22px; }
 .painel .elenco.dupla { grid-template-columns: 1fr 1fr; align-items: end; column-gap: 32px; }
-.convite { display: flex; align-items: center; justify-content: center; gap: 44px; flex-wrap: wrap; }
+.convite { row-gap: 10px; display: flex; align-items: center; justify-content: center; gap: 44px; flex-wrap: wrap; }
 .convite .titulo { font-size: min(calc(var(--pw) * .105), calc(var(--ph) * .15), 128px); text-align: left; }
-.bilhete { padding: 24px 24px 18px; background: linear-gradient(180deg, #fffaf0, #f8e3b8); color: #57061a; border-radius: 10px; box-shadow: 0 18px 50px rgba(15, 0, 3, .7); width: min(calc(var(--ph) * .46), 340px); min-width: 250px; }
+.bilhete { padding: 24px 24px 18px; background: linear-gradient(180deg, #fffaf0, #f8e3b8); color: #57061a; border-radius: 10px; box-shadow: 0 18px 50px rgba(15, 0, 3, .7); width: min(calc(var(--ph) * .40), 340px); min-width: 230px; }
 .bilhete svg { display: block; width: 100%; height: auto; }
 .bilhete p { margin-top: 12px; font-weight: 700; font-size: 17px; line-height: 1.25; }
 .bilhete .link { font-size: 21px; overflow-wrap: anywhere; user-select: all; }
-.duelo { display: flex; flex-wrap: wrap; justify-content: center; gap: .1em .5em; font-size: min(calc(var(--pw) * .085), 92px); }
+.duelo { display: flex; flex-wrap: wrap; justify-content: center; gap: .1em .5em; font-size: min(calc(var(--pw) * .085), calc(var(--ph) * .085), 92px); }
 
 .bilhete .botao { width: 100%; margin-top: 14px; min-height: 52px; padding: 10px 14px; font-size: 18px; }
 .duelo.turma { font-size: min(calc(var(--pw) * .058), 60px); line-height: 1.15; }

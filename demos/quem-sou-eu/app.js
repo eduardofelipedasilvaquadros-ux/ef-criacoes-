@@ -18,6 +18,10 @@
   let escolhido = ''; // nome tocado, esperando o "sim"
   let confirmar = '', relogioConfirmar = 0, enderecos = [], qual = 0, ocupado = false, falhas = 0, semSala = false, motivo = '';
   const cortina = Cortina.criar($('#cortina'));
+  const bonecos = window.Bonecos && $('#bonecos') ? Bonecos.criar($('#bonecos'), palco, 'bonecos/') : null;
+  // reserva o lugar do boneco; quem desenha e anima é o bonecos.js
+  const boneco = (b, humor, ch, alto) => (bonecos && b ? `<div class="boneco" data-boneco="${esc(b)}" data-humor="${humor}" data-chave="${esc(ch)}" style="--alto:${alto};--img:url(bonecos/${esc(b)}.webp)"></div>` : '');
+  const fila = (lista, alto) => (lista.length ? `<div class="fila-bonecos">${lista.join('')}</div>` : '');
   const espera = (ms) => new Promise((r) => setTimeout(r, cortina.parado ? Math.min(ms, 300) : ms));
   const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
@@ -48,7 +52,7 @@
     try {
       if (!ehPainel && !ficha) {
         const d = await pedir('nomes');
-        if (n === pedido && !ficha) { semSala = !!d.semSala; nomes = d.nomes || null; estado = null; desenhar(); }
+        if (n === pedido && !ficha) { semSala = !!d.semSala; if (!nomes && d.nomes) setTimeout(() => bonecos?.preparar(d.nomes.map((x) => x.boneco || 'b0')), 600); nomes = d.nomes || null; estado = null; desenhar(); }
         return;
       }
       const d = await pedir('estado', estado ? { v: estado.v } : {});
@@ -134,7 +138,9 @@
     const titulo = '<h1 class="cartaz titulo"><span>Quem</span><span>sou eu?</span></h1>';
     if (escolhido) {
       const usado = nomes?.some((n) => n.emUso && n.nome === escolhido);
-      return `<div class="meio"><p class="frase">Você é</p><h1 class="cartaz" style="font-size:min(calc(var(--pw) * .15), 90px);margin:8px 0 20px">${esc(escolhido)}?</h1>
+      const meu = nomes?.find((n) => n.nome === escolhido);
+      return `<div class="meio"><p class="frase">Você é</p><h1 class="cartaz" style="font-size:min(calc(var(--pw) * .13), 84px);margin:6px 0 0">${esc(escolhido)}?</h1>
+        ${boneco(meu?.boneco || 'b0', 'entra', 'eu', .40)}
         <p class="frase">${usado ? 'Esse nome já entrou em outro celular. Se é você, quem comanda a sala precisa confirmar.' : 'Depois de entrar, o nome não muda mais.'}</p>
         <div class="pilha"><button class="botao largo" data-local="sou-eu">${usado ? 'Pedir para confirmar' : 'Sim, entrar'}</button><button class="discreto" data-local="nao-sou">Não, voltar</button></div></div>`;
     }
@@ -160,7 +166,8 @@
           assiste: ['Você vai assistir', 'Você vai ver o personagem de todo mundo. Não conte para ninguém.'],
           espera: ['Você entrou', 'Agora quem comanda a sala escolhe se você joga ou assiste.'] }[eu.papel];
     return `<div class="meio"><p class="frase">${esc(eu.nome)}</p>
-      <h1 class="cartaz" style="font-size:min(calc(var(--pw) * .14), 84px);margin:10px 0 18px">${esc(forte)}</h1>
+      <h1 class="cartaz" style="font-size:min(calc(var(--pw) * .14), 84px);margin:6px 0 4px">${esc(forte)}</h1>
+      ${boneco(eu.boneco, eu.confirmando || eu.papel === 'espera' ? 'pensa' : 'parado', 'eu', .34)}
       <p class="frase">${esc(texto)}</p>
       <div class="placa frase">${e.jogam.length ? `<p><b>Jogam:</b> ${esc(juntar(e.jogam))}</p>` : ''}${e.assistem.length ? `<p><b>Assistem:</b> ${esc(juntar(e.assistem))}</p>` : ''}</div></div>
       ${rodapeCelular(e)}`;
@@ -183,7 +190,8 @@
     }
     if (!aberta) {
       const quem = visiveis.length === 1 ? `Quem é ${visiveis[0].nome}?` : 'Quem é quem?';
-      return `<div class="meio"><h1 class="cartaz" style="font-size:min(calc(var(--pw) * .145), 88px)">${esc(quem)}</h1>
+      return `<div class="meio"><h1 class="cartaz" style="font-size:min(calc(var(--pw) * .135), 84px)">${esc(quem)}</h1>
+        ${visiveis.length <= 3 ? fila(visiveis.map((x) => boneco(x.boneco, 'pensa', 'j' + x.id, visiveis.length === 1 ? .32 : .22))) : ''}
         <div class="pilha"><button class="botao" data-local="abrir">Abrir a cortina</button>
         <p class="frase">${e.eu.noPalco ? 'Não deixe ninguém do outro lado ver a sua tela.' : 'Quem está jogando não pode ver a sua tela.'}</p></div></div>
         ${faixaEu(e)}${rodapeCelular(e)}`;
@@ -217,14 +225,19 @@
     } else {
       h += resto.map((x) => `<section><p class="de-quem">${esc(legenda(e, x))}</p>${cartaz(x, resto.length, dupla)}<p class="sobre depois">${esc(x.sobre || x.categoria)}</p></section>`).join('');
     }
+    const festa = s ? s : e.elenco.length <= 3 && !e.painel ? null : undefined;
+    if (e.painel) h += fila(e.elenco.slice(0, 8).map((x) => boneco(x.boneco, x.venceu ? 'festeja' : 'triste', 'j' + x.id, s ? .30 : .26)));
+    else if (festa) h += boneco(s.boneco, s.venceu ? 'festeja' : 'triste', 'j' + s.id, .30);
+    else h += fila(e.elenco.slice(0, 4).map((x) => boneco(x.boneco, 'triste', 'j' + x.id, .18)));
     return h + `</div>${e.painel ? '' : `<div class="depois">${rodapeCelular(e)}</div>`}`;
   }
 
   function cenaPainel(e) {
     if (e.fase === 'fim') return cenaFim(e);
     if (e.fase === 'rodada') {
-      return `<div class="meio"><h1 class="cartaz duelo${e.elenco.length > 2 ? ' turma' : ''}">${e.elenco.map((x) => `<span>${esc(x.nome)}</span>`).join(e.elenco.length === 2 ? '<span class="contra">x</span>' : '')}</h1>
-        <p class="frase-forte" style="margin-top:34px">Quem descobre primeiro?</p>
+      const n = e.elenco.length, lutam = e.elenco.slice(0, 8).map((x) => boneco(x.boneco, 'duelo', 'j' + x.id, n === 2 ? .38 : n <= 4 ? .36 : .28));
+      return `<div class="meio">${fila(lutam)}<h1 class="cartaz duelo${e.elenco.length > 2 ? ' turma' : ''}">${e.elenco.map((x) => `<span>${esc(x.nome)}</span>`).join(e.elenco.length === 2 ? '<span class="contra">x</span>' : '')}</h1>
+        <p class="frase-forte" style="margin-top:22px">Quem descobre primeiro?</p>
         <p class="frase" style="margin-top:12px">Um pergunta, o outro responde só sim ou não.</p></div>`;
     }
     const end = enderecos[qual];
@@ -232,7 +245,7 @@
       <div class="bilhete">${end ? `<svg viewBox="-1 -1 ${end.qr.lado + 2} ${end.qr.lado + 2}" role="img" aria-label="QR Code do link da sala" shape-rendering="crispEdges"><path fill="#2a0209" d="${end.qr.desenho}"/></svg>
         <p>Aponte a câmera para entrar</p>
         <button class="botao" data-local="convidar">Mandar o link</button>`
-        : ''}</div></div>`;
+        : ''}</div>${fila(e.mesa.pessoas.filter((p) => p.entrou && !p.volta).slice(0, 10).map((p) => boneco(p.boneco, 'entra', 'j' + p.id, .25)))}</div>`;
   }
 
   // ---------- mesa de comando ----------
